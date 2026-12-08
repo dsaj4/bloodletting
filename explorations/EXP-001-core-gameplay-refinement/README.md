@@ -2,11 +2,12 @@
 title: EXP-001 · 核心玩法概念深度打磨（分层透镜底座）
 kind: proposal
 subtype: exploration
-status: 探索中
-review: 待审阅
+status: 已收官
+review: 已通过
+reviewed: 2026-12-08
 updated: 2026-12-08
-summary: 面向 Bloodletting 已有核心玩法概念的系统化打磨框架：以“固定概念底座 × 6 张专题打磨透镜（R1–R6）× 演进决策台账”分轮深挖、减法提纯与纸面压测。
-recent_change: 从白板发散框架重构为已有概念打磨框架，建立概念种子卡、体验红线、R1–R6 打磨透镜与演进台账。
+summary: 面向 Bloodletting 已有核心玩法概念的系统化打磨框架（已完成 R1–R6 全程打磨并收官移交 T-001）。
+recent_change: EXP-001 完整通过 R1–R6 透镜打磨与纸面压测，锁入 D-01 至 D-17 后正式收官留档并移交 T-001。
 ---
 
 # EXP-001 · 核心玩法概念深度打磨（分层透镜底座）
@@ -80,8 +81,8 @@ recent_change: 从白板发散框架重构为已有概念打磨框架，建立�
 
 ## 已知结论与未决问题
 
-- **已建立**：完成 `EXP-001` 概念打磨框架搭建、6 张专题打磨透镜（`R1–R6`）、演进决策台账与跨仓库玩法收集库只读引用链路。
-- **待填入启动**：[concept/01-core-concept-seed.md](concept/01-core-concept-seed.md) 尚待填入 Bloodletting 的原始核心玩法概念；填入后即可直接启动首轮打磨。
+- **已收官毕业（2026-12-08）**：已完成 `EXP-001` 全流程 `R1–R6` 打磨、实机截图排雷与 15 秒最小切片硬算压测，用户累计拍板锁定 **17 项核心定案（`D-01`–`D-17`）** 与 **12 项淘汰防回退项（`E-01`–`E-12`）**，详见 [演进决策台账](records/refinement-decision-ledger.md) 与 [概念种子卡](concept/01-core-concept-seed.md)。
+- **已正式移交**：本探索转为历史探索留档，正式细化检查与规则正文构建已注册至 [T-001 · 核心玩法设计细化检查与规则正文构建](../../docs/development/tasks/T-001-core-gameplay-rules/task.md)。
 
 ## 退出与采纳条件
 
