@@ -6,7 +6,7 @@ status: 生效
 review: 待审阅
 updated: 2026-12-08
 summary: Bloodletting 游戏开发工作区总首页：直达五大长期实体工作区、八大文档性质体系、治理模板与本地审阅工作台。
-recent_change: 初始化 Bloodletting 游戏开发项目基座，建立实体工作区骨架、八大性质规范、9 份模板与本地工作台。
+recent_change: 接入共享玩法调研库只读引用，并建立 EXP-001 核心玩法概念深度打磨探索方向。
 ---
 
 # Bloodletting
@@ -31,8 +31,8 @@ recent_change: 初始化 Bloodletting 游戏开发项目基座，建立实体工
 | --- | --- |
 | 规范契约与协作流程 | [AGENTS](AGENTS.md) · [文档职责合同](docs/governance/document-contract.md) · [协作约定](docs/governance/collaboration.md) · [日常流程](docs/governance/workspace-workflow.md) · [版本基准](docs/governance/baseline.md) · [基座结构决定](docs/governance/decisions/0001-workspace-foundation.md) |
 | 新文档统一模板（9 份） | `docs/templates/`：[Wiki](docs/templates/wiki.md) · [规则](docs/templates/rule.md) · [物品](docs/templates/content-item.md) · [关卡](docs/templates/content-location.md) · [规格](docs/templates/spec.md) · [提案](docs/templates/proposal.md) · [任务](docs/templates/task.md) · [记录](docs/templates/record.md) · [探索](docs/templates/exploration.md) |
-| 开发任务与辅助资料 | [任务总入口](docs/development/README.md) · [提案入口](docs/proposals/README.md) · [调研与参考](docs/research/README.md) · [原始资料](docs/sources/README.md) |
-| 独立探索与短期原型 | [探索方向入口](explorations/README.md) · [短期原型总览](prototypes/README.md) |
+| 开发任务与辅助资料 | [任务总入口](docs/development/README.md) · [提案入口](docs/proposals/README.md) · [调研与参考（含玩法库引用）](docs/research/README.md) · [原始资料](docs/sources/README.md) |
+| 独立探索与短期原型 | [探索方向入口（含 EXP-001 核心玩法打磨）](explorations/README.md) · [短期原型总览](prototypes/README.md) |
 
 ## 本地工作台与命令行速查
 
