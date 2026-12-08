@@ -1,0 +1,13 @@
+{
+  "name": "bloodletting-workspace",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Bloodletting game development workspace documents and local review workbench",
+  "engines": { "node": ">=24 <25" },
+  "scripts": {
+    "start": "node workspaces/engineering-tools/workbench/server.mjs",
+    "map": "node workspaces/engineering-tools/workbench/server.mjs --print-map",
+    "test": "node --test workspaces/engineering-tools/workbench/workbench.test.mjs workspaces/engineering-tools/tools/check-workspace.test.mjs",
+    "check": "node workspaces/engineering-tools/tools/check-workspace.mjs && npm test"
+  }
+}
