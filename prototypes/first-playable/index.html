@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file: data:; connect-src 'none'; style-src 'self' file: 'unsafe-inline'; object-src 'none'">
+<title>Bloodletting · 放血仪式</title>
+<link rel="stylesheet" href="src/game.css">
+</head>
+<body>
+<main id="stage" aria-label="Bloodletting">
+  <canvas id="scene" width="1600" height="900"></canvas>
+  <div id="page"><div class="loading">B L O O D L E T T I N G</div></div>
+  <div id="tools"></div>
+  <div id="veil"></div>
+  <div id="tip"></div>
+  <div id="toast" role="status"></div>
+</main>
+<script src="src/cards.js"></script><script src="src/engine.js"></script>
+<script src="src/run.js"></script><script src="src/sound.js"></script><script src="src/art.js"></script>
+<script src="src/game.js"></script>
+</body>
+</html>

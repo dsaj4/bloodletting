@@ -4,9 +4,10 @@ kind: index
 subtype: section
 status: 生效
 review: 待审阅
-updated: 2026-12-08
-summary: 管理服务明确验证任务的独立短期原型工程，与正式主工程及独立探索保持边界隔离。
-recent_change: 初始化 Bloodletting 短期原型与模拟总览入口及维护准则。
+updated: 2026-12-12
+summary: 汇总独立短期原型、运行与移交约定，提供 Bloodletting 第一幕的离线试玩与复测入口。
+recent_change: 登记 T-024 赤潮圣堂试玩、操作说明和实机证据入口。
+change_record: docs/development/tasks/T-024-playable-build/task.md
 ---
 
 # 短期原型与模拟（`prototypes/`）
@@ -15,7 +16,7 @@ recent_change: 初始化 Bloodletting 短期原型与模拟总览入口及维护
 
 ## 当前原型目录清单
 
-- （暂无短期原型工程）
+- [Bloodletting 第一幕 · 赤潮圣堂](first-playable/README.md)　Windows 离线双击启动。运行说明、操作与实机证据见原型目录，开发记录见 [T-024](../docs/development/tasks/T-024-playable-build/task.md)。
 
 ## 原型维护准则
 
