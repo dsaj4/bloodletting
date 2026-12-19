@@ -4,9 +4,10 @@ kind: standard
 subtype: framework
 status: 生效
 review: 待审阅
-updated: 2026-12-08
-summary: Bloodletting 工作区的 AI 执行约定、八大文档性质分类契约与项目阅读入口。
-recent_change: 基于可复用游戏开发基座初始化 Bloodletting 的 AGENTS.md 执行约定与三维文档治理契约。
+updated: 2026-12-19
+summary: Bloodletting 的 AI 执行入口、开工通知、文档维护、任务分工与自动本地提交要求。
+recent_change: 开发前通知总控，每批完成后自动整理、检查并仅提交本任务改动。
+change_record: docs/development/tasks/T-077-agent-workflow/records/2026-12-19-workflow.md
 ---
 
 # AI 执行入口
@@ -19,6 +20,8 @@ recent_change: 基于可复用游戏开发基座初始化 Bloodletting 的 AGENT
 
 ## 工作约定
 
+- **开工前通知开发总控。** 每个开发对话先检查 Git 状态和任务分工，在首次写入前按[日常流程第 1 节](docs/governance/workspace-workflow.md#1-一个任务怎样推进)向 Bloodletting 总控对话发送开工通知。接手或扩大写入范围时补报。只读查阅除外。
+- **每批完成后自动整理并本地提交。** 按[日常流程第 3 节](docs/governance/workspace-workflow.md#3-git-分支与版本)整理交付、更新记录、验证并提交本任务的改动，无需等用户再次提醒。不得夹带其他任务的文件或改动。
 - 用户决定与 AI 建议分开；设计采纳、实现、验证分别记录，不能互相代替。
 - 每个任务在 `docs/development/tasks/T-编号-主题/task.md` 维护自己的目标、输入、完成条件、进度和阻塞；已完结或暂缓的历史任务归档于 `docs/development/archive/tasks/`。
 - 每类规则与内容只维护一处，展示和任务摘要引用权威来源。新文档进场须按[职责合同](docs/governance/document-contract.md)在 **八大标准性质（`kind`）** 中择一归类（`standard` 规范与契约 / `wiki` 设计 Wiki / `rule` 玩法规则 / `content` 具体内容设计 / `spec` 视听与工程规格 / `proposal` 提案与探索 / `record` 记录与登记 / `index` 目录索引），复制 `docs/templates/` 对应统一模板并填写 `subtype`（核心主线文档须填 `wiki_line` 与 `wiki_order`）。
@@ -26,7 +29,7 @@ recent_change: 基于可复用游戏开发基座初始化 Bloodletting 的 AGENT
 - 修改框架文件先提供可审阅文本；改完逐文件说明路径、修改内容、影响范围与实际检查结果（未运行写“未运行”）。
 - 核心规则按系统原子化编写于 `workspaces/gameplay-content/rules/`，只写明确定型的核心规则；未写内容不由 AI 擅自补成默认行为，存在分歧时保留冲突交用户拍板。
 - 探索在 `explorations/` 下独立隔离，不直接进入主系统；公共接口或跨方向变化由集成负责人协调。
-- 改前检查 Git 状态，只提交本任务文件；本地提交、分支与集成按[工作区日常流程](docs/governance/workspace-workflow.md)执行，推送、合并、发布按用户明确授权的范围执行。
+- 分支与集成按[工作区日常流程](docs/governance/workspace-workflow.md)执行。推送、合并、发布仍按用户明确授权的范围执行。
 
 ## 当前可用命令
 

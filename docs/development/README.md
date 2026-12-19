@@ -4,9 +4,10 @@ kind: index
 subtype: section
 status: 生效
 review: 待审阅
-updated: 2026-12-08
-summary: Bloodletting 活跃任务（tasks/）与历史归档任务（archive/tasks/）的统一目录入口。
-recent_change: 初始化 Bloodletting 任务目录与归档隔离结构，等待创建首个正式任务 T-001。
+updated: 2026-12-19
+summary: Bloodletting 任务与归档入口，提供开工通知、分批提交与开发任务的查阅路径。
+recent_change: 登记 T-077 开工通知与自动整理提交，链接工作区日常流程。
+change_record: docs/development/tasks/T-077-agent-workflow/records/2026-12-19-workflow.md
 ---
 
 # 任务总入口（`docs/development/`）
@@ -17,7 +18,7 @@ recent_change: 初始化 Bloodletting 任务目录与归档隔离结构，等待
 
 ## 一、当前活跃任务（`docs/development/tasks/`）
 
-- （暂无活跃任务；首个正式任务请从 `T-001` 开始编号）
+- [T-077 · Agent 开工通知与自动整理提交](tasks/T-077-agent-workflow/task.md) · [执行流程](../governance/workspace-workflow.md)
 
 ## 二、已归档历史任务（`docs/development/archive/tasks/`）
 

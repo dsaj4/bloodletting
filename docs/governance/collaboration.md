@@ -4,9 +4,10 @@ kind: standard
 subtype: framework
 status: 生效
 review: 待审阅
-updated: 2026-12-08
-summary: 明确决定、执行、审阅、并行协作、修改反馈及主要文档元数据同步的边界。
-recent_change: 为 Bloodletting 初始化人与 AI 协作边界、元数据同步及工作台只读正文保护约定。
+updated: 2026-12-19
+summary: 明确用户决定、Agent 开工与交付责任、总控协调、审阅反馈和文档维护边界。
+recent_change: 将开工通知、总控协调和分批自动本地提交纳入 Agent 职责，具体执行统一引用日常流程。
+change_record: docs/development/tasks/T-077-agent-workflow/records/2026-12-19-workflow.md
 ---
 
 # 人与 AI 的协作约定
@@ -34,6 +35,8 @@ recent_change: 为 Bloodletting 初始化人与 AI 协作边界、元数据同�
 用可判断的成果描述进展。完成条件没有全部满足时，不写“已完成”。
 
 ## 多任务协作
+
+开发 Agent 按[开工通知流程](workspace-workflow.md#1-一个任务怎样推进)向开发总控说明本轮写入范围。总控负责识别共享依赖与版本冲突，协调写入人。每批完成后，由负责的 Agent 按[整理与提交流程](workspace-workflow.md#3-git-分支与版本)自动整理并本地提交，在交付回复中报告结果。
 
 集成负责人维护跨任务安排和基准。独立任务分别明确输入与文件所有权；重叠写入由一个任务负责。并行代码工作采用独立分支或工作目录，公共规则或接口变化先协调受影响任务。
 
