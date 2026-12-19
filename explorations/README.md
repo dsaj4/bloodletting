@@ -4,9 +4,10 @@ kind: index
 subtype: section
 status: 生效
 review: 待审阅
-updated: 2026-12-08
-summary: 隔离暂存未承诺采纳的独立探索与核心玩法概念打磨方向，经用户明确拍板后再由正式任务落入主工作区。
-recent_change: 新增 EXP-001 核心玩法概念深度打磨方向（分层透镜底座），衔接共享玩法调研参考库。
+updated: 2026-12-19
+summary: 汇集各独立探索及其关联任务，提供血流、器物画法等视觉试验的查阅入口。
+recent_change: 登记 EXP-016 双瓶血流 3D 与 EXP-017 器物像素形态和 2D 渲染，分开试作。
+change_record: docs/development/tasks/T-076-demo-coordination/records/2026-12-19-visual-studies.md
 ---
 
 # 探索方向入口（`explorations/`）
@@ -19,6 +20,8 @@ recent_change: 新增 EXP-001 核心玩法概念深度打磨方向（分层透�
 
 | 方向 | 状态与定位 | 关联生产落点 |
 | --- | --- | --- |
+| [EXP-016 · 血流 3D](EXP-016-flow-3d/README.md) | 现有双瓶构图中的立体感、入瓶冲击和遮挡 | [T-078](../docs/development/tasks/T-078-flow-3d/task.md) |
+| [EXP-017 · 器物像素与 2D](EXP-017-item-pixels/README.md) | 骨白木刻器物的轮廓与像素密度 | [T-079](../docs/development/tasks/T-079-item-pixels/task.md) |
 | [EXP-001 · 核心玩法概念深度打磨（分层透镜底座）](EXP-001-core-gameplay-refinement/README.md) | 探索中：面向 Bloodletting 已有核心玩法概念的系统化打磨框架（固定概念底座 × `R1–R6` 打磨透镜 × 演进防回退台账） | 概念定型并经用户拍板后，经首个正式任务落入 [玩法与内容工作区](../workspaces/gameplay-content/README.md) |
 
 ## 跨区关联

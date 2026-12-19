@@ -5,9 +5,9 @@ subtype: section
 status: 生效
 review: 待审阅
 updated: 2026-12-19
-summary: Bloodletting 任务与归档入口，提供开工通知、分批提交与开发任务的查阅路径。
-recent_change: 登记 T-077 开工通知与自动整理提交，链接工作区日常流程。
-change_record: docs/development/tasks/T-077-agent-workflow/records/2026-12-19-workflow.md
+summary: Bloodletting 任务与归档入口，提供开发协作流程、视觉专项分工与各任务的查阅路径。
+recent_change: 登记血流 3D 和器物像素与 2D 两个独立专项，标明共同试玩与分工入口。
+change_record: docs/development/tasks/T-076-demo-coordination/records/2026-12-19-visual-studies.md
 ---
 
 # 任务总入口（`docs/development/`）
@@ -18,6 +18,8 @@ change_record: docs/development/tasks/T-077-agent-workflow/records/2026-12-19-wo
 
 ## 一、当前活跃任务（`docs/development/tasks/`）
 
+- [T-079 · 器物像素形态与 2D 渲染探索](tasks/T-079-item-pixels/task.md) · [EXP-017](../../explorations/EXP-017-item-pixels/README.md)
+- [T-078 · 血流 3D 效果打磨](tasks/T-078-flow-3d/task.md) · [EXP-016](../../explorations/EXP-016-flow-3d/README.md) · [两项共用版本与分工](tasks/T-076-demo-coordination/records/2026-12-19-visual-studies.md)
 - [T-077 · Agent 开工通知与自动整理提交](tasks/T-077-agent-workflow/task.md) · [执行流程](../governance/workspace-workflow.md)
 
 ## 二、已归档历史任务（`docs/development/archive/tasks/`）
