@@ -87,9 +87,12 @@ button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5
   #bar{flex-wrap:wrap;justify-content:center}#bar>.cluster{justify-content:center;gap:10px}
   #expand{display:none}#time{min-width:80px;font-size:15px}#time span{font-size:13px}
   #transport button{width:27px}#transport #play{width:36px;height:36px}
-  #speeds button{min-width:27px}#marks button{font-size:11px}
-  #lenses{height:100px;top:10px}#lenses button{min-width:200px;font-size:44px}
-  .badge{font-size:44px;height:100px;top:10px}
+  #speeds button{min-width:27px}#marks button{font-size:11px;min-width:28px}
+  #marks button:nth-child(2){margin-left:-6px}#marks button:nth-child(2):before{margin-left:12px}
+  #marks button:nth-child(3){margin-left:6px}#marks button:nth-child(3):before{margin-left:-12px}
+  #lenses{height:100px;top:10px}#lenses button{min-width:137px;font-size:37px;padding-inline:8px;white-space:nowrap}
+  #lenses button:nth-last-child(-n+2){min-width:184px}
+  .badge{font-size:37px;height:100px;top:10px;padding-inline:10px}
 }
 @media(max-height:530px) and (min-width:701px){
   #timeline{height:26px}#panel{padding-bottom:5px}#marks button{display:none}
@@ -110,6 +113,7 @@ button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5
       <div id="lenses" class="group" role="group" aria-label="对照部位">
         <button data-lens="0">左瓶口</button><button data-lens="1">右瓶口</button>
         <button data-lens="2">分流</button><button data-lens="3">液面</button>
+        <button data-lens="4">左瓶落血</button><button data-lens="5">右瓶落血</button>
       </div>
     </section>
   </div>
@@ -181,8 +185,9 @@ const review=(()=>{
   const starts=new WeakMap();
   const liquid=createLiquid(seg=>starts.get(seg));
   const loupe=$('loupe').getContext('2d');
-  const marks=[['入瓶',.175],['分流',2.25],['落滴',4.5],['触底',6.5],['停流',8],['复流',10.25],['溢流',12.5]];
-  const lenses=[[290,198,160],[734,198,192],[290,289,240],[240,405,256]];
+  const marks=[['入瓶',.175,0],['分流',2.7,2],['倾落',3.65,5],['触底',6.5,3],
+    ['单浪',8.55,4],['双浪',10.4,5],['溢流',12.5,4]];
+  const lenses=[[290,198,160],[734,198,192],[290,289,240],[240,405,256],[290,344,336],[734,344,336]];
   const scene=$('scene'), field=$('field'), pair=$('pair'), slider=$('slider');
   let run, paths, tick=0, mode='b', lens=0, speed=1;
   let playing=false, origin=0, offset=0, asleep;
@@ -232,7 +237,7 @@ const review=(()=>{
       const [x,y,width]=lenses[lens];
       const height=width*9/8;
       // A cast can reach across the table even in a single-bottle crop.
-      Voyage.slice=anim.fx.some(e=>e.type==='fire')?null:(lens===1?1:0);
+      Voyage.slice=anim.fx.some(e=>e.type==='fire')?null:(x>512?1:0);
       Voyage.crop=[x-width/2,width,y-height/2,height];
       loupe.imageSmoothingEnabled=false;
       for(const i of [0,1]) {
@@ -303,13 +308,17 @@ const review=(()=>{
   }
 
   slider.max=end;
-  for(const [label,t] of marks) {
+  for(const [label,t,part] of marks) {
     const button=document.createElement('button');
     button.textContent=label;
     button.title='定格在 '+t+' 秒';
     button.value=Math.round(t*fps);
     button.style.left='clamp(10px,'+100*t*fps/end+'%,100% - 10px)';
-    button.onclick=()=>seek(+button.value);
+    button.onclick=()=>{
+      lens=part;
+      select('lenses','lens',lens);
+      seek(+button.value);
+    };
     $('marks').append(button);
   }
   for(const button of $('mode').children) button.onclick=()=>view(button.dataset.mode);
@@ -341,7 +350,7 @@ const review=(()=>{
     if(key==='a'||key==='b'||key==='c') view(key==='c'?'ab':key);
     if(key==='h') expand(!$('panel').hidden);
     if(key==='escape') expand(false);
-    if(mode==='ab'&&['1','2','3','4'].includes(key)) focus(+key-1);
+    if(mode==='ab'&&+key>=1&&+key<=lenses.length) focus(+key-1);
   });
   new ResizeObserver(fit).observe(field);
   focus(0);rate(1);fit();view(mode);

@@ -29,9 +29,9 @@ const [, , drawing, play] = scripts(table);
 // Share the live game's engine, casts, projection and palette. Only the two
 // liquid passes have optional hooks. The A pass never enters these hooks.
 let paint = once(drawing,
-  '  const steps=Math.ceil(3.3*(abs(ox-x)+lip-oy));',
+  '  const tau=t*speed,phase=tau*2.4+col*.37;',
   '  if(bridge.liquid)return bridge.liquid.jet({s,b,seg,t,x,y,ox,oy,lip,curve,active,rad});\n' +
-  '  const steps=Math.ceil(3.3*(abs(ox-x)+lip-oy));');
+  '  const tau=t*speed,phase=tau*2.4+col*.37;');
 paint = once(paint,
   '  if(!carried)channels(s,b,prep,t);',
   '  if(!carried) {if(bridge.liquid&&!prep)bridge.liquid.finish();else channels(s,b,prep,t)}');
@@ -39,9 +39,13 @@ paint = once(paint,
   '  if(!prep){reservoir(s,b,t,false);sigils(s,b)}',
   '  if(!carried&&bridge.liquid&&!prep){\n' +
   '    const pass=bridge.liquid;\n' +
-  '    pass.start(s,b,t,{g,S,W,H,TX,TY,B,A,C,D,collar:collars.get(s.side)});\n' +
+  '    pass.start(s,b,t,{g,S,W,H,TX,TY,B,A,C,D,placeOf,fx:liveAnim.fx,collar:collars.get(s.side)});\n' +
   '    for(const route of s.flow.visible)channel(s,b,route,prep,t);\n' +
   '  }\n  if(!prep){reservoir(s,b,t,false);sigils(s,b)}');
+paint = once(paint,
+  'function reservoir(s,b,t,front){\n  if(!s.pool)return;\n  const y=b.base-b.h*s.pool/s.maxV;',
+  'function reservoir(s,b,t,front){\n  if(!(bridge.liquid?.level??s.pool))return;\n' +
+  '  const y=b.base-b.h*(bridge.liquid?.level??s.pool)/s.maxV;');
 paint = once(paint, '    p.lineTo(b.x+j,v)', '    p.lineTo(b.x+j,v+(bridge.liquid?.wave(b.x+j)||0))');
 paint = once(paint,
   '  if(!prep){reservoir(s,b,t,true);if(s.pool)',

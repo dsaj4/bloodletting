@@ -7,8 +7,9 @@ from playwright.sync_api import sync_playwright
 
 HERE = Path(__file__).resolve().parent
 REF = Path("D:/bloodletting/.tmp/T-078-079/reference/workspaces/audiovisual-interaction/ui/audio/ebb-tide.html")
-TICKS = [0, 5, 14, 15, 16, 21, 39, 239, 240, 270, 400, 443, 532, 719, 720,
-         780, 825, 959, 960, 961, 1010, 1199, 1200, 1248, 1440, 1500, 1545, 1560]
+TICKS = [0, 5, 14, 15, 16, 21, 39, 239, 240, 270, 324, 399, 400, 438, 443, 450, 451, 463,
+         480, 532, 719, 720, 780, 799, 800, 825, 847, 865, 959, 960, 961, 999, 1009, 1010,
+         1026, 1080, 1199, 1200, 1222, 1223, 1239, 1240, 1248, 1279, 1398, 1440, 1500, 1545, 1560]
 SIZE = {"width": 1440, "height": 900}
 
 SNAPSHOT = """async f=>{
@@ -38,22 +39,34 @@ def compare(context, p, source):
     original.wait_for_function("Voyage.fighting")
     table.evaluate("Art.skip()")
     table.wait_for_function("document.getElementById('stage').dataset.place==='fight'")
+    # Each page draws A once per sampled tick. Interleaving extra passes
+    # can change the browser's 2D canvas acceleration and edge antialiasing.
+    p.evaluate("review.view('a')")
+    samples = {}
     for tick in TICKS:
         table.evaluate("""i=>{
           const f=Game.run.game;f.advance(i/120);if(i===960)f.click(1);
           document.querySelector('#stage').dispatchEvent(new Event('pointerleave'))
         }""", tick)
         ref = table.evaluate("(" + SNAPSHOT + ")(Game.run.game)")
-        p.evaluate("t=>{review.seek(t);review.view('a')}", tick)
+        p.evaluate("t=>review.seek(t)", tick)
         a = p.evaluate("(" + SNAPSHOT + ")(review.game)")
         assert ref == a, (tick, [key for key in ref if ref[key] != a[key]])
-        p.evaluate("review.view('b')")
+        samples[tick] = a
+    original.close()
+    p.evaluate("review.view('b')")
+    for tick,a in samples.items():
+        p.evaluate("t=>review.seek(t)", tick)
         b = p.evaluate("(" + SNAPSHOT + ")(review.game)")
         assert b.pop("hash") != a.pop("hash") or tick == 0, tick
         assert a == b, (tick, [key for key in a if a[key] != b[key]])
         audit = p.evaluate("review.liquid.audit")
         for side, data in enumerate(audit):
             assert len(data["jets"]) == len(b["state"][side][5]), tick
+            for jet in data["jets"]:
+                if jet["from"]:
+                    assert 6<abs(jet["x"]-jet["edge"][0])<26, (tick,jet)
+                    assert jet["oy"]-1<jet["edge"][1]<jet["oy"]+13, (tick,jet)
             if tick >= 16:
                 assert min(data[k] for k in ("rim", "open", "behind")) > 0, tick
             assert data["jets"][0]["contact"] == (tick >= (16 if side else 14)), tick
@@ -61,8 +74,51 @@ def compare(context, p, source):
             assert len(audit[0]["jets"]) == 1
         if tick in (240, 720, 959, 1200):
             assert len(audit[0]["jets"]) > 1
-    original.close()
     print(len(TICKS), "original canvas, HUD, state, inputs, events, rim and channel checks passed")
+
+
+def releases(p):
+    # Sample all release ticks through the last falling drop. Read actual
+    # rendered liquid extents as well as volume and impact progression.
+    rows = p.evaluate("""()=>{
+      review.view('b');review.seek(0);
+      const rows=[];
+      for(const [start,side] of [[400,1],[800,1],[960,0],[1200,1]]) {
+        for(const dt of [...Array.from({length:81},(_,i)=>i),100,150,197,199]) {
+          review.seek(start+dt);
+          const a=review.liquid.audit[side], s=side?review.game.foe:review.game.me;
+          rows.push({start,dt,pool:s.pool,release:s.ledger.release,level:a.level,crest:a.crest,
+            spills:a.spills,body:a.body,floor:a.floor});
+        }
+      }
+      return rows;
+    }""")
+    expected = {400: (4,[51]), 800: (8,[47]), 960: (4,[50]), 1200: (16,[23,40])}
+    for start,(released,frames) in expected.items():
+        series = {row['dt']:row for row in rows if row['start']==start}
+        for dt,row in series.items():
+            events = row['spills']
+            assert row['release'] == released, row
+            assert len(events) == (len(frames) if dt<198 else 0), row
+            assert all(e['volume']==4 and 0<=e['pending']<=4 for e in events)
+            assert abs(row['pool']-row['level']-sum(e['pending'] for e in events)) < 1e-7, row
+            assert row['floor'] <= .81, row
+            if dt == 0 or dt>=80:
+                assert row['body'] == 0, row
+        assert series[25]['body']>1000
+        assert series[0]['pool']-series[0]['level']==4*len(frames)
+        assert series[80]['pool']==series[80]['level']
+        contacts = [next(i for i,row in series.items() if row['spills'][n]['hit']>=0)
+                    for n in range(len(frames))]
+        assert contacts==frames
+        peak = max(row['crest'] for row in series.values())
+        assert peak>6 and series[197]['crest']<2
+        if start==1200:
+            assert series[0]['spills'][0]['power'] < series[0]['spills'][1]['power']
+            assert series[30]['crest'] < series[50]['crest'] < peak
+        print("tick %d, contacts %s, peak %.2f, late %.2f" %
+              (start, [start+i for i in contacts], peak, series[197]['crest']))
+    print(len(rows), "release samples checked")
 
 
 CROP = """([t,index])=>{
@@ -93,6 +149,12 @@ def controls(p):
     p.keyboard.press('ArrowLeft')
     assert p.evaluate('review.tick') == 21
     p.locator('[data-mode="ab"]').click()
+    for label,tick,lens in [('分流',324,2), ('倾落',438,5), ('单浪',1026,4), ('双浪',1248,5)]:
+        p.locator('#marks button',has_text=label).click()
+        assert p.evaluate('review.tick')==tick
+        assert p.locator(f'[data-lens="{lens}"]').get_attribute('aria-pressed')=='true'
+    p.keyboard.press('5')
+    assert p.locator('[data-lens="4"]').get_attribute('aria-pressed')=='true'
     p.locator('[data-lens="1"]').click()
     p.locator('#slider').fill('780')
     assert p.evaluate('review.tick') == 780
@@ -114,6 +176,18 @@ def controls(p):
           return r.left>=-.1 && r.bottom<=b.top+.1 && document.body.scrollWidth<=innerWidth &&
             b.bottom<=innerHeight+1 && Math.abs(r.width/r.height-16/9)<.001
         }""", timeout=2500)
+    p.set_viewport_size({"width":390,"height":844})
+    p.locator('[data-mode="ab"]').click()
+    p.locator('#marks button',has_text="分流").click()
+    assert p.evaluate("""()=>{
+      const buttons=Array.from(document.querySelectorAll('#lenses button'));
+      const marks=Array.from(document.querySelectorAll('#marks button'),b=>b.getBoundingClientRect());
+      return buttons.every(b=>b.scrollWidth<=b.clientWidth+1 && b.scrollHeight<=b.clientHeight+1) &&
+             marks.every((b,i)=>!i || b.left>=marks[i-1].right)
+    }""")
+    p.set_viewport_size(SIZE)
+    p.keyboard.press('2')
+    p.keyboard.press('b')
     print("Playback, step, shortcuts, controls and 4 viewport sizes passed")
 
 
@@ -149,10 +223,13 @@ def main():
         p.goto((HERE / "index.html").as_uri())
         p.evaluate("review.seek(0)")
         compare(context, p, args.reference)
-        for tick in [21, 270, 443, 780, 825, 960, 1010, 1210, 1500]:
-            for i in range(4):
+        releases(p)
+        ticks = [21, 270, 324, 438, 463, 780, 825, 960, 1010, 1026, 1210, 1248, 1279, 1500]
+        count = p.evaluate("review.lenses.length")
+        for tick in ticks:
+            for i in range(count):
                 assert p.evaluate(CROP, [tick, i]) == 0, (tick, i)
-        print("36 pairs match full frames")
+        print(len(ticks)*count, "pairs match full frames")
         controls(p)
         if args.timing:
             for mode in ("b", "a", "ab"):

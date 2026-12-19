@@ -14,7 +14,7 @@ function createLiquid(firstSeen) {
   let canvas, ctx, image, zBuffer, nx, ny, nz, wet, count=0;
   const arrivals = [];
   const audit = [];
-  let stats;
+  let stats, placeOf, water;
 
   function allocate() {
     canvas=document.createElement('canvas');
@@ -26,13 +26,14 @@ function createLiquid(firstSeen) {
     wet=new Uint32Array(W*H);
   }
   function start(s,b,t,projection) {
-    ({S,W,H,A,B,C,D,TX,TY,collar,g}=projection);
+    ({S,W,H,A,B,C,D,TX,TY,collar,g,placeOf}=projection);
     if(!canvas) allocate();
     side=s.side; rack=b; time=t;
     axis=(side?-1:1)/b.stretch;
     x0=b.x-TX; y0=72-TY;
     arrivals.length=0;
     stats=audit[side]={jets:[],rim:0,open:0,behind:0,contacts:0};
+    release(s,b,projection.fx);
   }
 
   // Invert the study's orthographic yaw and pitch, allowing a real offset
@@ -133,7 +134,7 @@ function createLiquid(firstSeen) {
     const skim=bell((v+.64)/.26)*clamp(w+.34);
     const breakUp=.82+.32*sin(.29*y-12*time+.31*x);
     const shine=clamp(breakUp*(softbox*(.44+.29*fold)+slot*(.33+.22*fold))+.49*bounce+.92*skim);
-    const gain=behind?.95-.26*bell((y-86)/6):1;
+    const gain=(behind?.95-.26*bell((y-86)/6):1)*(.998-.14*clamp((nz[pixel]-1)/16));
     const i=pixel*4, rgba=image.data;
     rgba[i]=gain*(50+205*light+218*thin-82*edge+shine*200);
     rgba[i+1]=gain*(4+18*light+25*thin+shine*(105+121*shine));
@@ -175,36 +176,29 @@ function createLiquid(firstSeen) {
   }
   function jet({s,b,seg,t,x,y,ox,oy,lip,curve,active,rad}) {
     const {from,col,q,end}=seg;
-    const continuous=!from||q>1.36;
     const dist=active-lip, span=lip-oy;
     const points=[];
     const record={from,col,q,end,ox,oy,x,y,active,drops:[],contact:false};
     stats.jets.push(record);
     const phase=t*(.72+.23*q);
-    const contract=pressure(s,col,t);
+    if(from) return overflow(s,seg,t,x,y,lip,active,record);
     function sample(X,Y,v) {
-      const d=Y-oy, u=d/(y-oy), fall=max(0,Y-lip);
+      const d=Y-oy, u=d/(y-oy);
       const p=pressure(s,col,t-d/328);
       const wave=phase*15+col*1.85-.58*d;
       const ripple=sin(wave)+.46*sin(wave*1.73+v);
       const path=smooth(u*5)*smooth((1-u)*7);
       const wander=(.238*sin(.27*d-12*t+col)+.076*ripple)*path;
       const Z=(1-u)*1.15+path*(.5*sin(wave*.64)+p*.68);
-      let radius;
-      if(!from) {
-        const neck=1/(1+.46*u)**.75;
-        const flare=.20*bell(d/4)+.39*bell((y-Y)/3.25);
-        const swell=.126*ripple+.13*sin(d*.29-t*13)+.293*p;
-        radius=rad*(1.34*neck+flare+swell+.118*sin(.38*d-14*t+1.3*col));
-        const base=rad*(.88+.065*p);
-        radius=base+(radius-base)*smooth(d/4);
-        if(active<y) {
-          radius*=.82+.18*smooth((active-Y)/4);
-          radius+=rad*.22*bell((active-Y-1.4)/2.5);
-        }
-      } else {
-        radius=rad*(1.05+.115*ripple+.17*(1-v)+.11*contract);
-        radius*=1-.21*smooth(v)-.25*smooth(fall/20);
+      const neck=1/(1+.46*u)**.75;
+      const flare=.20*bell(d/4)+.39*bell((y-Y)/3.25);
+      const swell=.126*ripple+.13*sin(d*.29-t*13)+.293*p;
+      let radius=rad*(1.34*neck+flare+swell+.118*sin(.38*d-14*t+1.3*col));
+      const base=rad*(.88+.065*p);
+      radius=base+(radius-base)*smooth(d/4);
+      if(active<y) {
+        radius*=.82+.18*smooth((active-Y)/4);
+        radius+=rad*.22*bell((active-Y-1.4)/2.5);
       }
       points.push([X+wander,Y,depth(X,Y,Z),max(.21,radius),wave*.75+.7*v]);
     }
@@ -214,71 +208,129 @@ function createLiquid(firstSeen) {
       if(Y>active) { sample(...curve((active-oy)/span),(active-oy)/span); break; }
       sample(X,Y,v);
     }
-    if(continuous&&dist>0) {
+    if(dist>0) {
       const steps=Math.ceil(dist*1.8);
       for(let k=1;k<=steps;k++) sample(x,lip+dist*k/steps,1);
     }
-    if(points.length>1) sweep(points,from?12:18);
-    if(continuous) {
-      const [px,py,pz,r]=points.at(-1);
-      bead(px,py,pz,r*1.05,active<y?1.23:.62);
-      if(active>=y) {
-        const age=t-(y-oy)/328;
-        const push=pressure(s,col,age);
-        const force=.26+.73*push+.96*bell((age-.045)/.12);
-        record.contact=true;
-        const period=s.heart===1?1/1.29:1/1.04;
-        const shift=s.heart===1?(col>s.w/2?.19:0)-.17:0;
-        const beat=mod(age-(.16+shift)*period,period);
-        contact(x,y-.52,force,age<.24?age:beat,col,false,age>=.24);
-      }
-      return;
+    if(points.length>1) sweep(points,18);
+    const [px,py,pz,r]=points.at(-1);
+    bead(px,py,pz,r*1.05,active<y?1.23:.62);
+    if(active>=y) {
+      const age=t-(y-oy)/328;
+      const push=pressure(s,col,age);
+      const force=.26+.73*push+.96*bell((age-.045)/.12);
+      record.contact=true;
+      const period=s.heart===1?1/1.29:1/1.04;
+      const shift=s.heart===1?(col>s.w/2?.19:0)-.17:0;
+      const beat=mod(age-(.16+shift)*period,period);
+      contact(x,y-.52,force,age<.24?age:beat,col,false,age>=.24);
     }
-    if(dist<=0) return;
+  }
 
-    // Same drop clock, phase and arrival as the original channel. The
-    // pendant narrows before release. Its end becomes the free drop's head.
-    const period=.31/sqrt(q), age=mod(t+col*.134,period), fall=sqrt(dist/400);
-    const f=age/period, length=min(5,dist*.22), size=.71+.39*sqrt(q);
-    const tail=1+length*f*f;
-    const neck=[];
-    for(let i=0;i<=10;i++) {
-      const k=i/10, h=lip+k*tail;
-      const pinch=1-.94*smooth((f-.46)*1.9)*bell((k-.53)/.48);
-      const r=size*(.94-.38*k+.23*cos(k*6.28))*pinch;
-      neck.push([x,h,depth(x,h,0),r,k+phase*7]);
+  // Sample the same mounted cast as ware(). The art remains the occluder.
+  // Cache the first opaque surface in each row, not the gold UI frame.
+  const outlines=new Map();
+  function edge(m,sign) {
+    const turn=!!(BL.cards[m.n].wide&&m.r%2);
+    const dir=BL.direction(m)||(side?-1:1);
+    const key=[m.n,turn,dir,sign].join('/');
+    if(outlines.has(key)) return outlines.get(key);
+    const stamp=Voyage.forms.render(m.n,54,.05,turn,.21,0).paint(1,false);
+    const w=stamp.width, pixels=stamp.getContext('2d').getImageData(0,0,w,w).data;
+    const rows=[];
+    for(let j=-16;j<=8;j++) {
+      const row=(w/2+j)*w;
+      for(let i=0;i<w/2;i++) {
+        const column=sign*dir===1?w-1-i:i;
+        if(pixels[(row+column)*4+3]<150) continue;
+        rows.push([sign*(w/2-i)*.5,j*.5]);
+        break;
+      }
     }
-    sweep(neck,10);
-    bead(x,lip+tail,depth(x,lip+tail,0),size*(.35+1.48*sqrt(f)),.82+.57*f);
-    for(let u=age;u<fall;u+=period) {
-      const landing=end?y:y-2+surface(x-b.x,t);
-      const h=lip+1+length+(landing-lip-1-length)*(u/fall)**2;
-      const r=size*(1.46+.18*exp(-21*u)*cos(52*u));
-      const stretch=1.24+.36*sin(41*u)*exp(-5*u)+.70*u/fall;
-      bead(x,h,depth(x,h,.36*sin(22*u)),r,stretch);
-      record.drops.push(h);
+    // Leave the silhouette where the wall starts turning sharply inward.
+    const widest=max(...rows.map(([x])=>abs(x)));
+    const contour=[];
+    for(let i=1;i<rows.length-1;i++) {
+      const [x,y]=rows[i];
+      if(abs(x)<widest-2.7) {
+        if(contour.length) break;
+        continue;
+      }
+      contour.push([.25*(rows[i-1][0]+2*x+rows[i+1][0]),y]);
+    }
+    outlines.set(key,contour);
+    return contour;
+  }
+  function overflow(s,seg,t,x,y,lip,active,record) {
+    const {from,col,q,end}=seg, sign=Math.sign(col-from);
+    const m=s.byId[seg.parent].parts[0], p=placeOf(m,rack);
+    const rim=edge(m,sign);
+    const period=.31/sqrt(q), age=mod(t+col*.134,period), f=age/period;
+    const size=.81+.43*sqrt(q), since=t-firstSeen(seg);
+    const film=[];
+    for(const [dx,dy] of rim) {
+      const h=p.y+dy;
+      const a=p.x+dx+sign*(.27+.12*sin(dy-t*17));
+      const r=size*(.69+.55*bell((dy-rim[0][1]-f*11)/3));
+      film.push([a,h,depth(a,h,.12),r,t*8+dy*.6]);
+    }
+    const [sx,sy]=film.at(-1);
+    record.edge=[sx,sy];
+    const length=.44+3.3*f*f;
+    for(let i=1;i<=9;i++) {
+      const k=i/9, h=sy+k*length, a=sx+sign*k*(.15+f*f);
+      const pinch=1-.94*smooth((f-.46)*1.9)*bell((k-.53)/.48);
+      film.push([a,h,depth(a,h,.12),size*(.62+.21*cos(k*tau))*pinch,k+t*8]);
+    }
+    sweep(film,10);
+    const [tip,h,z]=film.at(-1);
+    bead(tip,h,z,size*(.38+1.19*sqrt(f)),.94+.42*f,sign*.19);
+    if(active<=lip) return;
+
+    // Keep the original phase, period, destination and time of arrival.
+    // Horizontal momentum decays after detachment, gravity takes over.
+    const fall=sqrt((y-lip)/400);
+    const landing=end?y:water+surface(x-rack.x,t)+wave(x);
+    const dx=x-sx-1.15*sign, dy=landing-sy-3.74;
+    for(let u=age;u<fall&&u<=since;u+=period) {
+      // A finite thread: a fatter rounded head pulls out a much finer tail.
+      // The tail clears the rim before it could read as a fixed conduit.
+      const trail=[], v=u/fall, duration=.07+.034*q;
+      const sizeNow=size*(1.52+.18*exp(-21*u)*cos(52*u));
+      for(let i=0;i<=12;i++) {
+        const k=i/12;
+        const d=max(0,u-duration*(1-k))/fall;
+        const a=sx+sign*1.15+dx*d*(1.42-.42*d);
+        const height=sy+3.74+dy*d*(.17+.83*d);
+        const r=sizeNow*(.13+.21*k+.6*k**3);
+        if(d||i===0) trail.push([a,height,depth(a,height,.3*sin(17*d)),r,d*7+t]);
+      }
+      if(trail.length>1) sweep(trail,10);
+      const [a,height,z]=trail.at(-1);
+      bead(a,height,z,sizeNow,1.18+.21*v,sign*(.32-.19*v));
+      if(u>duration) {
+        const [x0,y0,z0]=trail[0];
+        bead(x0,y0,z0,size*.55*smooth((fall-u)/.05),1.26,sign*.24);
+      }
+      record.drops.push(height);
     }
     const lag=mod(age-fall,period);
-    // Only allow splashes made while the corresponding branch was open.
-    if(lag>t-firstSeen(seg)+1e-7) return;
+    if(lag+fall>since+1e-7) return;
     record.contact=true;
-    if(end) {
-      contact(x,y-.6,(1-lag/period)**2,lag,col,false);
-    } else if(s.pool) {
-      arrivals.push({x,lag,col,q});
-    }
+    if(end) contact(x,y-.6,(1-lag/period)**2,lag,col,false);
+    else if(s.pool) arrivals.push({x,lag,col,q});
   }
 
   // A short annular sheet rises at the impact. View-depth moves the near
   // wall down by D and the far wall up by D, as on the bottle itself.
-  function contact(x,y,force,age,col,pool,echo=false) {
+  function contact(x,y,force,age,col,pool,echo=false,surge=0) {
     if(force<.025) return;
     stats.contacts++;
     const z=depth(x,y,0), phase=col*3.2+time*11;
-    const spread=pool?1.5:1;
+    const spread=pool?1.5+2.76*surge:1;
     const power=min(1,force), open=smooth(age/.085);
     const outer=spread*(1.45+2.1*power+open*1.36);
-    const high=(pool?5.7:3.8)*power;
+    const high=(pool?5.7+6.5*surge:3.8)*power;
     let last;
     for(let i=0;i<=5;i++) {
       const u=i/5, ring=[];
@@ -297,36 +349,253 @@ function createLiquid(firstSeen) {
       last=ring;
     }
     // Ballistic ejecta are local to the hit, below the two necks.
-    const kick=echo?.142:pool?.254:.212;
-    for(let i=0;i<(echo?2:5);i++) {
+    const kick=echo?.142:pool?.254+.19*surge:.212;
+    for(let i=0;i<(echo?2:5+10*surge);i++) {
       const a=(i*2.4+col*4.6), u=age/(kick*(.77+.23*sin(7*a)));
       if(u<0||u>=1) continue;
       const radius=(2+5.65*u)*spread;
       const back=sin(a)*radius;
-      const h=(echo?4.5:7.2+3.3*sin(2.5*a))*4*u*(1-u);
+      const h=(echo?4.5:7.2+3.3*sin(2.5*a))*(1+1.45*surge)*4*u*(1-u);
       bead(x+cos(a)*radius,y-h*C+D*back,z+h*D+C*back,
-        (.46+.41*sin(PI*u))*(pool?1.07:.92),1.28-.39*sin(PI*u),cos(a)*.31*(u*2-1));
+        (.46+.36*surge+.41*sin(PI*u))*(pool?1.07:.92),1.28-.39*sin(PI*u),cos(a)*.31*(u*2-1));
     }
   }
 
   function surface(j,t) {
     return sin(t*3+j*.14)*.85+.57*sin(j*.32-t*4)+.29*cos(j*.71+t*5);
   }
-  // Local displacement around the drop only. Both glass passes use the
-  // same trough and outgoing crest. No changes to s.pool or its gauge.
+  // This cut fires only full, dry vessels. The original release() credits
+  // g.v - e.hook immediately. Keep that clock and the HUD intact, and draw
+  // only the part already landed in the reservoir. No replay-only timers.
+  const spills=[];
+  let level;
+  function release(s,b,events) {
+    spills.length=0;
+    const units=b.h/s.maxV;
+    for(const e of events) {
+      if(e.type!=='fire'||e.side!==side||e.wet) continue;
+      const obj=s.byId[e.uid], volume=obj.cap-e.hook;
+      if(volume<=0) continue;
+      const p=placeOf(obj.parts[0],b);
+      spills.push({x:p.x,y:p.y+3,id:e.uid,t:e.t,age:time-e.t,volume,
+        base:e.pool-volume,duration:.105+.05*sqrt(volume)});
+    }
+    // The lower pour reaches the water first, raising the impact height
+    // for its neighbour. Solve the leading edge against that rising level.
+    spills.sort((a,b)=>a.t-b.t||b.y-a.y);
+    level=s.pool;
+    for(const spill of spills) {
+      const {age,volume,t,y,duration}=spill;
+      const prior=min(...spills.filter(e=>e.t===t).map(e=>e.base));
+      let low=0, high=.65;
+      for(let i=0;i<13;i++) {
+        const dt=(low+high)*.5;
+        let pool=prior+dt*s.flow.floor;
+        for(const e of spills) if(e.t===t&&e.y>y) pool+=e.volume*smooth((dt-e.fall)/e.duration);
+        if(y+travel(dt)<b.base-units*pool) low=dt;
+        else high=dt;
+      }
+      spill.fall=high;
+      spill.hit=age-high;
+      spill.power=sqrt(volume/4)*(.32+.77*sqrt(travel(high)/120));
+      spill.pending=volume*(1-smooth(spill.hit/duration));
+      level-=spill.pending;
+    }
+    level=max(0,level);
+    water=b.base-units*level;
+    stats.level=level;
+    stats.spills=spills.map(({id,volume,pending,hit,power})=>({id,volume,pending,hit,power}));
+    stats.crest=0;
+    stats.body=0; stats.floor=0;
+    for(const e of spills) if(e.pending) pour(e);
+  }
+  function travel(t) { return 77*t+485*t*t; }
+
+  // Front surface of a union of 3D ellipsoids. On each camera ray phi
+  // holds the squared half-depth around the same local median plane.
+  // A smooth maximum rounds the seams while leaving detached drops free.
+  let phi;
+  function pour(e) {
+    const {x,y,id,age,volume,duration}=e;
+    const seed=id*5.8+side*1.7, scale=sqrt(volume/4);
+    if(age<=0) return;
+    phi??=new Float32Array(W*H);
+    const left=Math.floor((x-x0-29)*S), right=Math.ceil((x-x0+29)*S);
+    const top=Math.floor((y-y0-8)*S), bottom=Math.ceil((water-y0+5)*S);
+    if(bottom<=top) return;
+    for(let j=top;j<bottom;j++) phi.fill(-100,j*W+left,j*W+right);
+    function lobe(a,h,rx,ry,rz) {
+      if(rx<.1||h-ry>water+4) return;
+      const cx=(a-x0)*S-.5, cy=(h-y0)*S-.5;
+      const l=max(left,Math.floor(cx-rx*S-3)), r=min(right-1,Math.ceil(cx+rx*S+3));
+      const t=max(top,Math.floor(cy-ry*S-3)), b=min(bottom-1,Math.ceil(cy+ry*S+3));
+      const k=min(8,rz*rz*.88), dx=rz/(rx*S), dy=rz/(ry*S);
+      for(let j=t;j<=b;j++) {
+        const d=rz*rz-((j-cy)*dy)**2;
+        for(let i=l;i<=r;i++) {
+          const n=j*W+i, v=d-((i-cx)*dx)**2, old=phi[n];
+          const join=max(0,k-abs(v-old));
+          phi[n]=max(v,old)+join*join/(4*k);
+        }
+      }
+    }
+
+    // A heavy, wide front pulls out a few filaments of different lengths.
+    // Only emitted sections move. The same acceleration stretches their
+    // separation, so the last thin sections break apart in flight.
+    for(let i=0;i<=17;i++) {
+      const u=i/17, dt=age-u*duration;
+      if(dt<=0) break;
+      const f=smooth(dt/.047), span=scale*f;
+      const a=x+sin(6*u+seed)*1.7+sin(14*u+age*7)*.92;
+      const h=y+travel(dt);
+      const front=bell((u-.12)/.32), pinch=bell((u-.61)/.19)*smooth(dt/.28);
+      const r=(5.6+1.45*sin(16*u+seed)+4.85*front)*(1-.6*pinch-.84*u**4);
+      const ry=span*(1.7+r*.45+dt*4)*(1-.48*pinch);
+      lobe(a,h-ry*.76,span*r,ry,span*r*.62);
+      if(u>.71) continue;
+      for(const dir of [-1,1]) {
+        const flow=dt-(dir<0?.017:.046)-.012*sin(u*13+dir);
+        if(flow<=0) continue;
+        const z=seed+dir*4+u*15;
+        const width=span*(3.4+.91*sin(z)+.36*cos(25*u))*(1-.8*u);
+        const at=a+dir*(5.6+2.3*front+1.42*sin(z*.64)+flow*6.7);
+        lobe(at,y+travel(flow),width,width*(1.24+flow*1.93),width*.87);
+      }
+    }
+    for(let i=0;i<14;i++) {
+      const t=age-(.007+.197*frac(i*.618));
+      if(t<=0) continue;
+      const dir=i%2?1:-1, r=scale*(.54+1.24*frac(3.23*i+seed));
+      const a=x+dir*(7.2+(.26+frac(i*.723))*t*30);
+      const h=y+travel(t)*(.89+.19*sin(i+seed));
+      lobe(a,h,r,r*(1.24+t*2.11),r);
+    }
+
+    // Intersect each column with the SAME displaced pool as the two glass
+    // passes. Stop the falling mass on contact, even over a dry floor.
+    for(let i=left+1;i<right-1;i++) {
+      const a=(i+.5)/S+x0;
+      const floor=min(rack.base+.8,water+surface(a-rack.x,time)+wave(a)+2);
+      const last=min(bottom-2,Math.floor((floor-y0)*S-.5));
+      for(let j=top+1;j<=last;j++) {
+        const n=j*W+i;
+        if(phi[n]<=0) continue;
+        const z=sqrt(phi[n]), h=(j+.5)/S+y0;
+        const dx=(phi[n-1]-phi[n+1])*S, dy=(phi[n-W]-phi[n+W])*S;
+        stats.body++;
+        stats.floor=max(stats.floor,h-rack.base);
+        offer(n,depth(a,h,z),dx,dy,4*z);
+      }
+    }
+  }
+
+  // A short depression and an outgoing displaced crest. Mirror the
+  // wave at the two walls, then let the whole surface rock and settle.
+  function disturbance(x,e) {
+    const {hit:t,power}=e;
+    if(t<=0) return 0;
+    const w=77.5*rack.stretch, j=x-rack.x, source=e.x-rack.x;
+    const d=abs(j-source);
+    const reach=5+142*t, width=7+8*t;
+    function crest(distance) {
+      const u=(distance-reach)/width;
+      return -8.5*bell(u)+3.7*bell(u+1.16)-1.95*bell(u+2.4);
+    }
+    const reflection=crest(2*w-source-j)+crest(2*w+source+j);
+    const trough=4.85*bell(d/10)*smooth(1-t/.32);
+    const roll=3.7*sin(PI*(j+w)/(2*w)+PI/2)*sin(12*t+source*.08)*smooth(t/.35);
+    return power*smooth(t/.055)*smooth((1.65-e.age)/.36)*
+      (trough+exp(-1.62*t)*(crest(d)+.83*reflection+roll));
+  }
   function wave(x) {
     let h=0;
     for(const {x:at,lag} of arrivals) {
       const d=abs(x-at), radius=2+lag*43;
       h+=smooth(1-lag/.38)*(1.9*bell(d/3)-1.78*bell((d-radius)/4)+.64*bell((d-radius-4)/3));
     }
-    return h;
+    for(const e of spills) h+=disturbance(x,e);
+    const v=min(rack.base+.4-water,h);
+    stats.crest=max(stats.crest,-v);
+    return v;
   }
+
+  // Returning fans burst through the rim of the depressed liquid. Each
+  // arc has its own break-up time. The tips fly free as the film retracts.
+  function fan(e,y) {
+    const {x,id,hit,power}=e;
+    for(let i=0;i<10;i++) {
+      const seed=i*2.399+id*3.5, sign=i%2?1:-1;
+      const t=hit-.024-.071*frac(i*.618);
+      const span=(.31+.11*cos(seed))*sqrt(power), u=t/span;
+      if(u<=0||u>=1) continue;
+      const high=power*(14+8*sin(seed+1.28));
+      const reach=sign*(22+11*sin(seed))*power;
+      const arc=k=>{
+        const a=x+sign*6+reach*k;
+        const v=y-4*k*((1-k)*high-1.5*sin(seed));
+        return [a,v,depth(a,v,2+5*sin(seed))];
+      };
+      const stream=[];
+      const tip=min(u,.33)*smooth((.56-u)/.32);
+      if(tip>.015) {
+        for(let j=0;j<=9;j++) {
+          const k=j/9, r=power*(2.55-1.94*k)*smooth((.48-u)/.27);
+          stream.push([...arc(k*tip),r,k+seed]);
+        }
+        sweep(stream,8);
+      }
+      const [a,h,z]=arc(u);
+      if(h<water+1) bead(a,h,z,(.91+.35*sin(seed))*power,1.34-.43*sin(PI*u),sign*(2*u-1)*.45);
+    }
+  }
+
+  function splash(e,w) {
+    const {hit:t,power,x,id,duration}=e;
+    if(t<0) return;
+    const y=water+surface(x-rack.x,time);
+    const energy=power*smooth(t/.048)*smooth(1-t/.51);
+    if(t<.56) {
+      const r=(7+53*t)*(.78+.28*power);
+      g.save();
+      g.translate(x,y+2.5);
+      g.globalAlpha=.93*smooth(1-t/.56);
+      for(const [offset,ink,width] of [[1,'#3b061c',2.5],[0,'#ff7245',1.13]]) {
+        g.strokeStyle=ink;g.lineWidth=width;
+        for(const start of [.1,1.25,2.47]) {
+          g.beginPath();g.ellipse(0,offset,r,r*D*1.2,0,start,start+.5);g.stroke();
+        }
+      }
+      g.restore();
+      contact(x,y+.6,energy,t,id,true,false,power*.68);
+      fan(e,y);
+      // Secondary rebound follows the trailing weight of the sheet.
+      if(t>duration) contact(x,y,.57*energy,t-duration,id+3,true,false,power*.43);
+    }
+
+    // Highlight just the moving crests, leaving the old glass visible.
+    for(const sign of [-1,1]) {
+      let j=x-rack.x+sign*(5+142*t);
+      if(abs(j)>w) j=2*w*Math.sign(j)-j;
+      if(abs(j)+6>w) continue;
+      g.save();
+      g.globalAlpha=min(1,.97*power*exp(-1.8*t)*smooth(t/.05)*smooth((1.65-e.age)/.36));
+      g.lineWidth=1.3;
+      g.strokeStyle='#ffcd87';
+      g.beginPath();
+      for(let dx=-5;dx<=5;dx++) {
+        const a=rack.x+j+dx;
+        g.lineTo(a,water+surface(a-rack.x,time)+wave(a)+.42);
+      }
+      g.stroke();
+      g.restore();
+    }
+  }
+
   function front(s,b,t,context) {
-    if(!s.pool||!arrivals.length) return;
-    const water=b.base-b.h*s.pool/s.maxV;
+    if(!level||(!arrivals.length&&!spills.length)) return;
     const w=77.5*b.stretch;
-    context.save();context.beginPath();context.rect(b.x-w,water-18,2*w,16+max(231,b.base+3)-water);
+    context.save();context.beginPath();context.rect(b.x-w,water-36,2*w,34+max(231,b.base+3)-water);
     context.clip();
     for(const {x,lag,col,q} of arrivals) {
       const j=x-b.x;
@@ -348,8 +617,9 @@ function createLiquid(firstSeen) {
       context.restore();
       contact(x,y,energy*max(0,1-age*1.4),lag,col,true);
     }
+    for(const e of spills) splash(e,w);
     composite();
     context.restore();
   }
-  return {start,jet,wave,finish:composite,front,audit};
+  return {start,jet,wave,finish:composite,front,audit,get level(){return level}};
 }
