@@ -54,6 +54,8 @@ header,.brand,.tools,.control,.switch,.toolbar,.param,.params,.subhead,footer,.p
 header,.pager,.dialogBar,footer { justify-content: space-between }
 header { padding: clamp(9px,1.45vh,18px) 0; gap: 16px }
 .brand { gap: 14px }
+.inspect { color:var(--warm); text-decoration:none; white-space:nowrap; margin-right:auto; padding:6px 0; border-bottom:1px solid #785035 }
+.inspect:hover,.inspect:focus-visible { color:var(--light); border-color:currentColor }
 .seal { width: 46px; color: #c28b53; filter: drop-shadow(0 2px 9px #9e352148) }
 .wordmark { color: #dbad78; font: bold 11px/1.6 Georgia,serif; letter-spacing: .36em }
 h1 { font-size: 28px; line-height: 1.25; letter-spacing: .17em }
@@ -292,6 +294,7 @@ body:has(dialog[open]) { overflow: hidden }
   .legend span { font-size:12px }
 }
 @media (max-width: 760px) {
+  .inspect { margin-right:0; font-size:13px }
   header, .toolbar { flex-wrap:wrap; padding:12px 0; gap:10px }
   .tools { flex: 1 1 100%; justify-content:space-between }
   .brand { margin-right: auto }

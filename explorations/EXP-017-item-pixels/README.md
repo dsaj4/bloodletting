@@ -5,20 +5,32 @@ subtype: exploration
 status: 探索中
 review: 待审阅
 updated: 2026-12-19
-summary: 离线并排比较四件器物的原版和两种骨白木刻轮廓，可切换密度、刻纹与背包实寸。
-recent_change: 交付四件八形的首轮样机、两档实寸截图及审图意见，保留静态试排边界。
-change_record: explorations/EXP-017-item-pixels/records/2026-12-19-review.md
+summary: 离线检视三维器物转二维像素的效果，对照实寸背包、原版和首轮骨白木刻轮廓。
+recent_change: 新增断桅斧、小丧钟与鲸落的旋转检视、同模两种画法、实寸对照和审图记录。
+change_record: explorations/EXP-017-item-pixels/records/2026-12-19-reliquary.md
 ---
 
 # EXP-017 器物像素形态与 2D 渲染探索
 
-**[打开离线样机](prototypes/index.html)**　·　[同瓶预览](records/axe-86.png)　·　[半浸对照](records/whale-62.png)　·　[审图记录](records/2026-12-19-review.md)
+**[第二轮 · 三维器物检视](prototypes/reliquary.html)**　·　[三件转面](records/turntable.gif)　·　[背包](records/rack-3d-86.png)　·　[瓶内](records/whale-3d-62.png)　·　[审图](records/2026-12-19-reliquary.md)
+
+[首轮 · 二维轮廓](prototypes/index.html)　·　[同瓶预览](records/axe-86.png)　·　[半浸对照](records/whale-62.png)　·　[审图](records/2026-12-19-review.md)
 
 ## 目标与核心假设
 
 小丧钟、断桅斧、母鹈鹕、鲸落分别占一格、横两格、竖两格、横三格。改变外轮廓、像素密度和刻线后，哪些特征能在小尺寸和玻璃后保留下来？原版取自 [T-079](../../docs/development/tasks/T-079-item-pixels/task.md) 指定的 T-076 固定试玩 `7bea36b97d487c83`。
 
-保留 `prototypes/` 内的相邻文件，直接双击 `index.html`。无需联网、安装依赖或启动工作台。建议浏览器缩放 100%。
+保留 `prototypes/` 内的相邻文件，双击相应 HTML 即可，无需联网、安装依赖或启动工作台。看实寸时建议浏览器缩放 100%。
+
+### 第二轮 · 转动时看厚度，静置时认形
+
+打开 `reliquary.html`。用户希望兼顾空间感和《Dungeonbound》的小图清晰度。这轮用三个新模型，观察转面时的遮挡和静置时的骨面、金属与血腔。
+
+- 拖动大图或按方向键转动，也可以点“自动旋转”。双击大图、按 Home 或点“复位”回到初始朝向。
+- 在“明暗块面”和“木刻精绘”之间切换，保持模型、角度和血量相同。“原版”为首轮取自固定试玩的静帧。
+- 背包把新画法与原版按相同格宽试排，点任一件可检视。瓶内显示当前版本，水线独立于腔内血量。两种实寸场景均保留器物静置朝向。
+
+### 首轮 · 四件器物的二维轮廓
 
 | 想看什么 | 操作 |
 | --- | --- |
@@ -30,7 +42,7 @@ change_record: explorations/EXP-017-item-pixels/records/2026-12-19-review.md
 
 用户确认首轮保留骨白木刻气质。实看时，钟口和斧刃在粗像素下仍能辨认，长喙和肋间红腔更依赖留白。各件取舍与局限见[审图记录](records/2026-12-19-review.md)。
 
-可选复测使用 Node.js 24 与可解析的 Playwright。运行 `node explorations/EXP-017-item-pixels/prototypes/check.cjs`，可用环境变量 `CHROMIUM` 指定本机 Chromium 可执行文件。检查仅打开本地样机。
+第二轮[审图记录](records/2026-12-19-reliquary.md)包含两种画法、视角稳定性和半浸时的局限。可选复测使用 Node.js 24 与可解析的 Playwright。在 `prototypes/` 运行 `node check-reliquary.cjs` 和 `node check.cjs`，可用环境变量 `CHROMIUM` 指定本机 Chromium 可执行文件。检查仅打开本地样机。
 
 ## 退出与采纳条件
 
