@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>骨白木刻 · 器物试样 | Bloodletting</title>
+  <link rel="stylesheet" href="ink.css">
+  <script defer src="woodcut.js"></script>
+  <script defer src="plates.js"></script>
+  <script defer src="display.js"></script>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <svg class="seal" viewBox="0 0 58 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4">
+        <path d="M29 1v12M25 6h8M23 12l6 5 6-5M17 15 3 8l5 16 4 3M41 15l14-7-5 16-4 3M29 12 15 28l1 12 13 14 13-14 1-12z"/>
+        <path d="m20 19-8 12 1 11 8 8M38 19l8 12-1 11-8 8M9 31 3 23l4 17 10 8M49 31l6-8-4 17-10 8M21 51l8 7 8-7M29 53v10"/>
+        <path stroke="none" fill="#ab292d" d="m29 19 9 16-2 7-7 5-8-6-1-7z"/>
+        <path stroke="none" fill="#e5503c" d="m29 22-7 13 2 6 4-2z"/><path d="m27 29-3 6m5 11 5-4" stroke="#ffd598"/>
+      </svg>
+      <div><div class="wordmark">BLOODLETTING</div><h1>骨白木刻<span>器物试样</span></h1></div>
+    </div>
+    <div class="tools">
+      <div class="control" role="group" aria-label="静态腔体">
+        <button data-fill="0">空腔</button>
+        <button data-fill="0.5">半满</button>
+        <button data-fill="1">蓄满</button>
+      </div>
+      <button id="shadow" class="switch" aria-pressed="false">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.6"/><path fill="currentColor" d="M10 2.4a7.6 7.6 0 0 1 0 15.2Z"/></svg>剪影
+      </button>
+      <button id="grid" class="switch" aria-pressed="false">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 2.5h15v15h-15ZM7.5 3v14M12.5 3v14M3 7.5h14M3 12.5h14"/></svg>像素格
+      </button>
+    </div>
+  </header>
+  <main>
+    <noscript>请启用 JavaScript 以查看器物。</noscript>
+    <nav id="items" aria-label="选择器物"></nav>
+    <div class="toolbar">
+      <div class="control modes" role="group" aria-label="对照项目">
+        <button data-mode="form">轮廓</button>
+        <button data-mode="density">像素密度</button>
+        <button data-mode="finish">刻纹</button>
+      </div>
+      <div class="params">
+        <div id="formChoice" class="param" role="group" aria-label="固定器形">
+          <button data-form="0">甲</button><button data-form="1">乙</button>
+        </div>
+        <div id="resolution" class="param" role="group" aria-label="候选每格像素数">
+          <span>每格</span><button data-res="27">27 px</button><button data-res="54">54 px</button>
+        </div>
+      </div>
+      <p id="caption" aria-live="polite"></p>
+    </div>
+
+    <div id="versions" class="control" role="group" aria-label="切换对照图" hidden>
+      <button data-version="0"></button>
+      <button data-version="1"></button>
+      <button data-version="2"></button>
+    </div>
+    <section id="proofs" class="triptych" aria-label="原版与两幅候选的放大图"></section>
+
+    <section aria-labelledby="actual">
+      <div class="subhead">
+        <h2 id="actual">瓶内实寸</h2>
+        <div class="param" role="group" aria-label="背包格宽">
+          <button data-size="86">86 px</button><button data-size="62">62 px</button>
+        </div>
+        <span class="rule" aria-hidden="true"></span>
+        <div class="control" role="group" aria-label="瓶内底水">
+          <button data-water="dry">无底水</button>
+          <button data-water="half">半浸</button>
+          <button data-water="full">浸没</button>
+        </div>
+      </div>
+      <div id="racks" class="triptych" aria-label="玻璃瓶内三列三行试排"></div>
+    </section>
+    <footer>
+      <span id="footnote"></span>
+      <span>静态试排 <i>◆</i> 选瓶中器物可切换放大图</span>
+    </footer>
+  </main>
+  <dialog aria-labelledby="detailTitle">
+    <div class="dialogBar">
+      <h2 id="detailTitle"></h2><button id="close" aria-label="关闭放大图">×</button>
+    </div>
+    <div class="lens"></div>
+    <div class="pager"><button id="prev">← 上一幅</button><span id="zoom"></span><button id="next">下一幅 →</button></div>
+  </dialog>
+  <template id="proof">
+    <button class="proof">
+      <span class="legend"><strong></strong><span></span></span>
+      <span class="drawing"></span>
+      <span class="loupe" aria-hidden="true">
+        <svg viewBox="0 0 21 21"><circle cx="8" cy="8" r="6"/><path d="m12.8 12.8 6 6M8 5v6M5 8h6"/></svg>
+      </span>
+      <span class="ticks" aria-hidden="true"></span>
+    </button>
+  </template>
+  <template id="rack">
+    <div class="rack">
+      <div class="glass">
+        <canvas aria-hidden="true"></canvas>
+      </div>
+      <div class="rackName"></div>
+    </div>
+  </template>
+  <img id="source" src="original.png" alt="" hidden>
+  <img id="jar" src="glass.png" alt="" hidden>
+</body>
+</html>
