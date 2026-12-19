@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>双瓶血流 · Bloodletting</title>
+<style>
+/*HUD*/
+*{box-sizing:border-box}
+:root{--ivory:#edd9b6;--gold:#c89d67;--rust:#b33f35;--dim:#a48b72;--line:#534033;--paper:#dcba88;--ritual:KaiTi,STKaiti,SimSun,serif}
+body{background:#050407;color:var(--ivory);margin:0;display:flex;flex-direction:column;height:100vh;height:100dvh;
+  font:14px/1.4 "Microsoft YaHei UI","Microsoft YaHei",sans-serif;user-select:none}
+button,select{font:inherit;cursor:pointer;border:none;color:inherit;background:none;padding:0;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;touch-action:manipulation}
+button:hover,select:hover{color:#fff3d9}
+:focus-visible{outline:2px solid #f1c27e;outline-offset:3px}
+button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+[hidden]{display:none!important}
+#field{flex:1;min-height:0;overflow:hidden;position:relative;background:radial-gradient(#120d10,#030204 81%)}
+#stage{width:1600px;height:900px;position:absolute;left:50%;top:50%;transform-origin:center;overflow:hidden;isolation:isolate;
+  background:#050407;touch-action:manipulation}
+#stage:after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 68px #0802029e;pointer-events:none;z-index:5}
+#scene,#pair,#loupe{position:absolute;inset:0;width:1600px;height:900px;image-rendering:pixelated}
+#pair{z-index:6;background:#050407}
+#pair:after{content:"";position:absolute;inset:0 50% 0 auto;width:1px;background:#a67949;
+  box-shadow:0 0 0 1px #130b08,0 0 26px 9px #050306b3;pointer-events:none}
+.badge,#lenses{position:absolute;top:28px;border:1px solid #73543b;background:#0c0809eb;
+  box-shadow:inset 0 0 0 3px #130c0b,0 3px 20px #0009;font:600 22px/1.2 var(--ritual);height:56px}
+.badge{display:flex;align-items:center;gap:13px;padding:0 22px}
+.badge i{color:var(--gold);font:italic 25px Georgia}
+.badge:first-of-type{left:32px}.badge:last-of-type{right:32px}
+#lenses{left:50%;transform:translateX(-50%);display:flex;z-index:1;padding:4px}
+#lenses button{height:100%;min-width:114px;padding:0 12px}
+#panel{background:linear-gradient(180deg,#181113,#100c0d 39%,#0b090b);position:relative;flex:none;
+  border-top:1px solid #50332a;box-shadow:0 -2px 0 #120a0c;padding:0 max(22px,4.2vw) max(11px,env(safe-area-inset-bottom))}
+#panel>div{max-width:1500px;margin:auto}
+#timeline{height:51px;position:relative;margin:0 9px;--pos:0%}
+#slider{width:calc(100% + 16px);margin:0 -8px;height:26px;cursor:ew-resize;position:absolute;
+  appearance:none;background:transparent;z-index:2;touch-action:none}
+#timeline:before{content:"";position:absolute;top:12px;width:100%;height:3px;
+  background:linear-gradient(90deg,#963229,#e56b4c var(--pos),#4c3932 var(--pos));box-shadow:0 1px #080506}
+#slider::-webkit-slider-thumb{appearance:none;background:#ffe0a5;width:12px;height:12px;border:2px solid #8a3529;
+  box-shadow:0 0 0 1px #edb77c,0 0 9px #d75236;transform:rotate(45deg)}
+#slider::-moz-range-thumb{width:11px;height:11px;background:#ffe0a5;transform:rotate(45deg);border:2px solid #8a3529}
+#marks button{position:absolute;transform:translateX(-50%);top:22px;height:22px;font-size:12px;
+  color:#c3a082;letter-spacing:1px;white-space:nowrap;min-width:34px}
+#marks button:before{content:"";position:absolute;top:-12px;width:6px;height:6px;
+  transform:rotate(45deg);background:#b39168;box-shadow:0 0 0 2px #180d0e}
+#marks button:hover,#marks button[aria-current=true]{color:#ffdeac}
+#marks button[aria-current=true]:before,#marks button:hover:before{background:#ffda9c;box-shadow:0 0 6px #ea6646}
+#bar,.cluster,.group,#transport,#mode{display:flex;align-items:center}
+#bar{justify-content:space-between;gap:12px}
+.cluster{gap:clamp(12px,2vw,34px)}
+.ident{display:flex;align-items:center;gap:10px}
+.ident b{display:block;font:600 20px/1 var(--ritual);letter-spacing:4px}
+.ident small{display:block;font:10px/1 Georgia;letter-spacing:2.1px;color:var(--gold);margin-top:6px}
+.group{border:1px solid var(--line);padding:3px;gap:3px;background:#0a0709}
+.group button{height:32px;min-width:75px;padding:0 14px;color:#c4a891;letter-spacing:1px}
+.group button:hover{background:#251917;color:var(--ivory)}
+.group button[aria-pressed=true]{box-shadow:inset 0 0 0 1px #a56a48,inset 0 1px 0 1px #bb8060;
+  background:linear-gradient(#642923,#49201c);color:#ffdfaf}
+.group svg{width:17px;height:17px}
+#transport{gap:5px}
+#transport button,#expand{width:36px;height:38px;color:#d9b891}
+#transport button:hover,#expand:hover{color:#ffebc3}
+#transport #play{width:44px;height:44px;border:1px solid #aa7850;color:#ffe3b1;
+  border-radius:50%;background:radial-gradient(#85362a,#401715);box-shadow:inset 0 0 0 3px #220f10}
+#transport #play:hover{border-color:#eec08f;background:#8e3927}
+#time{font:17px/1 Cambria,Georgia,serif;font-variant-numeric:tabular-nums;min-width:108px;text-align:center}
+#time span{color:#b5977e;font-size:15px}
+#speeds{display:flex;gap:14px;align-items:center}
+#speeds button{height:34px;min-width:32px;color:#b8997d;font:16px Cambria,Georgia,serif}
+#speeds button[aria-pressed=true]{color:#ffe1b6;border-bottom:2px solid #bd5640}
+#speeds button:hover{color:white}
+#restore{position:absolute;right:18px;bottom:16px;width:42px;height:42px;
+  background:#0c0808d9;border:1px solid #846042;opacity:0}
+#restore:hover,#restore:focus-visible,#field.awake #restore{opacity:1}
+@media(max-width:1070px){.ident{display:none}.cluster{gap:14px}#speeds{gap:4px}}
+@media(max-width:830px){
+  #panel{padding-inline:12px}
+  .cluster,#bar{gap:6px}.group button{padding:0 9px;min-width:51px}
+  #speeds button{font-size:14px}#transport{gap:1px}#time{min-width:95px}
+  #transport button,#expand{width:30px}
+}
+@media(max-width:700px){
+  #bar{flex-wrap:wrap;justify-content:center}#bar>.cluster{justify-content:center;gap:10px}
+  #expand{display:none}#time{min-width:80px;font-size:15px}#time span{font-size:13px}
+  #transport button{width:27px}#transport #play{width:36px;height:36px}
+  #speeds button{min-width:27px}#marks button{font-size:11px}
+  #lenses{height:100px;top:10px}#lenses button{min-width:200px;font-size:44px}
+  .badge{font-size:44px;height:100px;top:10px}
+}
+@media(max-height:530px) and (min-width:701px){
+  #timeline{height:26px}#panel{padding-bottom:5px}#marks button{display:none}
+}
+@media(max-height:470px) and (max-width:700px){
+  #timeline{height:26px}#marks button{display:none}
+}
+</style>
+</head>
+<body>
+<main id="field" aria-label="双瓶血流回放">
+  <div id="stage" class="spare" data-place="fight">
+    <canvas id="scene" aria-label="左侧常搏凡心，右侧双瓣裂心"></canvas>
+    <div id="ink" aria-hidden="true"></div>
+    <section id="pair" hidden aria-label="同一战斗时刻的局部放大">
+      <canvas id="loupe" width="1024" height="576"></canvas>
+      <span class="badge"><i>A</i>原版</span><span class="badge"><i>B</i>立体</span>
+      <div id="lenses" class="group" role="group" aria-label="对照部位">
+        <button data-lens="0">左瓶口</button><button data-lens="1">右瓶口</button>
+        <button data-lens="2">分流</button><button data-lens="3">液面</button>
+      </div>
+    </section>
+  </div>
+  <button id="restore" hidden title="显示控制栏 (Esc)" aria-label="显示控制栏">
+    <svg viewBox="0 0 24 24"><path d="M9 3v6H3m12-6v6h6M9 21v-6H3m12 6v-6h6"/></svg>
+  </button>
+</main>
+<footer id="panel">
+  <div>
+    <div id="timeline">
+      <input id="slider" aria-label="时间线，每步为 1/120 秒" type="range" min="0" step="1" value="0">
+      <div id="marks"></div>
+    </div>
+    <div id="bar">
+      <div class="cluster">
+        <div class="ident">
+          <svg width="33" height="42" viewBox="0 0 33 42" aria-hidden="true">
+            <path fill="none" stroke="#a37549" d="M16.5 1 31 26 16.5 41 2 26Zm-14 25H31M16.5 4v35"/>
+            <path stroke="#e1a369" fill="#811923" d="M16.5 10c-.4 5-8 12-8 17a8 8 0 0 0 16 0c0-5-7.4-12-8-17Z"/>
+            <path fill="#c7352d" d="M16 15 10 27l6 6 4-6Z"/><path fill="#f9ba74" d="m15 20-4 6 1 3Z"/>
+          </svg>
+          <div><b>双瓶血流</b><small>BLOODLETTING</small></div>
+        </div>
+        <div class="group" id="mode" role="group" aria-label="画面">
+          <button data-mode="a" title="原版 (A)">原版</button>
+          <button data-mode="b" title="立体血流 (B)">立体</button>
+          <button data-mode="ab" title="同帧对照 (C)">
+            <svg viewBox="0 0 24 24"><path d="M9 5H2v14h7m6-14h7v14h-7M12 2v20"/></svg>同帧对照
+          </button>
+        </div>
+      </div>
+      <div class="cluster">
+        <div id="transport">
+          <button id="replay" title="从头重播 (R)" aria-label="重播">
+            <svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 7M4 5v6h6"/></svg>
+          </button>
+          <button id="prev" title="上一帧 (←)" aria-label="上一帧">
+            <svg viewBox="0 0 24 24"><path d="M5 5v14m14-14L9 12l10 7Z"/></svg>
+          </button>
+          <button id="play" title="播放或暂停 (空格)">
+            <svg viewBox="0 0 24 24"><path id="symbol" fill="currentColor" stroke="none"/></svg>
+          </button>
+          <button id="next" title="下一帧 (→)" aria-label="下一帧">
+            <svg viewBox="0 0 24 24"><path d="M19 5v14M5 5l10 7-10 7Z"/></svg>
+          </button>
+        </div>
+        <div id="time"><span></span></div>
+        <div id="speeds" role="group" aria-label="播放速度">
+          <button data-speed="0.25">¼×</button><button data-speed="0.5">½×</button><button data-speed="1">1×</button>
+        </div>
+        <button id="expand" title="隐藏控制栏 (H)" aria-label="隐藏控制栏">
+          <svg viewBox="0 0 24 24"><path d="M3 9V3h6m12 6V3h-6M3 15v6h6m12-6v6h-6"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</footer>
+<script>
+/*RITUAL*/
+</script>
+<script>
+/*LIQUID*/
+</script>
+<script>
+'use strict';
+const review=(()=>{
+  const $=id=>document.getElementById(id);
+  const fps=BL.HZ, end=13*fps;
+  const starts=new WeakMap();
+  const liquid=createLiquid(seg=>starts.get(seg));
+  const loupe=$('loupe').getContext('2d');
+  const marks=[['入瓶',.175],['分流',2.25],['落滴',4.5],['触底',6.5],['停流',8],['复流',10.25],['溢流',12.5]];
+  const lenses=[[290,198,160],[734,198,192],[290,289,240],[240,405,256]];
+  const scene=$('scene'), field=$('field'), pair=$('pair'), slider=$('slider');
+  let run, paths, tick=0, mode='b', lens=0, speed=1;
+  let playing=false, origin=0, offset=0, asleep;
+  const now=()=>performance.now();
+
+  // Follow the same input trace on scrubs and real-time playback. Only
+  // a change in the engine's route object can open or close a branch.
+  function trace(s) {
+    const last=paths[s.side];
+    if(last?.flow===s.flow) return;
+    const rows=new Map();
+    for(const seg of s.flow.visible) {
+      const id=[seg.parent,seg.from,seg.col,seg.end].join('/');
+      const since=last?.rows.get(id)??s.t;
+      rows.set(id,since);
+      starts.set(seg,since);
+    }
+    paths[s.side]={flow:s.flow,rows};
+  }
+  function simulate(target) {
+    if(!run || target<tick) {
+      run=Voyage.run=new BL.Run(24);
+      run.enter('1A');run.start();
+      tick=0; paths=[];
+      trace(run.game.me);trace(run.game.foe);
+    }
+    const f=run.game;
+    while(tick<target) {
+      f.advance(++tick/fps);
+      if(tick===8*fps && !f.click(1)) throw Error('引航灯未就绪');
+      trace(f.me);trace(f.foe);
+    }
+    return f;
+  }
+
+  // Sample the same rectangle from each native 1024 × 576 render,
+  // sharing a frozen game tick. Never compare left and right opponents.
+  function render(target=tick) {
+    const f=simulate(target), sides=[f.me,f.foe];
+    const anim=drawHUD(run,$('ink'));
+    function pass(custom) {
+      Voyage.liquid=custom?liquid:null;
+      Art.render(f.t);
+      Art.duel(sides,false,anim);
+    }
+    if(mode==='ab') {
+      const [x,y,width]=lenses[lens];
+      const height=width*9/8;
+      // A cast can reach across the table even in a single-bottle crop.
+      Voyage.slice=anim.fx.some(e=>e.type==='fire')?null:(lens===1?1:0);
+      Voyage.crop=[x-width/2,width,y-height/2,height];
+      loupe.imageSmoothingEnabled=false;
+      for(const i of [0,1]) {
+        pass(i);
+        loupe.drawImage(scene,x-width/2,y-height/2,width,height,i*512,0,512,576);
+      }
+      Voyage.slice=Voyage.crop=null;
+    } else pass(mode==='b');
+    slider.value=tick;
+    slider.setAttribute('aria-valuetext',f.t.toFixed(3)+' 秒');
+    $('timeline').style.setProperty('--pos',tick/end*100+'%');
+    $('time').innerHTML=f.t.toFixed(3)+' <span>/ 13 s</span>';
+    for(const button of $('marks').children)
+      button.setAttribute('aria-current',Math.abs(tick-button.value)<=1);
+  }
+  function clock() {
+    origin=now();
+    offset=tick;
+  }
+  function play(value) {
+    playing=value;
+    clock();
+    $('play').setAttribute('aria-label',playing?'暂停':'播放');
+    $('symbol').setAttribute('d',playing?'M5 4h5v16H5zm9 0h5v16h-5Z':'M6 3v18l14-9Z');
+  }
+  function seek(value,resume=false) {
+    render(Math.max(0,Math.min(end,Math.round(value))));
+    play(resume);
+  }
+  function frame(ms) {
+    if(playing && ms>=origin) {
+      const next=offset+Math.floor((ms-origin)*fps*speed/1000);
+      if(next>end) seek(0,true);
+      else if(next!==tick) render(next);
+    }
+    requestAnimationFrame(frame);
+  }
+  function select(group,name,value) {
+    for(const el of $(group).children) el.setAttribute('aria-pressed',el.dataset[name]===String(value));
+  }
+  function view(next) {
+    mode=next;
+    pair.hidden=mode!=='ab';
+    select('mode','mode',mode);
+    render();clock();
+  }
+  function focus(i) {
+    lens=i;
+    select('lenses','lens',lens);
+    if(mode==='ab') {render();clock()}
+  }
+  function rate(value) {
+    speed=value;clock();select('speeds','speed',speed);
+  }
+  function fit() {
+    const k=Math.min(field.clientWidth/1600,field.clientHeight/900);
+    $('stage').style.transform='translate(-50%,-50%) scale('+k+')';
+  }
+  function wake() {
+    if($('restore').hidden) return;
+    field.classList.add('awake');
+    clearTimeout(asleep);
+    asleep=setTimeout(()=>field.classList.remove('awake'),1300);
+  }
+  function expand(on) {
+    $('panel').hidden=on;$('restore').hidden=!on;
+    fit();wake();
+  }
+
+  slider.max=end;
+  for(const [label,t] of marks) {
+    const button=document.createElement('button');
+    button.textContent=label;
+    button.title='定格在 '+t+' 秒';
+    button.value=Math.round(t*fps);
+    button.style.left='clamp(10px,'+100*t*fps/end+'%,100% - 10px)';
+    button.onclick=()=>seek(+button.value);
+    $('marks').append(button);
+  }
+  for(const button of $('mode').children) button.onclick=()=>view(button.dataset.mode);
+  for(const button of $('lenses').children) button.onclick=()=>focus(+button.dataset.lens);
+  for(const button of $('speeds').children) button.onclick=()=>rate(+button.dataset.speed);
+  $('play').onclick=()=>play(!playing);
+  $('replay').onclick=()=>seek(0,true);
+  $('prev').onclick=()=>seek(tick-1);
+  $('next').onclick=()=>seek(tick+1);
+  $('expand').onclick=()=>expand(true);
+  $('restore').onclick=()=>expand(false);
+  slider.onpointerdown=()=>play(false);
+  slider.oninput=()=>seek(+slider.value);
+  scene.onclick=$('loupe').onclick=()=>play(!playing);
+  field.onpointermove=wake;
+  field.onpointerdown=wake;
+  document.addEventListener('visibilitychange',clock);
+  document.addEventListener('keydown',e=>{
+    if(e.altKey||e.metaKey||e.ctrlKey) return;
+    const key=e.key.toLowerCase();
+    if(['arrowleft','arrowright'].includes(key)) {
+      e.preventDefault();
+      seek(tick+(key==='arrowleft'?-1:1)*(e.shiftKey?fps:1));
+      return;
+    }
+    if(e.repeat) return;
+    if(key===' ') {e.preventDefault();play(!playing)}
+    if(key==='r') seek(0,true);
+    if(key==='a'||key==='b'||key==='c') view(key==='c'?'ab':key);
+    if(key==='h') expand(!$('panel').hidden);
+    if(key==='escape') expand(false);
+    if(mode==='ab'&&['1','2','3','4'].includes(key)) focus(+key-1);
+  });
+  new ResizeObserver(fit).observe(field);
+  focus(0);rate(1);fit();view(mode);
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) seek(21);
+  else play(true);
+  requestAnimationFrame(frame);
+  return {seek,view,focus,rate,play,liquid,lenses,get game(){return run.game},get tick(){return tick}};
+})();
+</script>
+</body>
+</html>
