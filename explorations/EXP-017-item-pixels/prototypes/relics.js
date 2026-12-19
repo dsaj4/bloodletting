@@ -214,9 +214,99 @@ const Relics = (() => {
     socket(0,-43,0,21,6);
     socket(100,-43,0,47,6);
   }
+  function lamp({turn,cord,leaf,pearl,seal,socket}) {
+    // Blown reservoir. The two arms stand clear of the glass even at the narrow rack size.
+    turn('glass',0,0,0,[[-52,13],[-43,20],[-27,21],[9,21],[32,24],[43,23],[52,15]],18);
+    // A pair of narrow blown ridges catches light on the front of the glass.
+    cord('silver',[[-8,-36,19,.25],[-9,-29,19,1.25],[-9,-12,19,.92],[-9,-5,19,.2]],6);
+    cord('silver',[[-9,0,19,.9],[-9,5,19,.35]],6);
+    socket(0,-94,0,20,8);
+    turn('iron',0,0,0,[[-81,10,'gold'],[-77,15,'iron'],[-74,15,'bone'],[-63,27,'bone'],
+      [-60,31,'gold'],[-57,32,'bronze'],[-55,29,'iron'],[-49,26,'gold'],[-46,24,'iron'],[-44,18]],12);
+    for(let i=0;i<8;i++) {
+      const a=i*TAU/8;
+      const point=(r,h,w)=>[cos(a)*r,h,sin(a)*r,w];
+      cord('bronze',[point(13,-76,1),point(29,-61,2),point(31,-59,1)]);
+      pearl('gold',...point(29,-54,2.5));
+    }
+    for(const s of [-1,1]) {
+      // Recessed steel struts on both faces. The side loops meet at brass pivots.
+      for(const z of [1,-1]) {
+        cord('iron',[[15*s,-52,15*z,3],[18*s,-33,15*z,2],[19*s,31,16*z,2],[14*s,52,15*z,3]]);
+        cord('gold',[[15*s,-51,18*z,1],[18*s,-33,17*z,1],[19*s,31,18*z,1],[14*s,51,18*z,1]]);
+      }
+      cord('bone',[[23*s,-56,0,5],[33*s,-49,0,4.7],[40*s,-29,0,3.3],
+        [39*s,20,0,3.3],[33*s,40,0,4],[22*s,51,0,6]]);
+      for(const [x,y] of [[33,-47],[34,37]]) {
+        turn('bronze',x*s,y,0,[[-6,4,'gold'],[-4,5.8,'iron'],[4,5.8,'gold'],[6,4]],8,'z');
+        pearl('gold',x*s,y,6,2.7);
+      }
+      leaf('bone',[[12*s,50,65,5],[27*s,46,62,6],[38*s,39,52,4],[46*s,31,31,.5]],'bronze');
+      cord('gold',[[0,47,27,2.2],[10*s,39,23,2.2],[14*s,32,20,1.8],[13*s,22,19,.2]]);
+    }
+    turn('iron',0,0,0,[[42,22,'gold'],[45,27,'iron'],[49,28,'bronze'],[52,29,'bone'],
+      [58,24,'bone'],[62,17,'gold'],[66,15,'iron'],[69,12]],14);
+    // A faceted wick holder on the front, a plain rivet at the rear.
+    seal(0,-47,25,10,15,1);
+    pearl('bronze',0,-49,-26,6,6,3);
+    seal(0,47,27,8,10,1,'iron');
+    cord('bone',[[0,64,0,10],[0,76,0,10],[11,86,0,9],[23,85,0,7],[35,75,0,5],[43,60,0,.5]]);
+    cord('neck',[[0,67,8,4],[1,76,8,4],[11,86,8,4],[23,84,6,3],[34,74,5,1]]);
+    turn('bronze',0,71,0,[[-2,10,'gold'],[0,12,'bronze'],[3,11]],10);
+  }
+
+  function crab({turn,cord,leaf,pearl,socket}) {
+    // A ceramic shell with a raised spiral following its curved surface.
+    socket(2,-45,-5,13,6);
+    pearl('china',2,-12,-5,27,26,22,24);
+    const curl=[];
+    for(let i=0;i<=46;i++) {
+      const t=i/46,a=1.54-t*10.8,r=.91-t*.85;
+      curl.push([2+27*r*cos(a),-12+26*r*sin(a),-5+22*Math.sqrt(1-r*r),3.4-2*t]);
+    }
+    cord('steel',curl,7);
+    cord('iron',curl.map(([x,y,z,r])=>[x,y,z+r*.7,r*.53]),6);
+    // Concentric ceramic ridges wrap around the broad back.
+    for(const r of [.56,.84]) {
+      const ridge=[];
+      for(let i=0;i<=28;i++) {
+        const a=i*TAU/28;
+        ridge.push([2+27*r*cos(a),-12+26*r*sin(a),-5-22*Math.sqrt(1-r*r),1.6]);
+      }
+      cord(r>.7?'steel':'gold',ridge);
+    }
+    turn('gold',2,-12,-28,[[-1,4],[2,4.5]],8,'z');
+    pearl('iron',0,14,-1,24,14,16,14);
+    pearl('glass',0,17,12,18,12,12,16);
+    for(const s of [-1,1]) {
+      for(let i=0;i<3;i++) {
+        const x=16+i*8, y=27-i*4, z=8-i*8;
+        cord('steel',[[10*s,15,z,4.5],[x*s,y,z+1,3.8],[(x+4)*s,y+5,z+3,2.7]]);
+        pearl('bronze',x*s,y,z+3,3.7);
+        cord('bone',[[x*s,y,z+4,3.5],[(x+4)*s,y+5,z+5,2.8],[(x+8)*s,y+15,z+6,.3]]);
+      }
+      // The eyes sit in front of the rim. Leave the central window open.
+      cord('bronze',[[s*18,17,15,4],[s*11,9,19,3],[s*9,3,21,2.5]]);
+      pearl('ink',s*9,3,22,5);
+      pearl('gold',s*9,2,26,2.8);
+      pearl('bone',s*9-1,1,28,1);
+      // Staggered opposing claws with a triangular gap between the fingers.
+      const h=s<0?-3:3;
+      cord('steel',[[s*17,16,9,5],[s*25,20,13,4],[s*32,12+h,16,5]]);
+      pearl('gold',s*25,19,16,3.5);
+      const claw=(...rows)=>leaf('bone',rows.map(([x,y,b,d])=>[s*x,h+y,h+b,d,16]),'bronze','china');
+      claw([22,3,4,1],[26,-10,10,5],[31,0,16,8],[38,3,15,7],[43,1,8,2],[44,-1,0,0]);
+      claw([34,6,10,4],[38,-4,11,6],[42,-10,5,4],[44,-16,-15,0]);
+      pearl('china',s*33,9+h,22,4.6,4,3);
+    }
+  }
+
+  // Single source of truth for rack, glass, hit targets and original plate crops.
   return {
-    axe:   {name:'断桅斧',id:'0028',cells:2,atlasX:54, pose:[-12,10], mesh:cast(axe)},
-    bell:  {name:'小丧钟',id:'0034',cells:1,atlasX:0,  pose:[13,-14], mesh:cast(bell)},
-    whale: {name:'鲸落',  id:'0053',cells:3,atlasX:216,pose:[-9,9], mesh:cast(whale)}
+    lamp:  {name:'鲸油长灯',id:'0018',x:0,y:0,w:1,h:2,atlasX:0,  sheet:'extra',pose:[-13,7],mesh:cast(lamp)},
+    crab:  {name:'白瓷寄居蟹',id:'0047',x:1,y:1,w:1,h:1,atlasX:54, sheet:'extra',pose:[-8,8],mesh:cast(crab)},
+    axe:   {name:'断桅斧',id:'0028',x:1,y:0,w:2,h:1,atlasX:54, pose:[-12,10],mesh:cast(axe)},
+    bell:  {name:'小丧钟',id:'0034',x:2,y:1,w:1,h:1,atlasX:0,  pose:[13,-14],mesh:cast(bell)},
+    whale: {name:'鲸落',  id:'0053',x:0,y:2,w:3,h:1,atlasX:216,pose:[-9,9],mesh:cast(whale)}
   };
 })();

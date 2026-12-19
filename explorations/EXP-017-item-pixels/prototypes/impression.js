@@ -12,6 +12,7 @@ const Impression = (() => {
     wood:    '1e1120 3a202a 5e2f2e 844431 a66039 c8864c f2b970',
     leather: '110d16 22101f 401d2c 54263a 753541 975042 c28155',
     bone:    '291824 51313a 896052 b18564 d7af7d f7dca3 fff5d6',
+    china:   '171526 292d47 47506c 7d879d b8b9bb ece1c8 fff9de',
     glass:   '26071b 53091f 7e0c24 a30e29 d11c30 f23c3b ffa476',
     neck:    '1a0818 350923 560d24 761029 9f1429 d33336 f8ab76',
     ruby:    '30091c 630825 960e2a d81c39 ff3e42 ff9461 ffe9bc',
@@ -99,7 +100,7 @@ const Impression = (() => {
           // Wide faces read first. Short strokes only break up the shadow and the light boundary.
           const tooth=sin(p*1.26+h*.63+q*.84)+sin(h*.36-p*.26+q*.56)*.48;
           const stripe=sin(.26*p+.12*q+.09*h);
-          if(glossy || glass) {
+          if(glossy || glass || m===number.china) {
             if(spec>.94 || (spec>.83 && stripe>.61)) tone++;
             else if ((spec<.75 && spec>.56 && stripe<-.15) || (glossy && stripe<-.66)) tone--;
             if(glass && z>.75) tone=max(3,tone);

@@ -2,7 +2,7 @@
 const $ = sel => document.querySelector(sel);
 const buttons = sel => document.querySelectorAll(sel);
 const state = {
-  key:'axe', finish:'carved', candidate:'carved', fill:1, scene:'rack', size:86, water:'half',
+  key:'lamp', finish:'carved', candidate:'carved', fill:1, scene:'jar', size:86, water:'low',
   yaw:0, pitch:0, spinning:false
 };
 const titles = {source:'原版',planes:'明暗块面',carved:'木刻精绘'};
@@ -15,16 +15,17 @@ const canvas = () => document.createElement('canvas');
 
 function original(item,cell) {
   const out=canvas();
-  out.width=cell*item.cells; out.height=cell;
+  out.width=cell*item.w; out.height=cell*item.h;
   const ctx=out.getContext('2d');
   ctx.imageSmoothingEnabled=false;
-  ctx.drawImage($('#sheet'),item.atlasX,state.fill*216,item.cells*54,54,0,0,out.width,cell);
+  ctx.drawImage(document.getElementById(item.sheet || 'sheet'),item.atlasX,state.fill*216,
+    item.w*54,item.h*54,0,0,out.width,out.height);
   return out;
 }
 
 function stamp(item,cell,finish) {
   if (finish==='source') return original(item,cell);
-  const projection=Impression.project(item,cell*item.cells,cell,cell,...item.pose);
+  const projection=Impression.project(item,cell*item.w,cell*item.h,cell,...item.pose);
   return Impression.print(canvas(),projection,finish,state.fill);
 }
 
@@ -41,14 +42,14 @@ function inspect() {
   const item=Relics[state.key];
   const {w,h,step,width,height}=stage;
   if(fixed()) {
-    const zoom=Math.max(1,Math.floor(Math.min(.9*w/(54*item.cells),.76*h/54)));
-    hero.width=item.cells*54; hero.height=54;
+    const zoom=Math.max(1,Math.floor(Math.min(.9*w/(54*item.w),.86*h/(54*item.h))));
+    hero.width=item.w*54; hero.height=item.h*54;
     hero.getContext('2d').drawImage(original(item,54),0,0);
     hero.style.width=hero.width*zoom+'px';
     hero.style.height=hero.height*zoom+'px';
   } else {
     const [a,b]=item.pose;
-    const cell=Math.min(height*.89,width*(item.cells===1 ? .75 : .87)/item.cells);
+    const cell=Math.min(height*(item.h>1 ? .96 : .89)/item.h,width*(item.w===1 ? .75 : .87)/item.w);
     const view=Impression.project(item,width,height,cell,a+state.yaw,clampPitch(b+state.pitch),true);
     Impression.print(hero,view,state.finish,state.fill);
     hero.style.width=width*step+'px';
@@ -57,25 +58,33 @@ function inspect() {
   $('#degrees').textContent=fixed()?'—':wrap(Math.round(state.yaw))+'°';
 }
 
+function drawBottle(target,finish) {
+  const sprites={};
+  for(const [id,item] of Object.entries(Relics)) sprites[id]=stamp(item,state.size,finish);
+  Cabinet.bottle($(target),$('#jar'),state.size,sprites,state.water);
+}
+
 function inventory() {
-  const {size,candidate,finish,scene,key,water}=state;
+  const {size,candidate,finish,scene}=state;
   const rack=scene==='rack';
   document.body.style.setProperty('--cell',size+'px');
   $('#pack').hidden=!rack;
   $('#bottle').hidden=rack;
-  const sprites={};
   for(const [id,item] of Object.entries(Relics)) {
-    const art=sprites[id]=stamp(item,size,rack?candidate:finish);
     if(rack) {
-      Cabinet.slot($('#fresh [data-id='+id+'] canvas'),id,art,size);
+      Cabinet.slot($('#fresh [data-id='+id+'] canvas'),id,stamp(item,size,candidate),size);
       Cabinet.slot($('#base [data-id='+id+'] canvas'),id,original(item,size),size);
     }
-    const pic=stamp(item,Math.min(58,Math.floor(102/item.cells)),candidate);
+    const pic=stamp(item,Math.floor(Math.min(56/item.h,96/item.w)),candidate);
     $('.pick[data-id='+id+'] .mini').replaceChildren(pic);
   }
   $('#current').textContent=titles[candidate];
   $('#jarTitle').textContent=titles[finish];
-  if(!rack) Cabinet.bottle($('#glass'),$('#jar'),size,sprites,water,key==='whale'?1:0);
+  if(!rack) drawBottle('#glass',finish);
+  if($('#pair').open) {
+    drawBottle('#before','source');
+    drawBottle('#after','carved');
+  }
   $('#rackTip').textContent=rack?'每格 '+size+' px　·　点选器物查看大图':'每格 '+size+' px　·　静态水线';
 }
 
@@ -140,6 +149,17 @@ function pick(id,group) {
 }
 
 function prepareControls() {
+  // Reuse identical controls inside the modal so both bottles always share the three settings.
+  for(const selector of ['.size','.bleed','.water']) {
+    const group=$(selector).cloneNode(true);
+    $(selector==='.size'?'.pairTop':'.pairFoot').append(group);
+  }
+  $('#compare').onclick=()=>{
+    spin(false);
+    $('#pair').showModal();
+    inventory();
+  };
+  $('#close').onclick=()=>$('#pair').close();
   for(const frame of buttons('.frame')) {
     for(let i=0;i<4;i++) frame.insertAdjacentHTML('beforeend','<svg class="corner" aria-hidden="true"><use href="#corner"/></svg>');
   }
@@ -149,13 +169,13 @@ function prepareControls() {
       btn.dataset.id=id;
       btn.onclick=()=>pick(id,group);
       const section={picks:'检视',fresh:'试作',base:'原版',contents:'瓶内'}[group];
-      btn.setAttribute('aria-label',section+' '+item.name+'，占'+item.cells+'格');
+      btn.setAttribute('aria-label',section+' '+item.name+'，占'+item.w+'×'+item.h+'格');
       if (group==='picks') {
         btn.className='pick';
-        btn.innerHTML='<span class="mini"></span><span>'+item.name+'<small aria-hidden="true">'+
-          '<i></i>'.repeat(item.cells)+'</small></span>';
+        btn.innerHTML='<span class="mini"></span><span>'+item.name+'</span>';
       } else {
-        btn.style.gridColumn='span '+item.cells;
+        btn.style.gridColumn=(item.x+1)+' / span '+item.w;
+        btn.style.gridRow=(item.y+1)+' / span '+item.h;
         if(group!=='contents') btn.append(canvas());
       }
       $('#'+group).append(btn);

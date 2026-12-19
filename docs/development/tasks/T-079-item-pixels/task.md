@@ -7,10 +7,10 @@ status: 待审阅
 review: 不适用
 owner: 器物像素与 2D 专项对话
 updated: 2026-12-19
-stage: 第二轮三维器物转二维像素已交付，等待审阅
-summary: 在首轮四件骨白木刻探索后，以小丧钟、断桅斧、鲸落检验立体结构和小尺寸辨识度。
-recent_change: 交付三件三维器物及两种二维画法，完成 36 张实寸图和 216 个朝向的专项检查。
-change_record: explorations/EXP-017-item-pixels/records/2026-12-19-reliquary.md
+stage: 第三轮两件新作与五件同瓶已交付，待审阅
+summary: 以五件器物探索立体模型的像素画法、背包辨识度与同瓶遮挡。
+recent_change: 新增鲸油长灯和白瓷寄居蟹，完成双瓶同步对照、两档实寸与四档水线验证。
+change_record: explorations/EXP-017-item-pixels/records/2026-12-19-bottles.md
 baseline: 8caa61a 与 T-076 固定试玩 7bea36b97d487c83
 branch: codex/item-pixels
 ---
@@ -34,6 +34,7 @@ branch: codex/item-pixels
 - [x] 对照实机大小与像素放大图，记录[剪影、材质和隔着玻璃的辨识度](../../../../explorations/EXP-017-item-pixels/records/2026-12-19-review.md)。
 - [x] 整理源件、验证证据和后续待决定项，仅提交本任务差异并复核本地提交。
 - [x] 第二轮交付[三维检视](../../../../explorations/EXP-017-item-pixels/prototypes/reliquary.html)，同模对照块面与精绘，可看[转面、背包实寸和半浸审图](../../../../explorations/EXP-017-item-pixels/records/2026-12-19-reliquary.md)。
+- [x] 第三轮沿用木刻精绘增加两件。交付[五件同瓶、双瓶对照和审图](../../../../explorations/EXP-017-item-pixels/records/2026-12-19-bottles.md)。
 
 ## 过程记录
 
@@ -43,3 +44,6 @@ branch: codex/item-pixels
 - 2026-12-19 14:46（UTC+8）用户要求参照《Dungeonbound》尝试三维转二维。自本分支干净的 `6a5cdd8` 连续推进同一专项，沿用已通知的独占范围、固定输入及静态腔体分工。首轮造型仅作参考，尚未采纳。
 - 2026-12-19 第二轮完成断桅斧、小丧钟和鲸落的立体建模与像素渲染。首轮与本轮断网检查均通过。待用户审阅同模两种画法，以及窄格半浸时的红腔辨识度。未批量替换器物或接入试玩。
 - 第二轮 `npm run check` 改前、改后均为 22/23。对比 `6a5cdd8`，相对链接门禁涉及的 15 处历史缺失相同，本任务和 EXP-017 的相对链接均可定位。
+- 2026-12-19 17:09（UTC+8）用户希望沿用木刻精绘再做两件并给出瓶内效果。自干净的 `7ebe6af` 继续同一专项，沿用已报范围与固定输入。选鲸油长灯、白瓷寄居蟹补齐三列三行。
+- 第三轮已在离线检视页完成两件新模型及原版对照。60 张实寸图与 360 个角度的专项检查通过。待用户审阅两件在窄格半浸时的辨识度，未接入试玩。
+- 第三轮 `npm run check` 在 `7ebe6af` 和修改后均为 22/23。仍只有相对链接测试失败，15 处历史缺失无变化，专项链接完整。

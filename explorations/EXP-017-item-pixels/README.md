@@ -5,14 +5,16 @@ subtype: exploration
 status: 探索中
 review: 待审阅
 updated: 2026-12-19
-summary: 离线检视三维器物转二维像素的效果，对照实寸背包、原版和首轮骨白木刻轮廓。
-recent_change: 新增断桅斧、小丧钟与鲸落的旋转检视、同模两种画法、实寸对照和审图记录。
-change_record: explorations/EXP-017-item-pixels/records/2026-12-19-reliquary.md
+summary: 离线旋转检视五件三维器物，双瓶同步对照原版和木刻精绘，按实寸检验腔体与水线。
+recent_change: 新增鲸油长灯和白瓷寄居蟹，补齐三列三行，提供转面动图、浅浸和半浸对照。
+change_record: explorations/EXP-017-item-pixels/records/2026-12-19-bottles.md
 ---
 
 # EXP-017 器物像素形态与 2D 渲染探索
 
-**[第二轮 · 三维器物检视](prototypes/reliquary.html)**　·　[三件转面](records/turntable.gif)　·　[背包](records/rack-3d-86.png)　·　[瓶内](records/whale-3d-62.png)　·　[审图](records/2026-12-19-reliquary.md)
+**[打开五件器物检视](prototypes/reliquary.html)**　·　[两件新作对照](records/lamp-crab.gif)　·　[86 px 浅浸](records/bottles-86.png)　·　[62 px 半浸](records/bottles-62.png)　·　[第三轮审图](records/2026-12-19-bottles.md)
+
+第二轮　·　[三件转面](records/turntable.gif)　·　[背包](records/rack-3d-86.png)　·　[瓶内](records/whale-3d-62.png)　·　[审图](records/2026-12-19-reliquary.md)
 
 [首轮 · 二维轮廓](prototypes/index.html)　·　[同瓶预览](records/axe-86.png)　·　[半浸对照](records/whale-62.png)　·　[审图](records/2026-12-19-review.md)
 
@@ -22,12 +24,18 @@ change_record: explorations/EXP-017-item-pixels/records/2026-12-19-reliquary.md
 
 保留 `prototypes/` 内的相邻文件，双击相应 HTML 即可，无需联网、安装依赖或启动工作台。看实寸时建议浏览器缩放 100%。
 
-### 第二轮 · 转动时看厚度，静置时认形
+### 第三轮 · 双瓶对照
 
-打开 `reliquary.html`。用户希望兼顾空间感和《Dungeonbound》的小图清晰度。这轮用三个新模型，观察转面时的遮挡和静置时的骨面、金属与血腔。
+打开 `reliquary.html`，默认显示鲸油长灯和五件同瓶的浅浸效果。点瓶中部的白瓷寄居蟹可检视螺壳、钳口和腹腔。
+
+点“双瓶对照”，左侧看试玩原版，右侧看木刻精绘。窄屏上下排列。两瓶共享血量、格宽与水线。浅浸淹至底排中线，半浸淹至整瓶格区中线，选另一件时水位不动。点 × 或按 Esc 返回检视。
+
+### 第二轮起 · 转动时看厚度，静置时认形
+
+用户希望兼顾空间感和《Dungeonbound》的小图清晰度。第二轮的三件模型与第三轮的两件共用以下操作。
 
 - 拖动大图或按方向键转动，也可以点“自动旋转”。双击大图、按 Home 或点“复位”回到初始朝向。
-- 在“明暗块面”和“木刻精绘”之间切换，保持模型、角度和血量相同。“原版”为首轮取自固定试玩的静帧。
+- 在“明暗块面”和“木刻精绘”之间切换，保持模型、角度和血量相同。“原版”为取自固定试玩的静帧。
 - 背包把新画法与原版按相同格宽试排，点任一件可检视。瓶内显示当前版本，水线独立于腔内血量。两种实寸场景均保留器物静置朝向。
 
 ### 首轮 · 四件器物的二维轮廓
@@ -42,7 +50,9 @@ change_record: explorations/EXP-017-item-pixels/records/2026-12-19-reliquary.md
 
 用户确认首轮保留骨白木刻气质。实看时，钟口和斧刃在粗像素下仍能辨认，长喙和肋间红腔更依赖留白。各件取舍与局限见[审图记录](records/2026-12-19-review.md)。
 
-第二轮[审图记录](records/2026-12-19-reliquary.md)包含两种画法、视角稳定性和半浸时的局限。可选复测使用 Node.js 24 与可解析的 Playwright。在 `prototypes/` 运行 `node check-reliquary.cjs` 和 `node check.cjs`，可用环境变量 `CHROMIUM` 指定本机 Chromium 可执行文件。检查仅打开本地样机。
+第二轮[审图记录](records/2026-12-19-reliquary.md)包含两种画法和视角稳定性。第三轮[双瓶审图](records/2026-12-19-bottles.md)记录两件新作在实寸和半浸时的辨识度。
+
+可选复测使用 Node.js 24 与可解析的 Playwright。在 `prototypes/` 运行 `node check-reliquary.cjs` 和 `node check.cjs`，可用环境变量 `CHROMIUM` 指定本机 Chromium 可执行文件。检查仅打开本地样机。
 
 ## 退出与采纳条件
 

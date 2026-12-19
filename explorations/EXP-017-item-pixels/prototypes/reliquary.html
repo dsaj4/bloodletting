@@ -87,25 +87,38 @@
           <button data-size="86">86 px</button><button data-size="62">62 px</button>
         </div>
       </div>
-      <div id="pack">
+      <div id="pack" hidden>
         <section><h3 id="current"></h3><div id="fresh" class="grid"></div></section>
         <section><h3>原版</h3><div id="base" class="grid"></div></section>
       </div>
-      <div id="bottle" hidden>
+      <div id="bottle">
         <h3 id="jarTitle"></h3>
         <div class="jar">
           <canvas id="glass" aria-hidden="true"></canvas>
           <div id="contents" class="grid"></div>
         </div>
-        <div class="segments" role="group" aria-label="静态水线">
-          <button data-water="dry">无底水</button><button data-water="half">半浸</button><button data-water="full">浸没</button>
+        <div class="segments water" role="group" aria-label="静态水线">
+          <button data-water="dry">无底水</button><button data-water="low">浅浸</button><button data-water="half">半浸</button><button data-water="full">浸没</button>
         </div>
+        <button id="compare"><span aria-hidden="true">◇</span> 双瓶对照 <span aria-hidden="true">◇</span></button>
       </div>
       <p id="rackTip"></p>
     </aside>
     <noscript>请启用 JavaScript 以检视三维器物。</noscript>
   </main>
+  <dialog id="pair" class="frame" aria-labelledby="pairTitle">
+    <div class="pairTop">
+      <h2 id="pairTitle">瓶内对照</h2>
+      <button id="close" aria-label="关闭瓶内对照">×</button>
+    </div>
+    <div class="jars">
+      <section><h3>原版</h3><canvas id="before" aria-label="原版五件同瓶"></canvas></section>
+      <section><h3>木刻精绘</h3><canvas id="after" aria-label="木刻精绘五件同瓶"></canvas></section>
+    </div>
+    <div class="pairFoot"></div>
+  </dialog>
   <img id="sheet" src="original.png" alt="" hidden>
+  <img id="extra" src="lamp-crab.png" alt="" hidden>
   <img id="jar" src="glass.png" alt="" hidden>
 </body>
 </html>

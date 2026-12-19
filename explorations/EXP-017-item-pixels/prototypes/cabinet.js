@@ -79,12 +79,14 @@ const Cabinet = (() => {
 
   // Occupied cells are one contiguous inset tile. The same tile is used under the baseline.
   function slot(canvas,key,sprite,cell) {
-    const w=canvas.width=sprite.width,h=canvas.height=cell;
+    const w=canvas.width=sprite.width,h=canvas.height=sprite.height;
     const ctx=canvas.getContext('2d'), random=randomSequence(13);
     const [edge,lit,shadow]={
       axe:['#846683','#3a293e','#211a2a'],
       bell:['#987451','#47302c','#231820'],
-      whale:['#53727e','#20343f','#151924']
+      whale:['#53727e','#20343f','#151924'],
+      lamp:['#8e6b47','#48262b','#281821'],
+      crab:['#7685a1','#37334f','#1e192d']
     }[key];
     function bevel(x,c) {
       ctx.beginPath();
@@ -99,6 +101,10 @@ const Cabinet = (() => {
       ctx.fillStyle='#05020b60'; ctx.fillRect(x-1,3,1,h-6);
       ctx.fillStyle='#ffe9ba14'; ctx.fillRect(x,3,1,h-6);
     }
+    for(let y=cell;y<h;y+=cell) {
+      ctx.fillStyle='#05020b60'; ctx.fillRect(3,y-1,w-6,1);
+      ctx.fillStyle='#ffe9ba14'; ctx.fillRect(3,y,w-6,1);
+    }
     for(let i=0;i<w*h*.12;i++) {
       ctx.fillStyle=i%2?'#f4ba8c0a':'#02011223';
       ctx.fillRect(5+Math.floor(random()*(w-11)),5+Math.floor(random()*(h-11)),2,2);
@@ -107,36 +113,40 @@ const Cabinet = (() => {
     ctx.drawImage(sprite,0,0);
   }
 
-  function bottle(canvas,jar,cell,sprites,water,row) {
+  function bottle(canvas,jar,cell,sprites,water) {
     const size=canvas.width=canvas.height=4*cell+8, center=size/2;
     const ctx=canvas.getContext('2d');
-    const s=cell/99, left=center-1.5*cell, top=center-cell;
+    const s=cell/99, grid=3*cell, left=center-grid/2;
     ctx.imageSmoothingEnabled=false;
     const glass=()=>ctx.drawImage(jar,Math.round(center-225*s),Math.round(center-237*s),
       Math.round(448*s),Math.round(464*s));
     glass();
-    ctx.translate(left,top);
-    ctx.fillStyle='#0d0910bd'; ctx.fillRect(0,-cell/2,3*cell,3*cell);
+    ctx.translate(left,left);
+    ctx.fillStyle='#0d0910bd'; ctx.fillRect(0,0,grid,grid);
     ctx.fillStyle='#b2846945';
     for(let i=0;i<=3;i++) {
-      ctx.fillRect(i*cell,-cell/2,1,3*cell);
-      if(i<3) ctx.fillRect(0,i*cell,3*cell,1);
+      ctx.fillRect(i*cell,0,1,grid);
+      ctx.fillRect(0,i*cell,grid,1);
     }
     ctx.shadowColor='#09030e'; ctx.shadowBlur=4; ctx.shadowOffsetY=3;
-    ctx.drawImage(sprites.axe,0,0);
-    ctx.drawImage(sprites.bell,2*cell,0);
-    ctx.drawImage(sprites.whale,0,cell);
+    for(const [id,{x,y}] of Object.entries(Relics)) ctx.drawImage(sprites[id],x*cell,y*cell);
     ctx.shadowColor='transparent';
     if(water!=='dry') {
-      const level=water==='full'? -cell/2:(row+.5)*cell;
-      const floor=2.5*cell;
-      const red=ctx.createLinearGradient(0,level,0,floor);
-      red.addColorStop(0,'#e32e4266'); red.addColorStop(.32,'#a20c2677'); red.addColorStop(1,'#4b0a1aad');
-      ctx.fillStyle=red;
-      ctx.fillRect(-3,level,3*cell+6,floor-level);
-      ctx.fillStyle='#f84344ae'; ctx.fillRect(-3,level,3*cell+6,2);
-      ctx.fillStyle='#ffbe7caa';
-      for(let x=0;x<3*cell;x+=11) if(x%5<3) ctx.fillRect(x,level,5,1);
+      // Fixed water levels keep both comparison jars identical when the selection changes.
+      const level={low:2.5*cell,half:1.5*cell,full:0}[water], bottom=grid+9;
+      ctx.save();
+      ctx.beginPath(); ctx.roundRect(-5,-7,grid+10,grid+16,cell*.2); ctx.clip();
+      const red=ctx.createLinearGradient(0,level,0,bottom);
+      red.addColorStop(0,'#fb4b484f'); red.addColorStop(.21,'#b40c235c');
+      red.addColorStop(.81,'#84042382'); red.addColorStop(1,'#470519c0');
+      ctx.fillStyle=red; ctx.fillRect(-5,level,grid+10,bottom-level);
+      for(let i=-5;i<grid+5;i+=2) {
+        const lift=Math.max(0,4-Math.floor(Math.min(i+5,grid+5-i)/2));
+        ctx.fillStyle='#a50721ad'; ctx.fillRect(i,level-lift,2,3+lift);
+        ctx.fillStyle=(i*7+50)%41<10?'#ffb073df':'#ed524bd4';
+        ctx.fillRect(i,level-lift,2,1);
+      }
+      ctx.restore();
     }
     ctx.resetTransform(); ctx.globalCompositeOperation='screen'; ctx.globalAlpha=.32; glass();
   }
