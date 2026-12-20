@@ -5,12 +5,14 @@ subtype: exploration
 status: 探索中
 review: 待审阅
 updated: 2026-12-20
-summary: 器物各轮画法、墨绘独立试玩及与现行版的同格对照和基准采纳前评估。
-recent_change: 并排检视五种画法，比较血腔读数、转向入口、量产与资源风险，记录采纳建议。
-change_record: explorations/EXP-017-item-pixels/records/2026-12-20-art-review.md
+summary: 瓶内器物历轮试样、墨绘简模视觉方向及功能修订和制作一致性复测。
+recent_change: 用户确认视觉方向。五件已修订斧眼和转向接血口，统一实寸审图、血量分档和离线战斗复测。
+change_record: explorations/EXP-017-item-pixels/records/2026-12-20-ink-standard.md
 ---
 
 # EXP-017 器物像素形态与 2D 渲染探索
+
+**[修订五器 · 开战](prototypes/ink-depth/series/index.html)**　·　[功能对照](records/ink-function.png)　·　[量产样张](records/ink-standard.png)　·　[制作与验证](records/2026-12-20-ink-standard.md)
 
 **[美术基准采纳前评估](records/2026-12-20-art-review.md)**　·　[五种画法同格对照](records/ink-comparison.png)　·　[三档血腔](records/ink-fill-review.png)　·　[转向接血口](records/ink-ports.png)
 

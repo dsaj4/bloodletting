@@ -53,20 +53,20 @@ function insert(text,anchor,chunk){
   if(pos<0||text.lastIndexOf(anchor)!==pos)throw Error('Missing or repeated anchor '+anchor);
   return text.slice(0,pos)+chunk+text.slice(pos);
 }
-async function build(root,audio){
+async function build(root,audio,folder=__dirname,makeArt=plates,makeCode){
   const pages=sources.slice(0,audio?2:1).map(([name,file,id])=>{
     const source=fs.readFileSync(path.join(root,file));
     if(digest(source)!==id)throw Error('Changed input '+file);
     return [name,source.toString('utf8')];
   });
-  const code=fs.readFileSync(path.join(__dirname,'live.js'),'utf8').replace(/\r\n/g,'\n');
-  const art=JSON.stringify(await plates());
+  const code=makeCode?makeCode():fs.readFileSync(path.join(__dirname,'live.js'),'utf8').replace(/\r\n/g,'\n');
+  const art=JSON.stringify(await makeArt());
   for(const [name,html] of pages){
     let target=insert(html,'<script>\n/* All navigation','<script>\n'+code+'\n</script>\n');
     target=insert(target,'Voyage.prime();\n// A separate choose-your-start drawer.',
       'InkRelics.install('+art+');\n');
     const data=target.replace(/^ +$/gm,'');
-    fs.writeFileSync(path.join(__dirname,name),data);
+    fs.writeFileSync(path.join(folder,name),data);
     console.log(name,Buffer.byteLength(data),digest(data));
   }
 }
@@ -74,4 +74,4 @@ if(require.main===module){
   if(!process.argv[2])throw Error('node build.cjs <source worktree> [--audio]');
   build(process.argv[2],process.argv.includes('--audio')).catch(e=>{console.error(e);process.exitCode=1;});
 }
-module.exports={plates};
+module.exports={plates,build};

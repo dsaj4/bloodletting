@@ -7,7 +7,9 @@ const {createHash}=require('node:crypto');
 const {pathToFileURL}=require('node:url');
 const {chromium}=require('playwright');
 const audio=process.argv.includes('--audio');
-const html=path.join(__dirname,audio?'play.html':'index.html');
+const series=process.argv.includes('--series');
+const base=series?path.join(__dirname,'../series'):__dirname;
+const html=path.join(base,audio?'play.html':'index.html');
 const url=pathToFileURL(html).href;
 const digest=s=>createHash('sha256').update(s).digest('hex');
 const core='8eab16e22c6a117b99e2ba6ad4c701693945d076b2cf6cc53588b03240138c9e';
@@ -19,7 +21,7 @@ function verifySource(){
   const start=scripts.findIndex(s=>s.includes('const BL = ('));
   assert.equal(digest(scripts.slice(start,start+3).join('\n')),core,'cards / engine / run');
   assert.equal(digest(JSON.parse(raw.match(/const DuelSheet=(.+?);\s*<\/script>/)[1])),duel,'duel scene');
-  const live=fs.readFileSync(path.join(__dirname,'live.js'),'utf8').replace(/\r\n/g,'\n');
+  const live=series?require('../series/build.cjs').code():fs.readFileSync(path.join(__dirname,'live.js'),'utf8').replace(/\r\n/g,'\n');
   assert.ok(raw.includes(live));
   const original=raw.replace('<script>\n'+live+'\n</script>\n','').replace(/InkRelics.install\(.+\);\n/,'');
   // Normalised source page after removing just the two insertions.
@@ -157,8 +159,11 @@ async function test(page){
   if(!audio){
     // Enter the actual gallery link with no fixture parameters. Hold the
     // upstream three full so that all overflow goes to the long vessel.
-    await page.goto(pathToFileURL(path.join(__dirname,'../index.html')).href);
-    await page.getByRole('link',{name:'五器开战'}).click();
+    if(series)await page.goto(url);
+    else{
+      await page.goto(pathToFileURL(path.join(__dirname,'../index.html')).href);
+      await page.getByRole('link',{name:'五器开战'}).click();
+    }
     await page.waitForURL(url);
     await page.locator('#enter').click();
     await ready('Voyage.run.game?.t>1');

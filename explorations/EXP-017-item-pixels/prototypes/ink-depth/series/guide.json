@@ -1,0 +1,7 @@
+{
+  "bell":  {"id":34, "shape":"开叉钟裙", "surface":"旧铜钟壁", "window":"双拱窗", "front":"Bell wall"},
+  "crab":  {"id":47, "shape":"卷壳与双钳", "surface":"碎白瓷", "window":"螺旋管", "front":"Great claw"},
+  "lamp":  {"id":18, "shape":"梨形双骨柄", "surface":"蓝玻璃", "window":"梨形胆", "front":"Port bone"},
+  "whale": {"id":53, "shape":"长颌与尾鳍", "surface":"骨白肋弓", "window":"肋下长腔", "front":"Rib 3"},
+  "axe":   {"id":28, "shape":"弧刃与断桅", "surface":"钢刃与缠绳", "window":"圆斧眼", "front":"Porthole"}
+}

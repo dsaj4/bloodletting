@@ -103,6 +103,9 @@ async function prepare(){
 }
 async function mainTest(){
   await prepare();
+  board(measureStyles(styles,prints));
+}
+function measureStyles(styles,prints,report=console.log){
   const Art=run(art+'\nArt;');
   const plates={};
   for(const style of styles){
@@ -151,9 +154,9 @@ async function mainTest(){
       assert.ok(readings.every(arr=>arr.every(n=>n>0)),style+' '+key+' chamber');
       changes.push([key,...readings,[16,32,48].map(t=>measure(0,t)[1])]);
     }
-    console.log(style,JSON.stringify(changes));
+    report(style,JSON.stringify(changes));
   }
-  board(plates);
+  return plates;
 }
 function board(plates){
   const paper=createCanvas(1488,1058),g=paper.getContext('2d');
@@ -234,4 +237,5 @@ function ports(rotated){
   }
   fs.writeFileSync(path.join(dest,'ink-ports.png'),page.toBuffer('image/png'));
 }
-mainTest().catch(e=>{console.error(e);process.exitCode=1;});
+if(require.main===module)mainTest().catch(e=>{console.error(e);process.exitCode=1;});
+module.exports={measureStyles,run,art,BL,Voyage,EbbItems,screen,items,cells,keys,original,decode,art8,view,canvas};
