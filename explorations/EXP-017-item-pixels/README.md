@@ -4,15 +4,17 @@ kind: proposal
 subtype: exploration
 status: 探索中
 review: 待审阅
-updated: 2026-12-19
-summary: 离线旋转检视五件三维器物，双瓶同步对照原版和木刻精绘，按实寸检验腔体与水线。
-recent_change: 新增鲸油长灯和白瓷寄居蟹，补齐三列三行，提供转面动图、浅浸和半浸对照。
-change_record: explorations/EXP-017-item-pixels/records/2026-12-19-bottles.md
+updated: 2026-12-20
+summary: 从像素木刻到三维模型出图，离线比较器物的造型、材质、血腔和瓶内实寸。
+recent_change: 新增长灯、寄居蟹与断桅斧的 Blender 模型、九格血腔图和木刻版双瓶对照。
+change_record: explorations/EXP-017-item-pixels/records/2026-12-20-foundry.md
 ---
 
 # EXP-017 器物像素形态与 2D 渲染探索
 
-**[打开五件器物检视](prototypes/reliquary.html)**　·　[两件新作对照](records/lamp-crab.gif)　·　[86 px 浅浸](records/bottles-86.png)　·　[62 px 半浸](records/bottles-62.png)　·　[第三轮审图](records/2026-12-19-bottles.md)
+**[打开第四轮 · 三维器物志](prototypes/foundry/index.html)**　·　[三件合照](records/foundry.jpg)　·　[血腔九格](records/chambers.jpg)　·　[86 px](records/foundry-86.png)　·　[62 px](records/foundry-62.png)　·　[审图与源件](records/2026-12-20-foundry.md)
+
+[第三轮 · 五件木刻检视](prototypes/reliquary.html)　·　[两件新作对照](records/lamp-crab.gif)　·　[86 px 浅浸](records/bottles-86.png)　·　[62 px 半浸](records/bottles-62.png)　·　[第三轮审图](records/2026-12-19-bottles.md)
 
 第二轮　·　[三件转面](records/turntable.gif)　·　[背包](records/rack-3d-86.png)　·　[瓶内](records/whale-3d-62.png)　·　[审图](records/2026-12-19-reliquary.md)
 
@@ -23,6 +25,15 @@ change_record: explorations/EXP-017-item-pixels/records/2026-12-19-bottles.md
 小丧钟、断桅斧、母鹈鹕、鲸落分别占一格、横两格、竖两格、横三格。改变外轮廓、像素密度和刻线后，哪些特征能在小尺寸和玻璃后保留下来？原版取自 [T-079](../../docs/development/tasks/T-079-item-pixels/task.md) 指定的 T-076 固定试玩 `7bea36b97d487c83`。
 
 保留 `prototypes/` 内的相邻文件，双击相应 HTML 即可，无需联网、安装依赖或启动工作台。看实寸时建议浏览器缩放 100%。
+
+### 第四轮 · 三维实物与血腔
+
+暂缓统一色系和风格，先看器物质量和血腔特色。检视页使用 Blender 离线渲染的正面和转面图。
+
+- 横拖任一件可转面。点一下打开大图，按左右键转动，点放大镜后拖动查看细节。按 Esc 返回。
+- “血腔对照”纵向比较空腔、半满和蓄满。点九格中的任意一格，可打开对应器物和液位。
+- “瓶内实寸”对照第三轮木刻与本轮模型，保持格位、血量和底水相同。两瓶的小丧钟和鲸落相同。
+- 在检视页内下载半满模型，或直接打开 [长灯](prototypes/foundry/lamp.blend)、[寄居蟹](prototypes/foundry/crab.blend)、[断桅斧](prototypes/foundry/axe.blend)。重建和检查见[第四轮记录](records/2026-12-20-foundry.md)。
 
 ### 第三轮 · 双瓶对照
 
@@ -52,7 +63,7 @@ change_record: explorations/EXP-017-item-pixels/records/2026-12-19-bottles.md
 
 第二轮[审图记录](records/2026-12-19-reliquary.md)包含两种画法和视角稳定性。第三轮[双瓶审图](records/2026-12-19-bottles.md)记录两件新作在实寸和半浸时的辨识度。
 
-可选复测使用 Node.js 24 与可解析的 Playwright。在 `prototypes/` 运行 `node check-reliquary.cjs` 和 `node check.cjs`，可用环境变量 `CHROMIUM` 指定本机 Chromium 可执行文件。检查仅打开本地样机。
+可选复测使用 Node.js 24 与可解析的 Playwright。在 `prototypes/` 运行 `node foundry/check.cjs`（另需 sharp）、`node check-reliquary.cjs` 和 `node check.cjs`，可用环境变量 `CHROMIUM` 指定本机 Chromium 可执行文件。检查仅打开本地样机。
 
 ## 退出与采纳条件
 

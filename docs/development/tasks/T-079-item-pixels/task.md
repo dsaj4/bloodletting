@@ -6,11 +6,11 @@ subtype: task
 status: 待审阅
 review: 不适用
 owner: 器物像素与 2D 专项对话
-updated: 2026-12-19
-stage: 第三轮两件新作与五件同瓶已交付，待审阅
-summary: 以五件器物探索立体模型的像素画法、背包辨识度与同瓶遮挡。
-recent_change: 新增鲸油长灯和白瓷寄居蟹，完成双瓶同步对照、两档实寸与四档水线验证。
-change_record: explorations/EXP-017-item-pixels/records/2026-12-19-bottles.md
+updated: 2026-12-20
+stage: 第四轮三件 Blender 模型、血腔与瓶内对照已交付，待审阅
+summary: 以五件器物探索立体转二维、材质与同瓶辨识度，第四轮优先观察器物质量与独立血腔。
+recent_change: 交付三份可编辑模型、三档血腔与独立布光的瓶内图。离线转面和双瓶对照检查通过。
+change_record: explorations/EXP-017-item-pixels/records/2026-12-20-foundry.md
 baseline: 8caa61a 与 T-076 固定试玩 7bea36b97d487c83
 branch: codex/item-pixels
 ---
@@ -19,7 +19,7 @@ branch: codex/item-pixels
 
 ## 目标与范围
 
-用户选定保留骨白木刻气质，挑几件有代表性的器物试不同轮廓和像素密度。探索器物外形、像素密度、线面与材质。可画静态腔体和瓶内遮罩，不接管动态血流、器物效果、文案或正式图集。
+首轮以骨白木刻为试验方向。第四轮用户明确暂缓确定色系与风格，优先器物质量和血腔特色，参考《暗黑破坏神 4》的物品建模与出图流程。可画静态腔体和瓶内遮罩，不接管动态血流、器物效果、文案或正式图集。
 
 在 `codex/item-pixels` 的独立工作树内，只写本任务目录和 [EXP-017](../../../../explorations/EXP-017-item-pixels/README.md)。样机和脚本输出放在该探索的 `prototypes/`，验证材料放 `records/`。总控负责公共索引，不改共享 Demo 或另一专项的文件。
 
@@ -35,6 +35,7 @@ branch: codex/item-pixels
 - [x] 整理源件、验证证据和后续待决定项，仅提交本任务差异并复核本地提交。
 - [x] 第二轮交付[三维检视](../../../../explorations/EXP-017-item-pixels/prototypes/reliquary.html)，同模对照块面与精绘，可看[转面、背包实寸和半浸审图](../../../../explorations/EXP-017-item-pixels/records/2026-12-19-reliquary.md)。
 - [x] 第三轮沿用木刻精绘增加两件。交付[五件同瓶、双瓶对照和审图](../../../../explorations/EXP-017-item-pixels/records/2026-12-19-bottles.md)。
+- [x] 第四轮交付[三维器物志](../../../../explorations/EXP-017-item-pixels/prototypes/foundry/index.html)与[三份模型、三档血腔、实寸审图及重建说明](../../../../explorations/EXP-017-item-pixels/records/2026-12-20-foundry.md)。
 
 ## 过程记录
 
@@ -47,3 +48,6 @@ branch: codex/item-pixels
 - 2026-12-19 17:09（UTC+8）用户希望沿用木刻精绘再做两件并给出瓶内效果。自干净的 `7ebe6af` 继续同一专项，沿用已报范围与固定输入。选鲸油长灯、白瓷寄居蟹补齐三列三行。
 - 第三轮已在离线检视页完成两件新模型及原版对照。60 张实寸图与 360 个角度的专项检查通过。待用户审阅两件在窄格半浸时的辨识度，未接入试玩。
 - 第三轮 `npm run check` 在 `7ebe6af` 和修改后均为 22/23。仍只有相对链接测试失败，15 处历史缺失无变化，专项链接完整。
+- 2026-12-20 11:13（UTC+8）自干净的 `8c13995` 延续已报独占范围，输入、分工和分支不变。第四轮选鲸油长灯、白瓷寄居蟹、断桅斧，独立建模、打光并核对不同血量与瓶内实寸。
+- 用户认可《暗黑地牢 2》的绘画思路与《暗黑破坏神 4》的物品流程，暂缓确定色系。本轮三件用 Blender 制作并复开重渲，检查 324 个转面及 24 组双瓶，均通过。待审阅蟹壳螺旋管和斧首分叉的辨识度，未接入试玩。
+- 第四轮 `npm run check` 在 `8c13995` 和修改后均为 22/23。唯一失败仍为相对文档链接测试，15 个历史缺失引用完全相同，本任务和 EXP-017 的链接均可定位。

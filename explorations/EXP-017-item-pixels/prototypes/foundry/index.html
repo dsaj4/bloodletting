@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>器物志 · Bloodletting</title>
+  <link rel="stylesheet" href="folio.css">
+  <script defer src="../relics.js"></script>
+  <script defer src="../impression.js"></script>
+  <script defer src="../cabinet.js"></script>
+  <script defer src="folio.js"></script>
+</head>
+<body>
+<svg aria-hidden="true" class="defs" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <symbol id="crest" viewBox="0 0 64 80">
+      <g fill="none" stroke="currentColor" stroke-width="1.4">
+        <path d="M32 3V19L11 45 32 77 53 45 32 19M2 17Q6 31 21 34M62 17Q58 31 43 34M4 36Q4 51 26 64M60 36Q60 51 38 64M24 13 32 3 40 13 32 24Z"/>
+        <path d="M9 9Q15 27 27 27M55 9Q49 27 37 27M3 60 19 56M61 60 45 56M32 60V78"/>
+        <path fill="#941f21" d="M32 25C30 35 20 41 20 48a12 12 0 1 0 24 0C44 41 34 35 32 25Z"/>
+        <path d="M31 36Q19 49 30 55"/>
+      </g>
+    </symbol>
+    <symbol id="spin" viewBox="0 0 24 24"><path d="M8 8H3V3M3 8a10 9 0 1 1 0 8M10 8l6 4-6 4z"/></symbol>
+    <symbol id="restore" viewBox="0 0 24 24"><path d="M3 7h13l5 5v7H6M8 2 3 7l5 5"/></symbol>
+    <symbol id="glass" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 7 7M7 10h6M10 7v6"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m4 4 16 16M20 4 4 20"/></symbol>
+    <symbol id="drop" viewBox="0 0 20 24"><path d="M10 2C9 7 3 11 3 16a7 7 0 1 0 14 0C17 11 11 7 10 2Z"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="M12 2v13m-6-6 6 6 6-6M3 16v5h18v-5"/></symbol>
+    <linearGradient id="mid" x2="0" y2="1"><stop offset=".57" stop-color="transparent"/><stop offset=".58" stop-color="#c2292e"/></linearGradient>
+  </defs>
+</svg>
+<img id="jar" src="../glass.png" hidden alt="">
+<main>
+  <header>
+    <div class="brand"><svg aria-hidden="true"><use href="#crest"/></svg><div><span>BLOODLETTING</span><h1>器物志</h1></div></div>
+    <nav aria-label="场景">
+      <button data-mode="gallery" aria-pressed="true">三维精绘</button>
+      <button data-mode="cuts">血腔对照</button>
+      <button data-mode="jars">瓶内实寸</button>
+      <button data-mode="wood">木刻版</button>
+    </nav>
+    <div class="fill" role="group" aria-label="腔内血量"></div>
+  </header>
+  <section id="gallery" aria-label="器物图册">
+    <article data-id="lamp">
+      <button class="specimen" aria-label="放大鲸油长灯"><canvas></canvas></button>
+      <h2>鲸油长灯</h2>
+      <p>悬置玻璃胆</p>
+    </article>
+    <article data-id="crab">
+      <button class="specimen" aria-label="放大白瓷寄居蟹"><canvas></canvas></button>
+      <h2>白瓷寄居蟹</h2>
+      <p>螺旋血道</p>
+    </article>
+    <article data-id="axe">
+      <button class="specimen" aria-label="放大断桅斧"><canvas></canvas></button>
+      <h2>断桅斧</h2>
+      <p>斧眼与三叉血槽</p>
+    </article>
+  </section>
+  <section id="cuts" aria-label="三档血腔对照" hidden>
+    <div class="grid">
+      <span></span><span>鲸油长灯</span><span>白瓷寄居蟹</span><span>断桅斧</span>
+    </div>
+  </section>
+  <section id="jars" aria-label="实寸同瓶对照" hidden>
+    <div class="jars">
+      <figure><figcaption>木刻精绘</figcaption><canvas id="before"></canvas></figure>
+      <figure><figcaption>三维精绘</figcaption><canvas id="after"></canvas></figure>
+    </div>
+    <p>长灯、寄居蟹与断桅斧采用新模型。小丧钟和鲸落保留木刻版。</p>
+    <div class="bar">
+      <div class="rail" role="group" aria-label="每格宽度">
+        <button data-size="86">86 px</button><button data-size="62">62 px</button>
+      </div>
+      <div class="rail" role="group" aria-label="外部水位">
+        <button data-water="dry">无底水</button><button data-water="low">浅浸</button>
+        <button data-water="half">半浸</button><button data-water="full">浸没</button>
+      </div>
+    </div>
+  </section>
+  <footer>
+    <div id="common"><button data-spin><svg><use href="#spin"/></svg><span>转动全组</span></button>
+      <button data-reset><svg><use href="#restore"/></svg>复位</button></div>
+    <p id="tip">横向拖动转面　·　点选器物放大</p>
+    <a href="../reliquary.html">往期检视　↗</a>
+  </footer>
+</main>
+<dialog id="viewer" aria-labelledby="name">
+  <div class="inspection">
+    <div class="field">
+      <canvas id="detail" tabindex="0" aria-label="拖动或按左右键转面，双击看细节"></canvas>
+      <button class="zoom" aria-label="放大细节" aria-pressed="false"><svg><use href="#glass"/></svg></button>
+    </div>
+    <aside>
+      <span class="number"></span><h2 id="name"></h2>
+      <p id="caption"></p>
+      <div class="fill" role="group" aria-label="检视血量"></div>
+      <div id="orbit">
+        <input aria-label="转动角度" type="range" min="0" max="35" value="0"><output>0°</output>
+      </div>
+      <div class="bar">
+        <button data-spin><svg><use href="#spin"/></svg><span>自动转动</span></button>
+        <button data-reset><svg><use href="#restore"/></svg>复位</button>
+      </div>
+      <div id="other" aria-label="选择器物"></div>
+      <a id="model" download><svg><use href="#down"/></svg>半满模型 · Blender</a>
+    </aside>
+    <button class="close" aria-label="关闭"><svg><use href="#close"/></svg></button>
+  </div>
+</dialog>
+</body>
+</html>
