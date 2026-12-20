@@ -3,16 +3,16 @@ id: T-079
 title: 器物像素形态与 2D 渲染探索
 kind: record
 subtype: task
-status: 进行中
+status: 待审阅
 review: 不适用
-owner: 器物像素与 2D 专项对话
+owner: 器物美术试验对话（第六轮）
 updated: 2026-12-20
-stage: 第五轮已交付独立五器战斗版，待审阅
-summary: 五件瓶内器物的建模、血腔、实寸和在独立战斗版中的实测。
-recent_change: 补齐小丧钟、鲸落，五件接入独立战斗版并实测首战结算与回放。保留共享入口。
-change_record: explorations/EXP-017-item-pixels/records/2026-12-20-battle.md
-baseline: 8caa61a 与 T-076 固定试玩 7bea36b97d487c83，第五轮另用 4d67269aadb45a22 与 c24a8b8455a3f8dd
-branch: codex/item-pixels
+stage: 第六轮交付三件墨绘简模与同格审图，待审阅
+summary: 瓶内器物从木刻、精模到墨绘简模的画法、血腔与战斗实寸试验。
+recent_change: 新增小丧钟、断桅斧、白瓷寄居蟹的墨绘与简模分层，复测三档血腔和五档底水。
+change_record: explorations/EXP-017-item-pixels/records/2026-12-20-ink-depth.md
+baseline: 8caa61a 与 T-076 固定试玩 7bea36b97d487c83，第五轮另用 4d67269aadb45a22 与 c24a8b8455a3f8dd，第六轮使用 899a382
+branch: codex/item-ink-depth
 ---
 
 # T-079 器物像素形态与 2D 渲染探索
@@ -23,7 +23,9 @@ branch: codex/item-pixels
 
 第五轮按用户确认补齐同瓶五件，在现行战斗的独立副本中按引擎蓄血量更新腔体，并实测整备、实战与结算。共享入口保持原样。
 
-在 `codex/item-pixels` 的独立工作树内，只写本任务目录和 [EXP-017](../../../../explorations/EXP-017-item-pixels/README.md)。样机和脚本输出放在该探索的 `prototypes/`，验证材料放 `records/`。总控负责公共索引，不改共享 Demo 或另一专项的文件。
+第六轮以《暗黑地牢 2》的大块明暗与墨线为绘画参考。选小丧钟、断桅斧、白瓷寄居蟹，检视原创二维正面放在简单立体形状上时的遮挡、厚度和小图血腔。
+
+前五轮在 `codex/item-pixels`，第六轮在 `codex/item-ink-depth` 的独立工作树内，只写本任务目录和 [EXP-017](../../../../explorations/EXP-017-item-pixels/README.md)。样机和脚本输出放在该探索的 `prototypes/`，验证材料放 `records/`。总控负责公共索引，不改共享 Demo 或另一专项的文件。
 
 ## 输入与依赖
 
@@ -39,6 +41,7 @@ branch: codex/item-pixels
 - [x] 第三轮沿用木刻精绘增加两件。交付[五件同瓶、双瓶对照和审图](../../../../explorations/EXP-017-item-pixels/records/2026-12-19-bottles.md)。
 - [x] 第四轮交付[三维器物志](../../../../explorations/EXP-017-item-pixels/prototypes/foundry/index.html)与[三份模型、三档血腔、实寸审图及重建说明](../../../../explorations/EXP-017-item-pixels/records/2026-12-20-foundry.md)。
 - [x] 第五轮补齐小丧钟与鲸落，交付[独立五器开战](../../../../explorations/EXP-017-item-pixels/prototypes/battle/index.html)及[实战、整备、血腔审图和重建说明](../../../../explorations/EXP-017-item-pixels/records/2026-12-20-battle.md)。
+- [x] 第六轮交付[墨绘器物志](../../../../explorations/EXP-017-item-pixels/prototypes/ink-depth/index.html)、[可编辑简模](../../../../explorations/EXP-017-item-pixels/prototypes/ink-depth/ink-depth.blend)及[同格审图和复测记录](../../../../explorations/EXP-017-item-pixels/records/2026-12-20-ink-depth.md)。
 
 ## 过程记录
 
@@ -57,3 +60,5 @@ branch: codex/item-pixels
 - 2026-12-20 11:54（UTC+8）向 T-076 总控 `01a28c88-12d8-7501-8ca5-556f9ea4dc5a` 送达第五轮开工补报。从干净的 `6c1b09b` 继续，用户确认只交付独立可玩的现行战斗版。只读当前有声器物版 `4d67269aadb45a22`，保留共享入口、第三轮血流及固定对照。写入范围仍为本页、EXP-017 和本树临时目录。计划补齐两件，复测五件实寸、真实战斗、交互与结算。
 - 第五轮复开两份 Blender 模型，五件共 540 个转面与 24 组同瓶对照通过。两份独立战斗页均以鼠标操作打赢首战并进入战利品页，重放事件一致。另一次实战触发鲸落绝唱。轻量单页纳入分支，有声音库版仅在本工作树生成。待用户审阅小图血腔与浸没辨识度。
 - 第五轮全仓 `npm run check` 为 22/23，仍仅相对文档链接测试失败。与 `6c1b09b` 比较，15 处历史缺失引用相同，T-079 与 EXP-017 的相对引用全部可定位。
+- 2026-12-20 14:53（UTC+8）向 T-076 总控 `01a28c88-12d8-7501-8ca5-556f9ea4dc5a` 送达第六轮接手简报。独立工作树 `C:/Users/Administrator/.codex/worktrees/0aa2/bloodletting` 从干净的 `899a382` 新建 `codex/item-ink-depth`。只读第五轮战斗页 `aeb16bf57f6960a2` 与器物志，写本页、EXP-017 探索说明、`prototypes/ink-depth/`、本轮审图及本树临时目录。改前 22/23，15 处缺失引用，均与本专项无关。
+- 第六轮复开 Blender 分件、重建离线图集，通过三件各 55 个角度的血腔检查和 45 幅瓶内定格对照。全仓检查仍为 22/23，15 处历史缺失与改前相同。待审阅蟹壳层次、浸水钟窗和斧眼。保留第五轮战斗页与共享入口，未接入玩法或确定色系。

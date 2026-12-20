@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>墨绘器物志 · Bloodletting</title>
+  <link rel="stylesheet" href="study.css">
+  <script defer src="art/paint.js"></script>
+  <script defer src="art/gauges.js"></script>
+  <script defer src="mesh.js"></script>
+  <script defer src="render.js"></script>
+  <script defer src="study.js"></script>
+</head>
+<body>
+<svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <symbol id="seal" viewBox="0 0 64 82">
+      <g stroke-width="1.45">
+        <path d="M32 2V19L11 45 32 77 53 45 32 19M2 17Q6 31 21 34M62 17Q58 31 43 34M4 36Q4 51 26 64M60 36Q60 51 38 64M24 13 32 3 40 13 32 24Z"/>
+        <path d="M9 9Q15 27 27 27M55 9Q49 27 37 27M3 60 19 56M61 60 45 56M32 60V78"/>
+        <path fill="#911d22" d="M32 25C30 35 20 41 20 48a12 12 0 1 0 24 0C44 41 34 35 32 25Z"/>
+        <path d="M31 36Q19 49 30 55"/>
+      </g>
+    </symbol>
+    <symbol id="drop" viewBox="0 0 20 24"><path d="M10 2C8 8 3 12 3 16a7 7 0 0 0 14 0C17 12 12 8 10 2Z"/></symbol>
+    <linearGradient id="half" x2="0" y2="1"><stop offset=".53" stop-color="#0000"/><stop offset=".54" stop-color="#da392b"/></linearGradient>
+    <symbol id="magnify" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7.25"/><path d="M15 15L22 22M6 10H14M10 6V14"/></symbol>
+    <symbol id="reset" viewBox="0 0 24 24"><path d="M2 10a9 9 0 1 1 2 8M2 3v7h7"/></symbol>
+    <symbol id="orbit" viewBox="0 0 24 24"><path d="M8 6C-1 7 0 17 11 17s14-9 5-11M7 14l4 3-4 4M12 2v10"/></symbol>
+    <symbol id="eye" viewBox="0 0 24 24"><path d="M1 12Q12 -2 23 12Q12 26 1 12Z"/><circle cx="12" cy="12" r="3.25"/></symbol>
+    <symbol id="cast" viewBox="0 0 24 24"><path d="M12 1L22 8 19 19 12 23 4 18 2 8ZM2 8l10 5 10-5M12 13v10M12 1V13L4 18M12 13L19 19"/></symbol>
+    <symbol id="etch" viewBox="0 0 24 24"><path d="M3 21L7 9 21 3 15 17ZM3 21L10 14M15 6L18 9"/><circle cx="11.5" cy="12.5" r="2"/></symbol>
+    <symbol id="thick" viewBox="0 0 24 24"><path d="M2 7L12 2 22 7 12 12ZM2 12L12 17 22 12M2 17L12 22 22 17"/></symbol>
+    <symbol id="clay" viewBox="0 0 24 24"><path d="M12 1L22 7V17L12 23 2 17V7ZM2 7L12 13 22 7M12 13V23"/><path d="M12 1L22 7 12 13 2 7Z" fill="currentColor"/></symbol>
+    <symbol id="wave" viewBox="0 0 24 24"><path d="M1 7l5-3 6 3 6-3 5 3M1 13l5-3 6 3 6-3 5 3M1 19l5-3 6 3 6-3 5 3"/></symbol>
+  </defs>
+</svg>
+<canvas id="paper" aria-hidden="true"></canvas>
+<main>
+  <header>
+    <div class="brand"><svg aria-hidden="true"><use href="#seal"/></svg>
+      <div><small>BLOODLETTING</small><h1>墨绘器物志</h1></div>
+    </div>
+    <nav aria-label="查看方式">
+      <button data-page="gallery">三器同览</button>
+      <button data-page="compare">逐件对照</button>
+      <button data-page="bottle">瓶内实寸</button>
+    </nav>
+    <div id="charge" class="tabs" role="group" aria-label="血腔">
+      <button data-q="0"><svg><use href="#drop"/></svg>空腔</button>
+      <button data-q="1"><svg fill="url(#half)"><use href="#drop"/></svg>半满</button>
+      <button data-q="2"><svg fill="#c82e27"><use href="#drop"/></svg>蓄满</button>
+    </div>
+  </header>
+  <div id="controls">
+    <div id="modes" class="tabs" role="group" aria-label="画法">
+      <button data-mode="old"><svg><use href="#cast"/></svg>前版精模</button>
+      <button data-mode="flat"><svg><use href="#etch"/></svg>纯平墨绘</button>
+      <button data-mode="ink"><svg><use href="#thick"/></svg>墨绘加厚</button>
+      <button data-mode="clay"><svg><use href="#clay"/></svg>素模</button>
+    </div>
+    <div id="items" class="tabs" role="group" aria-label="器物" hidden>
+      <button data-key="bell">小丧钟</button><button data-key="axe">断桅斧</button><button data-key="crab">白瓷寄居蟹</button>
+    </div>
+    <div id="water" hidden>
+      <div class="tabs" role="group" aria-label="底水">
+        <button data-water="0">无底水</button><button data-water="1">浸至斧</button>
+        <button data-water="2">浸至蟹</button><button data-water="3">浸至钟</button><button data-water="4">全浸没</button>
+      </div>
+      <button id="hud"><svg><use href="#eye"/></svg>金边与进度</button>
+    </div>
+    <button id="back" hidden>← 返回</button>
+  </div>
+  <section id="show" aria-label="器物展台"></section>
+  <div id="choice" class="tabs" role="group" aria-label="瓶内画法">
+    <button data-jar="old">前版精模</button><button data-jar="flat">纯平墨绘</button><button data-jar="ink">墨绘加厚</button>
+  </div>
+  <section id="rack" aria-label="同机位瓶内对照" hidden></section>
+  <footer>
+    <div id="turntable">
+      <button id="swing" aria-pressed="false"><svg><use href="#orbit"/></svg><span>自动侧转</span></button>
+      <div class="ruler">
+        <input id="turn" type="range" min="-27" max="27" value="0" step="1" aria-label="相对瓶内角度">
+        <output id="angle" for="turn">0°</output>
+      </div>
+      <button id="zero"><svg><use href="#reset"/></svg>复位</button>
+    </div>
+    <p id="guide"></p>
+  </footer>
+</main>
+<template id="plate">
+  <article>
+    <button class="display">
+      <span class="dial" aria-hidden="true"></span>
+      <canvas></canvas>
+      <span class="zoom"><svg><use href="#magnify"/></svg></span>
+    </button>
+    <div class="caption">
+      <small class="mark"></small>
+      <h2></h2>
+      <p></p>
+    </div>
+  </article>
+</template>
+</body>
+</html>

@@ -1,0 +1,137 @@
+"""Blender 4.5 authoring view of the browser meshes, UVs and full-blood plates."""
+from math import pi, radians
+from pathlib import Path
+import json
+import subprocess
+import bpy
+import bmesh
+from mathutils import Matrix, Vector
+
+root = Path(__file__).resolve().parent
+source = """console.log(JSON.stringify([
+  require('./mesh.js'),require('./render.js').palettes
+]))"""
+models, palette = json.loads(subprocess.check_output(["node", "-e", source], cwd=root))
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.context.preferences.filepaths.save_version = 0
+scene = bpy.context.scene
+scene.name = "Bloodletting · Ink"
+scene.render.engine = "CYCLES"
+scene.cycles.samples = 6
+scene.render.resolution_x = 1800
+scene.render.resolution_y = 560
+scene.render.resolution_percentage = 100
+scene.view_settings.view_transform = 'Standard'
+world = scene.world = bpy.data.worlds.new("Charcoal")
+world.color = (.035, .03, .035)
+
+
+def material(name, rgb=None, image=None):
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    nodes, links = mat.node_tree.nodes, mat.node_tree.links
+    shader = nodes.get("Principled BSDF")
+    shader.inputs['Roughness'].default_value = .87
+    shader.inputs['Specular IOR Level'].default_value = .02
+    if image:
+        paint = nodes.new("ShaderNodeTexImage")
+        paint.image = image
+        paint.location = (-420, 300)
+        nodes.active = paint
+        links.new(paint.outputs[0], shader.inputs['Base Color'])
+        links.new(paint.outputs[0], shader.inputs['Emission Color'])
+        shader.inputs['Emission Strength'].default_value = .63
+    else:
+        mat.diffuse_color = (*[(c / 255) ** 2.2 for c in rgb], 1)
+        shader.inputs['Base Color'].default_value = mat.diffuse_color
+    return mat
+
+
+sides = {key: material(key, rgb) for key, rgb in palette.items()}
+
+
+def build_part(part, width, height, size, collection, mount, materials):
+    mesh = bpy.data.meshes.new(part['name'])
+    vertices, faces, uv, indices = {}, [], [], []
+    keys = list(dict.fromkeys(f[3] for f in part['faces']))
+    for key in keys:
+        mesh.materials.append(materials[key])
+    for a, b, c, key in part['faces']:
+        face = []
+        for x, y, z, u, v in (a, b, c):
+            xyz = (x-width/2, -z, height/2-y)
+            co = tuple(round(t * size / width, 7) for t in xyz)
+            face.append(vertices.setdefault(co, len(vertices)))
+            uv.append((u/width, 1-v/height))
+        faces.append(face)
+        indices.append(keys.index(key))
+    origin = sum((Vector(co) for co in vertices), Vector()) / len(vertices)
+    mesh.from_pydata([Vector(co)-origin for co in vertices], [], faces)
+    for poly, index in zip(mesh.polygons, indices):
+        poly.material_index = index
+    layer = mesh.uv_layers.new(name="Painting")
+    for loop, value in zip(layer.data, uv):
+        loop.uv = value
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+    assert all(e.is_manifold for e in bm.edges), part['name']
+    bm.to_mesh(mesh)
+    bm.free()
+    mesh.update()
+    obj = bpy.data.objects.new(part['name'], mesh)
+    collection.objects.link(obj)
+    obj.parent = mount
+    obj.location = origin
+
+
+for key, name, dx, size in [
+        ("bell", "0034 · 小丧钟", -3.0, 2.1),
+        ("axe", "0028 · 断桅斧", 0, 3.75),
+        ("crab", "0047 · 白瓷寄居蟹", 3.0, 2.1)]:
+    model = models[key]
+    group = bpy.data.collections.new(name)
+    scene.collection.children.link(group)
+    mount = bpy.data.objects.new(name, None)
+    group.objects.link(mount)
+    mount.empty_display_size = .18
+    mount.location = (dx, 0, -.09 if key == 'axe' else 0)
+    pose = Matrix.Rotation(radians(model['pitch']), 4, 'X') @ Matrix.Rotation(radians(model['yaw']), 4, 'Z')
+    mount.rotation_euler = pose.to_euler()
+    image = bpy.data.images.load(str(root / "art" / (key + ".png")))
+    image.filepath_raw = "//art/" + key + ".png"
+    front = material(key + " · full", image=image)
+    for part in model["parts"]:
+        build_part(part, model["width"], model["height"], size, group, mount,
+                   dict(sides, ink=front, tongue=front))
+    print(key, len(model['parts']), sum(len(p['faces']) for p in model["parts"]))
+
+camera = bpy.data.cameras.new("Mounted")
+cam = scene.camera = bpy.data.objects.new("Mounted", camera)
+scene.collection.objects.link(cam)
+cam.location = (0, -14, 0)
+cam.rotation_euler.x = pi/2
+camera.type = "ORTHO"
+camera.ortho_scale = 8.7
+
+for name, position, energy in [
+        ("Key", (-3, -6, 6), 205), ("Rim", (5, 1, 3), 95)]:
+    data = bpy.data.lights.new(name, 'AREA')
+    data.energy, data.size = energy, 3
+    light = bpy.data.objects.new(name, data)
+    scene.collection.objects.link(light)
+    light.location = position
+    light.rotation_euler = (-Vector(position)).to_track_quat('-Z', 'Y').to_euler()
+
+for area in bpy.context.screen.areas:
+    if area.type == "VIEW_3D":
+        view = area.spaces.active
+        view.region_3d.view_perspective = 'CAMERA'
+        view.region_3d.view_camera_zoom = 13
+        view.overlay.show_overlays = False
+        view.shading.type = 'SOLID'
+        view.shading.light = 'FLAT'
+        view.shading.color_type = 'TEXTURE'
+
+bpy.ops.wm.save_as_mainfile(filepath=str(root / "ink-depth.blend"),
+                            compress=True, relative_remap=False)

@@ -5,12 +5,14 @@ subtype: exploration
 status: 探索中
 review: 待审阅
 updated: 2026-12-20
-summary: 五件器物从木刻试样到三维模型的对照、离线检视和基于现行战斗的独立试玩。
-recent_change: 补齐小丧钟与鲸落，五件可转面、同瓶对照并在独立战斗中蓄血、释放和结算。
-change_record: explorations/EXP-017-item-pixels/records/2026-12-20-battle.md
+summary: 器物从木刻、三维精模到墨绘简模的对照、离线检视和第五轮独立战斗试玩。
+recent_change: 第六轮新增小丧钟、断桅斧和白瓷寄居蟹的墨绘简模，可看素模、前版对照和五档底水下的战斗实寸。
+change_record: explorations/EXP-017-item-pixels/records/2026-12-20-ink-depth.md
 ---
 
 # EXP-017 器物像素形态与 2D 渲染探索
+
+**[墨绘器物志 · 三件对照](prototypes/ink-depth/index.html)**　·　[半满](records/ink-half.jpg)　·　[素模](records/ink-mesh.jpg)　·　[瓶内实寸](records/ink-battle.png)　·　[第六轮审图与源件](records/2026-12-20-ink-depth.md)
 
 **[五器开战 · 独立试玩](prototypes/battle/index.html)**　·　[三维器物志](prototypes/foundry/index.html)　·　[实战截图](records/battle.png)　·　[五件合照](records/five.jpg)　·　[第五轮审图与重建](records/2026-12-20-battle.md)
 
@@ -27,6 +29,12 @@ change_record: explorations/EXP-017-item-pixels/records/2026-12-20-battle.md
 小丧钟、断桅斧、母鹈鹕、鲸落分别占一格、横两格、竖两格、横三格。改变外轮廓、像素密度和刻线后，哪些特征能在小尺寸和玻璃后保留下来？原版取自 [T-079](../../docs/development/tasks/T-079-item-pixels/task.md) 指定的 T-076 固定试玩 `7bea36b97d487c83`。
 
 保留 `prototypes/` 内的相邻文件，双击相应 HTML 即可，无需联网、安装依赖或启动工作台。看实寸时建议浏览器缩放 100%。
+
+### 第六轮 · 墨绘与厚度
+
+在[检视页](prototypes/ink-depth/index.html)横拖转面，切“素模”看真实厚度。点器物进入大图，再点可放大拖看。按 Esc 返回。“逐件对照”可并排看前版精模、纯平墨绘和墨绘加厚。
+
+“瓶内实寸”用第五轮战斗页绘制的定格画面对比三种画法。点钟、斧或蟹放大格内像素，选血量和底水时保留焦点。窄屏原位切换画法。可直接打开[三件简模](prototypes/ink-depth/ink-depth.blend)，请保留同目录的 `art/`。
 
 ### 第五轮 · 五器开战
 
@@ -71,8 +79,8 @@ change_record: explorations/EXP-017-item-pixels/records/2026-12-20-battle.md
 
 第二轮[审图记录](records/2026-12-19-reliquary.md)包含两种画法和视角稳定性。第三轮[双瓶审图](records/2026-12-19-bottles.md)记录两件新作在实寸和半浸时的辨识度。
 
-可选复测使用 Node.js 24 与可解析的 Playwright。在 `prototypes/` 运行 `node battle/check.cjs`、`node foundry/check.cjs`（另需 sharp）、`node check-reliquary.cjs` 和 `node check.cjs`，可用环境变量 `CHROMIUM` 指定本机 Chromium 可执行文件。检查仅打开本地样机。
+可选复测使用 Node.js 24 与可解析的 Playwright。在 `prototypes/` 运行 `node ink-depth/check.cjs`、`node foundry/check.cjs`（这两项另需 sharp）、`node battle/check.cjs`、`node check-reliquary.cjs` 和 `node check.cjs`，可用环境变量 `CHROMIUM` 指定本机 Chromium 可执行文件。检查仅打开本地样机。
 
 ## 退出与采纳条件
 
-本轮以五件器物的独立试玩和离线审图为限。共享入口、其余器物与动态血流实现保持原状。色系和后续采纳范围由用户决定。
+第五轮交付独立五器试玩，第六轮仅做三件画法与实寸审图。共享入口、其余器物与动态血流实现保持原状。色系和后续采纳范围由用户决定。
