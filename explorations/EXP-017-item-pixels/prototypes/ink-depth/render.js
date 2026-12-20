@@ -89,6 +89,9 @@ const Ink = (() => {
     if(key==='crab'&&(u<213||v>494||v<91))return 0;
     if(key==='lamp'&&(u<99||u>484||v<247||v>730))return 0;
     if(key==='whale'&&(u<404||u>1159||v<185||v>387))return 0;
+    if(key==='buoy'&&(v<375||v>803||u<271||u>979))return 0;
+    if(key==='medic'&&!((u>241&&u<994&&v>632&&v<892)||(u>494&&u<750&&v>376&&v<1128)))return 0;
+    if(key==='pelican'&&(u<316||v<863||v>1380))return 0;
     return clamp((r-g*1.73-6)/32)*clamp((r-b*1.24)/28);
   }
   // Project the vessel once for an entire charge sequence. When the rack

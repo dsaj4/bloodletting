@@ -7,18 +7,20 @@ const {createHash}=require('node:crypto');
 const {pathToFileURL}=require('node:url');
 const {chromium}=require('playwright');
 const sharp=require('sharp');
-const models=global.InkModels=require('./mesh.js');
+const series=process.argv.includes('--series');
+const models=global.InkModels=series?require('./series/build.cjs').fitted():require('./mesh.js');
 const ink=require('./render.js');
 const file=name=>path.join(__dirname,name);
 const hash=data=>createHash('sha256').update(data).digest('hex');
-const keys=['bell','axe','crab','lamp','whale'];
+const keys=series?Object.keys(models):['bell','axe','crab','lamp','whale'];
 const red=(r,g,b)=>r>110&&r>g*2&&r>b*1.5;
 
 async function geometry(){
   for(const key of keys){
     const model=models[key],{cols,rows}=model,span=Math.max(cols,rows),n=span>1?324:216;
     const mx=n*(1-cols/span)/2,my=n*(1-rows/span)/2;
-    const src=await sharp(file('art/'+key+'.png')).ensureAlpha().raw().toBuffer({resolveWithObject:true});
+    const dir=Object.hasOwn(require('./mesh.js'),key)?'art/':'series/art/';
+    const src=await sharp(file(dir+key+'.png')).ensureAlpha().raw().toBuffer({resolveWithObject:true});
     const texture={data:src.data,...src.info};
     const poses=new Set();
     for(let t=-27;t<=27;t++){
@@ -200,7 +202,9 @@ async function browserCheck(browser){
 (async()=>{
   assert.equal(hash(fs.readFileSync(file('../battle/index.html'))),
     'aeb16bf57f6960a24163fd52138d44f082bad02139150b46ae512eb30c3c20af');
-  await geometry();await plates();
+  await geometry();
+  if(series)return;
+  await plates();
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
   try{await browserCheck(browser);}finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

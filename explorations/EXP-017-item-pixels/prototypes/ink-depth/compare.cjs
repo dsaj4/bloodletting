@@ -105,7 +105,8 @@ async function mainTest(){
   await prepare();
   board(measureStyles(styles,prints));
 }
-function measureStyles(styles,prints,report=console.log){
+function measureStyles(styles,prints,report=console.log,scene={keys,cells,items}){
+  const levels=scene.levels??[0,1.5,5];
   const Art=run(art+'\nArt;');
   const plates={};
   for(const style of styles){
@@ -118,9 +119,9 @@ function measureStyles(styles,prints,report=console.log){
     };
     const session=Voyage.run=new BL.Run(24);session.enter('1A');session.start();session.game.advance(1.25);
     const {me,foe}=session.game;
-    assert.equal(me.groups.map(g=>BL.cards[g.parts[0].n].tide).join(),keys.map(k=>items[k]).join());
+    assert.equal(me.groups.map(g=>BL.cards[g.parts[0].n].tide).join(),scene.keys.map(k=>scene.items[k]).join());
     const layout=Art.layout(me,0);
-    for(const level of [0,1.5,5])for(const q of level===5?[0,.5,1,'full']:[0,.5,1]){
+    for(const level of levels)for(const q of level===5?[0,.5,1,'full']:[0,.5,1]){
       sample=q==='full'?null:q;
       me.pool=me.row*level;
       for(const g of me.groups)g.v=g.cap*(q==='full'?1:.5);
@@ -133,8 +134,8 @@ function measureStyles(styles,prints,report=console.log){
     }
     assert.ok(Math.abs(layout.X(3)-453.375)<.01&&Math.abs(layout.Y(5)-383.05)<.01);
     const changes=[];
-    for(const key of keys){
-      const [x,y,w,h]=cells[key];
+    for(const key of scene.keys){
+      const [x,y,w,h]=scene.cells[key];
       const left=Math.round((layout.X(x)-layout.tile/2)*.64)+3;
       const top=Math.round((layout.Y(y+h-1)-layout.tileY/2)*.64)+2;
       const width=Math.round(layout.tile*w*.64)-6,height=Math.round(layout.tileY*h*.64)-9;
@@ -148,9 +149,9 @@ function measureStyles(styles,prints,report=console.log){
         }
         return [count(a,b),count(b,c),count(a,c)];
       }
-      // Emit dry, halfway through the whale, and submerged counts in order.
+      // Emit dry, partially immersed, and submerged counts in order.
       // Each triple covers empty→half, half→full and empty→full.
-      const readings=[0,1.5,5].map(l=>measure(l));
+      const readings=levels.map(l=>measure(l));
       assert.ok(readings.every(arr=>arr.every(n=>n>0)),style+' '+key+' chamber');
       changes.push([key,...readings,[16,32,48].map(t=>measure(0,t)[1])]);
     }

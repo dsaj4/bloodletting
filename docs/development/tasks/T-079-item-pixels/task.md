@@ -7,10 +7,10 @@ status: 待审阅
 review: 不适用
 owner: 器物美术试验对话（第六轮起）
 updated: 2026-12-20
-stage: 五件功能和一致性检查通过，准备开展新器物重构
-summary: 瓶内器物历轮试样、墨绘简模视觉方向及功能修订和制作一致性复测。
-recent_change: 用户确认视觉方向。五件已修订斧眼和转向接血口，统一实寸审图、血量分档和离线战斗复测。
-change_record: explorations/EXP-017-item-pixels/records/2026-12-20-ink-standard.md
+stage: 已确认瓶内墨绘简模方向，五件修订通过，首批三件重构待审图
+summary: 瓶内器物墨绘简模视觉方向、八件审图、五件功能修订与母鹈鹕、双钟、双灯同瓶复测。
+recent_change: 五件功能和一致性通过后重构浮标钟、船医的提灯与母鹈鹕，接入独立试玩，复测左右择食与首战。
+change_record: explorations/EXP-017-item-pixels/records/2026-12-20-ink-siblings.md
 baseline: 8caa61a 与 T-076 固定试玩 7bea36b97d487c83，第五轮另用 4d67269aadb45a22 与 c24a8b8455a3f8dd，第六轮使用 899a382，第七轮使用 e7a9462，第八轮使用 f7b4535 和文案第二版 af304bd 对应的试玩
 branch: codex/item-ink-depth
 ---
@@ -30,6 +30,8 @@ branch: codex/item-ink-depth
 第八轮用户要求将五件放进 Demo 看效果。用当前器物整局做独立试玩，检查真实蓄血、浸水、释放与结算，保留原战斗与共享入口。
 
 采纳前评估以 `4d2d431` 为输入。用户最满意第八轮的风格，希望先比较当前共享版和历轮尝试，再决定是否将其作为正式美术基准。范围限器物画法、决策收益与风险。
+
+用户确认采用二维墨绘主导、按需加厚的瓶内器物视觉方向。按用户要求先解决功能表达与量产一致性，再启动新器物重构。首批选件、摆位及像素范围来自本专项试验，未扩大到其他画面或玩法。
 
 前五轮在 `codex/item-pixels`，第六轮起在 `codex/item-ink-depth` 的独立工作树内，只写本任务目录和 [EXP-017](../../../../explorations/EXP-017-item-pixels/README.md)。样机和复测脚本放在该探索的 `prototypes/`，验证材料放 `records/`。总控负责公共索引，不改共享 Demo 或另一专项的文件。
 
@@ -51,8 +53,8 @@ branch: codex/item-ink-depth
 - [x] 第七轮补齐鲸油长灯和鲸落，交付[五件检视](../../../../explorations/EXP-017-item-pixels/prototypes/ink-depth/index.html)、[同瓶实寸](../../../../explorations/EXP-017-item-pixels/records/ink-five-jar.png)及[源件与复测记录](../../../../explorations/EXP-017-item-pixels/records/2026-12-20-ink-five.md)。
 - [x] 第八轮交付[墨绘五器独立试玩](../../../../explorations/EXP-017-item-pixels/prototypes/ink-depth/demo/index.html)和[实战验证记录](../../../../explorations/EXP-017-item-pixels/records/2026-12-20-ink-live.md)。
 - [x] 完成[采纳前评估](../../../../explorations/EXP-017-item-pixels/records/2026-12-20-art-review.md)，分列用户偏好、同格复测、适用边界和待决策项。
-
 - [x] 完成[五器修订与量产样张](../../../../explorations/EXP-017-item-pixels/records/2026-12-20-ink-standard.md)，验证修订后的斧眼、转向入口、空至满与复位。
+- [x] 五器检查通过后交付[新三件源件和同瓶实战](../../../../explorations/EXP-017-item-pixels/records/2026-12-20-ink-siblings.md)，复测八件实寸、择食、同族辨识和战斗重放。
 
 ## 过程记录
 
@@ -81,3 +83,4 @@ branch: codex/item-ink-depth
 - 完成五种画法的同格比较。三档血量、三档水位及阈值复核通过，另查三种转向和资源占用。建议优先保留主材质、特征血腔与必要遮挡，修订斧眼和转向入口。全仓检查前后 22/23，既有 15 处失效引用相同。用户尚未正式采纳。
 - 2026-12-20 19:20（UTC+8）向 T-076 总控 `01a28c88-12d8-7501-8ca5-556f9ea4dc5a` 送达两阶段简报。沿用 0aa2 树干净的 `d0d2c99`，只写本任务页、EXP-017 及本树临时目录。用户确认采用瓶内器物的墨绘简模视觉方向，先修正功能表达和量产一致性，通过后再开始新器物重构。保留原试玩、共享入口和玩法血流。改前全仓检查 22/23。
 - 五件八种摆向的干湿逐档复测通过。普通与有声试玩均获胜并重放一致。全仓检查 22/23，历史 15 处无变化。后续重构沿用同一制作清单和独立试玩，未动共享页。
+- 2026-12-20 19:33（UTC+8）从首批干净提交 `32b3028` 开始已报第二阶段。重构浮标钟、船医的提灯与母鹈鹕。三件共 26 个分件，八件各 55 个角度、12 种摆向的干湿逐档检查通过。实测左右择食、首战获胜及独立重放。全仓 22/23，历史失效引用相同。待审阅双钟混排、腹囊与水线。

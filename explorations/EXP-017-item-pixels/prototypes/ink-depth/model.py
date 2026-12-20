@@ -3,6 +3,7 @@ from math import pi, radians
 from pathlib import Path
 import json
 import subprocess
+import sys
 import bpy
 import bmesh
 from mathutils import Matrix, Vector
@@ -11,7 +12,12 @@ root = Path(__file__).resolve().parent
 source = """console.log(JSON.stringify([
   require('./mesh.js'),require('./render.js').palettes
 ]))"""
+next_set = "--series" in sys.argv
+if next_set:
+    source = source.replace("require('./mesh.js')", "require('./series/sculpt.cjs')()")
 models, palette = json.loads(subprocess.check_output(["node", "-e", source], cwd=root))
+if next_set:
+    root = root / "series"
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.context.preferences.filepaths.save_version = 0
 scene = bpy.context.scene
@@ -87,12 +93,18 @@ def build_part(part, model, size, collection, mount, materials):
     obj.location = origin
 
 
-for key, name, dx, dz, size in [
+setup = [
         ("bell", "0034 · 小丧钟", -3.0, 1.23, 2.1),
         ("axe", "0028 · 断桅斧", 0, 1.14, 3.75),
         ("crab", "0047 · 白瓷寄居蟹", 3.0, 1.23, 2.1),
         ("lamp", "0018 · 鲸油长灯", -3.05, -1.24, 2.36),
-        ("whale", "0053 · 鲸落", .76, -1.24, 6.22)]:
+        ("whale", "0053 · 鲸落", .76, -1.24, 6.22)]
+if next_set:
+    setup = [("buoy", "0035 · 浮标钟", -2.73, 0, 2.54),
+             ("medic", "0017 · 船医的提灯", 0, 0, 2.45),
+             ("pelican", "0021 · 母鹈鹕", 2.65, 0, 4.06)]
+
+for key, name, dx, dz, size in setup:
     model = models[key]
     group = bpy.data.collections.new(name)
     scene.collection.children.link(group)
@@ -137,5 +149,6 @@ for area in bpy.context.screen.areas:
         view.shading.light = 'FLAT'
         view.shading.color_type = 'TEXTURE'
 
-bpy.ops.wm.save_as_mainfile(filepath=str(root / "ink-depth.blend"),
+filename = "siblings.blend" if next_set else "ink-depth.blend"
+bpy.ops.wm.save_as_mainfile(filepath=str(root / filename),
                             compress=True, relative_remap=False)

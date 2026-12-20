@@ -8,11 +8,11 @@ const ink=require('./render.js');
 const file=n=>path.join(__dirname,n);
 const items={bell:34,crab:47,axe:28,lamp:18,whale:53};
 
-async function load(key){
-  const art=await sharp(file('art/'+key+'.png')).webp({quality:94,alphaQuality:100}).toBuffer();
+async function load(key,model=models[key],image=file('art/'+key+'.png')){
+  const art=await sharp(image).webp({quality:94,alphaQuality:100}).toBuffer();
   const {data,info}=await sharp(art).ensureAlpha().raw().toBuffer({resolveWithObject:true});
-  assert.ok(Math.abs(info.width/info.height-models[key].width/models[key].height)<.01);
-  return {art,texture:{data,...info},span:Math.max(models[key].cols,models[key].rows)};
+  assert.ok(Math.abs(info.width/info.height-model.width/model.height)<.01);
+  return {art,texture:{data,...info},span:Math.max(model.cols,model.rows)};
 }
 
 async function reduce(key,pixels,n,width,quarter=false){

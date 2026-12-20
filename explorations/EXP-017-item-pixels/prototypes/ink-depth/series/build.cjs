@@ -3,12 +3,15 @@ const fs=require('node:fs'),path=require('node:path');
 const sharp=require('sharp');
 const assert=require('node:assert/strict');
 const {createCanvas,ImageData}=require('@napi-rs/canvas');
-const {load,reduce,items,ink}=require('../stamps.cjs');
+const {load,reduce,items:prior,ink}=require('../stamps.cjs');
+const guide=require('./guide.json');
+const items=Object.fromEntries(Object.entries(guide).map(([key,v])=>[key,v.id]));
 const {build}=require('../demo/build.cjs');
 const read=name=>fs.readFileSync(path.join(__dirname,name),'utf8').replace(/\r\n/g,'\n');
 function code(){
   const live=read('../demo/live.js');
-  return live.slice(0,live.indexOf('  // Match the four-pixel'))+read('liquid.js')+
+  const gate=live.slice(0,live.indexOf('  // Match the four-pixel'));
+  return require('./start.cjs').inject(gate)+read('liquid.js')+
     live.slice(live.indexOf('  function install('));
 }
 
@@ -23,7 +26,7 @@ function fitted(){
     }
   }
   models.whale.parts=models.whale.parts.filter(p=>p.name!=='Stopper');
-  return models;
+  return Object.assign(models,require('./sculpt.cjs')());
 }
 
 // Top lip sits on the grid, never on a rotating UV. A dark ferrule runs behind
@@ -84,7 +87,8 @@ async function plates(){
   const models=global.InkModels=fitted();
   try{
     for(const [key,tide] of Object.entries(items)){
-      const {texture,span}=await load(key),side=54*span,n=side*7;
+      const image=path.join(__dirname,prior[key]?'../art':'art',key+'.png');
+      const {texture,span}=await load(key,models[key],image),side=54*span,n=side*7;
       const rack=[],model=models[key];
       const paint=ink.prepare(key,texture,'ink',0,n);
       const pair=[paint(0),paint(1)];

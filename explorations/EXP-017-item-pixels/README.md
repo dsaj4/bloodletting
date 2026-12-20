@@ -5,14 +5,16 @@ subtype: exploration
 status: 探索中
 review: 待审阅
 updated: 2026-12-20
-summary: 瓶内器物历轮试样、墨绘简模视觉方向及功能修订和制作一致性复测。
-recent_change: 用户确认视觉方向。五件已修订斧眼和转向接血口，统一实寸审图、血量分档和离线战斗复测。
-change_record: explorations/EXP-017-item-pixels/records/2026-12-20-ink-standard.md
+summary: 瓶内器物墨绘简模视觉方向、八件审图、五件功能修订与母鹈鹕、双钟、双灯同瓶复测。
+recent_change: 五件功能和一致性通过后重构浮标钟、船医的提灯与母鹈鹕，接入独立试玩，复测左右择食与首战。
+change_record: explorations/EXP-017-item-pixels/records/2026-12-20-ink-siblings.md
 ---
 
 # EXP-017 器物像素形态与 2D 渲染探索
 
-**[修订五器 · 开战](prototypes/ink-depth/series/index.html)**　·　[功能对照](records/ink-function.png)　·　[量产样张](records/ink-standard.png)　·　[制作与验证](records/2026-12-20-ink-standard.md)
+**[母鹈鹕、双钟与双灯 · 新器开战](prototypes/ink-depth/series/index.html)**　·　[三件分层模型](records/ink-siblings-model.png)　·　[八件审图](records/ink-eight.png)　·　[同格对照](records/ink-siblings-grid.png)　·　[实战与源件](records/2026-12-20-ink-siblings.md)
+
+**[修订五器 · 标题左上角切换](prototypes/ink-depth/series/index.html)**　·　[功能对照](records/ink-function.png)　·　[量产样张](records/ink-standard.png)　·　[制作与验证](records/2026-12-20-ink-standard.md)
 
 **[美术基准采纳前评估](records/2026-12-20-art-review.md)**　·　[五种画法同格对照](records/ink-comparison.png)　·　[三档血腔](records/ink-fill-review.png)　·　[转向接血口](records/ink-ports.png)
 
@@ -37,6 +39,10 @@ change_record: explorations/EXP-017-item-pixels/records/2026-12-20-ink-standard.
 小丧钟、断桅斧、母鹈鹕、鲸落分别占一格、横两格、竖两格、横三格。改变外轮廓、像素密度和刻线后，哪些特征能在小尺寸和玻璃后保留下来？原版取自 [T-079](../../docs/development/tasks/T-079-item-pixels/task.md) 指定的 T-076 固定试玩 `7bea36b97d487c83`。
 
 保留 `prototypes/` 内的相邻文件，双击相应 HTML 即可，无需联网、安装依赖或启动工作台。看实寸时建议浏览器缩放 100%。
+
+### 新器开战 · 母鹈鹕、双钟与双灯
+
+在[离线试玩](prototypes/ink-depth/series/index.html)点“新器开战”。两钟满后，点左边的小丧钟或右边的浮标钟，观察母鹈鹕的[左](records/ink-siblings-left.png)、[右](records/ink-siblings-right.png)择食提示。点“先行整备”可旋转和试流。标题左上切回修订五件，下方“原画对照”沿用同一开局。
 
 ### 第八轮 · 墨绘五器实战
 
@@ -99,4 +105,4 @@ change_record: explorations/EXP-017-item-pixels/records/2026-12-20-ink-standard.
 
 ## 退出与采纳条件
 
-第八轮只在独立试玩副本中应用墨绘五件。第五轮精模试玩、第六七轮对照画面、共享入口和动态血流实现保持原状。色系和后续采纳范围由用户决定。
+用户确认采用墨绘简模作为瓶内器物的视觉方向。五件功能修订复测后，已在独立试玩中增加三件。历轮交付页、共享入口与动态血流保持原样。色系、其他画面与全库替换另议。

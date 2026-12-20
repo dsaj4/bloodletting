@@ -308,6 +308,7 @@ const InkModels = (() => {
     return a;
   }
 
-  return {bell:bell(),axe:axe(),crab:crab(),lamp:lamp(),whale:whale()};
+  const originals={bell:bell(),axe:axe(),crab:crab(),lamp:lamp(),whale:whale()};
+  return Object.defineProperty(originals,'model',{value:model});
 })();
 if(typeof module!=='undefined')module.exports=InkModels;
