@@ -4,6 +4,8 @@ import {B, E, paths, begin, move, original, card, name, round, battle} from './b
 // 试验参数均为临时实例差异。不会回写 cards 或改变后续抽签。
 export const versions={
   control:{width:4}, harbor:{width:4,opening:-10}, trial:{width:4,opening:-10,boss:10},
+  tide78:{width:4,opening:-10,boss:12,edge:-1,capacity:1,rush:2},
+  tide80:{width:4,opening:-10,boss:14,edge:-1,capacity:1,rush:2},
   base:{}, shore:{opening:-5}, fork:{opening:-5,fork:-1},
   short:{opening:-5,boss:6}, long:{opening:-5,boss:12},
   wave:{opening:-5,claw:3}, heavy:{opening:-5,cannon:5},
@@ -16,11 +18,20 @@ export function opponent(id, cfg) {
   e.hp=e.max+=id[0]==='1'?cfg.opening||0:e.type==='boss'?cfg.boss||0:0;
   if(e.type==='boss') {
     for(const p of e.items) {
+      if(p.n===5&&cfg.capacity) p.cap=cfg.capacity;
       if(p.n===5) p.hit=cfg.cannon||0;
       if(p.n===12) p.hit=cfg.claw||0;
     }
   }
+  if(id==='6A'&&cfg.rush) e.hp=e.max+=cfg.rush;
   return e;
+}
+
+function tuneFork(spec,cfg) {
+  for(const p of spec.items) if(p.n===25) {
+    if(cfg.fork) p.shield=cfg.fork;
+    if(cfg.edge) p.hit=(p.hit||0)+cfg.edge;
+  }
 }
 
 // 各数值是拿取/摆位偏好，非战力估算。只读当前货架、自有件和战前可见敌型。
@@ -90,7 +101,7 @@ export function play({seed,route,kit='bell',plan='zero',hand='base',version='bas
       }
       assert(!r.over);
       const spec=structuredClone(a);
-      for(const p of spec.items) if(p.n===25&&cfg.fork) p.shield=cfg.fork;
+      tuneFork(spec,cfg);
       const enemy=opponent(id,cfg);
       const f=battle(spec,enemy,hand,detail);
       s.spec=spec;
@@ -166,7 +177,7 @@ export function regression(kit='bell',cfg={},swap=25,mode='stop',gap=2.15) {
         move(r,[[top,3,5],...alt?[[top+1,1,1,1],[top+2,3,1]]:low]);
       }
       r.opponent=opponent(id,cfg);
-      if(cfg.fork) for(const p of r.hero.items) if(p.n===25)p.shield=cfg.fork;
+      if(id==='3A') tuneFork(r.hero,cfg);
       assert(r.start());
       const f=r.game, old=kit==='old', start=id==='1A';
       const times=start&&old?original.battles[0].inputs.map(e=>[e.t,e.uid]):
