@@ -77,6 +77,10 @@ async function test(page){
       path:path.join(process.env.BATTLE_SHOTS,(audio?'mix-':'base-')+name+'.png')
     });
   };
+  if(series&&process.argv.includes('--loot')){
+    await require('../series/loot-check.cjs')(page,{url,ready,snap,key,audio});
+    assert.deepEqual(errors,[]);return;
+  }
   if(series)await require('../series/battle.cjs')(page,{url,ready,snap,key,verifyImages});
   await page.goto(trial);
   await page.getByText('原画对照',{exact:false}).first().click();

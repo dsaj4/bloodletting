@@ -11,7 +11,7 @@ const read=name=>fs.readFileSync(path.join(__dirname,name),'utf8').replace(/\r\n
 function code(){
   const live=read('../demo/live.js');
   const gate=live.slice(0,live.indexOf('  // Match the four-pixel'));
-  return require('./start.cjs').inject(gate)+read('liquid.js')+
+  return require('./start.cjs').inject(gate)+read('rewards.js')+read('liquid.js')+
     live.slice(live.indexOf('  function install('));
 }
 

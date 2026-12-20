@@ -17,6 +17,7 @@ function inject(gate){
     "const change=cover.lastElementChild;",
     "change.style.cssText='top:24px;left:20px;width:226px;font-size:22px';"
   ].join('\n    '));
+  swap('    // The ordinary gate', '    if(rewards(cover,ready))return;\n    // The ordinary gate');
   return gate;
 }
 module.exports={mixed,inject};

@@ -7,10 +7,10 @@ status: 待审阅
 review: 不适用
 owner: 器物美术试验对话（第六轮起）
 updated: 2026-12-20
-stage: 已确认瓶内墨绘简模方向，五件修订通过，首批三件重构待审图
-summary: 瓶内器物墨绘简模视觉方向、八件审图、五件功能修订与母鹈鹕、双钟、双灯同瓶复测。
-recent_change: 五件功能和一致性通过后重构浮标钟、船医的提灯与母鹈鹕，接入独立试玩，复测左右择食与首战。
-change_record: explorations/EXP-017-item-pixels/records/2026-12-20-ink-siblings.md
+stage: 八件版本获用户认可，战利品画面待审图
+summary: 瓶内器物墨绘简模视觉方向、八件审图、独立战斗与首战战利品预览。
+recent_change: 新增五组真实战利品的离线直达入口，覆盖墨绘八件，复测选取、铭牌、拖拽入仓和领凝血。
+change_record: explorations/EXP-017-item-pixels/records/2026-12-20-ink-loot.md
 baseline: 8caa61a 与 T-076 固定试玩 7bea36b97d487c83，第五轮另用 4d67269aadb45a22 与 c24a8b8455a3f8dd，第六轮使用 899a382，第七轮使用 e7a9462，第八轮使用 f7b4535 和文案第二版 af304bd 对应的试玩
 branch: codex/item-ink-depth
 ---
@@ -55,6 +55,7 @@ branch: codex/item-ink-depth
 - [x] 完成[采纳前评估](../../../../explorations/EXP-017-item-pixels/records/2026-12-20-art-review.md)，分列用户偏好、同格复测、适用边界和待决策项。
 - [x] 完成[五器修订与量产样张](../../../../explorations/EXP-017-item-pixels/records/2026-12-20-ink-standard.md)，验证修订后的斧眼、转向入口、空至满与复位。
 - [x] 五器检查通过后交付[新三件源件和同瓶实战](../../../../explorations/EXP-017-item-pixels/records/2026-12-20-ink-siblings.md)，复测八件实寸、择食、同族辨识和战斗重放。
+- [x] 新增[战利品预览](../../../../explorations/EXP-017-item-pixels/prototypes/ink-depth/series/loot.html)，核对[五组首战掉落、铭牌、入仓和返回地图](../../../../explorations/EXP-017-item-pixels/records/2026-12-20-ink-loot.md)。
 
 ## 过程记录
 
@@ -84,3 +85,4 @@ branch: codex/item-ink-depth
 - 2026-12-20 19:20（UTC+8）向 T-076 总控 `01a28c88-12d8-7501-8ca5-556f9ea4dc5a` 送达两阶段简报。沿用 0aa2 树干净的 `d0d2c99`，只写本任务页、EXP-017 及本树临时目录。用户确认采用瓶内器物的墨绘简模视觉方向，先修正功能表达和量产一致性，通过后再开始新器物重构。保留原试玩、共享入口和玩法血流。改前全仓检查 22/23。
 - 五件八种摆向的干湿逐档复测通过。普通与有声试玩均获胜并重放一致。全仓检查 22/23，历史 15 处无变化。后续重构沿用同一制作清单和独立试玩，未动共享页。
 - 2026-12-20 19:33（UTC+8）从首批干净提交 `32b3028` 开始已报第二阶段。重构浮标钟、船医的提灯与母鹈鹕。三件共 26 个分件，八件各 55 个角度、12 种摆向的干湿逐档检查通过。实测左右择食、首战获胜及独立重放。全仓 22/23，历史失效引用相同。待审阅双钟混排、腹囊与水线。
+- 2026-12-20 20:02（UTC+8）向 T-076 总控 `01a28c88-12d8-7501-8ca5-556f9ea4dc5a` 送达战利品画面补报。沿用 0aa2 独立树干净的 `7a6e4bb`，仅写本任务页、EXP-017 和本树临时目录。用户认可八件版本。新增独立战利品预览，普通及有声版已复测。正常开战两套阵容均获胜并重放一致。全仓检查改前改后 22/23，15 处历史失效引用不变。

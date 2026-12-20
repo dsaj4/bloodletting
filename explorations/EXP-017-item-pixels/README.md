@@ -5,12 +5,14 @@ subtype: exploration
 status: 探索中
 review: 待审阅
 updated: 2026-12-20
-summary: 瓶内器物墨绘简模视觉方向、八件审图、五件功能修订与母鹈鹕、双钟、双灯同瓶复测。
-recent_change: 五件功能和一致性通过后重构浮标钟、船医的提灯与母鹈鹕，接入独立试玩，复测左右择食与首战。
-change_record: explorations/EXP-017-item-pixels/records/2026-12-20-ink-siblings.md
+summary: 瓶内器物墨绘简模视觉方向、八件审图、独立战斗与首战战利品预览。
+recent_change: 新增五组真实战利品的离线直达入口，覆盖墨绘八件，复测选取、铭牌、拖拽入仓和领凝血。
+change_record: explorations/EXP-017-item-pixels/records/2026-12-20-ink-loot.md
 ---
 
 # EXP-017 器物像素形态与 2D 渲染探索
+
+**[战利品预览 · 五组三选一](prototypes/ink-depth/series/loot.html)**　·　[首屏](records/ink-loot.png)　·　[展开铭牌](records/ink-loot-plaque.png)　·　[预览与复测记录](records/2026-12-20-ink-loot.md)
 
 **[母鹈鹕、双钟与双灯 · 新器开战](prototypes/ink-depth/series/index.html)**　·　[三件分层模型](records/ink-siblings-model.png)　·　[八件审图](records/ink-eight.png)　·　[同格对照](records/ink-siblings-grid.png)　·　[实战与源件](records/2026-12-20-ink-siblings.md)
 
