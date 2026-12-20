@@ -1,0 +1,511 @@
+{
+  "checkedAt": "2026-12-20T02:23:38.661Z",
+  "ok": true,
+  "outputs": [
+    {
+      "name": "场景整局",
+      "file": "docs/development/tasks/T-066-scene-art/records/2026-12-18-pack/demo.html",
+      "sha256": "9a185be35a0fa1d13f82cbd2d233d95a8edfbacac1a5e5ac0c726ff0dc4e3d17"
+    },
+    {
+      "name": "器物整局",
+      "file": "docs/development/tasks/T-066-scene-art/records/2026-12-18-ebb-tide-items/demo.html",
+      "sha256": "c24a8b8455a3f8dd719ed665eeaf7c906350c146900abc6d7e50e09316cef28f"
+    },
+    {
+      "name": "场景有声",
+      "file": "workspaces/audiovisual-interaction/ui/audio/demo.html",
+      "sha256": "06d614566ac241da170c25555958c3d0e506661bb0eb3bbe9c9336796952db82",
+      "input": "9a185be35a0fa1d13f82cbd2d233d95a8edfbacac1a5e5ac0c726ff0dc4e3d17"
+    },
+    {
+      "name": "器物有声",
+      "file": "workspaces/audiovisual-interaction/ui/audio/ebb-tide.html",
+      "sha256": "4d67269aadb45a226438c1da64e5c86a3daab3870d941fa6786cfaa7bb692bc9",
+      "input": "c24a8b8455a3f8dd719ed665eeaf7c906350c146900abc6d7e50e09316cef28f"
+    }
+  ],
+  "runs": [
+    {
+      "name": "场景",
+      "file": "docs/development/tasks/T-066-scene-art/records/2026-12-18-iteration/verify.cjs",
+      "ok": true
+    },
+    {
+      "name": "器物",
+      "file": "docs/development/tasks/T-066-scene-art/records/2026-12-18-ebb-tide-items/build.cjs",
+      "ok": true
+    },
+    {
+      "name": "声音",
+      "file": "workspaces/audiovisual-interaction/ui/audio/assemble.cjs",
+      "ok": true
+    }
+  ],
+  "issues": [],
+  "inputHead": "c280d766ddd0da90bd6962ec3c425243763904c8",
+  "priorAudit": {
+    "checkedAt": "2026-12-20T02:08:10.711Z",
+    "ok": false,
+    "outputs": [
+      {
+        "name": "场景整局",
+        "file": "docs/development/tasks/T-066-scene-art/records/2026-12-18-pack/demo.html",
+        "sha256": "4ffbd639a690e1a7bd44e05896d02482f4a87033553f012fecfb1bfac57e0e30"
+      },
+      {
+        "name": "器物整局",
+        "file": "docs/development/tasks/T-066-scene-art/records/2026-12-18-ebb-tide-items/demo.html",
+        "sha256": "4bd7aeec4d0f953ab75f352f7b6532835c718abcb294e7c206d4c0bd8312b0f3"
+      },
+      {
+        "name": "场景有声",
+        "file": "workspaces/audiovisual-interaction/ui/audio/demo.html",
+        "sha256": "ad2702b349d64f864accbbc03f88882adf4e5e023a9c3cade057ffe609e04d00",
+        "input": "ee2354b264e8a635a9c04e4ef5d4a9d9e6568bbfd93c16e4786b97c1a83b2910"
+      },
+      {
+        "name": "器物有声",
+        "file": "workspaces/audiovisual-interaction/ui/audio/ebb-tide.html",
+        "sha256": "c87612ff8e018d63fff8320321de2e3333fb12757752496dbeaa2bd407ae2193",
+        "input": "4bd7aeec4d0f953ab75f352f7b6532835c718abcb294e7c206d4c0bd8312b0f3"
+      }
+    ],
+    "runs": [
+      {
+        "name": "场景",
+        "file": "docs/development/tasks/T-066-scene-art/records/2026-12-18-iteration/verify.cjs",
+        "ok": true
+      },
+      {
+        "name": "器物",
+        "file": "docs/development/tasks/T-066-scene-art/records/2026-12-18-ebb-tide-items/build.cjs",
+        "ok": false,
+        "error": "Error: 器物版需重新组装"
+      },
+      {
+        "name": "声音",
+        "file": "workspaces/audiovisual-interaction/ui/audio/assemble.cjs",
+        "ok": false,
+        "error": "Error: 请重新组装 demo.html"
+      }
+    ],
+    "issues": [
+      "场景有声的来源与当前场景整局不一致"
+    ]
+  },
+  "trackedForComparison": {
+    "initialFileCount": 330,
+    "changedOrAdded": {
+      "docs/development/tasks/T-066-scene-art/records/2026-12-18-ebb-tide-items/demo.html": {
+        "before": "4bd7aeec4d0f953ab75f352f7b6532835c718abcb294e7c206d4c0bd8312b0f3",
+        "after": "c24a8b8455a3f8dd719ed665eeaf7c906350c146900abc6d7e50e09316cef28f"
+      },
+      "docs/development/tasks/T-066-scene-art/records/2026-12-18-ebb-tide-items/effects/wording-parity.json": {
+        "before": "1291dd30a496281c41b03688db7c072eacdb0dc774844ae4d2adf03ce0408f87",
+        "after": "6252ce54a57b27f739362ff3fe5bee9abb5771af52d6df2e9b06389399ca67bf"
+      },
+      "docs/development/tasks/T-066-scene-art/records/2026-12-18-pack/build.cjs": {
+        "before": "20702484a773fa6483ff78aeffe82406d8b9223bc25183e57fccc1b4a4219f93",
+        "after": "a725c5c1843481b705faeb8963c02a5e781548b38807eed7cc464c73f43eab88"
+      },
+      "docs/development/tasks/T-066-scene-art/records/2026-12-18-pack/demo.html": {
+        "before": "4ffbd639a690e1a7bd44e05896d02482f4a87033553f012fecfb1bfac57e0e30",
+        "after": "9a185be35a0fa1d13f82cbd2d233d95a8edfbacac1a5e5ac0c726ff0dc4e3d17"
+      },
+      "docs/development/tasks/T-066-scene-art/records/2026-12-18-pack/flow-3d.js": {
+        "before": null,
+        "after": "ca9e0e9054bb7a67e2a9d59df5581526cc441ac17806a3a1cf7b089c72759070"
+      },
+      "docs/development/tasks/T-066-scene-art/records/2026-12-18-pack/index.html": {
+        "before": "02ca07777636ac29e934e9434cfaf6ba56b64d5b54828af50a1c106a521ad8da",
+        "after": "7884ddd2598b0b7fc9a2b0557e1c78b2032927479afabc3d035042dd6d2bba2b"
+      },
+      "workspaces/audiovisual-interaction/ui/audio/demo.html": {
+        "before": "ad2702b349d64f864accbbc03f88882adf4e5e023a9c3cade057ffe609e04d00",
+        "after": "06d614566ac241da170c25555958c3d0e506661bb0eb3bbe9c9336796952db82"
+      },
+      "workspaces/audiovisual-interaction/ui/audio/ebb-tide.html": {
+        "before": "c87612ff8e018d63fff8320321de2e3333fb12757752496dbeaa2bd407ae2193",
+        "after": "4d67269aadb45a226438c1da64e5c86a3daab3870d941fa6786cfaa7bb692bc9"
+      }
+    }
+  },
+  "fixedUnchanged": {
+    "docs/development/tasks/T-076-demo-coordination/records/2026-12-19-1234-battle.json": "8a5f20f6033cb5f7e22b8bf044934784c145e154bda37975421ceda78a6ee211",
+    "docs/development/tasks/T-076-demo-coordination/records/2026-12-19-1234-route.json": "841fcd90f3baded90b15c84e8d2bfd44cf3a1dd211341639c67b38059e7f8cb7",
+    "docs/development/tasks/T-076-demo-coordination/records/2026-12-19-1234.html": "7bea36b97d487c83d530ea57fac7a4965a3ff58855a5bcf283e7a8793f4b66ad",
+    "docs/development/tasks/T-076-demo-coordination/records/2026-12-19-1234.json": "c1a054da7c72efda224020664ee206001c3bd675dd19a6ba388496e4ff4cc945",
+    "docs/development/tasks/T-076-demo-coordination/records/2026-12-19-1234.zip": "fe92932b2cae93cdb8a3a9063161c1eb609e6cfc175c2ba065c101f4b6d8cc19"
+  },
+  "unchangedGameplay": {
+    "scriptsInOrder": [
+      "cards",
+      "engine",
+      "run"
+    ],
+    "sceneAndAudio": [
+      "3cfdcdff4d7789dfd713bf2d4af264bf449bda2cfc58826d0752e412955ab102",
+      "4eee99c251a6e5743f98f38d58436e849e4447951a0828f384c5b8e7b3d48c29",
+      "ebba3579543e5afc226a49bf25899a4cc1e9748f78da7ac0f8bec8145fd6ca8b"
+    ],
+    "itemsAndAudio": [
+      "67cff5058251577131206f1b2877ad74145e5145ff12b91968e0ce9ba2a36fbe",
+      "c0dd6b6050e93590931d202832f6e8934364fe26fb4f4c62f18f601bb2ceb23a",
+      "ac1bbee18c2e3f4b552ad2065c7a4dfc309dd274172a24082a14277016bac03c"
+    ],
+    "battleSource": "docs/development/tasks/T-076-demo-coordination/records/2026-12-19-1234-battle.json",
+    "seed": 24,
+    "replayedOn": [
+      "items",
+      "itemsWithAudio",
+      "fixedWithAudio"
+    ],
+    "matches": [
+      "inputs",
+      "events",
+      "t",
+      "reason",
+      "win",
+      "left",
+      "me",
+      "enemy"
+    ],
+    "battles": [
+      {
+        "node": "1A",
+        "events": 35,
+        "inputs": 4,
+        "win": true
+      },
+      {
+        "node": "3A",
+        "events": 42,
+        "inputs": 5,
+        "win": true
+      },
+      {
+        "node": "6A",
+        "events": 30,
+        "inputs": 4,
+        "win": true
+      },
+      {
+        "node": "8A",
+        "events": 46,
+        "inputs": 6,
+        "win": true
+      }
+    ]
+  },
+  "parity": {
+    "samples": 72,
+    "fights": 432,
+    "events": 25639,
+    "clicks": 2455,
+    "matched": "b9035c6fca4869e47a46697bd9eeb54268b86c813c857e333569f1f8e406cb35"
+  },
+  "offline": {
+    "pre-journey": {
+      "seed": 24,
+      "path": [
+        "1A",
+        "2A",
+        "3A",
+        "4A",
+        "5A",
+        "6A",
+        "7A",
+        "8A"
+      ],
+      "battles": [
+        {
+          "node": "1A",
+          "win": true,
+          "inputs": 4,
+          "seconds": 10.6,
+          "reason": "攻心击杀",
+          "hp": 18.800000000001198,
+          "eventCount": 35
+        },
+        {
+          "node": "3A",
+          "win": true,
+          "inputs": 5,
+          "seconds": 12.5,
+          "reason": "自流耗尽",
+          "hp": 14.800000000003228,
+          "eventCount": 42
+        },
+        {
+          "node": "6A",
+          "win": true,
+          "inputs": 4,
+          "seconds": 9.166666666666666,
+          "reason": "自流耗尽",
+          "hp": 20.46666666667207,
+          "eventCount": 30
+        },
+        {
+          "node": "8A",
+          "win": true,
+          "inputs": 5,
+          "seconds": 13,
+          "reason": "自流耗尽",
+          "hp": 15.00000000000108,
+          "eventCount": 44,
+          "spec": {
+            "heart": 0,
+            "bottle": 0,
+            "max": 60,
+            "hp": 60,
+            "extra": 0,
+            "items": [
+              {
+                "uid": 1,
+                "n": 18,
+                "x": 1,
+                "y": 5,
+                "r": 0,
+                "ai": "",
+                "spout": 0
+              },
+              {
+                "uid": 2,
+                "n": 19,
+                "x": 2,
+                "y": 3,
+                "r": 0,
+                "ai": "",
+                "spout": 0
+              },
+              {
+                "uid": 3,
+                "n": 5,
+                "x": 4,
+                "y": 3,
+                "r": 0,
+                "ai": "",
+                "spout": 0
+              },
+              {
+                "uid": 4,
+                "n": 25,
+                "x": 3,
+                "y": 5,
+                "r": 0,
+                "ai": "",
+                "spout": 0,
+                "hit": 4
+              }
+            ]
+          },
+          "schedule": [
+            {
+              "t": 2.183333333333333,
+              "uid": 4
+            },
+            {
+              "t": 4.341666666666667,
+              "uid": 4
+            },
+            {
+              "t": 6.5,
+              "uid": 4
+            },
+            {
+              "t": 8.666666666666666,
+              "uid": 4
+            },
+            {
+              "t": 10.858333333333333,
+              "uid": 4
+            }
+          ]
+        }
+      ],
+      "screens": [
+        [
+          "lens",
+          56,
+          137,
+          141,
+          "创击"
+        ],
+        [
+          "shop",
+          56,
+          118,
+          131,
+          "强灌"
+        ]
+      ],
+      "browser": "159.0.8154.108",
+      "width": 1280,
+      "height": 720
+    },
+    "post-journey": {
+      "seed": 24,
+      "path": [
+        "1A",
+        "2A",
+        "3A",
+        "4A",
+        "5A",
+        "6A",
+        "7A",
+        "8A"
+      ],
+      "battles": [
+        {
+          "node": "1A",
+          "win": true,
+          "inputs": 4,
+          "seconds": 10.733333333333333,
+          "reason": "攻心击杀",
+          "hp": 18.533333333334532,
+          "eventCount": 35
+        },
+        {
+          "node": "3A",
+          "win": true,
+          "inputs": 5,
+          "seconds": 12.5,
+          "reason": "自流耗尽",
+          "hp": 14.533333333336563,
+          "eventCount": 42
+        },
+        {
+          "node": "6A",
+          "win": true,
+          "inputs": 4,
+          "seconds": 9.166666666666666,
+          "reason": "自流耗尽",
+          "hp": 20.200000000005407,
+          "eventCount": 30
+        },
+        {
+          "node": "8A",
+          "win": true,
+          "inputs": 6,
+          "seconds": 12.925,
+          "reason": "攻心击杀",
+          "hp": 15.150000000001079,
+          "eventCount": 46,
+          "spec": {
+            "heart": 0,
+            "bottle": 0,
+            "max": 60,
+            "hp": 60,
+            "extra": 0,
+            "items": [
+              {
+                "uid": 1,
+                "n": 18,
+                "x": 1,
+                "y": 5,
+                "r": 0,
+                "ai": "",
+                "spout": 0
+              },
+              {
+                "uid": 2,
+                "n": 19,
+                "x": 2,
+                "y": 3,
+                "r": 0,
+                "ai": "",
+                "spout": 0
+              },
+              {
+                "uid": 3,
+                "n": 5,
+                "x": 4,
+                "y": 3,
+                "r": 0,
+                "ai": "",
+                "spout": 0
+              },
+              {
+                "uid": 4,
+                "n": 25,
+                "x": 3,
+                "y": 5,
+                "r": 0,
+                "ai": "",
+                "spout": 0,
+                "hit": 4
+              }
+            ]
+          },
+          "schedule": [
+            {
+              "t": 2.15,
+              "uid": 4
+            },
+            {
+              "t": 4.291666666666667,
+              "uid": 4
+            },
+            {
+              "t": 6.441666666666666,
+              "uid": 4
+            },
+            {
+              "t": 8.608333333333333,
+              "uid": 4
+            },
+            {
+              "t": 10.766666666666667,
+              "uid": 4
+            },
+            {
+              "t": 12.925,
+              "uid": 4
+            }
+          ]
+        }
+      ],
+      "screens": [
+        [
+          "lens",
+          56,
+          137,
+          141,
+          "创击"
+        ],
+        [
+          "shop",
+          56,
+          118,
+          131,
+          "强灌"
+        ]
+      ],
+      "browser": "159.0.8154.108",
+      "width": 1280,
+      "height": 720
+    }
+  },
+  "offlineCrossCheck": {
+    "sources": [
+      "c87612ff8e018d63fff8320321de2e3333fb12757752496dbeaa2bd407ae2193",
+      "4d67269aadb45a226438c1da64e5c86a3daab3870d941fa6786cfaa7bb692bc9"
+    ],
+    "runsCompared": [
+      "pre-journey",
+      "post-journey"
+    ],
+    "battlesPerVersion": 8,
+    "matchedForTheSameInput": [
+      "inputs",
+      "events",
+      "t",
+      "reason",
+      "win",
+      "left",
+      "me",
+      "enemy"
+    ]
+  }
+}
