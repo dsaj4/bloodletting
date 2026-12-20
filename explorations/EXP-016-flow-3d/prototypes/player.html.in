@@ -22,6 +22,7 @@ button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5
   background:#050407;touch-action:manipulation}
 #stage:after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 68px #0802029e;pointer-events:none;z-index:5}
 #scene,#pair,#loupe{position:absolute;inset:0;width:1600px;height:900px;image-rendering:pixelated}
+#guide{position:absolute;inset:0;pointer-events:none;z-index:5}
 #pair{z-index:6;background:#050407}
 #pair:after{content:"";position:absolute;inset:0 50% 0 auto;width:1px;background:#a67949;
   box-shadow:0 0 0 1px #130b08,0 0 26px 9px #050306b3;pointer-events:none}
@@ -107,6 +108,7 @@ button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5
   <div id="stage" class="spare" data-place="fight">
     <canvas id="scene" aria-label="左侧常搏凡心，右侧双瓣裂心"></canvas>
     <div id="ink" aria-hidden="true"></div>
+    <canvas id="guide" width="1600" height="900" hidden aria-label="悬停器物的格心判定与流量"></canvas>
     <section id="pair" hidden aria-label="同一战斗时刻的局部放大">
       <canvas id="loupe" width="1024" height="576"></canvas>
       <span class="badge"><i>A</i>原版</span><span class="badge"><i>B</i>立体</span>
@@ -139,7 +141,7 @@ button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5
         </div>
         <div class="group" id="mode" role="group" aria-label="画面">
           <button data-mode="a" title="原版 (A)">原版</button>
-          <button data-mode="b" title="立体血流 (B)">立体</button>
+          <button data-mode="b" title="立体血流 (B) · 暂停后悬停器物查看判定">立体</button>
           <button data-mode="ab" title="同帧对照 (C)">
             <svg viewBox="0 0 24 24"><path d="M9 5H2v14h7m6-14h7v14h-7M12 2v20"/></svg>同帧对照
           </button>
@@ -223,9 +225,60 @@ const review=(()=>{
     return f;
   }
 
+  // Rule inspection is transient and independent of the two image passes.
+  // Trace the engine's real destination columns only for a paused hover.
+  const guide=$('guide'), pen=guide.getContext('2d');
+  function inspect(e) {
+    guide.hidden=true;
+    if(playing||mode!=='b'||e.pointerType==='touch') return;
+    const r=scene.getBoundingClientRect();
+    const x=(e.clientX-r.left)*1600/r.width, y=(e.clientY-r.top)*900/r.height;
+    const s=x<800?run.game.me:run.game.foe, l=Art.layout(s,s.side);
+    const col=Math.round((x-l.x)/l.tile+(s.w+1)/2);
+    const row=Math.round((l.bottom-y)/l.tileY+.5);
+    const obj=s.byCell[[col,row]];
+    if(!obj) return;
+    const routes=s.flow.visible.filter(v=>v.from&&v.parent===obj.id);
+    if(!routes.length) return;
+    pen.clearRect(0,0,1600,900);
+    pen.save();
+    pen.font='600 19px "Microsoft YaHei",sans-serif';
+    pen.textAlign='center';pen.textBaseline='middle';
+    pen.lineJoin=pen.lineCap='round';
+    const gold='#ffe4a9', ink='#160c11';
+    for(const seg of routes) {
+      const a=l.X(seg.from), b=l.Y(seg.start+1);
+      const gutter=seg.col<1||seg.col>s.w;
+      const u=gutter?a+Math.sign(seg.col-seg.from)*l.tile*.58:l.X(seg.col);
+      const v=l.Y(seg.start);
+      const end=seg.end?l.Y(seg.end):l.bottom-l.h*s.pool/s.maxV;
+      const route=new Path2D();
+      route.moveTo(a,b);route.lineTo(u,v);route.lineTo(u,end);
+      const mark=new Path2D();
+      mark.moveTo(u-6,end-9);mark.lineTo(u,end);mark.lineTo(u+6,end-9);
+      if(!gutter) {
+        mark.moveTo(u,v-7);mark.lineTo(u+7,v);mark.lineTo(u,v+7);mark.lineTo(u-7,v);mark.closePath();
+      }
+      for(const outer of [true,false]) {
+        pen.strokeStyle=outer?ink:gold;
+        pen.lineWidth=outer?6:2;
+        pen.setLineDash([3,7]);pen.stroke(route);
+        pen.setLineDash([]);pen.stroke(mark);
+      }
+      const label=+seg.q.toFixed(2)+' L/s';
+      pen.lineWidth=5;pen.strokeStyle=ink;pen.fillStyle=gold;
+      pen.strokeText(label,u,v-21);pen.fillText(label,u,v-21);
+    }
+    pen.restore();
+    guide.hidden=false;
+  }
+  scene.addEventListener('pointermove',inspect);
+  scene.addEventListener('pointerleave',()=>guide.hidden=true);
+
   // Sample the same rectangle from each native 1024 × 576 render,
   // sharing a frozen game tick. Never compare left and right opponents.
   function render(target=tick) {
+    guide.hidden=true;
     const f=simulate(target), sides=[f.me,f.foe];
     const anim=drawHUD(run,$('ink'));
     function pass(custom) {
@@ -258,6 +311,7 @@ const review=(()=>{
     offset=tick;
   }
   function play(value) {
+    guide.hidden=true;
     playing=value;
     clock();
     $('play').setAttribute('aria-label',playing?'暂停':'播放');

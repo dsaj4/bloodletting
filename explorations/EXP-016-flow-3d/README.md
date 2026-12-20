@@ -4,17 +4,19 @@ kind: proposal
 subtype: exploration
 status: 探索中
 review: 待审阅
-updated: 2026-12-19
-summary: 双瓶血流离线样机、六处同帧对照、两轮实录和观察，沿用固定试玩的机位、器物和战斗计算。
-recent_change: 让分流贴器物边缘滴落，按触发量和落差表现成片落血、飞溅、液面震荡和回波。
-change_record: docs/development/tasks/T-078-flow-3d/records/2026-12-19-release.md
+updated: 2026-12-20
+summary: 双瓶血流离线样机、六处同帧对照和三轮观察，沿用固定试玩的机位、器物和战斗计算。
+recent_change: 血滴落到相邻器物的近侧上缘，空处自由下落。暂停悬停可核对格心判定，另附二、三轮慢放。
+change_record: docs/development/tasks/T-078-flow-3d/records/2026-12-20-branches.md
 ---
 
 # EXP-016 血流 3D 效果打磨
 
-**[打开离线样机](prototypes/index.html)**　·　[本轮实录](records/release.webm)　·　[分流对照](records/split.png)　·　[落血对照](records/surge.png)　·　[本轮实测](../../docs/development/tasks/T-078-flow-3d/records/2026-12-19-release.md)
+**[打开离线样机](prototypes/index.html)**　·　[上轮和本轮慢放](records/branches.webm)　·　[分流同帧](records/branches.png)　·　[本轮实测](../../docs/development/tasks/T-078-flow-3d/records/2026-12-20-branches.md)
 
 用 Chrome 或 Edge 直接打开单文件。先看双瓶，再点「同帧对照」。左图为原版，右图为立体版，两侧取同一瓶、同一时刻。「分流」「倾落」「单浪」「双浪」会定格到对应部位。选 ¼ 倍速，按空格继续播放。
+
+要核对分流判定，选「立体」和时间轴的「分流」，把鼠标移到左瓶引航灯上。虚线跟着判定走，菱形落在格心。移开鼠标或继续播放就会隐藏。单独的慢放录像左边为第二轮，右边为第三轮，片尾演示悬停操作。
 
 空格播放或暂停，`R` 重播，左右键每次走 1/120 秒，按住 Shift 每次走一秒。`A`、`B`、`C` 分别切换原版、立体、同帧对照。对照时用 1 至 6 选部位。`H` 收起控制栏，Esc 恢复。
 
@@ -27,9 +29,11 @@ change_record: docs/development/tasks/T-078-flow-3d/records/2026-12-19-release.m
 ## 已知结论与未决问题
 
 - **出流和遮挡**　原版已用球滴深度和瓶口深度。立体版沿同一路径连接逐渐收窄、随心搏变化的椭圆截面。首股血跨过后沿，从前沿后面穿入瓶内。瓶口下的明度压低，便于区分玻璃内外。
-- **分流**　看 2.70 秒的左瓶。血沿原器物外缘积成挂珠，脱离时带出短尾，斜落到原接血口。就绪框会挡住一点挂珠，继续播放可看脱落方向。
+- **分流**　看 2.70 秒的左瓶。血从灯沿两侧先后脱落，接触牙的右肩和锤头的左缘，再沿表面向内滑。看 6.50 秒的「左瓶落血」，牙下方的血滴几乎垂直落到池中。格心只约束判定。
 - **触发**　3.65 秒右瓶可见整片落血。8 秒左瓶引航灯排出 4 L，10 秒右瓶两件各排 4 L，低处先撞上液面。浪到内壁后折返、衰减。读数沿用触发时结算，立体版的液面随血落下再升高。
-- **待审阅**　主要看分流方向在双瓶全景里是否好辨认，以及落血的厚度和不同落差的震荡幅度。仅覆盖这段固定摆放。
+- **待审阅**　主要看分叉感是否减弱，贴边的湿痕和飞溅能否让人辨认承接器物。就绪框会挡住一点挂珠，仅覆盖这段固定摆放。
+
+第二轮材料见[实测](../../docs/development/tasks/T-078-flow-3d/records/2026-12-19-release.md)、[回放](records/release.webm)、[分流](records/split.png)和[落血](records/surge.png)。
 
 首轮材料见[实测](../../docs/development/tasks/T-078-flow-3d/records/2026-12-19-flow.md)、[回放](records/duel.webm)、[入瓶](records/inlet.png)和[触底](records/impact.png)。
 

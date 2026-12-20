@@ -31,7 +31,7 @@ function createLiquid(firstSeen) {
     side=s.side; rack=b; time=t;
     axis=(side?-1:1)/b.stretch;
     x0=b.x-TX; y0=72-TY;
-    arrivals.length=0;
+    arrivals.length=0; touches.length=0;
     stats=audit[side]={jets:[],rim:0,open:0,behind:0,contacts:0};
     release(s,b,projection.fx);
   }
@@ -181,7 +181,7 @@ function createLiquid(firstSeen) {
     const record={from,col,q,end,ox,oy,x,y,active,drops:[],contact:false};
     stats.jets.push(record);
     const phase=t*(.72+.23*q);
-    if(from) return overflow(s,seg,t,x,y,lip,active,record);
+    if(from) return overflow(s,seg,t,record);
     function sample(X,Y,v) {
       const d=Y-oy, u=d/(y-oy);
       const p=pressure(s,col,t-d/328);
@@ -227,98 +227,173 @@ function createLiquid(firstSeen) {
     }
   }
 
-  // Sample the same mounted cast as ware(). The art remains the occluder.
-  // Cache the first opaque surface in each row, not the gold UI frame.
+  // Use the original stamp for both departure and reception. Each pixel
+  // spans half a desk unit. Only the collision profile is cached here.
   const outlines=new Map();
-  function edge(m,sign) {
+  function outline(m,sign) {
     const turn=!!(BL.cards[m.n].wide&&m.r%2);
     const dir=BL.direction(m)||(side?-1:1);
-    const key=[m.n,turn,dir,sign].join('/');
+    const key=[m.n,turn,sign*dir].join('/');
     if(outlines.has(key)) return outlines.get(key);
     const stamp=Voyage.forms.render(m.n,54,.05,turn,.21,0).paint(1,false);
     const w=stamp.width, pixels=stamp.getContext('2d').getImageData(0,0,w,w).data;
-    const rows=[];
-    for(let j=-16;j<=8;j++) {
-      const row=(w/2+j)*w;
+    const rows=[], top=[];
+    for(let j=-w/2;j<w/2;j++) {
+      let extent=0;
       for(let i=0;i<w/2;i++) {
-        const column=sign*dir===1?w-1-i:i;
-        if(pixels[(row+column)*4+3]<150) continue;
-        rows.push([sign*(w/2-i)*.5,j*.5]);
-        break;
+        const column=w/2+(sign*dir>0?i:-1-i);
+        if(pixels[((w/2+j)*w+column)*4+3]<150) continue;
+        extent=(i+1)*.5;
+        top[i]??=j*.5;
       }
+      if(extent) rows.push([extent,j*.5]);
     }
-    // Leave the silhouette where the wall starts turning sharply inward.
-    const widest=max(...rows.map(([x])=>abs(x)));
+    // Follow each shoulder until it bends in under the body. In particular,
+    // the left end of the double-wide hammer drains from its bottom corner.
+    const widest=max(...rows.map(([x])=>x));
     const contour=[];
     for(let i=1;i<rows.length-1;i++) {
       const [x,y]=rows[i];
-      if(abs(x)<widest-2.7) {
+      if(x<widest-2.7) {
         if(contour.length) break;
         continue;
       }
       contour.push([.25*(rows[i-1][0]+2*x+rows[i+1][0]),y]);
     }
-    outlines.set(key,contour);
-    return contour;
+    const shape={contour,top,widest};
+    outlines.set(key,shape);
+    return shape;
   }
-  function overflow(s,seg,t,x,y,lip,active,record) {
+
+  // seg.to already names the receiver. Pick its near, upward-facing edge,
+  // leaving room for the rounded drop to make contact before it slides.
+  function receiver(s,seg,sign) {
+    const m=s.byId[seg.to].parts[0], p=placeOf(m,rack);
+    const {top,widest}=outline(m,-sign);
+    const i=Math.floor(2*(widest-2.25));
+    return {x:p.x-sign*(i+.5)*.5,y:p.y+top[i],top,i};
+  }
+
+  // The two wet edges store and shed independently. Offset their clocks
+  // by about half a period with bounded, replayable variation. Preserve
+  // the original mean drip rate, including on seek and after reopening.
+  function clock(seg,t,sign) {
+    const period=.31/sqrt(seg.q), since=t-firstSeen(seg);
+    const delay=sign>0?.76:.26, seed=seg.parent*2.51+side*3;
+    const emit=i=>period*(i+delay+.048*sin(i*1.87+seed+sign));
+    let n=Math.floor(since/period-delay);
+    if(emit(n)>since) n--;
+    else if(emit(n+1)<=since) n++;
+    const prev=emit(n), next=emit(n+1);
+    return {n,period,phase:(since-prev)/(next-prev),age:i=>since-emit(i)};
+  }
+
+  function overflow(s,seg,t,record) {
     const {from,col,q,end}=seg, sign=Math.sign(col-from);
     const m=s.byId[seg.parent].parts[0], p=placeOf(m,rack);
-    const rim=edge(m,sign);
-    const period=.31/sqrt(q), age=mod(t+col*.134,period), f=age/period;
-    const size=.81+.43*sqrt(q), since=t-firstSeen(seg);
-    const film=[];
-    for(const [dx,dy] of rim) {
+    const {contour}=outline(m,sign);
+    const {n,period,phase:f,age}=clock(seg,t,sign);
+    const size=.81+.43*sqrt(q), film=[];
+    const gain=smooth((t-firstSeen(seg))/.061);
+    for(const [dx,dy] of contour) {
       const h=p.y+dy;
-      const a=p.x+dx+sign*(.27+.12*sin(dy-t*17));
-      const r=size*(.69+.55*bell((dy-rim[0][1]-f*11)/3));
-      film.push([a,h,depth(a,h,.12),r,t*8+dy*.6]);
+      const a=p.x+sign*(dx+.27+.12*sin(dy-t*17));
+      const r=size*(.69+.55*bell((dy-contour[0][1]-f*11)/3));
+      film.push([a,h,depth(a,h,.12),r*gain,t*8+dy*.6]);
     }
-    const [sx,sy]=film.at(-1);
-    record.edge=[sx,sy];
+    const [dx,dy]=contour.at(-1);
+    const sx=p.x+sign*(dx+.27), sy=p.y+dy;
     const length=.44+3.3*f*f;
     for(let i=1;i<=9;i++) {
       const k=i/9, h=sy+k*length, a=sx+sign*k*(.15+f*f);
       const pinch=1-.94*smooth((f-.46)*1.9)*bell((k-.53)/.48);
-      film.push([a,h,depth(a,h,.12),size*(.62+.21*cos(k*tau))*pinch,k+t*8]);
+      film.push([a,h,depth(a,h,.12),size*(.62+.21*cos(k*tau))*pinch*gain,k+t*8]);
     }
-    sweep(film,10);
+    if(gain) sweep(film,10);
     const [tip,h,z]=film.at(-1);
-    bead(tip,h,z,size*(.38+1.19*sqrt(f)),.94+.42*f,sign*.19);
-    if(active<=lip) return;
+    bead(tip,h,z,gain*size*(.38+1.19*sqrt(f)),.94+.42*f,sign*.19);
 
-    // Keep the original phase, period, destination and time of arrival.
-    // Horizontal momentum decays after detachment, gravity takes over.
-    const fall=sqrt((y-lip)/400);
-    const landing=end?y:water+surface(x-rack.x,t)+wave(x);
-    const dx=x-sx-1.15*sign, dy=landing-sy-3.74;
-    for(let u=age;u<fall&&u<=since;u+=period) {
-      // A finite thread: a fatter rounded head pulls out a much finer tail.
-      // The tail clears the rim before it could read as a fixed conduit.
-      const trail=[], v=u/fall, duration=.07+.034*q;
-      const sizeNow=size*(1.52+.18*exp(-21*u)*cos(52*u));
-      for(let i=0;i<=12;i++) {
-        const k=i/12;
-        const d=max(0,u-duration*(1-k))/fall;
-        const a=sx+sign*1.15+dx*d*(1.42-.42*d);
-        const height=sy+3.74+dy*d*(.17+.83*d);
-        const r=sizeNow*(.13+.21*k+.6*k**3);
-        if(d||i===0) trail.push([a,height,depth(a,height,.3*sin(17*d)),r,d*7+t]);
+    // At detachment the free head starts exactly at the pendant tip.
+    // Constant sideways velocity, uniform gravity. No attraction to a cell
+    // centre or mid-flight steering. Empty branches have only a small drift.
+    const ax=sx+1.15*sign, ay=sy+3.74;
+    const sink=end?receiver(s,seg,sign):null;
+    const flight=y=>(sqrt(18*18+4*485*max(0,y-ay))-18)/(2*485);
+    const vx=sink?(sink.x-ax)/flight(sink.y):sign*(3.8+.85*sin(seg.parent*4+sign));
+    const guess=ax+vx*flight(water);
+    const ground=sink?sink.y:water+surface(guess-rack.x,t);
+    const fall=flight(ground), x=ax+vx*fall;
+    record.edge=[sx,sy];
+    record.launch=[ax,ay]; record.land=[x,ground];
+    record.phase=f; record.drop=n;
+    // The head stretches a thinning tail. Once the head has landed, the
+    // remaining filament drains at the same place instead of blinking out.
+    const duration=.039+.029*q;
+    for(let i=n;i>=0;i--) {
+      const u=age(i);
+      if(u>=fall+duration) break;
+      const head=min(u,fall), tail=max(0,u-duration);
+      const trail=[], r=size*(1.56+.14*exp(-21*u)*cos(52*u));
+      for(let j=0;j<=12;j++) {
+        const d=tail+(head-tail)*j/12;
+        const k=1-(u-d)/duration;
+        const a=ax+vx*d, y=ay+18*d+485*d*d;
+        trail.push([a,y,depth(a,y,.3*sin(17*d)),r*(.15+.26*k+.53*k**3),d*7+t]);
       }
-      if(trail.length>1) sweep(trail,10);
-      const [a,height,z]=trail.at(-1);
-      bead(a,height,z,sizeNow,1.18+.21*v,sign*(.32-.19*v));
-      if(u>duration) {
-        const [x0,y0,z0]=trail[0];
-        bead(x0,y0,z0,size*.55*smooth((fall-u)/.05),1.26,sign*.24);
+      if(head>tail) sweep(trail,10);
+      if(u<fall) {
+        const [a,y,z]=trail.at(-1);
+        bead(a,y,z,r,1.18+.23*u/fall,vx/(57+970*u));
+        record.drops.push([a,y]);
       }
-      record.drops.push(height);
+      if(tail>0) {
+        const [a,y,z]=trail[0];
+        bead(a,y,z,size*.52*smooth((fall-tail)/.056),1.22,vx/(62+970*tail));
+      }
     }
-    const lag=mod(age-fall,period);
-    if(lag+fall>since+1e-7) return;
+    // A long fall can have two successive drops in flight at once.
+    let last=n;
+    while(last>=0 && age(last)<fall) last--;
+    if(last<0) return;
+    const lag=age(last)-fall;
     record.contact=true;
-    if(end) contact(x,y-.6,(1-lag/period)**2,lag,col,false);
-    else if(s.pool) arrivals.push({x,lag,col,q});
+    record.lag=lag;
+    if(sink) {
+      contact(x,ground-.4,.7*smooth(1-lag/.13),lag,col,false,true);
+      touches.push({sink,sign,lag,size,period});
+    } else if(level) arrivals.push({x,lag,col,q});
+  }
+
+  // A second pass, in front of the stamp but under the glass and gauges.
+  // The wet patch spreads on contact, beads up, then runs down the visible
+  // face. Stay below the sampled upper boundary even on the toothed rim.
+  const touches=[];
+  function coat() {
+    if(!touches.length) return;
+    for(const {sink,sign,lag,size,period} of touches) {
+      const {x,y,top,i}=sink;
+      const life=min(.29,period*.91);
+      if(lag>=life) continue;
+      const phase=lag/life, progress=smooth(phase*1.43);
+      const fade=smooth((1-phase)*2.36);
+      const pool=(1+1.02*bell((phase-.15)/.25))*size*fade;
+      bead(x,y+.16,depth(x,y,1),pool,.53);
+      const front=progress*13;
+      if(front<.01) continue;
+      const film=[];
+      let v=0;
+      for(let j=0;j<=13;j++) {
+        const k=j/13, d=k*front;
+        const u=x+sign*d*.5;
+        v=max(v,top[i-Math.round(d)]-top[i]+.33,.15+2.1*d/13+3.5*(d/13)**2);
+        const r=size*(.45+.31*k)*fade;
+        film.push([u,y+v,depth(u,y+v,.86),r,k*4+time*8]);
+      }
+      sweep(film,10);
+      const [a,b,z]=film.at(-1);
+      bead(a,b,z,.98*size*fade,1.06,sign*.22);
+    }
+    g.save();g.globalAlpha*=.88;composite();g.restore();
   }
 
   // A short annular sheet rises at the impact. View-depth moves the near
@@ -621,5 +696,5 @@ function createLiquid(firstSeen) {
     composite();
     context.restore();
   }
-  return {start,jet,wave,finish:composite,front,audit,get level(){return level}};
+  return {start,jet,wave,finish:composite,coat,front,audit,get level(){return level}};
 }

@@ -49,7 +49,7 @@ paint = once(paint,
 paint = once(paint, '    p.lineTo(b.x+j,v)', '    p.lineTo(b.x+j,v+(bridge.liquid?.wave(b.x+j)||0))');
 paint = once(paint,
   '  if(!prep){reservoir(s,b,t,true);if(s.pool)',
-  '  if(!prep){reservoir(s,b,t,true);bridge.liquid?.front(s,b,t,g);if(s.pool)');
+  '  if(!prep){bridge.liquid?.coat();reservoir(s,b,t,true);bridge.liquid?.front(s,b,t,g);if(s.pool)');
 // Static desk and hands are always at t=0 in this cut. Reuse the original
 // pixels, transform and brush seed. Quantize only the requested rectangle
 // when the two loupe passes are active, keeping absolute dither coordinates.

@@ -65,8 +65,9 @@ def compare(context, p, source):
             assert len(data["jets"]) == len(b["state"][side][5]), tick
             for jet in data["jets"]:
                 if jet["from"]:
-                    assert 6<abs(jet["x"]-jet["edge"][0])<26, (tick,jet)
-                    assert jet["oy"]-1<jet["edge"][1]<jet["oy"]+13, (tick,jet)
+                    assert jet["launch"][1]<jet["land"][1], (tick,jet)
+                    dx = jet["land"][0]-jet["launch"][0]
+                    assert dx*(jet["col"]-jet["from"])>0 and abs(dx)<8, (tick,jet)
             if tick >= 16:
                 assert min(data[k] for k in ("rim", "open", "behind")) > 0, tick
             assert data["jets"][0]["contact"] == (tick >= (16 if side else 14)), tick
@@ -75,6 +76,69 @@ def compare(context, p, source):
         if tick in (240, 720, 959, 1200):
             assert len(audit[0]["jets"]) > 1
     print(len(TICKS), "original canvas, HUD, state, inputs, events, rim and channel checks passed")
+
+
+def branches(p):
+    # Dense samples include the first pair of catches, longer falls with
+    # two drops aloft and the asymmetric ends of the two-cell hammer.
+    frames = p.evaluate("""()=>{
+      review.view('b');
+      const frames=[];
+      for(const [lo,hi] of [[240,420],[421,480],[720,780],[1440,1510]]) {
+        for(let i=lo;i<=hi;i++) {
+          review.seek(i);
+          frames.push([i,...review.liquid.audit.map(s=>s.jets.filter(j=>j.from))]);
+        }
+      }
+      return frames;
+    }""")
+    launches, last = [], [None,None]
+    drift, empty, hits = [], [], set()
+    for tick,left,right in frames:
+        for side,jets in enumerate([left,right]):
+            for jet in jets:
+                x,y = jet["launch"]
+                u,v = jet["land"]
+                assert y<v and jet.get("lag",0)>=0, (tick,jet)
+                if jet["end"]:
+                    assert abs(u-jet["x"])>9
+                    drift.append(abs(x-u))
+                    if jet["contact"]:
+                        hits.add((side,jet["col"]))
+                else:
+                    empty.append(abs(x-u))
+                for a,b in jet["drops"]:
+                    assert min(x,u)-1e-6<=a<=max(x,u)+1e-6 and y<=b<=v, (tick,jet)
+        if tick<=420:
+            assert [j["col"] for j in left]==[2,4]
+            for i,jet in enumerate(left):
+                if jet["drop"]>=0 and jet["drop"]!=last[i]:
+                    launches.append((i,tick))
+                    last[i]=jet["drop"]
+    assert hits=={(0,2),(0,4),(1,3)}
+    assert max(drift)<8 and max(empty)<2
+    assert len(launches)>=9 and all(i!=j for (i,_),(j,_) in zip(launches,launches[1:]))
+    gaps=[b-a for (_,a),(_,b) in zip(launches,launches[1:])]
+    assert min(gaps)>=14 and max(gaps)<=23
+    print(len(frames), "branch ticks, max catch/free drift %.2f/%.2f, stagger %d-%d ticks" %
+          (max(drift),max(empty),min(gaps),max(gaps)))
+    # Scrub backwards. A pointer should only expose the logical path while
+    # paused in B. Inspecting one item must not change the scene or timing.
+    p.evaluate("review.seek(324)")
+    assert p.evaluate("review.liquid.audit[0].jets.filter(j=>j.from)")==frames[84][1]
+    before = p.evaluate("(" + SNAPSHOT + ")(review.game)")
+    box = p.locator('#scene').bounding_box()
+    x,y = p.evaluate("()=>{const l=Art.layout(review.game.me,0);return [l.X(3),l.Y(5)]}")
+    p.mouse.move(box['x']+box['width']*x/1600,box['y']+box['height']*y/900)
+    assert p.locator('#guide').is_visible()
+    assert p.evaluate("""()=>{
+      const g=document.querySelector('#guide').getContext('2d'),l=Art.layout(review.game.me,0);
+      return [2,4].every(i=>g.getImageData(l.X(i)-8,l.Y(4)-8,16,16).data.some(v=>v));
+    }""")
+    assert before==p.evaluate("(" + SNAPSHOT + ")(review.game)")
+    p.mouse.move(0,0)
+    assert p.locator('#guide').is_hidden()
+    print("Re-seek, hover and both cell centres passed")
 
 
 def releases(p):
@@ -223,6 +287,7 @@ def main():
         p.goto((HERE / "index.html").as_uri())
         p.evaluate("review.seek(0)")
         compare(context, p, args.reference)
+        branches(p)
         releases(p)
         ticks = [21, 270, 324, 438, 463, 780, 825, 960, 1010, 1026, 1210, 1248, 1279, 1500]
         count = p.evaluate("review.lenses.length")
