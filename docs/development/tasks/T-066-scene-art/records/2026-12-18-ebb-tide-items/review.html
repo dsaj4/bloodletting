@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>退潮时分 · 器物试用与实机比对</title>
+<style>
+:root{color-scheme:dark;--iv:#ffe4b6;--bone:#ddc39d;--oak:#563727;--teal:#91c4c1}
+*{box-sizing:border-box}
+body{margin:0;font:17px/1.67 Georgia,"Microsoft YaHei",sans-serif;color:var(--bone);background:radial-gradient(ellipse at 21% 0,#36191870,transparent 65%) no-repeat,#100c10;background-size:100% 810px}
+main,nav{width:min(93%,1290px);margin:auto}
+nav{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:24px 0 16px;gap:16px;border-bottom:1px solid var(--oak)}
+nav span,.no{letter-spacing:.16em;font:15px Georgia;color:#c7996b}
+a,button{color:#efc38b;text-underline-offset:5px;text-decoration-color:#6d4e35}
+button,input,.go{display:inline-block;background:#1c1010;font:inherit;padding:6px 16px;border:1px solid #805235;color:#efc38b;cursor:pointer;text-decoration:none}
+button[aria-pressed=true],.go{color:#fff1c6;background:#66181c;border-color:#be7850}
+button:hover,a:hover{color:white;border-color:#eca85b}
+input{background:#130d0f;cursor:text;max-width:100%;font-size:16px}
+nav a{font-size:16px}
+h1,h2,h3,b{margin:0;color:var(--iv);font-family:KaiTi,STKaiti,serif}
+h1{font-size:clamp(46px,6vw,88px);line-height:1.15;letter-spacing:.14em;margin:19px 0}
+h2{font-size:clamp(25px,3vw,37px);letter-spacing:.08em;margin:8px 0 15px}
+h3{font-size:24px;letter-spacing:.05em}
+header{display:grid;grid-template-columns:36% 61%;justify-content:space-between;align-items:center;padding:50px 0}
+header p{max-width:24em;margin:18px 0 29px}
+section,footer{padding:32px 0;border-top:1px solid var(--oak)}
+figure{margin:0}figcaption,small{color:#c1a07f;font-size:15px}
+img,video{display:block;width:100%;background:#0d080a;image-rendering:auto}
+video,.compare{outline:1px solid #6d4833}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:19px}
+.two a{display:block}
+.toolbar,.actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.toolbar{margin-bottom:20px;font-size:16px}
+.gap{margin-left:auto}
+.compare{margin:0 auto 14px;overflow:hidden;cursor:pointer}
+.compare.focus img{transform-origin:26% 52%;transform:scale(2.25);image-rendering:pixelated}
+.compare.thumb{max-width:420px}
+.gray{filter:grayscale(1)}
+em{font-style:normal;color:var(--teal)}
+.deck{display:grid;grid-template-columns:repeat(3,1fr);gap:23px 20px}
+.deck article{border-bottom:1px solid var(--oak);padding-bottom:16px}
+.deck h3{margin:14px 0 4px}
+.deck p{font-size:16px;min-height:5em;margin:9px 0}
+.deck .actions{font-size:15px;justify-content:space-between}
+#catalog details{border-top:1px solid #442a24}
+#catalog summary{display:grid;gap:8px;grid-template-columns:1.08fr 1.04fr 1.15fr 1.48fr 4fr;cursor:pointer;align-items:center;padding:12px 6px}
+#catalog summary:hover,#catalog details[open]{background:#211519}
+#catalog summary b{font-size:21px}
+#catalog summary small{font-family:Georgia,KaiTi,serif}
+#catalog details div{padding:0 18px 23px 35px}
+#catalog details div p{margin:6px 0}
+#catalog details div .actions{margin-top:15px}
+#catalog summary>span:last-child{font-size:16px}
+#atlas img{display:block;width:min(100%,1080px);margin:0 auto}
+@media(max-width:880px){header{display:block;padding-top:30px}header figure{margin-top:24px}.deck{grid-template-columns:1fr 1fr}#catalog summary{grid-template-columns:1fr 1fr 1fr}#catalog summary>span:last-child{grid-column:1/-1}.two{grid-template-columns:1fr}}
+@media(max-width:570px){.deck{grid-template-columns:1fr}.deck p{min-height:0}nav span{width:100%}.gap{margin-left:0}#catalog summary{grid-template-columns:1fr 1fr}#catalog details div{padding-left:9px}}
+</style>
+<nav><span>BLOODLETTING　/　ACT I　　·　　T-066</span><a href="effects/index.html">战斗演出</a><a href="#compare">画面对照</a><a href="#route">整局</a><a href="#trials">联动</a><a href="#list">逐件查验</a><a href="README.md">试用说明</a></nav>
+<main>
+<header>
+<div><span class="no">41 件容器　/　15 件圣物</span><h1>退潮时分</h1>
+<p>鲸骨翻过瓶口，铁棺在心前合闩。17 件强力容器各有主动作。选一段慢放，或带着同一组器物进战。</p>
+<p><a href="effects/index.html">60 段实战，逐帧查看 ↗</a>　<a href="effects/index.html#states">18 组状态对看</a>　<a href="effects/index.html#compare">特效开关对照</a></p>
+<div class="actions"><a class="go" href="demo.html">从标题开始</a><a class="go" href="demo.html?shelf=1">打开器物试摆</a><a href="demo.html?seed=24&amp;classic=1">旧卡</a></div>
+</div>
+<figure><video controls muted playsinline preload="metadata" poster="effects/poster.png" src="effects/battle-fx.mp4"></video><figcaption><a href="effects/index.html">战斗演出选段</a>　·　<a href="effects/index.html#mirror">借镜断流</a>　·　接入特效之前的 <a href="mirror.mp4">红嘴借镜实录</a> 与 <a href="mirror.json">两次出手</a></figcaption></figure>
+</header>
+<section id="compare"><span class="no">01　 /　 同条件比对</span><h2>切换画面，追踪同一件器物</h2>
+<div class="toolbar" id="switch"><button data-set="mirror" aria-pressed="true">鱼眼灯镜与旱鲨牙</button><button data-set="loot">战利品</button><button data-set="lens">举近查看</button><button data-set="pack">旧卡背包</button><button data-set="duel">旧卡战中</button>
+<button id="tone" class="gap">灰度</button><button id="size">缩略</button><button id="zoom">局部</button></div>
+<div class="compare" id="frame" tabindex="0" role="button" aria-label="切换前后帧"><img id="scene" src="mirror-on.png" alt="同条件实机截图"></div>
+<div class="actions"><button id="a">对照</button><button id="b">保留</button><span id="caption" aria-live="polite"></span><a class="gap" href="compare.json">输入时刻</a></div>
+<small>点画面或用左右键切换。鱼眼灯镜取同一场 9.65 秒，仅隐藏提示层作对照。其余四组来自改前恢复点和当前旧卡入口，均为种子 24、默认摆放、1280 × 720、减弱动效。</small>
+</section>
+<section id="route"><span class="no">02　 /　 第一幕</span><h2>从标题到重炮</h2>
+<p><a href="demo.html?seed=24">种子 24 整局</a>　1A 先发动旱鲨牙。再等重击骨锤和旱鲨牙蓄满，依次发动重击骨锤、引航灯、旱鲨牙。领取袖叉，在背包里放到旱鲨牙左侧查看合并效果。进工坊精修袖叉，回到地图再把它换到心脏正下方。<a href="run-1280-battle.json">导出的四战战报</a></p>
+<div id="shots" class="two"></div></section>
+<section id="trials"><span class="no">03　 /　 鼠标操作</span><h2>十次联动，九种摆法</h2>
+<p>从试摆进入，右下勾印确认后选 1A。最后三项勾印直接进关底试用场。计时从开始供血算起。战斗中按住右键查看，左键发动已满的器物。</p><div class="deck" id="demos"></div></section>
+<section id="list"><span class="no">04　 /　 逐件查验</span><h2>按编号进入背包</h2>
+<p>每件均用浏览器选取、查看、退回暂存并撤回。容器另在独立战斗中逐件蓄满、排空，圣物按条件验证。点开一件可读词条、单件细则与验证记录。上方实录为改写前的留档。没有额外战斗记录的项目，未逐件做自然掉落和完整通关。</p>
+<div class="toolbar"><input id="search" placeholder="输入编号、名称或卡面词条" aria-label="查器物"><span id="count"></span><a href="casts.png" class="gap">整版器形</a><a href="all-1280.json">鼠标记录</a><a href="checks.json">独立战斗</a><a href="depth.json">血腔检查</a></div>
+<div id="catalog"></div></section>
+<footer><a href="demo.html">进入第一幕</a>　·　<a href="../2026-12-18-baseline/index.html">美术基准</a>　·　<a href="../2026-12-18-pack/demo.html">原场景版</a><p>本页记录离线 Demo 的试用结果。物价、配池、战内提案均未写回正式规则。</p></footer>
+</main>
+<script>
+const rows=/*ROWS*/null,trials=/*TRIALS*/null;
+const $=id=>document.getElementById(id);
+const bar=$('switch'),frame=$('frame'),scene=$('scene');
+let set='mirror',side=true;
+function show(on){
+  side=on;const m=set==='mirror';
+  scene.src=m?'mirror-'+(on?'on':'off')+'.png':(on?'after-':'before-')+set+'.png';
+  $('caption').textContent=m?(on?'可获得传递加成、断流、择食方向与激活标记':'仅隐藏上述提示，镜光和实际分流不变'):(on?'器物版 · 旧卡入口':'改前 · 直战与背包版');
+  $('a').ariaPressed=String(!side);$('b').ariaPressed=String(side);
+  for(const btn of bar.querySelectorAll('[data-set]'))btn.ariaPressed=String(btn.dataset.set===set)
+}
+for(const btn of bar.querySelectorAll('[data-set]'))btn.onclick=()=>{set=btn.dataset.set;show(true)};
+const tools={tone:'gray',size:'thumb',zoom:'focus'};
+for(const [k,v] of Object.entries(tools))$(k).onclick=()=>{$(k).ariaPressed=String(frame.classList.toggle(v))};
+$('a').onclick=()=>show(false);$('b').onclick=()=>show(true);frame.onclick=()=>show(!side);
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT')return;
+  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();show(e.key==='ArrowRight')}
+  if(e.target===frame&&['Enter',' '].includes(e.key)){e.preventDefault();show(!side)}
+});
+show(true);
+const shots=[['run-1280-flow','地图开包，预演接血'],['run-1280-fire','首战按住右键查看旱鲨牙'],['motion-1440-handoff','落败一侧破心，己方器物仍在原处'],['motion-1440-pour','敌瓶倾倒，交付战利品'],['run-1280-lens','战利品举近，袖叉 VSL-0022'],['run-1280-join','袖叉与旱鲨牙合并，需水 8 L'],['buy-960-shop','分支复测，熔解袖叉后买倒挂钟萼'],['buy-960-placed','同一圣物落入第一行'],['run-1280-shop','通关路线，保留袖叉在工坊精修'],['run-1280-log','第一幕战报，四场战斗获胜']];
+$('shots').innerHTML=shots.map(([pic,title])=>'<figure><a href="'+pic+'.png"><img loading="lazy" width="640" style="aspect-ratio:16/9" src="'+pic+'.png" alt="'+title+'"></a><figcaption>'+title+'</figcaption></figure>').join('');
+$('demos').innerHTML=trials.map(t=>'<article><a href="'+t.pic+'"><img loading="lazy" width="420" style="aspect-ratio:16/9" src="'+t.pic+'" alt="'+t.name+'"></a><h3>'+t.name+'</h3><p>'+t.how+'</p><div class="actions"><a href="'+t.url+'">进入试摆 →</a><a href="'+t.log+'">实战记录</a></div></article>').join('');
+function renderList(){
+ const q=$('search').value.trim().toLowerCase(),list=rows.filter(r=>(r.id+r.name+r.desc+r.port).toLowerCase().includes(q));
+ $('count').textContent=list.length+' / 56';
+ $('catalog').innerHTML=list.map(r=>{
+  const logs=r.live.map(([key,url])=>'<a href="'+url+'">'+key+'</a>').join(' ');
+  const dims=r.w+'×'+r.h+'　'+(r.cap?r.cap+' L':'圣物');
+  const state=r.cap?'半满、蓄满、浸没、排空的红色通道变化像素　'+r.states.map((s,i)=>(i?'旋转 ':'原向 ')+s.join(' / ')).join('　'):'圣物无血腔，按照射与激活条件验证。';
+  const help=r.terms.map(t=>'<p><em>'+t.key+'</em>　'+t.full+'</p>').join('')+(r.note?'<p><em>补充</em>　'+r.note+'</p>':'');
+  return '<details><summary><small>＋ '+r.id+'</small><b>'+r.name+'</b><small>'+dims+'</small><em>'+r.port+'</em><span>'+r.desc+'</span></summary><div>'+help+'<p>实机选中 '+r.uid+'，暂存和撤回均通过。'+(logs?'另有　'+logs:'')+'</p><p><em>独立战斗</em>　'+r.assertions.join('。')+'。</p><small>'+state+'</small><div class="actions"><a class="go" href="demo.html?seed=24&desk=1&item='+r.id+'">用此件开局</a><a href="effects/index.html#'+r.segment+'">看实战演出</a><a href="../../../../../../workspaces/gameplay-content/content/'+r.source+'">入库工作卡</a></div></div></details>'
+ }).join('')
+}
+$('search').oninput=renderList;renderList();
+</script></html>

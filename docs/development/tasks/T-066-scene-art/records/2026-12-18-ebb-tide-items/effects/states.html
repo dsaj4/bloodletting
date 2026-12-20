@@ -1,0 +1,25 @@
+ <section id="states" aria-label="战斗状态对看">
+  <div class="linehead"><h2>状态对看</h2><span id="duoName"></span><i></i><button id="duoMono" aria-pressed="false" title="去掉色彩，查看两段的轮廓差异">灰阶</button><button id="duoLens" aria-pressed="false" title="放大两段的动作区域">近看</button><output id="duoNumber"></output></div>
+  <div id="duoPicks" role="group" aria-label="选择对看主题"></div>
+  <div class="twins">
+   <figure>
+    <figcaption><button class="spotlight" id="aState" title="看完整片段"></button><a id="aTry">试摆 ↗</a></figcaption>
+    <div class="lens"><video muted playsinline preload="metadata" aria-label="第一段独立试局"></video></div>
+   </figure>
+   <figure>
+    <figcaption><button class="spotlight" id="bState" title="看完整片段"></button><a id="bTry">试摆 ↗</a></figcaption>
+    <div class="lens"><video muted playsinline preload="metadata" aria-label="第二段独立试局"></video></div>
+   </figure>
+  </div>
+  <div class="duoRail"><input id="duoSlider" type="range" step="1" aria-label="两段同步定位，以末次发动为零点"></div>
+  <div class="tools">
+   <button id="duoPlay" aria-pressed="false" title="两段录像用同一时轴逐帧播放">同步慢放</button>
+   <button id="duoPrev" aria-label="两段同退一帧">◀</button>
+   <button id="duoNext" aria-label="两段同进一帧">▶</button>
+   <button id="duoCast">发动</button>
+   <button id="duoKey">看差异</button>
+   <div class="spacer"></div><output id="duoTime"></output>
+  </div>
+  <p id="duoNote"></p><p class="premise">两场独立实战。以各自末次点击为零点，可拖动时间轴同时看前后变化。</p>
+ </section>
+ <div class="rule"><i></i><svg><use href="#brand"/></svg><i></i></div>

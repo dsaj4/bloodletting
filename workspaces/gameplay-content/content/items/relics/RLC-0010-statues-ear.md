@@ -1,0 +1,53 @@
+---
+title: 圣物 · 石像的耳朵（RLC-0010）
+kind: content
+subtype: item
+wiki_line: content
+wiki_order: 510
+status: 初稿
+review: 待审阅
+updated: 2026-12-20
+summary: 退潮时分 · 石像的耳朵。圣物。洁净且有受照器物已满时，敌方发动器物引起的钟声穿盾。
+recent_change: 统一伤害、对象和两字词条，复核触发条件与搭配。
+change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plain-language.md
+---
+
+# 石像的耳朵
+
+## 身份与工作状态
+
+| 项目 | 当前记录 |
+| --- | --- |
+| 稳定编号 | `RLC-0010` |
+| 设计分类／其他用途 | 圣物 · 三　水下钟楼 · 钟声穿盾 |
+| 基础负责人／状态 | 内容设计总管整理，初稿 |
+| 深度负责人／状态 | 物品与平衡交件，待审阅 |
+| 验证状态 | 逐件复核正文、词条和搭配，实机范围见本轮记录 |
+| 用户采纳依据 | 按用户的通俗化要求修订，单件待审阅 |
+| 本次输入 | 《退潮时分》平衡修订二，[图鉴 85](../../../../../docs/development/tasks/T-072-ebb-tide-library/records/2026-12-17-import.md) |
+
+## 基础设计
+
+**已经蓄满，还要等吗？** 若只有[投石胆](../vessels/VSL-0024-sling-stone.md)受照且已满，可等敌方先发动，让钟声穿盾。现在就用震荡敲钟，伤害仍会被护盾挡住。
+
+## 深度设计
+
+占格 **1×1**　生效条件 **洁净**
+
+> **洁净**且有**受照**器物已满时，敌方发动器物引起的钟声**穿盾**。
+
+**补充**　只影响敌方发动后自动响起的钟声。主动敲钟和震荡引起的钟声仍会被护盾抵挡。
+
+被动生效，不挡水，不参与合并。上下左右各看最近的一件。共用判定见[批次词条](../../lexicon/03-ebb-tide.md)。
+
+## 关系与视觉引用
+
+在[器物与投放表](../../locations/ebb-tide.md)查池别、权重与起手资格。器形与演出见[试玩名册](../../../../../docs/development/tasks/T-066-scene-art/records/2026-12-18-ebb-tide-items/index.html#list)。
+
+## 交接与反馈
+
+[联动三](../../rehearsals/2026-12-17-ebb-tide.md)可对照相关局面。涉及共同系统的条件见[战 02](../../../../../docs/proposals/ebb-tide/combat.md)，决定记录在[游戏修改需求](../../../../../docs/development/tasks/T-073-ebb-tide-changes/task.md)。
+
+## 验证与采纳
+
+[本轮检查](../../../../../docs/development/tasks/T-075-item-wording/records/2026-12-20-plain-language.md)列出本件说明、通用词条及实机复核范围。效果及试玩实现仍待审阅。

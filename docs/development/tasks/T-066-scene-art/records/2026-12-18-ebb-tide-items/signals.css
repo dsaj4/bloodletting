@@ -1,0 +1,18 @@
+#ink .tideTag,#ink .toll,#ink .tideReport,#ink .sealLight,#ink .mouth{font:700 20px/1.2 Georgia,KaiTi,serif;color:#ffdd9d;white-space:nowrap;filter:drop-shadow(0 1px 2px #080408)}
+#ink .mouth{color:#ff563a;font-size:22px;-webkit-text-stroke:1px #571119}
+#ink .tideTag{gap:2px;background:radial-gradient(closest-side,#18090aee,transparent);text-shadow:0 2px 2px black,2px 0 2px black,-2px 0 2px black}
+#ink .tideReport{font-size:22px;line-height:1.3;text-align:center;color:#f8ce97}
+#ink .toll{gap:1px;font-size:25px}
+#ink .hook{color:#ff9579}
+#ink .sealLight{color:#bef6de;font-size:23px}
+#ink .needle i{width:10px;height:46px;background:linear-gradient(#fb8264 50%,#d1c5a0 50%);clip-path:polygon(50% 0,100% 54%,50% 100%,0 54%)}
+#ink .ebbFocus{gap:18px;background:linear-gradient(transparent,#0c070cf5 19%,#0a0609 100%);font:700 21px/1.17 KaiTi,serif}
+#ink .ebbFocus b{color:#ffdfae;white-space:nowrap;font-size:23px}
+#ink .ebbFocus span{color:#aee1d9;max-width:570px;white-space:normal}
+#ink .ebbFocus small{font:20px/1.18 KaiTi,serif;color:#e4c9b2;max-width:840px;white-space:normal}
+#ink .ebbFocus .term{font:inherit;color:#a6dccd}
+#ink .ebbFocus .amount{font:inherit;color:#ffdc96;white-space:nowrap}
+#ink .ebbFocus small i{display:block;color:#ddb784;font:18px/1.25 KaiTi,serif;margin-top:3px}
+#ink .ebbFocus span{max-width:500px;text-wrap:balance}
+#ink .ebbFocus small{max-width:745px;text-wrap:balance}
+#ink .ebbFocus span.objectName{display:inline;white-space:nowrap;color:inherit}

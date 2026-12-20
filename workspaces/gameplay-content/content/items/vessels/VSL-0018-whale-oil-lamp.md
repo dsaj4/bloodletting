@@ -1,0 +1,55 @@
+---
+title: 容器 · 鲸油长灯（VSL-0018）
+kind: content
+subtype: item
+wiki_line: content
+wiki_order: 457
+status: 初稿
+review: 待审阅
+updated: 2026-12-20
+summary: 退潮时分 · 鲸油长灯。1×2，8 L，斜嘴。造成 11 点伤害。传递　下游最先发动的器物额外向敌瓶强灌 7 L。
+recent_change: 按两字词条重写卡面，统一伤害与合并范围，补充传递关系和具体搭配。
+change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plain-language.md
+---
+
+# 鲸油长灯
+
+## 身份与工作状态
+
+| 项目 | 当前记录 |
+| --- | --- |
+| 稳定编号 | `VSL-0018` |
+| 设计分类／其他用途 | 容器 · 一　灯船进港 · 传递强灌 |
+| 基础负责人／状态 | 内容设计总管整理，初稿 |
+| 深度负责人／状态 | 物品与平衡交件，待审阅 |
+| 验证状态 | 逐件复核正文、词条和搭配，实机范围见本轮记录 |
+| 用户采纳依据 | 按用户的通俗化要求修订，单件待审阅 |
+| 本次输入 | 《退潮时分》平衡修订二，[图鉴 26](../../../../../docs/development/tasks/T-072-ebb-tide-library/records/2026-12-17-import.md) |
+
+## 基础设计
+
+**多灌 7 L，能多挂几口钟？** [浮标钟](VSL-0035-buoy-bell.md)原本强灌 4 L，获得加成后共灌 11 L，能挂 2 口钟。和[母鹈鹕](VSL-0021-mother-pelican.md)合并前，留意斜嘴会让择食失效。
+
+## 深度设计
+
+占格 **1×2**　需水 **8 L**　满溢 **斜嘴**
+
+> 造成 11 点**伤害**。
+>
+> **传递**　**下游**最先发动的器物额外向敌瓶**强灌** 7 L。
+
+**补充**　额外强灌算在下游这次发动里，可以用来触发浮标钟。
+
+蓄满后点击发动。共边相连时合并，一起蓄水、一起发动。共用判定见[批次词条](../../lexicon/03-ebb-tide.md)。
+
+## 关系与视觉引用
+
+在[器物与投放表](../../locations/ebb-tide.md)查池别、权重与起手资格。器形与演出见[试玩名册](../../../../../docs/development/tasks/T-066-scene-art/records/2026-12-18-ebb-tide-items/index.html#list)。
+
+## 交接与反馈
+
+[联动一](../../rehearsals/2026-12-17-ebb-tide.md)可对照相关局面。涉及共同系统的条件见[战 01](../../../../../docs/proposals/ebb-tide/combat.md)，决定记录在[游戏修改需求](../../../../../docs/development/tasks/T-073-ebb-tide-changes/task.md)。
+
+## 验证与采纳
+
+[本轮检查](../../../../../docs/development/tasks/T-075-item-wording/records/2026-12-20-plain-language.md)列出本件说明、通用词条及实机复核范围。效果及试玩实现仍待审阅。

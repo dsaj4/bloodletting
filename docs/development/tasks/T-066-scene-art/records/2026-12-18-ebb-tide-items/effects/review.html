@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>退潮时分 · 战斗演出 | Bloodletting</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+<defs>
+ <symbol id="brand" viewBox="0 0 70 70">
+ <g stroke="currentColor" fill="none">
+ <path d="M35 2L45 14 61 17 58 34 63 48 47 53 35 68 23 53 7 48 12 34 9 17 25 14Z" opacity=".48"/>
+ <circle cx="35" cy="34" r="25" stroke-width="1.4"/>
+ <circle cx="35" cy="34" r="28" stroke-dasharray="2 6"/>
+ <path d="M17 27L28 30 35 37 43 29 54 26 50 35 42 40 37 40 35 55 33 40 26 40 21 35Z" fill="#b98b51"/>
+ <path d="M35 12C31 22 27 24 30 28Q35 34 40 28C43 24 39 21 35 12Z" fill="#982e25"/>
+ </g>
+ </symbol>
+ <symbol id="start" viewBox="0 0 20 20"><path d="M4 2L18 10 4 18Z"/></symbol>
+ <symbol id="pause" viewBox="0 0 20 20"><path d="M4 3H8V17H4ZM12 3H16V17H12Z"/></symbol>
+ <symbol id="back" viewBox="0 0 20 20"><path d="M2 3H4V17H2ZM6 10L16 3V17Z"/></symbol>
+ <symbol id="wide" viewBox="0 0 20 20"><path d="M2 8V2H8M12 2H18V8M18 12V18H12M8 18H2V12" stroke="currentColor" stroke-width="1.75" fill="none"/></symbol>
+</defs>
+</svg>
+<header class="mast">
+ <a class="name" href="../index.html"><svg><use href="#brand"/></svg><div><b>退潮时分</b><small>BLOODLETTING</small></div></a>
+ <nav><a href="#states" id="toStates">状态对看</a><a href="#compare">同帧对照</a><a href="../index.html#list">器物名册</a><a href="README.md">实测记录</a><a class="link" href="../demo.html">从标题开始 ↗</a></nav>
+</header>
+<main>
+ <div class="linehead"><h1>战斗演出</h1><span id="now">鲸落 · 绝唱</span><i></i><span id="index">01 / 60</span><a id="try" href="../demo.html">试摆这组 ↗</a></div>
+ <section class="stage">
+  <div class="player">
+   <div id="screen">
+    <video muted playsinline preload="metadata" poster="poster.png" src="battle-fx.mp4" aria-label="第一幕器物实战，无声"></video>
+    <div class="bar">
+     <input type="range" id="scrub" aria-label="逐帧定位" min="0" step="1" max="41" value="24">
+     <div class="transport">
+      <button id="play" class="solid" type="button"><svg><use href="#start"/></svg><span>播放本段</span></button>
+      <button id="prevFrame" title="上一帧（←）" aria-label="上一帧"><svg><use href="#back"/></svg></button>
+      <button id="nextFrame" title="下一帧（→）" aria-label="下一帧"><svg style="transform:scaleX(-1)"><use href="#back"/></svg></button>
+      <output id="progress"></output>
+      <i></i>
+      <button id="cycle" aria-pressed="false">循环</button>
+      <button id="all" aria-pressed="false">连播</button>
+      <button id="rate" title="切换倍速">1×</button>
+      <button id="full" title="全屏" aria-label="全屏"><svg><use href="#wide"/></svg></button>
+     </div>
+    </div>
+   </div>
+   <section class="caption">
+    <div class="subject">
+     <div class="stamp"><i class="cut" id="portrait"></i></div>
+     <div><small id="number"></small><h2 id="title"></h2></div>
+    </div>
+    <p id="note"></p>
+    <div class="method"><strong id="node"></strong><span id="moves"></span></div>
+    <div class="related"><button id="pair" title="切换到关联片段"></button><button id="focus">停在关键帧</button><a href="#states" id="duoLink">两种状态同步看 ↓</a></div>
+   </section>
+  </div>
+  <aside aria-label="器物和状态">
+   <div class="controls">
+    <label class="search"><svg viewBox="0 0 22 22"><circle cx="9" cy="9" r="6"/><path d="M13 13L19 19"/></svg><input type="search" id="search" aria-label="搜索器物、状态或编号" placeholder="器物、状态或编号" autocomplete="off"><output id="amount">60</output></label>
+    <div class="filter"><button data-filter="all" aria-pressed="true">全部</button><button data-filter="D">强力器物</button><button data-filter="S">圣物生效</button></div>
+   </div>
+   <div id="list" role="group" aria-label="实战片段"></div>
+   <div class="bottom"><button id="prev">← 上一段</button><button id="next">下一段 →</button></div>
+  </aside>
+ </section>
+ <div class="rule"><i></i><svg><use href="#brand"/></svg><i></i></div>
+ <!--STATES-->
+ <section id="compare">
+  <div class="linehead"><h2>同帧对照</h2><span>种子 24　·　1280 × 720</span><i></i></div>
+  <div class="pairs"><div id="pairNames"></div><a id="watch" href="#requiem">看这一段 ↑</a></div>
+  <figure id="plate">
+   <img id="past" src="requiem-off.png" alt="对照画面">
+   <img id="present" src="requiem-new.png" alt="器物战斗特效开启">
+   <div id="seam"></div>
+   <input type="range" id="slide" min="0" max="100" value="50" aria-label="拖动分界线，左侧对照，右侧新效果">
+  </figure>
+  <div class="tools">
+   <button id="old" aria-pressed="false">改前存档</button>
+   <button id="off" aria-pressed="false">同版关闭特效</button>
+   <button id="both" aria-pressed="true">拖动对照</button>
+   <button id="new" aria-pressed="false">开启特效</button>
+   <div class="spacer"></div><span id="timing"></span>
+  </div>
+  <p id="compareText"></p>
+ </section>
+</main>
+<footer>
+ <p>60 段无声实录覆盖 41 件容器发动和 15 件圣物生效。各段取自独立试局，按画面时序播放。试摆会开启新旅程，进入背包后勾印，再按提示选路。直战重炮会跳过前七站。</p>
+ <div><a href="battle-fx.mp4">连续录像</a><a href="actions.json">实录事件</a><a href="parity.json">战斗比对</a><a href="comparisons.json">对照参数</a><a href="../demo.html?shelf=1">器物试摆 ↗</a></div>
+</footer>
+<script>
+const album=/*DATA*/null;
+/*SCRIPT*/
+</script>
+</body>
+</html>
