@@ -11,19 +11,20 @@ const models=global.InkModels=require('./mesh.js');
 const ink=require('./render.js');
 const file=name=>path.join(__dirname,name);
 const hash=data=>createHash('sha256').update(data).digest('hex');
-const keys=['bell','axe','crab'];
+const keys=['bell','axe','crab','lamp','whale'];
 const red=(r,g,b)=>r>110&&r>g*2&&r>b*1.5;
 
 async function geometry(){
   for(const key of keys){
-    const model=models[key],n=key==='axe'?320:216;
+    const model=models[key],{cols,rows}=model,span=Math.max(cols,rows),n=span>1?324:216;
+    const mx=n*(1-cols/span)/2,my=n*(1-rows/span)/2;
     const src=await sharp(file('art/'+key+'.png')).ensureAlpha().raw().toBuffer({resolveWithObject:true});
     const texture={data:src.data,...src.info};
     const poses=new Set();
     for(let t=-27;t<=27;t++){
-      const mesh=ink.project(key,'ink',t,n),margin=key==='axe'?n/4:0;
+      const mesh=ink.project(key,'ink',t,n);
       for(const [a,b,c] of mesh)for(const [x,y,z] of [a,b,c]){
-        assert.ok(x>0&&x<n-1&&y>margin&&y<n-margin-1&&Number.isFinite(z),key+' clipped at '+t);
+        assert.ok(x>mx&&x<n-mx-1&&y>my&&y<n-my-1&&Number.isFinite(z),key+' clipped at '+t);
       }
       const pixels=[0,.5,1].map(level=>{
         const data=ink.render(key,texture,'ink',t,level,n);
@@ -50,9 +51,9 @@ async function geometry(){
 
 async function plates(){
   const {data,info}=await sharp(file('art/bottles.webp')).removeAlpha().raw().toBuffer({resolveWithObject:true});
-  assert.deepEqual([info.width,info.height,info.channels],[1152,5760,3]);
+  assert.deepEqual([info.width,info.height,info.channels],[1152,8064,3]);
   const regions={bell:[174,80,40,40],crab:[124,130,40,40],axe:[222,282,92,42],
-    lamp:[236,153,19,55],whale:[84,245,90,16]};
+    lamp:[224,129,40,88],whale:[68,231,130,42]};
   function patch(region,mode,water,q){
     const [x,y,w,h]=regions[region];
     const rows=[];
@@ -65,19 +66,17 @@ async function plates(){
     }
     return {id:hash(Buffer.concat(rows)),count};
   }
-  for(let water=0;water<=4;water++){
+  for(let water=0;water<=6;water++){
     for(const key of keys){
       for(let mode=0;mode<3;mode++){
         const counts=[0,1,2].map(q=>patch(key,mode,water,q).count);
         assert.ok(counts[0]<counts[1]&&counts[1]<counts[2],key+' '+water+' '+mode+' '+counts);
-        if(mode===2&&(water===0||water===4))console.log('ink',water?'submerged':'dry',key,counts);
+        if(mode===2&&(water===0||water===6))console.log('ink',water?'submerged':'dry',key,counts);
       }
       for(let q=0;q<3;q++)assert.equal(new Set([0,1,2].map(m=>patch(key,m,water,q).id)).size,3);
     }
-    for(const key of ['lamp','whale'])for(let q=0;q<3;q++)
-      assert.equal(new Set([0,1,2].map(m=>patch(key,m,water,q).id)).size,1,key+' changed');
   }
-  console.log('45 bottle plates',hash(fs.readFileSync(file('art/bottles.webp'))));
+  console.log('63 bottle plates',hash(fs.readFileSync(file('art/bottles.webp'))));
 }
 
 async function browserCheck(browser){
@@ -93,18 +92,28 @@ async function browserCheck(browser){
     await page.evaluate(()=>document.fonts.ready);
     await page.waitForTimeout(270);
     await page.screenshot({type,quality:type==='jpeg'?94:undefined,fullPage:true,
-      path:path.join(process.env.INK_SHOTS,'ink-'+name+(type==='jpeg'?'.jpg':'.png'))});
+      path:path.join(process.env.INK_SHOTS,'ink-five-'+name+(type==='jpeg'?'.jpg':'.png'))});
   };
   const fits=async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await page.goto(pathToFileURL(file('index.html')).href);
   await page.waitForSelector('body[data-ready]');
-  await shot('trio');
+  assert.equal(await page.locator('.display').count(),2);
+  await shot('pair');
   await choose('mode','clay');
   assert.ok(await page.locator('#charge button').first().isDisabled());
   await shot('mesh');
   await choose('mode','flat');await choose('q',0);
   await choose('mode','ink');await choose('q',1);
   await shot('half');
+  for(const key of ['lamp','whale']){
+    await page.locator('.display[data-id='+key+']').click();
+    await page.locator('#show.focus .display').click();
+    assert.equal(await page.locator('.enlarged').count(),1);
+    await page.keyboard.press('Escape');
+  }
+  await choose('page','gallery');await choose('q',2);
+  assert.equal(await page.locator('.display').count(),5);
+  await shot('group');
   const box=await page.locator('.display[data-id=axe]').boundingBox();
   await page.mouse.move(box.x+100,box.y+100);await page.mouse.down();
   await page.mouse.move(box.x+200,box.y+100,{steps:4});await page.mouse.up();
@@ -133,28 +142,37 @@ async function browserCheck(browser){
   await shot('turn');
   await choose('page','bottle');
   await page.setViewportSize({width:1840,height:948});
-  await page.waitForFunction(()=>[...document.images].every(im=>im.complete&&im.naturalHeight===5760));
-  for(let water=0;water<=4;water++){
+  await page.waitForFunction(()=>[...document.images].every(im=>im.complete&&im.naturalHeight===8064));
+  for(let water=0;water<=6;water++){
     await choose('water',water);
     for(let q=0;q<3;q++){
       await choose('q',q);
       const views=await page.locator('.crop img').evaluateAll(els=>els.map(im=>
         [im.offsetLeft,im.offsetTop,im.width,im.height]));
-      assert.deepEqual(views,[0,1,2].map(i=>[-600*i||0,-600*(water*3+q)||0,1800,9000]));
+      assert.deepEqual(views,[0,1,2].map(i=>[-600*i||0,-600*(water*3+q)||0,1800,12600]));
       assert.equal(await page.locator('.marks svg').count(),3);
     }
   }
   await page.locator('#hud').click();
   assert.equal(await page.locator('.marks svg').count(),0);
   await shot('wet','png');
+  await choose('water',0);
+  if(process.env.INK_SHOTS){
+    await page.mouse.move(2,2);
+    await page.locator('#rack article:last-child .frame').screenshot({
+      path:path.join(process.env.INK_SHOTS,'ink-five-jar.png')});
+  }
   await page.locator('#hud').click();
-  await choose('q',1);await choose('water',1);
+  await choose('q',1);await choose('water',2);
   await shot('battle','png');
   for(const key of keys){
     await page.locator('#rack article:last-child [data-id='+key+']').click();
     assert.equal(await page.locator('.lens:visible').count(),3);
     await choose('q',2);await choose('q',1);
-    if(key==='axe')await shot('pixel','png');
+    if(key==='whale')await shot('pixel','png');
+    if(key==='lamp'){
+      await choose('water',3);await shot('lamp','png');await choose('water',2);
+    }
     await page.keyboard.press('Escape');
     assert.equal(await page.locator('.lens').count(),0);
   }
@@ -165,11 +183,18 @@ async function browserCheck(browser){
     if(width<=1250)for(const mode of ['old','flat','ink']){
       await choose('jar',mode);assert.ok(await page.locator('#rack.'+mode).isVisible());
     }
+    if(width<=480)for(const key of ['lamp','whale','axe']){
+      await page.locator('#rack article:last-child [data-id='+key+']').click();
+      const box=await page.locator('.lens:visible').boundingBox();
+      assert.ok(box.x>=0&&box.x+box.width<=width, key+' lens clipped');
+      await page.keyboard.press('Escape');
+    }
+    await choose('page','pair');await fits();
     await choose('page','gallery');await fits();
     await choose('page','compare');await fits();
   }
   assert.deepEqual(errors,[]);
-  console.log('Offline interaction, charge, orbit, zoom, 15 bottle settings, 6 widths OK');
+  console.log('Offline interaction, charge, orbit, zoom, 21 bottle settings, 6 widths OK');
 }
 
 (async()=>{

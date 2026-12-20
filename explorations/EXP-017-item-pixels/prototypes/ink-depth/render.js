@@ -46,11 +46,12 @@ const Ink = (() => {
   function project(key,mode,turn,n){
     const model=InkModels[key],{width:w,height:h}=model,flat=mode==='flat';
     const yaw=(turn+(flat?0:model.yaw))*tau,pitch=(flat?0:model.pitch)*tau;
-    const c=cos(yaw),s=sin(yaw),p=cos(pitch),q=sin(pitch),k=.91*n/w;
+    const [sx,sy,sz]=model.stretch;
+    const c=cos(yaw),s=sin(yaw),p=cos(pitch),q=sin(pitch),k=.91*n/max(w,h);
     const vertices=new Map();
     function move(v){
       if(vertices.has(v))return vertices.get(v);
-      const x=v[0]-w/2,y=v[1]-h/2,z=v[2],z1=c*z-s*x;
+      const x=(v[0]-w/2)*sx,y=(v[1]-h/2)*sy,z=v[2]*sz,z1=c*z-s*x;
       const pt=[(c*x+s*z)*k,(p*y+q*z1)*k,(p*z1-q*y)*k,v[3],v[4]];
       vertices.set(v,pt);
       return pt;
@@ -58,7 +59,7 @@ const Ink = (() => {
     const src=flat?plane(model):model.parts.flatMap(a=>a.faces);
     const faces=src.map(([a,b,c,m])=>[move(a),move(b),move(c),m]);
     // Centre the mounted silhouette once. Do not refit on every turn.
-    const dx=flat?0:({axe:-.006,bell:0,crab:-.006})[key]*n;
+    const dx=!flat&&(key==='axe'||key==='crab')?-.006*n:0;
     for(const v of vertices.values()){
       v[0]+=n*.5+dx-.5;v[1]+=n*(key==='axe'&&!flat?.524:.5)-.5;
     }
@@ -86,6 +87,8 @@ const Ink = (() => {
     if(key==='axe'&&(u<85||u>424||v<53||v>463))return 0;
     if(key==='bell'&&(v<253||v>570))return 0;
     if(key==='crab'&&(u<213||v>494||v<91))return 0;
+    if(key==='lamp'&&(u<99||u>484||v<247||v>730))return 0;
+    if(key==='whale'&&(u<404||u>1159||v<185||v>387))return 0;
     return clamp((r-g*1.73-6)/32)*clamp((r-b*1.24)/28);
   }
   function render(key,texture,mode,turn,level,n){
@@ -107,7 +110,7 @@ const Ink = (() => {
       if(clay){
         const value=(.24+.76*max(0,L))*(1-.52*occ)*(m==='inside'?.45:1);
         r=242*value;g=214*value+4;b=180*value+12;a=255;
-      }else if(m!=='ink'&&m!=='tongue'){
+      }else if(m!=='ink'&&m!=='tongue'&&m!=='enamel'){
         const rgb=palettes[m];
         // The side of a bevel has its own UV set (length, depth).
         // Stagger the ink cuts across the thickness and break up the rim light.
@@ -167,7 +170,8 @@ const Ink = (() => {
       const near=max(z[h],z[v],z[i-step],z[i-step*n]);
       const far=min(z[h],z[v],z[i-step],z[i-step*n]);
       if(far<-9000||near-z[i]>.048*n){
-        const factor=clay?.65:.26;
+        // On a three-cell silhouette an unscaled outline swallows the fine teeth.
+        const factor=clay?.65:faces[id[i]][3]==='enamel'?.53:.26;
         out[off]*=factor;out[off+1]*=factor;out[off+2]*=factor;
       }
     }

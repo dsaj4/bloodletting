@@ -47,7 +47,21 @@ button:hover,#turntable button:hover,#back:hover,#hud:hover,#hud[aria-pressed=tr
 #controls::before,#controls::after{content:"";width:min(9vw,130px);height:1px;background:linear-gradient(90deg,transparent,#a681527d);margin-inline:15px}
 #controls::after{transform:scaleX(-1)}
 #back{position:absolute;left:0;padding:0}
-#show{display:grid;flex:1;grid-template-columns:1fr 1.68fr 1fr;align-content:center;gap:1%;padding:2.2vh 0 3.5vh}
+#show{display:grid;flex:1;grid-template-columns:minmax(0,1fr) minmax(0,2.42fr);align-content:center;gap:1%;padding:2.2vh 0 3.5vh}
+@media(min-width:761px){
+  #show.gallery{grid-template-columns:repeat(12,minmax(0,1fr));row-gap:clamp(12px,2.25svh,36px);padding-block:2svh}
+  #show.gallery article{grid-column:span 3}
+  #show.gallery article:nth-child(2){grid-column:span 6}
+  #show.gallery article:nth-child(4){grid-column:span 4}
+  #show.gallery article:nth-child(5){grid-column:span 8}
+  #show.gallery .display{height:clamp(156px,calc(35svh - 97px),340px)}
+  .gallery .mark,.gallery .caption p{display:none}
+  .gallery .caption{padding-top:6px}
+  .gallery .caption h2{font-size:clamp(21px,1.72vw,32px);margin-block:.18em}
+  .gallery #controls{padding:2.4svh 0 0}
+  #show .display[data-id=whale]::before{width:102%}
+  .pair .display[data-id=whale]::after{bottom:8%}
+}
 #show.compare{grid-template-columns:repeat(3,minmax(0,1fr))}
 #show article{min-width:0;display:flex;flex-direction:column;align-items:center;position:relative}
 #show .display{position:relative;display:flex;justify-content:center;align-items:center;width:100%;height:clamp(300px,min(44svh,32vw),660px);touch-action:pan-y;cursor:grab;isolation:isolate}
@@ -102,12 +116,13 @@ main.bottle{padding:0 1vw}
 .bottle #guide{padding:0}
 .frame{width:100%;height:600px;overflow:hidden;position:relative;background:#070508}
 .frame .crop{width:600px;height:600px;position:absolute;left:calc(50% - 300px);overflow:hidden}
-.crop img{position:absolute;max-width:none;width:1800px;height:9000px;image-rendering:pixelated}
+.crop img{position:absolute;max-width:none;width:1800px;height:auto;image-rendering:pixelated}
 .crop svg{position:absolute;left:-150px;top:-225px;width:1600px;height:900px;stroke:unset;stroke-width:unset}
 #rack button{position:absolute;z-index:1;cursor:zoom-in}
 #rack [data-id]:hover,#rack [data-id][aria-pressed=true]{outline:1px solid #e4bf80}
 #rack .lens{left:50%;transform:translateX(-50%);bottom:10px;cursor:zoom-out;box-shadow:0 0 0 2px #160f0b,0 6px 35px #030206;border:1px solid #ac895d;background:#1e1818}
-#rack .lens.axe{top:82px;bottom:auto}
+#rack .lens.axe,#rack .lens.whale{top:58px;bottom:auto}
+#rack .lens.lamp{left:33%;bottom:49px}
 .lens .clip{display:block;position:relative;overflow:hidden}
 .lens .key{display:block;padding:6px;font-size:14px;letter-spacing:.1em;color:#e6c698}
 .lens b{position:absolute;right:11px;font:18px Georgia,serif}
@@ -115,6 +130,8 @@ main.bottle{padding:0 1vw}
 #rack [data-id=bell]{left:263px;top:118px;width:81px;height:80px}
 #rack [data-id=crab]{left:182px;top:197px;width:81px;height:80px}
 #rack [data-id=axe]{left:344px;top:436px;width:162px;height:80px}
+#rack [data-id=lamp]{left:344px;top:197px;width:81px;height:159px}
+#rack [data-id=whale]{left:101px;top:356px;width:242px;height:80px}
 @media(max-height:800px) and (min-width:980px){
   header{min-height:81px}
   #controls{padding:24px 0 0}
@@ -129,6 +146,9 @@ main.bottle{padding:0 1vw}
 @media(max-width:1250px){
   main{padding:0 2.6vw}
   .bottle #choice{display:flex;margin:8px auto 0}
+  .bottle #controls::before,.bottle #controls::after{display:none}
+  #water button{padding:0 .9em}
+  nav{gap:2.3vw}
   #rack{display:block;max-width:600px;flex:none}
   #rack article,#rack h2{display:none}
   #rack.ink article:nth-child(3),#rack.flat article:nth-child(2),#rack.old article:first-child{display:block}
@@ -157,9 +177,14 @@ main.bottle{padding:0 1vw}
   #charge button,.tabs button,#water button,#back,#hud{height:38px;font-size:14px;padding:0 .66em;gap:5px}
   #controls{padding:22px 0 2px;flex-wrap:wrap}
   #controls #back{height:32px}
+  nav{gap:clamp(12px,4vw,32px)}
+  nav button{font-size:clamp(14px,3.9vw,17px);letter-spacing:.06em}
+  #items,#water .tabs{flex-wrap:wrap}
+  #water button{padding-inline:.45em}
   #show,#show.compare{grid-template-columns:100%;gap:34px;flex:auto;padding:32px 0}
   #show .display{height:clamp(275px,71vw,345px)}
   #show .display[data-id=axe]{height:clamp(185px,52vw,320px)}
+  #show:not(.focus) .display[data-id=whale]{height:clamp(135px,38vw,240px)}
   #show .display::before{width:98%}
   .display[data-id=axe]::after{bottom:-4%}
   .dial svg{width:95%;max-width:90vw}
@@ -172,6 +197,7 @@ main.bottle{padding:0 1vw}
   #turntable button{font-size:14px;min-width:auto}
   #guide{font-size:13px;letter-spacing:0}
   .zoom{opacity:.8;right:2%}
+  #show:not(.focus) [data-id=whale] .zoom{bottom:-18px;width:29px;height:29px}
   #rack{padding-top:12px}
 }
 @media(max-width:480px){
@@ -181,7 +207,10 @@ main.bottle{padding:0 1vw}
   #charge button,.tabs button,#water button{padding:0 .58em}
   #charge button{gap:3px;font-size:13px}
   #water{gap:1px}
-  #water button{font-size:13px}
+  #water button,#items button{font-size:13px;padding-inline:.39em;letter-spacing:0}
+  #water .tabs{max-width:250px}
+  #water .tabs button{flex:1 0 55px}
+  #rack .lens.lamp{left:38%}
   #controls #back{width:100%}
   #rack .frame{overflow-x:auto;scrollbar-width:thin}
   #rack .crop{left:0}

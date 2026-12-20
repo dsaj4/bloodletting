@@ -19,7 +19,7 @@ scene.name = "Bloodletting · Ink"
 scene.render.engine = "CYCLES"
 scene.cycles.samples = 6
 scene.render.resolution_x = 1800
-scene.render.resolution_y = 560
+scene.render.resolution_y = 1080
 scene.render.resolution_percentage = 100
 scene.view_settings.view_transform = 'Standard'
 world = scene.world = bpy.data.worlds.new("Charcoal")
@@ -50,7 +50,9 @@ def material(name, rgb=None, image=None):
 sides = {key: material(key, rgb) for key, rgb in palette.items()}
 
 
-def build_part(part, width, height, size, collection, mount, materials):
+def build_part(part, model, size, collection, mount, materials):
+    width, height = model['width'], model['height']
+    sx, sy, sz = model['stretch']
     mesh = bpy.data.meshes.new(part['name'])
     vertices, faces, uv, indices = {}, [], [], []
     keys = list(dict.fromkeys(f[3] for f in part['faces']))
@@ -59,8 +61,8 @@ def build_part(part, width, height, size, collection, mount, materials):
     for a, b, c, key in part['faces']:
         face = []
         for x, y, z, u, v in (a, b, c):
-            xyz = (x-width/2, -z, height/2-y)
-            co = tuple(round(t * size / width, 7) for t in xyz)
+            xyz = ((x-width/2)*sx, -z*sz, (height/2-y)*sy)
+            co = tuple(round(t * size / max(width, height), 7) for t in xyz)
             face.append(vertices.setdefault(co, len(vertices)))
             uv.append((u/width, 1-v/height))
         faces.append(face)
@@ -85,25 +87,27 @@ def build_part(part, width, height, size, collection, mount, materials):
     obj.location = origin
 
 
-for key, name, dx, size in [
-        ("bell", "0034 · 小丧钟", -3.0, 2.1),
-        ("axe", "0028 · 断桅斧", 0, 3.75),
-        ("crab", "0047 · 白瓷寄居蟹", 3.0, 2.1)]:
+for key, name, dx, dz, size in [
+        ("bell", "0034 · 小丧钟", -3.0, 1.23, 2.1),
+        ("axe", "0028 · 断桅斧", 0, 1.14, 3.75),
+        ("crab", "0047 · 白瓷寄居蟹", 3.0, 1.23, 2.1),
+        ("lamp", "0018 · 鲸油长灯", -3.05, -1.24, 2.36),
+        ("whale", "0053 · 鲸落", .76, -1.24, 6.22)]:
     model = models[key]
     group = bpy.data.collections.new(name)
     scene.collection.children.link(group)
     mount = bpy.data.objects.new(name, None)
     group.objects.link(mount)
     mount.empty_display_size = .18
-    mount.location = (dx, 0, -.09 if key == 'axe' else 0)
+    mount.location = (dx, 0, dz)
     pose = Matrix.Rotation(radians(model['pitch']), 4, 'X') @ Matrix.Rotation(radians(model['yaw']), 4, 'Z')
     mount.rotation_euler = pose.to_euler()
     image = bpy.data.images.load(str(root / "art" / (key + ".png")))
     image.filepath_raw = "//art/" + key + ".png"
     front = material(key + " · full", image=image)
     for part in model["parts"]:
-        build_part(part, model["width"], model["height"], size, group, mount,
-                   dict(sides, ink=front, tongue=front))
+        build_part(part, model, size, group, mount,
+                   dict(sides, ink=front, tongue=front, enamel=front))
     print(key, len(model['parts']), sum(len(p['faces']) for p in model["parts"]))
 
 camera = bpy.data.cameras.new("Mounted")

@@ -5,14 +5,16 @@ subtype: exploration
 status: 探索中
 review: 待审阅
 updated: 2026-12-20
-summary: 器物从木刻、三维精模到墨绘简模的对照、离线检视和第五轮独立战斗试玩。
-recent_change: 第六轮新增小丧钟、断桅斧和白瓷寄居蟹的墨绘简模，可看素模、前版对照和五档底水下的战斗实寸。
-change_record: explorations/EXP-017-item-pixels/records/2026-12-20-ink-depth.md
+summary: 五件瓶内器物从木刻、三维精模到墨绘简模的画法对照、实寸检视与独立战斗试玩。
+recent_change: 第七轮补齐鲸油长灯和鲸落，可在七档底水下对照五件的空腔、半满与蓄满。
+change_record: explorations/EXP-017-item-pixels/records/2026-12-20-ink-five.md
 ---
 
 # EXP-017 器物像素形态与 2D 渲染探索
 
-**[墨绘器物志 · 三件对照](prototypes/ink-depth/index.html)**　·　[半满](records/ink-half.jpg)　·　[素模](records/ink-mesh.jpg)　·　[瓶内实寸](records/ink-battle.png)　·　[第六轮审图与源件](records/2026-12-20-ink-depth.md)
+**[墨绘器物志 · 灯与鲸](prototypes/ink-depth/index.html)**　·　[五器同览](records/ink-five-group.jpg)　·　[五件同瓶](records/ink-five-jar.png)　·　[浸水对照](records/ink-five-battle.png)　·　[第七轮审图与源件](records/2026-12-20-ink-five.md)
+
+第六轮　·　[钟、斧与蟹](records/ink-trio.jpg)　·　[半满](records/ink-half.jpg)　·　[素模](records/ink-mesh.jpg)　·　[瓶内实寸](records/ink-battle.png)　·　[审图记录](records/2026-12-20-ink-depth.md)
 
 **[五器开战 · 独立试玩](prototypes/battle/index.html)**　·　[三维器物志](prototypes/foundry/index.html)　·　[实战截图](records/battle.png)　·　[五件合照](records/five.jpg)　·　[第五轮审图与重建](records/2026-12-20-battle.md)
 
@@ -30,11 +32,13 @@ change_record: explorations/EXP-017-item-pixels/records/2026-12-20-ink-depth.md
 
 保留 `prototypes/` 内的相邻文件，双击相应 HTML 即可，无需联网、安装依赖或启动工作台。看实寸时建议浏览器缩放 100%。
 
-### 第六轮 · 墨绘与厚度
+### 第六、七轮 · 墨绘与厚度
 
 在[检视页](prototypes/ink-depth/index.html)横拖转面，切“素模”看真实厚度。点器物进入大图，再点可放大拖看。按 Esc 返回。“逐件对照”可并排看前版精模、纯平墨绘和墨绘加厚。
 
-“瓶内实寸”用第五轮战斗页绘制的定格画面对比三种画法。点钟、斧或蟹放大格内像素，选血量和底水时保留焦点。窄屏原位切换画法。可直接打开[三件简模](prototypes/ink-depth/ink-depth.blend)，请保留同目录的 `art/`。
+“灯与鲸”展示新增两件。“五器同览”可同步转动本瓶五件。打开[五件简模](prototypes/ink-depth/ink-depth.blend)时请保留同目录的 `art/`。第六轮的三件版保留在 `e7a9462`。
+
+“瓶内实寸”用第五轮战斗页绘制的定帧对比三种画法。点任一件放大格内像素，切血量和底水时保留焦点。选“浸至鲸”或“浸至灯”，可分别看水线经过长血囊和梨形灯胆。窄屏原位切换画法。
 
 ### 第五轮 · 五器开战
 
@@ -83,4 +87,4 @@ change_record: explorations/EXP-017-item-pixels/records/2026-12-20-ink-depth.md
 
 ## 退出与采纳条件
 
-第五轮交付独立五器试玩，第六轮仅做三件画法与实寸审图。共享入口、其余器物与动态血流实现保持原状。色系和后续采纳范围由用户决定。
+第五轮交付独立五器试玩，第六、七轮完成本瓶五件的墨绘简模与实寸审图。第五轮试玩、共享入口和动态血流实现保持原状。色系和后续采纳范围由用户决定。
