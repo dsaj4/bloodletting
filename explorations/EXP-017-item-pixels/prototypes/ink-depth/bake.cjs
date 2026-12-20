@@ -7,40 +7,23 @@ const {pathToFileURL}=require('node:url');
 const assert=require('node:assert/strict');
 const sharp=require('sharp');
 const {chromium}=require('playwright');
-const models=global.InkModels=require('./mesh.js');
-const ink=require('./render.js');
+const {load,reduce,items,ink}=require('./stamps.cjs');
 const file=n=>path.join(__dirname,n);
 const original=file('../battle/index.html');
 const digest=b=>createHash('sha256').update(b).digest('hex');
 const pinned='aeb16bf57f6960a24163fd52138d44f082bad02139150b46ae512eb30c3c20af';
-const items={bell:34,crab:47,axe:28,lamp:18,whale:53};
 const levels=[0,.5,1],water=[0,.5,1.5,3,3.5,4.5,5];
 const rows=levels.length*water.length;
 const edge=384;
 async function prepare(){
   const images={},stamps={};
   for(const [key,num] of Object.entries(items)){
-    const art=await sharp(file('art/'+key+'.png')).webp({quality:94,alphaQuality:100}).toBuffer();
+    const {art,texture,span}=await load(key);
     images[key]=art.toString('base64');
-    const {data,info}=await sharp(art).ensureAlpha().raw().toBuffer({resolveWithObject:true});
-    assert.ok(Math.abs(info.width/info.height-models[key].width/models[key].height)<.01);
-    const width=54*Math.max(models[key].cols,models[key].rows),n=width*7;
+    const width=54*span,n=width*7;
     for(const mode of ['flat','ink'])for(const q of levels){
-      const pixels=ink.render(key,{data,...info},mode,0,q,n);
-      const small=await sharp(Buffer.from(pixels),{raw:{width:n,height:n,channels:4}})
-        .resize(width,width).sharpen({sigma:.7,m1:1.1,m2:1.6}).raw().toBuffer();
-      // Keep the blood flash and metal edge after quantisation through glass.
-      // Do this only on the small plates, identically for both treatments.
-      const iconData=new Uint8ClampedArray(small);
-      for(let j=0;j<small.length;j+=4){
-        const [r,g,b]=[small[j],small[j+1],small[j+2]];
-        const gain=key==='bell'?1.24:key==='axe'?1.21:1.09;
-        const blood=r>70&&r>1.85*g&&r>b*1.5;
-        iconData[j]=r*gain+(blood?30:5);
-        iconData[j+1]=g*gain+(blood?3:6);
-        iconData[j+2]=b*gain+(blood?3:8);
-      }
-      const icon=await sharp(Buffer.from(iconData),{raw:{width,height:width,channels:4}})
+      const pixels=ink.render(key,texture,mode,0,q,n);
+      const icon=await (await reduce(key,pixels,n,width))
         .extend({top:4,left:4,right:4,bottom:4,background:'#0000'}).png().toBuffer();
       stamps[[mode,num,q]]='data:image/png;base64,'+icon.toString('base64');
     }

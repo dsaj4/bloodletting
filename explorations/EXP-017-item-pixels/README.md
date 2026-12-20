@@ -5,12 +5,14 @@ subtype: exploration
 status: 探索中
 review: 待审阅
 updated: 2026-12-20
-summary: 五件瓶内器物从木刻、三维精模到墨绘简模的画法对照、实寸检视与独立战斗试玩。
-recent_change: 第七轮补齐鲸油长灯和鲸落，可在七档底水下对照五件的空腔、半满与蓄满。
-change_record: explorations/EXP-017-item-pixels/records/2026-12-20-ink-five.md
+summary: 瓶内五件的墨绘战斗试玩、同格画法对照、原寸检视与历轮建模记录。
+recent_change: 第八轮将墨绘五件放进现行器物试玩的独立副本，可整备、试流、开战或切回原画对照。
+change_record: explorations/EXP-017-item-pixels/records/2026-12-20-ink-live.md
 ---
 
 # EXP-017 器物像素形态与 2D 渲染探索
+
+**[墨绘五器 · 开战](prototypes/ink-depth/demo/index.html)**　·　[实战](records/ink-live.png)　·　[释放与浸水](records/ink-live-release.png)　·　[整备](records/ink-live-turned.png)　·　[第八轮验证与重建](records/2026-12-20-ink-live.md)
 
 **[墨绘器物志 · 灯与鲸](prototypes/ink-depth/index.html)**　·　[五器同览](records/ink-five-group.jpg)　·　[五件同瓶](records/ink-five-jar.png)　·　[浸水对照](records/ink-five-battle.png)　·　[第七轮审图与源件](records/2026-12-20-ink-five.md)
 
@@ -31,6 +33,12 @@ change_record: explorations/EXP-017-item-pixels/records/2026-12-20-ink-five.md
 小丧钟、断桅斧、母鹈鹕、鲸落分别占一格、横两格、竖两格、横三格。改变外轮廓、像素密度和刻线后，哪些特征能在小尺寸和玻璃后保留下来？原版取自 [T-079](../../docs/development/tasks/T-079-item-pixels/task.md) 指定的 T-076 固定试玩 `7bea36b97d487c83`。
 
 保留 `prototypes/` 内的相邻文件，双击相应 HTML 即可，无需联网、安装依赖或启动工作台。看实寸时建议浏览器缩放 100%。
+
+### 第八轮 · 墨绘五器实战
+
+在[独立 Demo](prototypes/ink-depth/demo/index.html) 的标题页点“五器开战”进入第一幕首战。按住右键看词条，金边亮起后左键释放。先等蟹、灯、钟三件都亮，再依次点蟹、灯、钟，斧满后补击。想观察鲸落蓄满，可让上游三件保持满腔。
+
+“先行整备”可改摆位、右键旋转并试流。“原画对照”用相同五件重开原画版。普通版是可单独打开的离线 HTML，本机完整音库版为同目录 `play.html`。
 
 ### 第六、七轮 · 墨绘与厚度
 
@@ -87,4 +95,4 @@ change_record: explorations/EXP-017-item-pixels/records/2026-12-20-ink-five.md
 
 ## 退出与采纳条件
 
-第五轮交付独立五器试玩，第六、七轮完成本瓶五件的墨绘简模与实寸审图。第五轮试玩、共享入口和动态血流实现保持原状。色系和后续采纳范围由用户决定。
+第八轮只在独立试玩副本中应用墨绘五件。第五轮精模试玩、第六七轮对照画面、共享入口和动态血流实现保持原状。色系和后续采纳范围由用户决定。

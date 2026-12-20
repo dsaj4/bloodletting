@@ -91,7 +91,9 @@ const Ink = (() => {
     if(key==='whale'&&(u<404||u>1159||v<185||v>387))return 0;
     return clamp((r-g*1.73-6)/32)*clamp((r-b*1.24)/28);
   }
-  function render(key,texture,mode,turn,level,n){
+  // Project the vessel once for an entire charge sequence. When the rack
+  // turns it clockwise, its local x coordinate becomes screen height.
+  function prepare(key,texture,mode,turn,n,quarter=false){
     const {width:w,height:h}=InkModels[key],flat=mode==='flat',clay=mode==='clay';
     const faces=project(key,mode,turn,n),size=n*n;
     const z=new Float32Array(size).fill(-1e4),id=new Int32Array(size).fill(-1),
@@ -139,7 +141,7 @@ const Ink = (() => {
           // The channels hold a shallow film. The deep eye dominates the
           // apparent capacity and should read close to half at 50 percent.
           const film=key==='axe'&&hypot(u-260,v-128)>83;
-          mask[k]=strength*255;density[j]+=strength*(film?.24:1);
+          mask[k]=strength*255;density[quarter?i:j]+=strength*(film?.24:1);
         }
         const eye=key==='crab'&&v>510&&v<595&&r>119&&g>b*2;
         const value=flat?1:eye?1.13:m==='tongue'?1.15:(.88+.21*L)*(1-.47*occ);
@@ -147,6 +149,9 @@ const Ink = (() => {
       }
       out[idx]=r;out[idx+1]=g;out[idx+2]=b;out[idx+3]=a;
     }
+    return level=>fill(level,n,quarter,mask,density,out.slice(),id,z,faces,flat,clay);
+  }
+  function fill(level,n,quarter,mask,density,out,id,z,faces,flat,clay){
     // Use cumulative projected glass area. At half charge the axe socket
     // must show liquid as well as its three narrow capillaries.
     let left=density.reduce((a,b)=>a+b,0)*level,line=n;
@@ -156,7 +161,7 @@ const Ink = (() => {
       if(id[i]<0)continue;
       const off=i*4;
       if(mask[i]){
-        const f=mask[i]/255,d=y-line+1;
+        const f=mask[i]/255,d=(quarter?x:y)-line+1;
         const wet=level===1?1:clamp(d);
         const edge=level!==1&&level!==0?clamp(1-abs(d-n*.003)/(n*.006)):0;
         const value=out[off],base=out[off+1],blue=out[off+2];
@@ -177,6 +182,9 @@ const Ink = (() => {
     }
     return out;
   }
-  return {render,project,palettes};
+  function render(key,texture,mode,turn,level,n){
+    return prepare(key,texture,mode,turn,n)(level);
+  }
+  return {render,prepare,project,palettes};
 })();
 if(typeof module!=='undefined')module.exports=Ink;

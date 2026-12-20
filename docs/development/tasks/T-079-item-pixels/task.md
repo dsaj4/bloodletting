@@ -5,13 +5,13 @@ kind: record
 subtype: task
 status: 待审阅
 review: 不适用
-owner: 器物美术试验对话（第六、七轮）
+owner: 器物美术试验对话（第六至八轮）
 updated: 2026-12-20
-stage: 第七轮五件同瓶墨绘简模待审阅
-summary: 五件瓶内器物从木刻、精模到墨绘简模的造型、血腔与战斗实寸试验。
-recent_change: 补齐鲸油长灯和鲸落，五件均可看侧转、血腔与七档底水，专项检查通过。
-change_record: explorations/EXP-017-item-pixels/records/2026-12-20-ink-five.md
-baseline: 8caa61a 与 T-076 固定试玩 7bea36b97d487c83，第五轮另用 4d67269aadb45a22 与 c24a8b8455a3f8dd，第六轮使用 899a382，第七轮使用 e7a9462
+stage: 第八轮墨绘五件独立战斗试玩待审阅
+summary: 五件瓶内器物的造型、血腔、战斗实寸对照及墨绘简模在独立试玩中的验证。
+recent_change: 现行器物整局的独立副本已能用墨绘五件整备、试流和战斗，普通版和有声版均已通过首战重放检查。
+change_record: explorations/EXP-017-item-pixels/records/2026-12-20-ink-live.md
+baseline: 8caa61a 与 T-076 固定试玩 7bea36b97d487c83，第五轮另用 4d67269aadb45a22 与 c24a8b8455a3f8dd，第六轮使用 899a382，第七轮使用 e7a9462，第八轮使用 f7b4535 和文案第二版 af304bd 对应的试玩
 branch: codex/item-ink-depth
 ---
 
@@ -27,7 +27,9 @@ branch: codex/item-ink-depth
 
 第七轮用户要求沿用上一轮画法补齐鲸油长灯、鲸落，让瓶内五件都能做同格对照。输入为 `e7a9462`，战斗页与前版图集仍取自 `899a382`。
 
-前五轮在 `codex/item-pixels`，第六、七轮在 `codex/item-ink-depth` 的独立工作树内，只写本任务目录和 [EXP-017](../../../../explorations/EXP-017-item-pixels/README.md)。样机和脚本输出放在该探索的 `prototypes/`，验证材料放 `records/`。总控负责公共索引，不改共享 Demo 或另一专项的文件。
+第八轮用户要求将五件放进 Demo 看效果。用当前器物整局做独立试玩，检查真实蓄血、浸水、释放与结算，保留原战斗与共享入口。
+
+前五轮在 `codex/item-pixels`，第六至八轮在 `codex/item-ink-depth` 的独立工作树内，只写本任务目录和 [EXP-017](../../../../explorations/EXP-017-item-pixels/README.md)。样机和脚本输出放在该探索的 `prototypes/`，验证材料放 `records/`。总控负责公共索引，不改共享 Demo 或另一专项的文件。
 
 ## 输入与依赖
 
@@ -45,6 +47,7 @@ branch: codex/item-ink-depth
 - [x] 第五轮补齐小丧钟与鲸落，交付[独立五器开战](../../../../explorations/EXP-017-item-pixels/prototypes/battle/index.html)及[实战、整备、血腔审图和重建说明](../../../../explorations/EXP-017-item-pixels/records/2026-12-20-battle.md)。
 - [x] 第六轮交付[墨绘器物志](../../../../explorations/EXP-017-item-pixels/prototypes/ink-depth/index.html)、[可编辑简模](../../../../explorations/EXP-017-item-pixels/prototypes/ink-depth/ink-depth.blend)及[同格审图和复测记录](../../../../explorations/EXP-017-item-pixels/records/2026-12-20-ink-depth.md)。
 - [x] 第七轮补齐鲸油长灯和鲸落，交付[五件检视](../../../../explorations/EXP-017-item-pixels/prototypes/ink-depth/index.html)、[同瓶实寸](../../../../explorations/EXP-017-item-pixels/records/ink-five-jar.png)及[源件与复测记录](../../../../explorations/EXP-017-item-pixels/records/2026-12-20-ink-five.md)。
+- [x] 第八轮交付[墨绘五器独立试玩](../../../../explorations/EXP-017-item-pixels/prototypes/ink-depth/demo/index.html)和[实战验证记录](../../../../explorations/EXP-017-item-pixels/records/2026-12-20-ink-live.md)。
 
 ## 过程记录
 
@@ -67,3 +70,5 @@ branch: codex/item-ink-depth
 - 第六轮复开 Blender 分件、重建离线图集，通过三件各 55 个角度的血腔检查和 45 幅瓶内定格对照。全仓检查仍为 22/23，15 处历史缺失与改前相同。待审阅蟹壳层次、浸水钟窗和斧眼。保留第五轮战斗页与共享入口，未接入玩法或确定色系。
 - 2026-12-20 15:27（UTC+8）已向 T-076 总控 `01a28c88-12d8-7501-8ca5-556f9ea4dc5a` 补报五件范围。沿用干净的 `codex/item-ink-depth` 和 0aa2 独立工作树，仅写本页、EXP-017 说明、`prototypes/ink-depth/`、本轮审图和本树临时目录。改前检查为 22/23。
 - 第七轮 Blender 复开重渲、五件各 55 个角度、63 幅瓶内定帧与六种窗口宽度复测通过。前三件抽查 81 幅与上轮逐像素一致。全仓检查仍为 22/23，原有 15 处失效引用无变化。待审阅鲸落半浸时的辨识度。未改玩法、动态血流或原战斗页。
+- 2026-12-20 17:27（UTC+8）向 T-076 总控 `01a28c88-12d8-7501-8ca5-556f9ea4dc5a` 送达第八轮补报，17:28 补充现行输入。沿用 0aa2 树干净的 `f7b4535`。核对总控 12 月 20 日交接清单，改从 `0a07f4c877026fe1`、`1e83a553c8850489` 重建独立页。仅写本任务页、EXP-017 说明、`prototypes/ink-depth/`、本轮审图与本树临时目录。改前 22/23。
+- 第八轮普通版和有声版均通过整备、试流、战斗、结算与独立事件重放。从检视页无参数进入首战，还实测了鲸落的 25 点绝唱。复建第七轮图集摘要不变。全仓检查 22/23，既有 15 处失效引用未变。完整音库版只在本树生成。未改共享试玩、动态血流或规则。
