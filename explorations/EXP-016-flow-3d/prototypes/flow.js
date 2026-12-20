@@ -2,7 +2,7 @@
 // z points at the eye, with exactly the units of the original cast collar.
 // Only visible liquid fragments go through the shader. The reference table
 // does the final glass / item / heart compositing and ink quantization.
-function createLiquid(firstSeen) {
+function createLiquid(firstSeen, forms, legacy) {
   const {sin, cos, sqrt, hypot, max, min, abs, exp, PI} = Math;
   const tau = 2*PI, clamp = x => max(0, min(1, x));
   const smooth = x => (x=clamp(x), x*x*(3-2*x));
@@ -14,7 +14,7 @@ function createLiquid(firstSeen) {
   let canvas, ctx, image, zBuffer, nx, ny, nz, wet, count=0;
   const arrivals = [];
   const audit = [];
-  let stats, placeOf, water;
+  let stats, placeOf, water, unit;
 
   function allocate() {
     canvas=document.createElement('canvas');
@@ -29,6 +29,7 @@ function createLiquid(firstSeen) {
     ({S,W,H,A,B,C,D,TX,TY,collar,g,placeOf}=projection);
     if(!canvas) allocate();
     side=s.side; rack=b; time=t;
+    unit=min(b.a,b.b)/27;
     axis=(side?-1:1)/b.stretch;
     x0=b.x-TX; y0=72-TY;
     arrivals.length=0; touches.length=0;
@@ -223,30 +224,31 @@ function createLiquid(firstSeen) {
       const period=s.heart===1?1/1.29:1/1.04;
       const shift=s.heart===1?(col>s.w/2?.19:0)-.17:0;
       const beat=mod(age-(.16+shift)*period,period);
-      contact(x,y-.52,force,age<.24?age:beat,col,false,age>=.24);
+      contact(x,y-.52,force,age<.24?age:beat,col,!end,age>=.24);
     }
   }
 
-  // Use the original stamp for both departure and reception. Each pixel
-  // spans half a desk unit. Only the collision profile is cached here.
+  // Normalize the existing 2x and 4x casts to half-unit samples. Cache
+  // profiles in model space so a different rack can use the same cast.
   const outlines=new Map();
   function outline(m,sign) {
     const turn=!!(BL.cards[m.n].wide&&m.r%2);
-    const dir=BL.direction(m)||(side?-1:1);
-    const key=[m.n,turn,sign*dir].join('/');
+    const dir=BL.cards[m.n].tide===23?1:BL.direction(m)||(side?-1:1);
+    const revised=forms.has(m.n);
+    const key=[m.n,turn,sign*dir,revised].join('/');
     if(outlines.has(key)) return outlines.get(key);
-    const stamp=Voyage.forms.render(m.n,54,.05,turn,.21,0).paint(1,false);
+    const stamp=revised?forms.render(m.n,54,.05,turn,.21,0).paint(1,false):legacy(m.n,1,turn);
     const w=stamp.width, pixels=stamp.getContext('2d').getImageData(0,0,w,w).data;
-    const rows=[], top=[];
-    for(let j=-w/2;j<w/2;j++) {
+    const rows=[], top=[], step=revised?1:2;
+    for(let j=-w/2;j<w/2;j+=step) {
       let extent=0;
-      for(let i=0;i<w/2;i++) {
+      for(let i=0;i<w/2;i+=step) {
         const column=w/2+(sign*dir>0?i:-1-i);
         if(pixels[((w/2+j)*w+column)*4+3]<150) continue;
-        extent=(i+1)*.5;
-        top[i]??=j*.5;
+        extent=(i/step+1)*.5;
+        top[i/step]??=j*.5/step;
       }
-      if(extent) rows.push([extent,j*.5]);
+      if(extent) rows.push([extent,j*.5/step]);
     }
     // Follow each shoulder until it bends in under the body. In particular,
     // the left end of the double-wide hammer drains from its bottom corner.
@@ -260,25 +262,46 @@ function createLiquid(firstSeen) {
       }
       contour.push([.25*(rows[i-1][0]+2*x+rows[i+1][0]),y]);
     }
+    if(!contour.length) contour.push([widest,rows.find(([x])=>x===widest)[1]]);
     const shape={contour,top,widest};
     outlines.set(key,shape);
     return shape;
   }
 
+  // A fused vessel may cover multiple rows and columns. Use the part
+  // crossing the actual inlet / outlet, including irregular footprints.
+  function part(group,col,row) {
+    return group.parts.find(m=>BL.cells(m).some(([x,y])=>x===col&&y===row)) ||
+      group.parts.find(m=>BL.cells(m).some(([x])=>x===col)) || group.parts[0];
+  }
+
   // seg.to already names the receiver. Pick its near, upward-facing edge,
   // leaving room for the rounded drop to make contact before it slides.
-  function receiver(s,seg,sign) {
-    const m=s.byId[seg.to].parts[0], p=placeOf(m,rack);
-    const {top,widest}=outline(m,-sign);
-    const i=Math.floor(2*(widest-2.25));
-    return {x:p.x-sign*(i+.5)*.5,y:p.y+top[i],top,i};
+  function receiver(s,seg,sign,ax) {
+    const m=part(s.byId[seg.to],seg.col,seg.end), p=placeOf(m,rack);
+    const near=outline(m,-sign), {widest}=near;
+    let top=near.top;
+    let i=max(0,Math.floor(2*(widest-2.25)));
+    // A horizontal double can extend back underneath the source. Cross
+    // the stamp's midpoint when necessary, never aim back up the handle.
+    if((p.x-ax)*sign<(i+.5)*.5*unit) {
+      const far=outline(m,sign).top;
+      top=near.across??=far.slice().reverse().concat(top);
+      const offset=Math.floor(2*((p.x-ax)*sign-2.25)/unit);
+      i=max(0,far.length+offset);
+      while(i>0&&top[i]==null)i--;
+      while(i<top.length-1&&top[i]==null)i++;
+      return {x:p.x-sign*(i-far.length+.5)*.5*unit,y:p.y+top[i]*unit,top,i};
+    }
+    while(top[i]==null&&i<top.length-1)i++;
+    return {x:p.x-sign*(i+.5)*.5*unit,y:p.y+top[i]*unit,top,i};
   }
 
   // The two wet edges store and shed independently. Offset their clocks
   // by about half a period with bounded, replayable variation. Preserve
   // the original mean drip rate, including on seek and after reopening.
-  function clock(seg,t,sign) {
-    const period=.31/sqrt(seg.q), since=t-firstSeen(seg);
+  function clock(seg,since,sign) {
+    const period=.31/sqrt(seg.q);
     const delay=sign>0?.76:.26, seed=seg.parent*2.51+side*3;
     const emit=i=>period*(i+delay+.048*sin(i*1.87+seed+sign));
     let n=Math.floor(since/period-delay);
@@ -290,19 +313,20 @@ function createLiquid(firstSeen) {
 
   function overflow(s,seg,t,record) {
     const {from,col,q,end}=seg, sign=Math.sign(col-from);
-    const m=s.byId[seg.parent].parts[0], p=placeOf(m,rack);
+    const m=part(s.byId[seg.parent],from,seg.start+1), p=placeOf(m,rack);
     const {contour}=outline(m,sign);
-    const {n,period,phase:f,age}=clock(seg,t,sign);
+    const since=rack.age?rack.age(seg):t-firstSeen(seg,s);
+    const {n,period,phase:f,age}=clock(seg,since,sign);
     const size=.81+.43*sqrt(q), film=[];
-    const gain=smooth((t-firstSeen(seg))/.061);
+    const gain=smooth(since/.061);
     for(const [dx,dy] of contour) {
-      const h=p.y+dy;
-      const a=p.x+sign*(dx+.27+.12*sin(dy-t*17));
+      const h=p.y+dy*unit;
+      const a=p.x+sign*(dx*unit+.27+.12*sin(dy-t*17));
       const r=size*(.69+.55*bell((dy-contour[0][1]-f*11)/3));
       film.push([a,h,depth(a,h,.12),r*gain,t*8+dy*.6]);
     }
     const [dx,dy]=contour.at(-1);
-    const sx=p.x+sign*(dx+.27), sy=p.y+dy;
+    const sx=p.x+sign*(dx*unit+.27), sy=p.y+dy*unit;
     const length=.44+3.3*f*f;
     for(let i=1;i<=9;i++) {
       const k=i/9, h=sy+k*length, a=sx+sign*k*(.15+f*f);
@@ -317,15 +341,18 @@ function createLiquid(firstSeen) {
     // Constant sideways velocity, uniform gravity. No attraction to a cell
     // centre or mid-flight steering. Empty branches have only a small drift.
     const ax=sx+1.15*sign, ay=sy+3.74;
-    const sink=end?receiver(s,seg,sign):null;
+    const sink=end?receiver(s,seg,sign,ax):null;
     const flight=y=>(sqrt(18*18+4*485*max(0,y-ay))-18)/(2*485);
-    const vx=sink?(sink.x-ax)/flight(sink.y):sign*(3.8+.85*sin(seg.parent*4+sign));
+    // Two adjoining rims can touch or overlap in projection. Let the
+    // hanging bead wet the lower rim directly, without a sideways jet.
+    const vx=sink?(sink.x-ax)/max(.055,flight(sink.y)):sign*(3.8+.85*sin(seg.parent*4+sign));
     const guess=ax+vx*flight(water);
     const ground=sink?sink.y:water+surface(guess-rack.x,t);
-    const fall=flight(ground), x=ax+vx*fall;
+    const fall=flight(ground), x=sink?sink.x:ax+vx*fall;
     record.edge=[sx,sy];
     record.launch=[ax,ay]; record.land=[x,ground];
     record.phase=f; record.drop=n;
+    if(!sink&&ground<=ay) return;
     // The head stretches a thinning tail. Once the head has landed, the
     // remaining filament drains at the same place instead of blinking out.
     const duration=.039+.029*q;
@@ -378,16 +405,16 @@ function createLiquid(firstSeen) {
       const fade=smooth((1-phase)*2.36);
       const pool=(1+1.02*bell((phase-.15)/.25))*size*fade;
       bead(x,y+.16,depth(x,y,1),pool,.53);
-      const front=progress*13;
+      const front=progress*min(i,13);
       if(front<.01) continue;
       const film=[];
       let v=0;
       for(let j=0;j<=13;j++) {
         const k=j/13, d=k*front;
-        const u=x+sign*d*.5;
-        v=max(v,top[i-Math.round(d)]-top[i]+.33,.15+2.1*d/13+3.5*(d/13)**2);
+        const u=x+sign*d*.5*unit;
+        v=max(v,(top[i-Math.round(d)]??top[i])-top[i]+.33,.15+2.1*d/13+3.5*(d/13)**2);
         const r=size*(.45+.31*k)*fade;
-        film.push([u,y+v,depth(u,y+v,.86),r,k*4+time*8]);
+        film.push([u,y+v*unit,depth(u,y+v*unit,.86),r,k*4+time*8]);
       }
       sweep(film,10);
       const [a,b,z]=film.at(-1);
@@ -439,9 +466,8 @@ function createLiquid(firstSeen) {
   function surface(j,t) {
     return sin(t*3+j*.14)*.85+.57*sin(j*.32-t*4)+.29*cos(j*.71+t*5);
   }
-  // This cut fires only full, dry vessels. The original release() credits
-  // g.v - e.hook immediately. Keep that clock and the HUD intact, and draw
-  // only the part already landed in the reservoir. No replay-only timers.
+  // Dry vessels credit the pool immediately. Intercepted blood goes to
+  // the opponent in the item edition. Only delay the visible local volume.
   const spills=[];
   let level;
   function release(s,b,events) {
@@ -449,11 +475,11 @@ function createLiquid(firstSeen) {
     const units=b.h/s.maxV;
     for(const e of events) {
       if(e.type!=='fire'||e.side!==side||e.wet) continue;
-      const obj=s.byId[e.uid], volume=obj.cap-e.hook;
+      const obj=s.byId[e.uid], volume=obj.cap-(e.hook??0);
       if(volume<=0) continue;
       const p=placeOf(obj.parts[0],b);
       spills.push({x:p.x,y:p.y+3,id:e.uid,t:e.t,age:time-e.t,volume,
-        base:e.pool-volume,duration:.105+.05*sqrt(volume)});
+        base:max(0,e.pool+(e.drain||0)-volume),duration:.105+.05*sqrt(volume)});
     }
     // The lower pour reaches the water first, raising the impact height
     // for its neighbour. Solve the leading edge against that rising level.
@@ -495,8 +521,8 @@ function createLiquid(firstSeen) {
     const seed=id*5.8+side*1.7, scale=sqrt(volume/4);
     if(age<=0) return;
     phi??=new Float32Array(W*H);
-    const left=Math.floor((x-x0-29)*S), right=Math.ceil((x-x0+29)*S);
-    const top=Math.floor((y-y0-8)*S), bottom=Math.ceil((water-y0+5)*S);
+    const left=max(0,Math.floor((x-x0-29)*S)), right=min(W,Math.ceil((x-x0+29)*S));
+    const top=max(0,Math.floor((y-y0-8)*S)), bottom=min(H,Math.ceil((water-y0+5)*S));
     if(bottom<=top) return;
     for(let j=top;j<bottom;j++) phi.fill(-100,j*W+left,j*W+right);
     function lobe(a,h,rx,ry,rz) {

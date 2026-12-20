@@ -185,7 +185,7 @@ const review=(()=>{
   const $=id=>document.getElementById(id);
   const fps=BL.HZ, end=13*fps;
   const starts=new WeakMap();
-  const liquid=createLiquid(seg=>starts.get(seg));
+  const liquid=createLiquid(seg=>starts.get(seg),Voyage.forms);
   const loupe=$('loupe').getContext('2d');
   const marks=[['入瓶',.175,0],['分流',2.7,2],['倾落',3.65,5],['触底',6.5,3],
     ['单浪',8.55,4],['双浪',10.4,5],['溢流',12.5,4]];

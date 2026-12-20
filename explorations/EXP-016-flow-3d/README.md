@@ -5,14 +5,14 @@ subtype: exploration
 status: 探索中
 review: 待审阅
 updated: 2026-12-20
-summary: 双瓶血流离线样机、六处同帧对照和三轮观察，沿用固定试玩的机位、器物和战斗计算。
-recent_change: 血滴落到相邻器物的近侧上缘，空处自由下落。暂停悬停可核对格心判定，另附二、三轮慢放。
-change_record: docs/development/tasks/T-078-flow-3d/records/2026-12-20-branches.md
+summary: 双瓶血流离线对照样机、分流落点与排血冲击的三轮观察，以及开发版接入源件和复测脚本。
+recent_change: 用户确认效果后已接入最新场景，增加多种瓶型、横跨两格器物及四个入口的离线回归。
+change_record: docs/development/tasks/T-078-flow-3d/records/2026-12-20-integration.md
 ---
 
 # EXP-016 血流 3D 效果打磨
 
-**[打开离线样机](prototypes/index.html)**　·　[上轮和本轮慢放](records/branches.webm)　·　[分流同帧](records/branches.png)　·　[本轮实测](../../docs/development/tasks/T-078-flow-3d/records/2026-12-20-branches.md)
+**[打开离线样机](prototypes/index.html)**　·　[两轮慢放](records/branches.webm)　·　[分流同帧](records/branches.png)　·　[第三轮实测](../../docs/development/tasks/T-078-flow-3d/records/2026-12-20-branches.md)　·　[开发版接入](../../docs/development/tasks/T-078-flow-3d/records/2026-12-20-integration.md)
 
 用 Chrome 或 Edge 直接打开单文件。先看双瓶，再点「同帧对照」。左图为原版，右图为立体版，两侧取同一瓶、同一时刻。「分流」「倾落」「单浪」「双浪」会定格到对应部位。选 ¼ 倍速，按空格继续播放。
 
@@ -31,7 +31,7 @@ change_record: docs/development/tasks/T-078-flow-3d/records/2026-12-20-branches.
 - **出流和遮挡**　原版已用球滴深度和瓶口深度。立体版沿同一路径连接逐渐收窄、随心搏变化的椭圆截面。首股血跨过后沿，从前沿后面穿入瓶内。瓶口下的明度压低，便于区分玻璃内外。
 - **分流**　看 2.70 秒的左瓶。血从灯沿两侧先后脱落，接触牙的右肩和锤头的左缘，再沿表面向内滑。看 6.50 秒的「左瓶落血」，牙下方的血滴几乎垂直落到池中。格心只约束判定。
 - **触发**　3.65 秒右瓶可见整片落血。8 秒左瓶引航灯排出 4 L，10 秒右瓶两件各排 4 L，低处先撞上液面。浪到内壁后折返、衰减。读数沿用触发时结算，立体版的液面随血落下再升高。
-- **待审阅**　主要看分叉感是否减弱，贴边的湿痕和飞溅能否让人辨认承接器物。就绪框会挡住一点挂珠，仅覆盖这段固定摆放。
+- **开发版**　已按用户确认的效果接入实战和背包预演。双格器物覆盖出流点时，血滴在行进方向上贴近上缘落下。就绪框仍会挡住部分挂珠。可对照同一次释放的[落下途中](records/live-release.png)和[触水回弹](records/live-impact.png)。
 
 第二轮材料见[实测](../../docs/development/tasks/T-078-flow-3d/records/2026-12-19-release.md)、[回放](records/release.webm)、[分流](records/split.png)和[落血](records/surge.png)。
 
@@ -39,4 +39,4 @@ change_record: docs/development/tasks/T-078-flow-3d/records/2026-12-20-branches.
 
 ## 退出与采纳条件
 
-本轮只交付独立试作和实测。用户确认要保留的效果后，再另行安排接入与其他摆放的验证。
+用户确认将第三轮血流效果接入四份开发稿。样机保留固定种子、重播、悬停判定和对照功能。开发稿通过[场景接线](integration/build-hooks.cjs)装入[同一绘制源件](prototypes/flow.js)，由实战时钟、摆放和事件驱动。接入、复测和恢复范围见[交接记录](../../docs/development/tasks/T-078-flow-3d/records/2026-12-20-integration.md)。
