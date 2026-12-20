@@ -7,10 +7,10 @@ status: 进行中
 review: 不适用
 owner: 成长与平衡内容设计对话
 updated: 2026-12-20
-stage: 自主研究要求已登记，下一轮检验首奖依赖和精英前的成长
-summary: 界定 Bloodletting 的设计边界与平衡研究授权，要求 agent 对标《杀戮尖塔》，逐战迭代玩家成长、敌人压力与器物获取，再验证三幕。
-recent_change: 用户委托 agent 自主研究和判断平衡。明确用户保留决定、跨游戏对照方法、验收与交接，增加第一幕只读复核脚本。
-change_record: docs/development/tasks/T-080-progression-balance/records/2026-12-20-autonomous-balance.md
+stage: 已复核实录、对照尖塔并冻结首幕候选，待独立复测
+summary: 在用户确定的起手、随机与强化边界内，对照两代尖塔，逐战研究成长、敌人压力和器物获取，再验证三幕。
+recent_change: 登记接手、两代分版证据和入口 44、关底 76 候选，冻结复测样本和否决条件。
+change_record: docs/development/tasks/T-080-progression-balance/records/2026-12-20-protocol.md
 baseline: 61dbfc3 加 T-076 固定试玩 7bea36b97d487c83
 branch: codex/progression-balance
 ---
@@ -95,6 +95,8 @@ branch: codex/progression-balance
 
 ## 过程记录
 
+- 2026-12-20 19:30 +08，原对话已代发【开工交接】至 T-076 总控 `01a28c88-12d8-7501-8ca5-556f9ea4dc5a`，发送成功，turnId `01a29337-f969-7293-802a-39c3b658e820`。19:31 +08 本对话 `01a29338-5836-72f2-bf8e-77aacd82b6c4` 接手 `23f290b85600fe4411cf1ed5970490ba2e05faf5`，工作树与暂存区干净。只写 `C:/Users/Administrator/.codex/worktrees/8890/bloodletting` 的 `docs/development/tasks/T-080-progression-balance/`，主目录只读，无共享产物、无重叠写入，同范围不重复发信。固定试玩四战 153 事件、35 条路径复核通过，改前全仓检查 22/23，15 条既有断链。
+
 - 2026-12-19 14:24 总控直接承接登记，核对分支、暂存区与已有分工。固定试玩与源件包校验通过。开发目录的场景、器物和音频组装版本未对齐，本次未改写共享产物。
 - 2026-12-19 14:44 已向 T-076 开发总控发送接手通知。输入为 `c280d76` 与固定有声试玩。只写本任务页及本目录 `records/`，无生成产物或共享文件改动。
 - 2026-12-19 [第一幕逐战记录与单件强化对照](records/2026-12-19-first-act.md)。已核对实录并用同一引擎试算其他走法。未改游戏，后两幕尚未推演。
@@ -116,3 +118,4 @@ branch: codex/progression-balance
 - 2026-12-20 在同一范围内接续 `3da93a1`，记录[独立起手与前两战](records/2026-12-20-independent-starters.md)。样品、旧候选保留方式与强化资格均未定案，未改游戏、规则或投放。
 - 2026-12-20 在同一范围内接续 `9354086`，记录[起手强化与首战选奖](records/2026-12-20-starter-upgrades.md)。确认强化资格，未定价格、数值或次数，未改游戏、规则或投放。
 - 2026-12-20 在同一范围内接续 `05ca01e`，将逐项讨论调整为[自主研究与迭代任务](records/2026-12-20-autonomous-balance.md)。核对二代指定版本、总纲、现行规则与第一幕基准，增加[复核依据和命令](records/2026-12-20-research-baseline.md)。未变更正式玩法。历史记录中的待讨论事项按本页最新分工处理。
+- 2026-12-20 [两代尖塔分版对照、首轮探索和复测前约定](records/2026-12-20-protocol.md)。保留旧起手与袖叉反例，冻结两套独立样品、参数和样本。
