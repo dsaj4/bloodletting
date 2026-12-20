@@ -54,15 +54,17 @@ export function move(run, placements) {
 }
 
 // 公开信息点法。每 50 ms 看一次满炉，多个满炉每次只点一个，点后重新观察。
-export const hands={fast:1,base:3,slow:6,miss:3,hold:3};
+export const hands={fast:1,base:3,slow:6,miss:3,hold:3,prime:3,primeSlow:6,primeReact:3,primeReactSlow:6};
 export function drive(f, hand) {
   const delay=hands[hand], ready=new Map();
   assert(delay);
-  let wait=0,missed=0,clicks=0;
+  const hook=hand.startsWith('prime')&&f.me.groups.find(g=>g.many[43]&&g.parts.length===1);
+  let wait=0,missed=0,clicks=0,alarm=null;
   for(let clock=1;clock<=1600&&!f.done;clock++) {
     f.advance(clock/20);
     if(f.done) break;
     const warning=f.foe.groups.some(g=>g.at>f.t);
+    alarm=warning?(alarm??clock):null;
     for (const g of f.me.groups) {
       if(!B.full(g)) ready.delete(g.id);
       else if(!ready.has(g.id)) ready.set(g.id,clock);
@@ -71,6 +73,12 @@ export function drive(f, hand) {
     const available=f.me.groups.filter(g=>clock-ready.get(g.id)>=delay)
       .sort((a,b)=>b.top-a.top||a.left-b.left);
     for(const g of available) {
+      if(hook&&!hook.stat.used) {
+        if(g===hook&&!warning) continue;
+        // 原 prime 假定预先盯住警报。React 另从首次可见的预警计反应时。
+        if(g===hook&&hand.startsWith('primeReact')&&clock-alarm<delay) continue;
+        if(g!==hook&&!B.full(hook)&&g.top>hook.top) continue;
+      }
       if(hand==='hold') {
         // 敌方存在大炉时待警，最多留满 1.2 秒。避免向尚有厚盾的敌人白打。
         if(!warning && (g.many[43]||g.quake) && f.foe.groups.some(o=>o.cap>4)
