@@ -6,7 +6,7 @@ const path=require('node:path');
 const {pathToFileURL}=require('node:url');
 const fs=require('node:fs');
 const sharp=require('sharp');
-const ids=['lamp','crab','axe'];
+const ids=['lamp','crab','axe','bell','whale'];
 const fills=['empty','half','full'];
 const waters=['dry','low','half','full'];
 // Compare overall framing across browser resampling and focus/hover changes.
@@ -33,7 +33,8 @@ async function verifySources(){
           areas[slot]++;
           if(x%side===0||x%side===side-1||y%side===0||y%side===side-1)
             throw Error(file+' cropped at '+x+','+y);
-          if(kind==='-icon'&&((id==='lamp'&&(x<86||x>=258))||(id==='axe'&&(y<86||y>=258))))
+          if(kind==='-icon'&&((id==='lamp'&&(x<86||x>=258))||(id==='axe'&&(y<86||y>=258))||
+            (id==='whale'&&(y<114||y>=230))))
             throw Error(file+' outside inventory crop');
           if(!slot&&data[j]>94&&data[j]>data[j+1]*3.2&&data[j]>data[j+2]*1.6)red++;
         }
@@ -119,7 +120,7 @@ async function verifyPage(browser){
   }
   await page.keyboard.press('Escape');
   await click('[data-mode=cuts]');
-  assert.equal(await page.locator('.grid img').count(),9);
+  assert.equal(await page.locator('.grid img').count(),ids.length*fills.length);
   for(const id of ids){
     for(const [i,fill] of fills.entries()){
       await page.locator('[data-cut='+id+']').nth(i).click();
@@ -161,5 +162,5 @@ async function verifyPage(browser){
   await verifySources();
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
   try{await verifyPage(browser);}finally{await browser.close();}
-  console.log('通过 · 9 张正面、9 张瓶内专图、324 帧，断网检视、拖转、缩放、九格跳转、24 组双瓶和五档屏宽。');
+  console.log('通过 · 15 张正面、15 张瓶内专图、540 帧，断网检视、拖转、缩放、十五格跳转、24 组双瓶和五档屏宽。');
 })().catch(err=>{console.error(err);process.exitCode=1;});

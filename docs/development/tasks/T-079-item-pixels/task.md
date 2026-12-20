@@ -3,15 +3,15 @@ id: T-079
 title: 器物像素形态与 2D 渲染探索
 kind: record
 subtype: task
-status: 待审阅
+status: 进行中
 review: 不适用
 owner: 器物像素与 2D 专项对话
 updated: 2026-12-20
-stage: 第四轮三件 Blender 模型、血腔与瓶内对照已交付，待审阅
-summary: 以五件器物探索立体转二维、材质与同瓶辨识度，第四轮优先观察器物质量与独立血腔。
-recent_change: 交付三份可编辑模型、三档血腔与独立布光的瓶内图。离线转面和双瓶对照检查通过。
-change_record: explorations/EXP-017-item-pixels/records/2026-12-20-foundry.md
-baseline: 8caa61a 与 T-076 固定试玩 7bea36b97d487c83
+stage: 第五轮已交付独立五器战斗版，待审阅
+summary: 五件瓶内器物的建模、血腔、实寸和在独立战斗版中的实测。
+recent_change: 补齐小丧钟、鲸落，五件接入独立战斗版并实测首战结算与回放。保留共享入口。
+change_record: explorations/EXP-017-item-pixels/records/2026-12-20-battle.md
+baseline: 8caa61a 与 T-076 固定试玩 7bea36b97d487c83，第五轮另用 4d67269aadb45a22 与 c24a8b8455a3f8dd
 branch: codex/item-pixels
 ---
 
@@ -20,6 +20,8 @@ branch: codex/item-pixels
 ## 目标与范围
 
 首轮以骨白木刻为试验方向。第四轮用户明确暂缓确定色系与风格，优先器物质量和血腔特色，参考《暗黑破坏神 4》的物品建模与出图流程。可画静态腔体和瓶内遮罩，不接管动态血流、器物效果、文案或正式图集。
+
+第五轮按用户确认补齐同瓶五件，在现行战斗的独立副本中按引擎蓄血量更新腔体，并实测整备、实战与结算。共享入口保持原样。
 
 在 `codex/item-pixels` 的独立工作树内，只写本任务目录和 [EXP-017](../../../../explorations/EXP-017-item-pixels/README.md)。样机和脚本输出放在该探索的 `prototypes/`，验证材料放 `records/`。总控负责公共索引，不改共享 Demo 或另一专项的文件。
 
@@ -36,6 +38,7 @@ branch: codex/item-pixels
 - [x] 第二轮交付[三维检视](../../../../explorations/EXP-017-item-pixels/prototypes/reliquary.html)，同模对照块面与精绘，可看[转面、背包实寸和半浸审图](../../../../explorations/EXP-017-item-pixels/records/2026-12-19-reliquary.md)。
 - [x] 第三轮沿用木刻精绘增加两件。交付[五件同瓶、双瓶对照和审图](../../../../explorations/EXP-017-item-pixels/records/2026-12-19-bottles.md)。
 - [x] 第四轮交付[三维器物志](../../../../explorations/EXP-017-item-pixels/prototypes/foundry/index.html)与[三份模型、三档血腔、实寸审图及重建说明](../../../../explorations/EXP-017-item-pixels/records/2026-12-20-foundry.md)。
+- [x] 第五轮补齐小丧钟与鲸落，交付[独立五器开战](../../../../explorations/EXP-017-item-pixels/prototypes/battle/index.html)及[实战、整备、血腔审图和重建说明](../../../../explorations/EXP-017-item-pixels/records/2026-12-20-battle.md)。
 
 ## 过程记录
 
@@ -51,3 +54,6 @@ branch: codex/item-pixels
 - 2026-12-20 11:13（UTC+8）自干净的 `8c13995` 延续已报独占范围，输入、分工和分支不变。第四轮选鲸油长灯、白瓷寄居蟹、断桅斧，独立建模、打光并核对不同血量与瓶内实寸。
 - 用户认可《暗黑地牢 2》的绘画思路与《暗黑破坏神 4》的物品流程，暂缓确定色系。本轮三件用 Blender 制作并复开重渲，检查 324 个转面及 24 组双瓶，均通过。待审阅蟹壳螺旋管和斧首分叉的辨识度，未接入试玩。
 - 第四轮 `npm run check` 在 `8c13995` 和修改后均为 22/23。唯一失败仍为相对文档链接测试，15 个历史缺失引用完全相同，本任务和 EXP-017 的链接均可定位。
+- 2026-12-20 11:54（UTC+8）向 T-076 总控 `01a28c88-12d8-7501-8ca5-556f9ea4dc5a` 送达第五轮开工补报。从干净的 `6c1b09b` 继续，用户确认只交付独立可玩的现行战斗版。只读当前有声器物版 `4d67269aadb45a22`，保留共享入口、第三轮血流及固定对照。写入范围仍为本页、EXP-017 和本树临时目录。计划补齐两件，复测五件实寸、真实战斗、交互与结算。
+- 第五轮复开两份 Blender 模型，五件共 540 个转面与 24 组同瓶对照通过。两份独立战斗页均以鼠标操作打赢首战并进入战利品页，重放事件一致。另一次实战触发鲸落绝唱。轻量单页纳入分支，有声音库版仅在本工作树生成。待用户审阅小图血腔与浸没辨识度。
+- 第五轮全仓 `npm run check` 为 22/23，仍仅相对文档链接测试失败。与 `6c1b09b` 比较，15 处历史缺失引用相同，T-079 与 EXP-017 的相对引用全部可定位。

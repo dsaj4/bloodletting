@@ -5,15 +5,17 @@
   const notes={
     lamp:'铆接骨架悬着一只梨形玻璃胆。看液面椭圆和刻度，再转到侧面看骨柄与玻璃之间的空隙。',
     crab:'血道沿瓷壳盘绕。同一条管穿过液面多次，半满时会出现几段分开的红弧。背面露出放射状壳肋。',
-    axe:'斧眼嵌着凸透镜，三条血槽沿刃面向下分开。横管藏在柄侧，侧转时能看清铜箍和皮绳。'
+    axe:'斧眼嵌着凸透镜，三条血槽沿刃面向下分开。横管藏在柄侧，侧转时能看清铜箍和皮绳。',
+    bell:'血液储在钟身的双层玻璃之间。转到侧面看八道拱窗，钟口内仍留着钟舌摆动的空间。',
+    whale:'六对肋骨护着一条长血囊。转过鲸首，能从两排肋骨的空隙看见同一条液面。'
   };
   const ids=Object.keys(notes);
-  const oldNotes={lamp:'玻璃与骨架',crab:'腹部血囊',axe:'斧眼与柄内横管'};
+  const oldNotes={lamp:'玻璃与骨架',crab:'腹部血囊',axe:'斧眼与柄内横管',bell:'钟身血腔',whale:'肋骨与血囊'};
   const newNotes=Object.fromEntries(all('article').map(el=>[el.dataset.id,el.querySelector('p').textContent]));
   const amounts={empty:0,half:.5,full:1};
   const labels={empty:'空腔',half:'半满',full:'蓄满'};
   const view={mode:'gallery',fill:'half',selected:'lamp',water:'half',size:86};
-  const angles={lamp:0,crab:0,axe:0};
+  const angles=Object.fromEntries(ids.map(id=>[id,0]));
   const panes=all('article');
   const dialog=$('#viewer'),detail=$('#detail');
   const images=new Map();
@@ -59,7 +61,7 @@
     const s=frame&&!wood ? 480 : src.width;
     const fromX=frame&&!wood?(frame%6)*s:0, fromY=frame&&!wood?Math.floor(frame/6)*s:0;
     const factor=large?(zoom?2.04:1):1;
-    const span=Math.min(w,h)*factor;
+    const span=Math.min(w,h*(id==='whale'?2.4:id==='axe'?1.7:1))*factor;
     const dw=large?span:w,dh=large?span:h;
     const x=(w-dw)*.5+(large?offsetX*w:0),y=(h-dh)*.5+(large?offsetY*h:0);
     ctx.drawImage(src,fromX,fromY,s,wood?src.height:s,x,y,dw,dh);
@@ -77,10 +79,10 @@
       const src=picture(id,'-icon'), w=item.w*cell,h=item.h*cell;
       const c=fresh[id]=tile(w,h),ctx=c.getContext('2d');
       // Keep the 3D plate's true aspect and discard transparent margins only.
-      const crop={lamp:[.25,.5],crab:[0,1],axe:[0,1]}[id];
-      const x=crop[0]*src.width,y=id==='axe'?.25*src.height:0;
+      const unit=src.width/Math.max(item.w,item.h);
+      const x=(src.width-unit*item.w)/2,y=(src.height-unit*item.h)/2;
       ctx.imageSmoothingQuality='high';
-      ctx.drawImage(src,x,y,crop[1]*src.width,id==='axe'?.5*src.height:src.height,0,0,w,h);
+      ctx.drawImage(src,x,y,unit*item.w,unit*item.h,0,0,w,h);
     }
     Cabinet.bottle($('#before'),$('#jar'),cell,old,view.water);
     Cabinet.bottle($('#after'),$('#jar'),cell,fresh,view.water);

@@ -11,7 +11,7 @@ sys.path.insert(0, str(root))
 import studio
 
 parser = argparse.ArgumentParser()
-items=('lamp','crab','axe')
+items=('lamp','crab','axe','bell','whale')
 levels={'half':.5,'full':1,'empty':0}
 parser.add_argument('--items', nargs='+', choices=items, default=items)
 parser.add_argument('--views', nargs='+', choices=levels, default=list(levels))
@@ -42,9 +42,16 @@ for item in args.items:
             yaw,pitch,span,target={
                 'crab':(-7,-5,4.43,(0,-.12,.19)),
                 'lamp':(10,9,4.06,(0,0,0)),
-                'axe':(-11,9,5.36,(.07,-.11,0))
+                'axe':(-11,9,5.36,(.07,-.11,0)),
+                'bell':(9,-10,3.93,(0,0,0)),
+                'whale':(-6,6,8.76,(0,.025,0))
             }[item]
         scene=studio.studio(target,yaw,pitch,span,args.size,args.size,args.samples,args.optix)
+        if item=='whale':
+            # A narrow rectangular light would mirror across the cylindrical belly.
+            fill=bpy.data.lights['Cool fill']
+            fill.shape,fill.size,fill.size_y='ELLIPSE',3.2,2.1
+            fill.energy=126
         if args.inventory:
             scene.view_settings.exposure=.56
             scene.world.color=(.25,.25,.3)

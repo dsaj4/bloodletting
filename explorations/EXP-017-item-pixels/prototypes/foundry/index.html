@@ -39,6 +39,7 @@
       <button data-mode="cuts">血腔对照</button>
       <button data-mode="jars">瓶内实寸</button>
       <button data-mode="wood">木刻版</button>
+      <a href="../battle/index.html">五器实战 ↗</a>
     </nav>
     <div class="fill" role="group" aria-label="腔内血量"></div>
   </header>
@@ -58,10 +59,20 @@
       <h2>断桅斧</h2>
       <p>斧眼与三叉血槽</p>
     </article>
+    <article data-id="bell">
+      <button class="specimen" aria-label="放大小丧钟"><canvas></canvas></button>
+      <h2>小丧钟</h2>
+      <p>拱窗下的环形血腔</p>
+    </article>
+    <article data-id="whale">
+      <button class="specimen" aria-label="放大鲸落"><canvas></canvas></button>
+      <h2>鲸落</h2>
+      <p>肋骨间的长血囊</p>
+    </article>
   </section>
   <section id="cuts" aria-label="三档血腔对照" hidden>
     <div class="grid">
-      <span></span><span>鲸油长灯</span><span>白瓷寄居蟹</span><span>断桅斧</span>
+      <span></span><span>鲸油长灯</span><span>白瓷寄居蟹</span><span>断桅斧</span><span>小丧钟</span><span>鲸落</span>
     </div>
   </section>
   <section id="jars" aria-label="实寸同瓶对照" hidden>
@@ -69,7 +80,7 @@
       <figure><figcaption>木刻精绘</figcaption><canvas id="before"></canvas></figure>
       <figure><figcaption>三维精绘</figcaption><canvas id="after"></canvas></figure>
     </div>
-    <p>长灯、寄居蟹与断桅斧采用新模型。小丧钟和鲸落保留木刻版。</p>
+    <p>两瓶采用相同摆位和血量。五器实战可在整备时自由摆放。</p>
     <div class="bar">
       <div class="rail" role="group" aria-label="每格宽度">
         <button data-size="86">86 px</button><button data-size="62">62 px</button>

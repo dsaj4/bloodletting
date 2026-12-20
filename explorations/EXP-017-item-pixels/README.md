@@ -5,14 +5,16 @@ subtype: exploration
 status: 探索中
 review: 待审阅
 updated: 2026-12-20
-summary: 从像素木刻到三维模型出图，离线比较器物的造型、材质、血腔和瓶内实寸。
-recent_change: 新增长灯、寄居蟹与断桅斧的 Blender 模型、九格血腔图和木刻版双瓶对照。
-change_record: explorations/EXP-017-item-pixels/records/2026-12-20-foundry.md
+summary: 五件器物从木刻试样到三维模型的对照、离线检视和基于现行战斗的独立试玩。
+recent_change: 补齐小丧钟与鲸落，五件可转面、同瓶对照并在独立战斗中蓄血、释放和结算。
+change_record: explorations/EXP-017-item-pixels/records/2026-12-20-battle.md
 ---
 
 # EXP-017 器物像素形态与 2D 渲染探索
 
-**[打开第四轮 · 三维器物志](prototypes/foundry/index.html)**　·　[三件合照](records/foundry.jpg)　·　[血腔九格](records/chambers.jpg)　·　[86 px](records/foundry-86.png)　·　[62 px](records/foundry-62.png)　·　[审图与源件](records/2026-12-20-foundry.md)
+**[五器开战 · 独立试玩](prototypes/battle/index.html)**　·　[三维器物志](prototypes/foundry/index.html)　·　[实战截图](records/battle.png)　·　[五件合照](records/five.jpg)　·　[第五轮审图与重建](records/2026-12-20-battle.md)
+
+第四轮　·　[三件合照](records/foundry.jpg)　·　[血腔九格](records/chambers.jpg)　·　[86 px](records/foundry-86.png)　·　[62 px](records/foundry-62.png)　·　[审图与源件](records/2026-12-20-foundry.md)
 
 [第三轮 · 五件木刻检视](prototypes/reliquary.html)　·　[两件新作对照](records/lamp-crab.gif)　·　[86 px 浅浸](records/bottles-86.png)　·　[62 px 半浸](records/bottles-62.png)　·　[第三轮审图](records/2026-12-19-bottles.md)
 
@@ -26,14 +28,20 @@ change_record: explorations/EXP-017-item-pixels/records/2026-12-20-foundry.md
 
 保留 `prototypes/` 内的相邻文件，双击相应 HTML 即可，无需联网、安装依赖或启动工作台。看实寸时建议浏览器缩放 100%。
 
-### 第四轮 · 三维实物与血腔
+### 第五轮 · 五器开战
+
+打开[独立战斗版](prototypes/battle/index.html)，点“五器开战”进入第一幕首战。待金边亮起，左键点器物释放，按住右键可查看容量和效果。试着先等钟、蟹和长灯都亮起，再依次点蟹、灯、钟，斧满后补击。
+
+“先行整备”可调整摆位、右键旋转并试流。“原画对照”可用相同开局查看现行器物画法。页面沿用原有敌人、战斗引擎、流路和战利品。带完整声音资源的本地版为同目录下的 `play.html`，重建方式见[第五轮记录](records/2026-12-20-battle.md)。
+
+### 第四、五轮 · 三维实物与血腔
 
 暂缓统一色系和风格，先看器物质量和血腔特色。检视页使用 Blender 离线渲染的正面和转面图。
 
 - 横拖任一件可转面。点一下打开大图，按左右键转动，点放大镜后拖动查看细节。按 Esc 返回。
-- “血腔对照”纵向比较空腔、半满和蓄满。点九格中的任意一格，可打开对应器物和液位。
-- “瓶内实寸”对照第三轮木刻与本轮模型，保持格位、血量和底水相同。两瓶的小丧钟和鲸落相同。
-- 在检视页内下载半满模型，或直接打开 [长灯](prototypes/foundry/lamp.blend)、[寄居蟹](prototypes/foundry/crab.blend)、[断桅斧](prototypes/foundry/axe.blend)。重建和检查见[第四轮记录](records/2026-12-20-foundry.md)。
+- “血腔对照”纵向比较空腔、半满和蓄满。点十五格中的任意一格，可打开对应器物和液位。
+- “瓶内实寸”保持格位、血量和底水相同，左瓶为第三轮木刻，右瓶为五件三维精绘。可看 [62 px 半满](records/five-62.png)和 [86 px 蓄满](records/five-86.png)。
+- 在检视页内下载半满模型，或直接打开 [长灯](prototypes/foundry/lamp.blend)、[寄居蟹](prototypes/foundry/crab.blend)、[断桅斧](prototypes/foundry/axe.blend)、[小丧钟](prototypes/foundry/bell.blend)及[鲸落](prototypes/foundry/whale.blend)。
 
 ### 第三轮 · 双瓶对照
 
@@ -63,8 +71,8 @@ change_record: explorations/EXP-017-item-pixels/records/2026-12-20-foundry.md
 
 第二轮[审图记录](records/2026-12-19-reliquary.md)包含两种画法和视角稳定性。第三轮[双瓶审图](records/2026-12-19-bottles.md)记录两件新作在实寸和半浸时的辨识度。
 
-可选复测使用 Node.js 24 与可解析的 Playwright。在 `prototypes/` 运行 `node foundry/check.cjs`（另需 sharp）、`node check-reliquary.cjs` 和 `node check.cjs`，可用环境变量 `CHROMIUM` 指定本机 Chromium 可执行文件。检查仅打开本地样机。
+可选复测使用 Node.js 24 与可解析的 Playwright。在 `prototypes/` 运行 `node battle/check.cjs`、`node foundry/check.cjs`（另需 sharp）、`node check-reliquary.cjs` 和 `node check.cjs`，可用环境变量 `CHROMIUM` 指定本机 Chromium 可执行文件。检查仅打开本地样机。
 
 ## 退出与采纳条件
 
-本轮到离线对照和审图为止。由用户决定要继续的器形与刻法，或暂缓探索。动态血流、整库替换及接入现行 Demo 均未纳入。
+本轮以五件器物的独立试玩和离线审图为限。共享入口、其余器物与动态血流实现保持原状。色系和后续采纳范围由用户决定。

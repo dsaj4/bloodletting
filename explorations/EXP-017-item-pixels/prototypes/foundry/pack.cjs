@@ -31,7 +31,9 @@ async function pack(item, state) {
 }
 (async()=>{
   fs.mkdirSync(dest,{recursive:true});
-  for(const item of ['lamp','crab','axe']) {
+  const selected=process.argv.slice(3);
+  for(const item of ['lamp','crab','axe','bell','whale']) {
+    if(selected.length&&!selected.includes(item))continue;
     for(const state of ['half','full','empty']) await pack(item,state);
     fs.copyFileSync(path.join(source,item+'.blend'),path.join(__dirname,item+'.blend'));
   }
