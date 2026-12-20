@@ -5,9 +5,9 @@ subtype: rehearsal
 status: 已完成
 review: 不适用
 updated: 2026-12-20
-summary: 核对第一幕途经工坊的数量，比较提前强化、集中消费与养血亭补血或精修的机会成本。
-recent_change: 用户选择工坊消费和地图节点并存。对照撕帆锯与接舷钩，验证养血亭的选择怎样影响关底双爪出手。
-change_record: docs/development/tasks/T-080-progression-balance/task.md
+summary: 记录工坊与养血亭并存的决定，比较提前强化、集中消费与关底前补血，并关联每店限制及养血亭统计更正。
+recent_change: 补充 3C 也是养血亭，修正按店数推算机会的遗漏，标明每店至多一件已获用户确认。
+change_record: docs/development/tasks/T-080-progression-balance/records/2026-12-20-shop-limit.md
 ---
 
 # 工坊与养血亭 · 何时值得放弃补血
@@ -38,6 +38,6 @@ change_record: docs/development/tasks/T-080-progression-balance/task.md
 
 ## 局限与下一步
 
-**建议，待讨论**　先试每家工坊至多强化一件，保留养血亭的一次选择。只计这两种来源，按当前连线，第一幕各路线提供一到三次机会，玩家可以都不用。好处是提前选路有价值，代价是前段没遇到理想搭档时，后段用积蓄补强的空间变小。允许同店强化多件则更利于中途转向。
+**后续决定与更正**　用户确认每家工坊至多强化一件。原统计只计了必经的 7A，另有 9 条路线也经过 3C 养血亭。第一幕仍有一到三次机会，分布见[更正后的逐路线统计](2026-12-20-shop-limit.md)。上文同店强化两件只用于说明原试玩行为。
 
 只检验一种普通战路线的几组搭配。未检验精英路线的整局收益，也未由这组结果推定总体胜率或固定强化件数。
