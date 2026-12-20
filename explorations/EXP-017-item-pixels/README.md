@@ -5,12 +5,14 @@ subtype: exploration
 status: 探索中
 review: 待审阅
 updated: 2026-12-20
-summary: 瓶内五件的墨绘战斗试玩、同格画法对照、原寸检视与历轮建模记录。
-recent_change: 第八轮将墨绘五件放进现行器物试玩的独立副本，可整备、试流、开战或切回原画对照。
-change_record: explorations/EXP-017-item-pixels/records/2026-12-20-ink-live.md
+summary: 器物各轮画法、墨绘独立试玩及与现行版的同格对照和基准采纳前评估。
+recent_change: 并排检视五种画法，比较血腔读数、转向入口、量产与资源风险，记录采纳建议。
+change_record: explorations/EXP-017-item-pixels/records/2026-12-20-art-review.md
 ---
 
 # EXP-017 器物像素形态与 2D 渲染探索
+
+**[美术基准采纳前评估](records/2026-12-20-art-review.md)**　·　[五种画法同格对照](records/ink-comparison.png)　·　[三档血腔](records/ink-fill-review.png)　·　[转向接血口](records/ink-ports.png)
 
 **[墨绘五器 · 开战](prototypes/ink-depth/demo/index.html)**　·　[实战](records/ink-live.png)　·　[释放与浸水](records/ink-live-release.png)　·　[整备](records/ink-live-turned.png)　·　[第八轮验证与重建](records/2026-12-20-ink-live.md)
 
