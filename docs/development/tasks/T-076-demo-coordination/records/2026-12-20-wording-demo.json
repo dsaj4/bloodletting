@@ -1,0 +1,76 @@
+{
+  "checkedAt": "2026-12-20T06:55:34.804Z",
+  "ok": true,
+  "outputs": [
+    {
+      "name": "场景整局",
+      "file": "docs/development/tasks/T-066-scene-art/records/2026-12-18-pack/demo.html",
+      "sha256": "9a185be35a0fa1d13f82cbd2d233d95a8edfbacac1a5e5ac0c726ff0dc4e3d17"
+    },
+    {
+      "name": "器物整局",
+      "file": "docs/development/tasks/T-066-scene-art/records/2026-12-18-ebb-tide-items/demo.html",
+      "sha256": "0a07f4c877026fe16386352c5bbd3f9239b852d276f8d00fbc9f8f2311e2adb5"
+    },
+    {
+      "name": "场景有声",
+      "file": "workspaces/audiovisual-interaction/ui/audio/demo.html",
+      "sha256": "06d614566ac241da170c25555958c3d0e506661bb0eb3bbe9c9336796952db82",
+      "input": "9a185be35a0fa1d13f82cbd2d233d95a8edfbacac1a5e5ac0c726ff0dc4e3d17"
+    },
+    {
+      "name": "器物有声",
+      "file": "workspaces/audiovisual-interaction/ui/audio/ebb-tide.html",
+      "sha256": "1e83a553c8850489a76a495a3894984a6fa821831473f30735ac2c6e1c809143",
+      "input": "0a07f4c877026fe16386352c5bbd3f9239b852d276f8d00fbc9f8f2311e2adb5"
+    }
+  ],
+  "runs": [
+    {
+      "name": "场景",
+      "file": "docs/development/tasks/T-066-scene-art/records/2026-12-18-iteration/verify.cjs",
+      "ok": true
+    },
+    {
+      "name": "器物",
+      "file": "docs/development/tasks/T-066-scene-art/records/2026-12-18-ebb-tide-items/build.cjs",
+      "ok": true
+    },
+    {
+      "name": "声音",
+      "file": "workspaces/audiovisual-interaction/ui/audio/assemble.cjs",
+      "ok": true
+    }
+  ],
+  "issues": [],
+  "inputCommit": "af304bdfde050b1c4edaaa06a394426f2feb5b92",
+  "artComparison": {
+    "commit": "899a382488e5047a08c9605b616c3f207dcd3815",
+    "file": "explorations/EXP-017-item-pixels/prototypes/battle/index.html",
+    "sha256": "aeb16bf57f6960a24163fd52138d44f082bad02139150b46ae512eb30c3c20af",
+    "foundryTree": "bf85f7852a22f1a7f00281691d67869855e15db8",
+    "referenceBranch": "codex/item-pixels",
+    "experimentBranch": "codex/item-ink-depth"
+  },
+  "frozenFilesUnchanged": {
+    "docs/development/tasks/T-076-demo-coordination/records/2026-12-19-1234-battle.json": "8a5f20f6033cb5f7e22b8bf044934784c145e154bda37975421ceda78a6ee211",
+    "docs/development/tasks/T-076-demo-coordination/records/2026-12-19-1234-route.json": "841fcd90f3baded90b15c84e8d2bfd44cf3a1dd211341639c67b38059e7f8cb7",
+    "docs/development/tasks/T-076-demo-coordination/records/2026-12-19-1234.html": "7bea36b97d487c83d530ea57fac7a4965a3ff58855a5bcf283e7a8793f4b66ad",
+    "docs/development/tasks/T-076-demo-coordination/records/2026-12-19-1234.json": "c1a054da7c72efda224020664ee206001c3bd675dd19a6ba388496e4ff4cc945",
+    "docs/development/tasks/T-076-demo-coordination/records/2026-12-19-1234.zip": "fe92932b2cae93cdb8a3a9063161c1eb609e6cfc175c2ba065c101f4b6d8cc19"
+  },
+  "verification": {
+    "text": {
+      "cards": 56,
+      "terms": 26,
+      "links": 166,
+      "refinements": 33
+    },
+    "battle": {
+      "fights": 432,
+      "events": 25639,
+      "clicks": 2455,
+      "matched": "b9035c6fca4869e47a46697bd9eeb54268b86c813c857e333569f1f8e406cb35"
+    }
+  }
+}
