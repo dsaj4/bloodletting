@@ -12,8 +12,8 @@ expected = json.loads((release / "sha256.json").read_bytes())["public/index.html
 if hashlib.sha256(raw).hexdigest() != expected or not expected.startswith("1d76ce4dde04af8f"):
     raise ValueError("Expected act1-20261221-r1 with sound")
 html = raw.decode()
-start = html.index("const Estuary=(()=>{")
-end = html.index("  function ruler(", start)
+start = html.index("function start(kind,duration,data,done){")
+end = html.index("function choose(key,kbd=", start)
 part = html[start:end]
 
 
@@ -24,14 +24,20 @@ def patch(old, new):
     part = part.replace(old, new)
 
 
-patch("  function glyph(", (here / "landing.js").read_text(encoding="utf8").rstrip() + "\n  function glyph(")
-patch("const hot=open||active;", "const study=landingLights&&!travel, hot=open||active&&!study;")
-patch("const v=active?1:", """const v=study&&!open&&!here
-        ? (active?.82:(old?.43:.54)*ease((z-.265)/.215))
-        : active?1:""")
-patch("bob-(active?2:0)", "bob-(active&&hot?2:0)")
-patch("if(open)alpha(active?.94:.52", "if(study&&open)landing(water,scale,active);\n          if(open)alpha(active?.94:study?.78:.52")
-patch("if(active)both(()=>{", "if(active&&(!study||open))both(()=>{")
+# Reuse the original sail path, seal and curtain. Only its progress pauses.
+patch("    Journey.pass(state,id);return", """    if(quiet){Journey.pass(state,id);return}
+    const sailSeconds=.96, holdSeconds=.69;
+    start('sail',sailSeconds+holdSeconds,{to:id,holdSeconds},()=>Journey.pass(state,id));
+    return""")
+patch("  ActEvents.motion(anim,state,quiet);",
+      "  if(!anim.holdSeconds)ActEvents.motion(anim,state,quiet);")
+patch("      if(anim.kind==='pour')Fracture.sound", """      if(anim.holdSeconds){
+        // Hold at full light before the original curtain closes. Water and sparks keep moving.
+        const sail=anim.duration-anim.holdSeconds, elapsed=time-anim.from;
+        const held=Math.min(anim.holdSeconds,Math.max(0,elapsed-.7*sail));
+        anim.p=clamp((elapsed-held)/sail);
+      }
+      if(anim.kind==='pour')Fracture.sound""")
 target = here / "play.html"
 output = (html[:start] + part + html[end:]).encode()
 target.write_bytes(output)

@@ -44,20 +44,18 @@ def play(browser, file, width, touch, quiet=True):
     assert ev("state.next.join()") == "1A,1B"
     p.wait_for_timeout(450)
     boxes = geometry()
-    if quiet:
+    def unchanged(name):
+        if not quiet:
+            return
         if file == baseline:
-            frame("r1")
+            frame(name)
         else:
-            lit = frame("lit")
-            p.keyboard.press("j")
-            assert frame("off") == (out/f"{width}-r1.png").read_bytes()
-            p.keyboard.press("j")
-            assert frame("on") == lit != (out/f"{width}-off.png").read_bytes()
-            assert boxes == geometry()
+            assert frame("candidate-"+name) == (out/f"{width}-{name}.png").read_bytes()
+
+    unchanged("map")
     press("2B")
     assert ev("pin==='2B' && state.screen==='map' && !Voyage.run.path.length")
-    if quiet:
-        frame("locked" if file == baseline else "inspect")
+    unchanged("locked")
     press("pack")
     item = "VSL-0015~1"
     layout = "state.units.map(m=>[m.uid,m.x,m.y,m.r])"
@@ -106,24 +104,66 @@ def play(browser, file, width, touch, quiet=True):
     result = ev("[state.at,state.next,state.gold,state.heartL,Voyage.run.stash.map(v=>v.n)]")
     assert result == ["1A", ["2A","2B"], gains[1]+(5 if touch else 0), gains[2],
                       [] if touch else [gains[0][0]]], result
-    if quiet:
-        frame("returned-r1" if file == baseline else "returned")
-    if file == candidate and quiet:
-        p.goto(file.as_uri()+"?seed=24&view=original")
-        (p.tap if touch else p.click)("#enter")
-        wait('!Front.active && !anim && state.screen==="map"')
-        p.keyboard.press("j")
-        press("1B")
-        assert ev("Voyage.run.path.join()==='1B' && Voyage.fighting")
+    unchanged("returned")
+    if file == candidate and not quiet:
+        key("2A").click()
+        assert ev("anim.kind==='sail' && anim.duration===.96 && !anim.holdSeconds")
+        wait("!anim && state.screen!=='map'")
     assert not errors, errors
     print(file.name, width, touch, quiet, gains, result, flush=True)
     p.context.close()
     return boxes, gains, result, events
 
 
+def verify_entry(browser, width, touch):
+    p = browser.new_page(viewport=dict(width=width, height=width*9//16), offline=True,
+                         has_touch=touch, reduced_motion="no-preference")
+    errors = []
+    p.on("pageerror", lambda error: errors.append(str(error)))
+    p.goto(candidate.as_uri()+"?seed=24")
+    ev = p.evaluate
+    wait = p.wait_for_function
+    hit = p.tap if touch else p.click
+    hit("#enter")
+    wait('!Front.active && !anim && state.screen==="map"')
+    # Observe the actual map clock until handoff, including attempts to change selection.
+    ev("""()=>{
+      window.samples=[];
+      function sample(){
+        if(anim?.kind==='sail'){
+          samples.push([time-anim.from,anim.p,Voyage.run.stage,Voyage.fighting,
+                        Voyage.run.path.length,anim.to,Number($('curtain').style.opacity)]);
+        }
+        if(!Voyage.fighting)requestAnimationFrame(sample);
+        else window.enteredAt=time;
+      }
+      sample()
+    }""")
+    target = "1B" if touch else "1A"
+    hit(f'[data-key="{target}"]')
+    start = ev("anim.from")
+    hit('[data-key="1A"]' if touch else '[data-key="1B"]')
+    p.keyboard.press("b")
+    wait("anim?.p>=.69")
+    p.screenshot(path=out/f"{width}-seal.png")
+    wait("window.enteredAt!==undefined")
+    samples = ev("samples")
+    elapsed = ev("enteredAt")-start
+    assert 1.65-1e-6 <= elapsed <= 1.751, elapsed
+    assert all(s[2:6] == ["map", False, 0, target] for s in samples)
+    lit = [s[0] for s in samples if abs(s[1]-.7)<1e-6 and s[6]==0]
+    assert lit and lit[-1]-lit[0] >= .48, lit
+    assert any(s[6] > .5 for s in samples)
+    assert ev("Voyage.run.path") == [target]
+    assert not errors, errors
+    print(width, target, "handoff", round(elapsed,3), "lit samples", len(lit), flush=True)
+    p.context.close()
+
+
 with sync_playwright() as api:
     browser = api.chromium.launch(channel="chrome")
     for w, tap in [(1024, True), (1280, False)]:
+        verify_entry(browser, w, tap)
         reference = play(browser, baseline, w, tap)
         comparison = play(browser, candidate, w, tap)
         assert reference == comparison
