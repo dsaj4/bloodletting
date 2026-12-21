@@ -5,12 +5,14 @@ subtype: exploration
 status: 探索中
 review: 待审阅
 updated: 2026-12-21
-summary: 《退潮时分》正式物品墨绘简模基准、全表物品重制及心脏提案暂缓记录。
-recent_change: 用户认为新旧心脏效果相近，倾向先不修改。现行心脏保持原样，三套提案留档。
-change_record: explorations/EXP-017-item-pixels/records/2026-12-21-ink-hearts.md
+summary: 《退潮时分》物品墨绘简模基准、56 件图鉴、第一幕 r2 旧物补绘及心脏暂缓决定。
+recent_change: 补齐第一幕 14 件旧容器与 3 件圣物，交付 54 像素审图、试刃付血前后转面、图集和内嵌贴图的模型。
+change_record: explorations/EXP-017-item-pixels/records/2026-12-21-ink-legacy.md
 ---
 
 # EXP-017 器物像素形态与 2D 渲染探索
+
+**[第一幕 r2 · 17 件补绘](records/2026-12-21-ink-legacy.md)**　·　[同格审图与试刃](records/ink-legacy.png)　·　[满腔模型](records/ink-legacy-models.png)　·　[Blender 源件](prototypes/ink-depth/series/legacy/legacy.blend)　·　[接入图集](prototypes/ink-depth/series/legacy/legacy-plates.json)
 
 **[心脏造型提案与暂缓决定](records/2026-12-21-ink-hearts.md)**　·　[三套方案对照](prototypes/ink-depth/hearts/index.html)　·　[正面稿](records/heart-proposals.png)　·　[战斗定帧](records/heart-compare.png)
 

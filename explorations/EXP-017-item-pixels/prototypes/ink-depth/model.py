@@ -15,12 +15,22 @@ source = """console.log(JSON.stringify([
 next_set = "--series" in sys.argv
 if next_set:
     source = source.replace("require('./mesh.js')", "require('./series/sculpt.cjs')()")
-library = "--library" in sys.argv
+legacy = "--legacy" in sys.argv
+library = "--library" in sys.argv or legacy
 if library:
-    root = root / "series" / "library"
-    process = subprocess.Popen(["node", "models.cjs"], cwd=root, stdout=subprocess.PIPE)
+    root = root / "series" / ("legacy" if legacy else "library")
+    art = root / "art"
+    command = ["node", "models.cjs"]
+    if legacy:
+        from tempfile import TemporaryDirectory
+        scratch = root.parents[5] / ".tmp"
+        scratch.mkdir(exist_ok=True)
+        textures = TemporaryDirectory(dir=scratch, prefix="legacy-")
+        art = Path(textures.name)
+        command.append(str(art))
+    process = subprocess.Popen(command, cwd=root, stdout=subprocess.PIPE)
     models = dict(json.loads(line) for line in process.stdout)
-    assert process.wait() == 0 and len(models) == 48
+    assert process.wait() == 0 and len(models) == (17 if legacy else 48)
     palette = json.loads(subprocess.check_output([
         "node", "-e", "console.log(JSON.stringify(require('./render.js').palettes))"
     ], cwd=root.parent.parent))
@@ -121,6 +131,17 @@ if library:
              for i, (key, model) in enumerate(models.items())]
     fronts = {}
 
+if legacy:
+    scene.render.resolution_y = 768
+    setup = []
+    items = list(models.items())
+    for row, entries in enumerate([items[:6], items[6:12], items[12:]]):
+        x = -1.25 * sum(m["cols"] for _, m in entries)
+        for key, model in entries:
+            width = 2.5 * model["cols"]
+            setup.append((key, model["title"], x + width / 2, 2.56 * (1 - row), width * .90))
+            x += width
+
 for key, name, dx, dz, size in setup:
     model = models[key]
     group = bpy.data.collections.new(name)
@@ -134,7 +155,10 @@ for key, name, dx, dz, size in setup:
     if library:
         letter = model["atlas"]
         if letter not in fronts:
-            image = bpy.data.images.load(str(root / "art" / (letter + ".png")))
+            image = bpy.data.images.load(str(art / (letter + ".png")))
+            if legacy:
+                image.pack()
+                assert image.packed_file and image.size[0] >= 500
             image.filepath_raw = "//art/" + letter + ".png"
             fronts[letter] = material("Ink · " + letter, image=image)
         front = fronts[letter]
@@ -177,5 +201,8 @@ for area in bpy.context.screen.areas:
 filename = "siblings.blend" if next_set else "ink-depth.blend"
 if library:
     filename = "library.blend"
+if legacy:
+    filename = "legacy.blend"
+    textures.cleanup()
 bpy.ops.wm.save_as_mainfile(filepath=str(root / filename),
                             compress=True, relative_remap=False)

@@ -7,17 +7,19 @@ status: 待审阅
 review: 不适用
 owner: 器物美术试验对话（第六轮起）
 updated: 2026-12-21
-stage: 物品画法已采纳，48 件新作待审图。心脏暂沿用原版
-summary: 《退潮时分》物品墨绘简模基准、全表 56 件重制以及暂缓心脏改造的决定。
-recent_change: 用户认为新旧心脏效果相近，倾向先不修改。三套提案保留作参考。
-change_record: explorations/EXP-017-item-pixels/records/2026-12-21-ink-hearts.md
-baseline: 8caa61a 与 T-076 固定试玩 7bea36b97d487c83，第五轮另用 4d67269aadb45a22 与 c24a8b8455a3f8dd，第六轮使用 899a382，第七轮使用 e7a9462，第八轮使用 f7b4535 和文案第二版 af304bd 对应的试玩，全表沿用 bef7088 和 793d49a5d4ecf198、2a816bddc04443e0 两份试玩
+stage: 已补齐第一幕 r2 的 17 件旧物图集，待审图与总控接入。心脏沿用原版
+summary: 《退潮时分》物品墨绘简模基准、56 件重制、第一幕 17 件旧物补绘及心脏暂缓决定。
+recent_change: 已向 T-076 交付旧物图集，复测 19 种容器摆法、3 件圣物与试刃满血转面，留存 17 件分层模型。
+change_record: explorations/EXP-017-item-pixels/records/2026-12-21-ink-legacy.md
+baseline: 8caa61a 与 T-076 固定试玩 7bea36b97d487c83，第五轮另用 4d67269aadb45a22 与 c24a8b8455a3f8dd，第六轮使用 899a382，第七轮使用 e7a9462，第八轮使用 f7b4535 和文案第二版 af304bd 对应的试玩，全表沿用 bef7088 和 793d49a5d4ecf198、2a816bddc04443e0 两份试玩，旧物补绘沿用 105298f 和第一幕 r2 的 def20e25cea007e5
 branch: codex/item-ink-depth
 ---
 
 # T-079 器物像素形态与 2D 渲染探索
 
 ## 目标与范围
+
+2026-12-21 T-076 转交第一幕 r2 旧物补绘。按现行物品基准补齐 VSL-0001 至 0014、RLC-0001 至 0003。优先核对试刃付血前后的破甲骨锥皿，以及听潮的深渊骨爪和沉底血祭碑。只交图集、源件与审图材料。页面接入和整页验证归总控。
 
 2026-12-21 用户要求先看心脏采用物品画法的方案。审图后暂缓改造，保留现行心脏造型与动效。
 
@@ -41,10 +43,15 @@ branch: codex/item-ink-depth
 
 ## 输入与依赖
 
+- 本轮从干净的 `f1e69b4` 继续。复用 `105298f` 的切边、上沿入口、战斗蓄血和图条规格。只读第一幕 `release-20261221-r2/dist/public/index.html`，完整摘要见[本轮记录](../../../../explorations/EXP-017-item-pixels/records/2026-12-21-ink-legacy.md)。
+
 - [共同输入与分工](../T-076-demo-coordination/records/2026-12-19-visual-studies.md)。从固定源件的 `2026-12-18-ebb-tide-items/carvings.js` 选择原型，按图册核对器形和骨白木刻参考。
 - 主工作区只读图册 `D:/bloodletting/docs/development/tasks/T-066-scene-art/records/2026-12-18-baseline/README.md`。
 
 ## 完成条件与进度
+
+- [x] 交付[第一幕 17 件图集](../../../../explorations/EXP-017-item-pixels/prototypes/ink-depth/series/legacy/legacy-plates.json)、[原寸对照](../../../../explorations/EXP-017-item-pixels/records/ink-legacy.png)与[可编辑模型](../../../../explorations/EXP-017-item-pixels/prototypes/ink-depth/series/legacy/legacy.blend)。试刃满血另交 19 帧，容器与圣物分开复测。
+- [ ] 旧物补绘待审图。总控另行验证共享页面中的试刃、听潮和战斗流程。
 
 - [x] 交付[心脏三套九件离线对照](../../../../explorations/EXP-017-item-pixels/prototypes/ink-depth/hearts/index.html)与[审图记录](../../../../explorations/EXP-017-item-pixels/records/2026-12-21-ink-hearts.md)。心脏暂沿用原版，三套提案留档。
 
@@ -99,3 +106,6 @@ branch: codex/item-ink-depth
 - 2026-12-21 基准决定单独提交 `93f6207`。完成 48 件重制和 56 件图鉴，普通版 `50bd912b845bf1a5` 和有声版 `f82f3009e384b469` 均可重复构建。已复测 55 种容器摆法、15 件圣物、全表检视、整备、实战与战利品。重开验证 108 个封闭分件，按编号导出 182 张图条。 全仓改前、改后均 22/23，历史失效引用 15 处逐项一致，本任务与 EXP-017 无失效引用。
 - 2026-12-21 11:10（UTC+8）向 T-076 总控 `01a28c88-12d8-7501-8ca5-556f9ea4dc5a` 送达心脏方案补报。沿用 0aa2 独立树干净的 `105298f` 与全表普通页 `50bd912b845bf1a5`，只写本任务、EXP-017 和本树临时目录。三套均含常搏凡心、双瓣裂心和沉钟慢心，完成 12 张双瓶定帧与 12 个出口的离线检查。
 - 2026-12-21 用户审看 `42f34c1` 后认为新旧心脏效果相近，倾向先不修改。本轮仅登记审图结论，物品的正式美术基准保持不变。
+- 2026-12-21 21:51（UTC+8）向 T-076 总控 `01a28c88-12d8-7501-8ca5-556f9ea4dc5a` 送达补绘开工通知。核对 0aa2 独立树 `codex/item-ink-depth`、干净的 `f1e69b4` 与空暂存区。仅写本任务与 EXP-017，临时文件限本树 `.tmp/`。改前检查 22/23。
+- 2026-12-21 22:03（UTC+8）经用户授权，已将图集路径、完整摘要、接入规格和专项检查结果发送给 T-076。17 件共 40 条 WebP，离线复测与重复构建通过。未更改共享试玩、原 56 件图集、心脏、玩法或血流。
+- 本轮全仓 `npm run check` 改前与改后均 22/23，唯一失败为相对文档链接。全量比对为相同的 15 处历史失效引用，未涉及本任务与 EXP-017。
