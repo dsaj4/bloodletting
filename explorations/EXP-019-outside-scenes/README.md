@@ -5,8 +5,8 @@ subtype: exploration
 status: 探索中
 review: 待审阅
 updated: 2026-12-21
-summary: 保持原版地图，在战斗节点正式踏入时复用移光与红色法阵，亮起后停留再进入战桌。
-recent_change: 按用户反馈撤回常亮水纹。战斗节点试用 1.65 秒踏入，增加进战时序检查和实机录像。
+summary: 第一幕夜航像素标题、菜单与出航动效对照，保留原地图和战斗节点的踏入试验。
+recent_change: 用月下圣堂和提灯小船重绘标题，补充两档画面、操作测试与出航录像。
 change_record: docs/development/tasks/T-082-outside-scenes/task.md
 ---
 
@@ -14,9 +14,29 @@ change_record: docs/development/tasks/T-082-outside-scenes/task.md
 
 ## 目标与核心假设
 
+### 标题画面 · 夜航
+
+用户希望标题更内敛、有鲜明的像素风格。试验把视线从写实心脏移到退潮后的圣堂。月光照出航路，红斗篷的小船朝灯火驶去。血滴缩为字标上方的记号。船和旅人只出现在标题画面，尚未确定为角色设定。战斗与整备中的心脏保持原样。
+
+[发布版](evidence/title-r1.png) · [夜航 1280 × 720](evidence/title-1280.png) · [减弱动效 1024 × 576](evidence/title-1024.png) · [从标题到战桌的无声实录](evidence/voyage.webm)
+
+打开本目录生成的 play.html。[场景和字标](title.js) 以 400 × 225 网格绘制，水光、船、披风与鸟群分层运动。点击开始时，字标与菜单在原有 1.24 秒内淡出。减弱动效时画面静止，直接进入。原来点击心脏开始的操作改由血滴与字标承接。手册内页、声音设置面板和器物试摆页保留 r1 设计。
+
+[菜单布局](title.css) 沿用原中文字体。以下为 1600 × 900 逻辑画面中的文字区域，按钮尺寸扣除左内边距，实际显示随窗口等比缩放。
+
+| 内容 | 可用宽 × 高 |
+| --- | --- |
+| 放血仪式 | 368 × 54 |
+| 开始游戏或继续旅程 | 334 × 82 |
+| 仪式手册 | 334 × 82 |
+| 退潮时分 · 器物试摆 | 340 × 60 |
+| 声音开关悬停提示 | 114 × 21 |
+
+### 地图踏入
+
 [用户决定与任务记录](../../docs/development/tasks/T-082-outside-scenes/task.md)。保留原地图，延长玩家正式踏入节点时的法阵动画。r1 对普通地点播放 0.96 秒移光，对战斗节点则在可进入且背包未超额时直接调用 Journey.pass。此次只处理会直接开战的节点。
 
-[打开实机录像](evidence/entry.webm)（无声，约第 4 秒开始踏入） · [左路双剑](evidence/1280-seal.png) · [右路盾牌](evidence/1024-seal.png)
+[前一版踏入录像，含旧标题](evidence/entry.webm)（无声，约第 4 秒开始踏入） · [左路双剑](evidence/1280-seal.png) · [右路盾牌](evidence/1024-seal.png)
 
 打开本目录生成的 play.html，开始游戏后点击双剑或盾牌。与 .tmp/r1/public/index.html 对照时均可加 ?seed=24。原地图无需切换，首轮 J 键和常亮试验已撤下。系统开启减少动态效果时沿用直接进入，体验动画需启用动态效果。
 
@@ -30,7 +50,7 @@ change_record: docs/development/tasks/T-082-outside-scenes/task.md
 | 0.672 至 1.362 秒 | 法阵亮足，保持原节点选择。此时仍在地图，战斗未开始。 |
 | 1.362 至 1.65 秒 | 按原速度淡出。结束时只调用一次原进场逻辑。 |
 
-不动战桌、字体、文字框、热区、掉落、战斗计时与判定。生成页 SHA-256 为 a554a58ddc7df5e1cbe93ca131a21604dd4dba3381b667e26ca1bb6f3d7251d3。
+不动战桌、字体、文字框、热区、掉落、战斗计时与判定。生成页 SHA-256 为 7f676250bd0df0e1e35a41267bba0c5ddd8c4463277e129346433c04f69b955b。
 
 ### 复测
 
@@ -42,8 +62,11 @@ $d = 'explorations/EXP-019-outside-scenes'
 python -B "$r/build.py" .tmp/r1
 python -B "$r/smoke.py" .tmp/r1 docs/development/tasks/T-076-demo-coordination/records/2026-12-21-act1-battle.json
 python -B "$d/build.py" .tmp/r1
+python -B "$d/check_title.py"
 python -B "$d/check.py" .tmp/r1
 ~~~
+
+[标题检查](check_title.py) 在 Chrome 离线通过两档尺寸，验证按钮命中、音频开关与设置、全屏切换、减弱动效、手册翻页、试摆开合、开始游戏、退回标题和继续。检查返回前后当局状态一致。1024 使用模拟触控，1280 使用鼠标与键盘。未测实体触屏。
 
 [离线检查](check.py) 在 Chrome 159 观测正常动效。1280 × 720 鼠标点 1A、1024 × 576 模拟触控点 1B，均在约 1.65 秒后进入战斗。中途点另一侧及按 B 不改目标。首战回图后进入 2A 仍为 0.96 秒。
 
@@ -51,4 +74,4 @@ python -B "$d/check.py" .tmp/r1
 
 ## 退出与采纳条件
 
-1.65 秒是本轮建议值，待用户判断法阵亮起后是否停留得当。后续调节只需改变 holdSeconds。未合并或部署。
+夜航构图、英文像素字标和菜单位置均待审阅。1.65 秒是踏入试验建议值，待用户判断法阵亮起后是否停留得当。后续调节只需改变 holdSeconds。未合并或部署。

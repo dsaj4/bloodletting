@@ -38,7 +38,18 @@ patch("      if(anim.kind==='pour')Fracture.sound", """      if(anim.holdSeconds
         anim.p=clamp((elapsed-held)/sail);
       }
       if(anim.kind==='pour')Fracture.sound""")
+# Only replace the cover painter. The original manual shares this canvas.
+html = html[:start] + part + html[end:]
+title = (here / 'title.js').read_text(encoding='utf8')
+css = (here / 'title.css').read_text(encoding='utf8')
+html = html.replace('</head>', '<style>\n'+css+'\n</style></head>', 1)
+html = html.replace('const Front=(()=>{', title+'\nconst Front=(()=>{', 1)
+html = html.replace('Chapel.paint(t,focus,progress,ring,sw,pull);',
+                    '''LowTide.paint(paint,t,focus,progress);
+        cover.style.opacity=1-ease((progress-.12)/.63);''', 1)
+html = html.replace('const dy=43*Math.max(ease(progress*5),pull);',
+                    'const dy=10*Math.max(ease(progress*5),pull);', 1)
 target = here / "play.html"
-output = (html[:start] + part + html[end:]).encode()
+output = html.encode()
 target.write_bytes(output)
 print(target, hashlib.sha256(output).hexdigest())
