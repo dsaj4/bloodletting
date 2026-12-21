@@ -4,13 +4,15 @@ kind: proposal
 subtype: exploration
 status: 探索中
 review: 待审阅
-updated: 2026-12-20
-summary: 瓶内器物墨绘简模视觉方向、八件审图、独立战斗与首战战利品预览。
-recent_change: 新增五组真实战利品的离线直达入口，覆盖墨绘八件，复测选取、铭牌、拖拽入仓和领凝血。
-change_record: explorations/EXP-017-item-pixels/records/2026-12-20-ink-loot.md
+updated: 2026-12-21
+summary: 《退潮时分》物品正式墨绘简模基准、八件正样与其余 48 件的批量重制。
+recent_change: 用户采纳正式物品美术基准，保留八件正样，按当前试玩清单重制其余 33 件容器和 15 件圣物。
+change_record: docs/development/tasks/T-079-item-pixels/records/2026-12-21-art-baseline.md
 ---
 
 # EXP-017 器物像素形态与 2D 渲染探索
+
+**[正式物品美术基准 · 2026-12-21](../../docs/development/tasks/T-079-item-pixels/records/2026-12-21-art-baseline.md)**　·　[八件正样](records/ink-eight.png)
 
 **[战利品预览 · 五组三选一](prototypes/ink-depth/series/loot.html)**　·　[首屏](records/ink-loot.png)　·　[展开铭牌](records/ink-loot-plaque.png)　·　[预览与复测记录](records/2026-12-20-ink-loot.md)
 
@@ -107,4 +109,4 @@ change_record: explorations/EXP-017-item-pixels/records/2026-12-20-ink-loot.md
 
 ## 退出与采纳条件
 
-用户确认采用墨绘简模作为瓶内器物的视觉方向。五件功能修订复测后，已在独立试玩中增加三件。历轮交付页、共享入口与动态血流保持原样。色系、其他画面与全库替换另议。
+2026-12-21 用户正式采纳墨绘简模作为《退潮时分》物品美术基准。各版试验及功能调整保留用于溯源，项目公共入口、玩法和血流仍由相应负责人维护。
