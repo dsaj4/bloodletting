@@ -7,9 +7,9 @@ status: 进行中
 review: 不适用
 owner: Bloodletting 开发总控
 updated: 2026-12-21
-stage: 第一幕 r2 完成合版和本地验证，已交部署
+stage: 第一幕 r2 已在腾讯云上线，公网和本机入口同步
 summary: 总控维护第一幕试玩、独立专项与发布交接，当前集中合版为 r2。
-recent_change: 合并三项视听改动并复验四战、器物及标题，保留 r1 回滚点。
+recent_change: 公网验收通过，原链接不变，r1 可回滚。
 change_record: docs/development/tasks/T-076-demo-coordination/records/2026-12-21-act1-r2.md
 baseline: 第一幕 r2 · 2424b77、4d1f634、7d7546c · 有声 def20e25cea007e5
 branch: codex/first-playable
@@ -56,6 +56,8 @@ T-078 已完成血流接入，T-075 已登记第三版器物文案采纳。T-079
 - [x] 在空目录复测当前源件的九步构建，登记对应的 11 份产物。
 - [x] 保存本批所需输入，独立还原第一幕集中试玩，复核四战和 56 件器物。
 - [x] 核对服务器实际访问地址、版本与开局。
+
+- [x] 复核 r2 公网下载、部署方开局实测与回滚记录。
 
 ## 过程记录
 
