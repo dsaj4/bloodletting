@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>退潮时分 · 精品点阵体试样</title>
+<style>
+@font-face{font-family:Tiles;src:url(fonts/TileHeavy.woff2)}
+@font-face{font-family:J24;src:url(../chapel/fonts/Jacquard24.woff2)}
+*{box-sizing:border-box}
+body{background:#100a0e;color:#dac7af;max-width:1344px;margin:auto;padding:0 24px 72px;font:15px/1.7 "Microsoft YaHei",sans-serif}
+header,nav{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header{padding:28px 0 20px}
+h1,h2,p{margin:0}
+h1,h2{font:30px/1.5 Tiles,serif;color:#ffe3ad}
+h2{margin:24px 0 8px;font-size:20px}
+b{color:#d19760;font:42px/1 J24,serif}
+nav{border-block:1px solid #503027;padding:12px 0;position:sticky;top:0;background:#100a0efa}
+button,a{display:inline-block;padding:6px 14px;background:#281717;border:1px solid #805838;color:#fad6a5;font:inherit;text-decoration:none;cursor:pointer}
+a:first-child,button[aria-pressed=true]{background:#712222;border-color:#db985b}
+section{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr));margin:14px 0}
+.wide,.real section{grid-template-columns:1fr}
+figure{background:#070508;min-width:0;margin:0}
+figcaption{padding:5px 12px;background:#24171a;color:#d3a874;font-size:14px}
+figure div{overflow:auto}
+img{display:block;max-width:100%;margin:auto}
+.real img{max-width:none}
+@media(max-width:780px){section{grid-template-columns:1fr}body{padding:0 10px}nav{position:static}}
+</style>
+<header>
+<div><b>Bloodletting</b><h1>赤潮圣堂</h1>
+<p>地图与主按钮用精品点阵体 9×9 粗体，器物名用常规体。西文铭牌保留 Jacquard 24。</p></div>
+<div><a href="play.html?seed=8">试玩 F　九格点阵</a> <a href="play.html?seed=8&amp;type=e">试玩 E　圣堂铭文</a></div>
+</header>
+<nav><div><button data-width="1024">1024 × 576</button> <button data-width="1280">1280 × 720</button></div>
+<span>游戏内按 F3 切换 E / F，按 F2 看原版。战斗继续计时。</span>
+<label><input type="checkbox"> 原始像素</label></nav>
+<h2>开始游戏</h2>
+<section id="enter" aria-label="开始按钮"></section>
+<section id="map" class="wide" aria-label="地图"></section>
+<h2>引航灯</h2>
+<p>种子 8，首战 1A。按住右键检视，比较铭牌编号 VSL-0015 和名称的辨识度。</p>
+<section id="loot" aria-label="战利品"></section>
+<section id="fight" class="wide" aria-label="战斗第 0 秒"></section>
+<section id="shelf" aria-label="试摆"></section>
+<h2>两心罗盘　割影灯</h2>
+<section id="long" aria-label="长说明"></section>
+<section id="bag" aria-label="背包画布"></section>
+<script>
+function show(width){
+  for(const b of document.querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.width===width);
+  for(const area of document.querySelectorAll('section')){
+    area.replaceChildren();
+    for(const mode of ['e','f']){
+      const card=document.createElement('figure');
+      card.innerHTML='<figcaption></figcaption><div><img></div>';
+      const img=card.querySelector('img');
+      img.alt=card.firstChild.textContent=(mode==='f'?'F　精品点阵体 9×9':'E　上一版圣堂铭文')+'　／　'+area.ariaLabel;
+      img.src=(mode==='e'?'../chapel/':'')+'proof/'+width+'-'+mode+'-'+area.id+'.png';
+      area.append(card);
+    }
+  }
+}
+for(const b of document.querySelectorAll('button'))b.onclick=()=>show(b.dataset.width);
+document.querySelector('input').onchange=e=>document.body.classList.toggle('real',e.target.checked);
+show('1024');
+</script>
+</html>

@@ -176,6 +176,9 @@ def run(browser, width, candidate, *, play=PLAY, proof=PROOF, check=None, query=
     page.keyboard.press('Escape')
     page.goto(base+'?seed=24&desk=1&item=VSL-0019'+query)
     page.wait_for_function('state.screen==="arrange" && state.details')
+    # A direct bag URL may open before embedded faces finish loading.
+    page.evaluate('document.fonts.ready')
+    page.evaluate('new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))')
     page.mouse.move(1,1)
     page.wait_for_function('!anim && !hover')
     # Compare glyph calls, independently of any changes in surrounding canvas art.

@@ -1,0 +1,25 @@
+/* 10 units per em including the side bearing. 30px = 3 per cell. */
+html[data-type-b][data-tiles] {
+  --face-name: TileBook, EbbPixel, KaiTi, serif;
+}
+html[data-type-b][data-tiles] :is(#place:not(.recharge), #enter) {
+  font-family: TileHeavy, var(--face-name);
+  font-size: 37.5px;
+  letter-spacing: 12.5px;
+  text-shadow: 0 2.5px #80361d, 0 5px #180808, 0 0 9px #150708;
+}
+html[data-type-b][data-tiles] :is(#ebbShelf h2,#ebbHelp h2) {
+  font-family: var(--face-name);
+  font-size: 30px;
+  letter-spacing: 2px;
+}
+html[data-type-b][data-tiles] #stage #ink .focusStrip.ebbFocus b,
+html[data-type-b][data-tiles] #stage #ui .reading.ebbText b {
+  font-family: TileBook, Jacquard24, EbbPixel, serif;
+}
+@media (max-width:1100px) {
+  html[data-type-b][data-tiles] :is(#place:not(.recharge), #enter) {
+    font-size: 46.875px;
+    letter-spacing: 10.9375px;
+  }
+}

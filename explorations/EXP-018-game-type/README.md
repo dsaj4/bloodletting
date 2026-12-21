@@ -5,14 +5,25 @@ subtype: exploration
 status: 探索中
 review: 待审阅
 updated: 2026-12-21
-summary: 第一幕字体对照，含中世纪风标题、缝合像素和系统字的离线样机与两档实测。
-recent_change: 增加 E 版中文点阵标题和 Jacquard 24 铭牌，F3 对照 C 版，保留正文和心血读数。
+summary: 第一幕中文点阵与西文铭牌选型，含精品点阵体、圣堂铭文、缝合像素和系统字实机对照。
+recent_change: 新增 F 版精品点阵体 9×9 粗体与常规体，保留 Jacquard 24，F3 同局比较上一版。
 change_record: docs/development/tasks/T-081-game-type/task.md
 ---
 
 # EXP-018 游戏字体统一
 
 ## 目标与核心假设
+
+### 第四轮 · 精品点阵体 9×9
+
+[实机对照](bitmap/index.html) · [独立试玩](bitmap/play.html) · [两档测量](bitmap/proof/report.json) · [开始按钮](bitmap/proof/enter-pair.png) · [战利品](bitmap/proof/loot-pair.png)
+
+用户喜欢 E 的西文，认为中文像素感不够，希望中文优先表现像素风。本轮未找到同时满足哥特式、简体覆盖与明确再分发许可的现成中文字体。建议 F 使用[精品点阵体 9×9](https://github.com/scott0107000/BoutiqueBitmap9x9) 1.93。按 F3 在 F 和 E 间切换，F2 对照原始 r1。对照页两个入口固定种子 8，直接打开样机为随机开局。战斗照常计时。
+
+- 试排[精品点阵体 7×7](https://github.com/scott0107000/BoutiqueBitmap7x7) 1.71、9×9 常规体和粗体。7×7 在「潮」「游」处省笔过多。9×9 每字含留白共十格，地图名和开始按钮用粗体，实测两档均为 30 CSS 像素，单格约 3 像素。器物名用常规体，避免小屏笔画粘连。试摆器物名为 30 像素，战斗和战利品保留 E 的 27、24 设计字号。
+- [字形样式](bitmap/tiles.css)与[组装脚本](bitmap/trial.py)沿用 E 的 Jacquard 24 西文编号、缝合像素读数、黑体长说明与原手绘标题。额外两份汉字子集分别为[粗体](bitmap/fonts/TileHeavy.woff2) 32,580 字节、[常规体](bitmap/fonts/TileBook.woff2) 34,196 字节。各含 r1 源码的 937 个非空汉字字形，其余汉字回退至缝合像素和系统字体。上游允许商业使用、修改与分发，衍生字库保留[原许可和版权](bitmap/fonts/LICENSE.txt)，单页内嵌。E 和 F 合用的样机比 E 增加 99,526 字节。
+- Windows Chrome 离线实测 1024 × 576、1280 × 720。两档 E → F → E 的开始按钮截图逐次与对应版本相同。56 件器物试摆无横溢，战利品放大铭牌最大占高 137.4 / 141。原版六处按钮热区和四战 153 条事件一致。其他缩放下点阵可能落在非整数像素，尚未逐字人工审阅。
+- 已有字库时，从树根按首轮说明还原有声 r1 后执行 `python -B explorations/EXP-018-game-type/bitmap/trial.py` 和 `python -B explorations/EXP-018-game-type/bitmap/check.py`。依赖同第二轮。仅需重新生成字库时，从上游下载 BoutiqueBitmap9x9_1.93.ttf、BoutiqueBitmap9x9_Bold_1.93.ttf 与 OFL.txt，在各文件名前加 `BoutiqueBitmap9x9-` 放入本树 .tmp，再运行[子集脚本](bitmap/pack.py)。
 
 ### 第三轮 · 圣堂铭文
 
