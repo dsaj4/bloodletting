@@ -5,14 +5,34 @@ subtype: exploration
 status: 探索中
 review: 待审阅
 updated: 2026-12-21
-summary: 第一幕八丁饰尾体可玩样机、历轮中文像素字与西文铭牌的对照及许可。
-recent_change: 按用户点选增加 G 版八丁饰尾体，F3 与精品点阵同局对照，保留西文、读数与黑体说明。
+summary: 第一幕器物说明小字试读，含四款正文、八丁饰尾体名称与历轮样机和授权。
+recent_change: 增加 H 至 K 四档正文和 G 对照，实测两档战斗、试摆、背包和战利品。
 change_record: docs/development/tasks/T-081-game-type/task.md
 ---
 
 # EXP-018 游戏字体统一
 
 ## 目标与核心假设
+
+### 第七轮 · 器物说明小字
+
+[离线对照](body/index.html) · [直接试玩](body/play.html) · [战斗实寸图](body/proof/compare.png) · [测试记录](body/proof/report.json)
+
+用户确认试验小字像素化。保留 G 的八丁饰尾体、Jacquard 24 编号、心血、关键词颜色、框体和原文。F3 按下表顺序循环，Shift + F3 反向，F2 临时回到 r1 字形。战斗继续计时。对照页试玩固定种子 8，直接打开为随机开局。可先看器物试摆的「引航灯」，再进 1A 按住右键检视，获胜后选中间掉落并放大。
+
+| 档位 | 正文 | 试用判断 |
+| --- | --- | --- |
+| H 默认 | 缝合像素 12 | 优先看 1024 档，战斗主说明在两档都显示为 12 CSS 像素，字格清楚。1280 档相对偏小。 |
+| I | GNU Unifont 16 | 试摆用 16，战斗随场景缩放为 12.8 或 16。1280 档适合比较较大字的可读性。 |
+| J | 长坂点宋 12 | 同 H 的战斗主说明字号。小屏复杂字笔画较密。 |
+| K | Noto Sans SC Bold | 固定 700 字重的中文黑体，供比较小字粗细。 |
+| G | 系统黑体 | 上轮基准。 |
+
+本轮建议先试 H 和 I，尚未决定采纳。H 至 K 的字形覆盖试摆说明、查词、战斗检视、战利品和背包画布。主说明在不同方案下按点阵大小局部调字号，比较包含排版差异。非整数缩放、部分附注和画布仍可能出现灰边。汉字子集以外优先回退缝合像素及系统字。两档的六处按钮热区、56 件试摆和战利品铭牌、背包复原、四战 153 条事件均已复核。右键实测选用引航灯，未遍历所有战斗状态。
+
+[Unifont 16.0.04](https://unifoundry.com/pub/unifont/unifont-16.0.04/font-builds/unifont-16.0.04.otf) 双许可中选用 [OFL 1.1](body/fonts/EbbGrid.txt)，[EbbGrid](body/fonts/EbbGrid.woff2) 29,604 字节。[Noto Sans SC](https://github.com/google/fonts/tree/main/ofl/notosanssc) 采用 [OFL 1.1](body/fonts/EbbBold.txt)，[EbbBold](body/fonts/EbbBold.woff2) 137,440 字节。两者均改名并保留 937 个汉字与部分标点。复用上轮缝合像素及第五轮长坂点宋 12 子集，许可随单页内嵌。比 G 版增加 298,153 字节。
+
+按第一轮准备 r1，在树根运行 [python -B explorations/EXP-018-game-type/body/reading.py](body/reading.py) 和 [python -B explorations/EXP-018-game-type/body/check.py](body/check.py)，依赖同第二轮。[正文样式](body/body.css)和[切换脚本](body/switch.js)只用于本轮。仅重做子集时，下载上述 OTF、Google Fonts 的 NotoSansSC[wght].ttf 与 OFL.txt，分别保存为本树 .tmp 下的 uni.otf、noto.ttf 和 noto.txt，再执行[字库脚本](body/pack.py)。
 
 ### 第六轮 · 八丁饰尾体 16
 

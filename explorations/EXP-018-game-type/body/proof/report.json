@@ -1,0 +1,806 @@
+{
+  "sha256": "9fbcd73ef3709ec5ab955ecbdda79dd2442413d930e09d9f0480ab2eda5090ab",
+  "han": 937,
+  "chrome": "159.0.8154.108",
+  "1024h": {
+    "hot": {
+      "#ebbOpen": [
+        403.2,
+        525.44,
+        217.6,
+        35.2
+      ],
+      "#ebbClose": [
+        905.09,
+        45.34,
+        68,
+        24.64
+      ],
+      "#enter": [
+        373.12,
+        420.48,
+        277.76,
+        75.52
+      ],
+      "[data-key=\"1A\"]": [
+        339.84,
+        367.36,
+        97.28,
+        88.32
+      ],
+      "[data-key=pick1]": [
+        407.68,
+        98.88,
+        209.92,
+        196.48
+      ],
+      "[data-key=lens]": [
+        615.68,
+        352.64,
+        58.88,
+        60.16
+      ]
+    },
+    "events": [
+      35,
+      42,
+      30,
+      46
+    ],
+    "glyphs": {
+      "unique": 514,
+      "missing": [],
+      "copyFallback": []
+    },
+    "shelf": {
+      "longest": "VSL-0019",
+      "max": 106,
+      "wide": [],
+      "scroll": []
+    },
+    "digits": [
+      60,
+      60,
+      60,
+      60,
+      48
+    ],
+    "font": [
+      "Finial16, Jacquard24, EbbPixel, serif",
+      "EbbPixel, Arial, \"Microsoft YaHei\", \"PingFang SC\", \"Noto Sans CJK SC\", \"Noto Sans SC\", sans-serif",
+      "EbbPixel, EbbPixel, \"Microsoft YaHei\", \"PingFang SC\", \"Noto Sans CJK SC\", \"Noto Sans SC\", sans-serif",
+      "EbbPixel, EbbPixel, \"Microsoft YaHei\", \"PingFang SC\", \"Noto Sans CJK SC\", \"Noto Sans SC\", sans-serif"
+    ],
+    "fight": [
+      [
+        "VSL-0015　引航灯",
+        20.21
+      ],
+      [
+        "本次预估　0 / 4 L ↔　护盾 4 点",
+        15.72
+      ],
+      [
+        "获得 4 点护盾。传递　下游最先发动的器物额外造成 4 点伤害。\n传递　溢水时生效，上游发动后重置。",
+        32.52
+      ]
+    ],
+    "loot": {
+      "box": [
+        438,
+        141
+      ],
+      "max": {
+        "id": "VSL-0019",
+        "used": 133.4,
+        "overflow": false
+      },
+      "overflow": []
+    },
+    "bagTrace": "17fac0c01d7baa699c0114661358fa6d73e74af81d0b2f1fddefc7212a4dce93",
+    "bagOriginalTrace": "6b9402a2ff4700cfbe62e028bf2014adb9ccaed66363d093d8b76542aa839211",
+    "bagRestored": true,
+    "bagRoundTrip": true
+  },
+  "1280h": {
+    "hot": {
+      "#ebbOpen": [
+        504,
+        656.8,
+        272,
+        44
+      ],
+      "#ebbClose": [
+        1120.97,
+        59.83,
+        68,
+        24.64
+      ],
+      "#enter": [
+        466.4,
+        525.6,
+        347.2,
+        94.4
+      ],
+      "[data-key=\"1A\"]": [
+        424.8,
+        459.2,
+        121.6,
+        110.4
+      ],
+      "[data-key=pick1]": [
+        509.6,
+        123.6,
+        262.4,
+        245.6
+      ],
+      "[data-key=lens]": [
+        769.6,
+        440.8,
+        73.6,
+        75.2
+      ]
+    },
+    "events": [
+      35,
+      42,
+      30,
+      46
+    ],
+    "glyphs": {
+      "unique": 514,
+      "missing": [],
+      "copyFallback": []
+    },
+    "shelf": {
+      "longest": "VSL-0019",
+      "max": 124,
+      "wide": [],
+      "scroll": []
+    },
+    "digits": [
+      60,
+      60,
+      60,
+      60,
+      48
+    ],
+    "font": [
+      "Finial16, Jacquard24, EbbPixel, serif",
+      "EbbPixel, Arial, \"Microsoft YaHei\", \"PingFang SC\", \"Noto Sans CJK SC\", \"Noto Sans SC\", sans-serif",
+      "EbbPixel, EbbPixel, \"Microsoft YaHei\", \"PingFang SC\", \"Noto Sans CJK SC\", \"Noto Sans SC\", sans-serif",
+      "EbbPixel, EbbPixel, \"Microsoft YaHei\", \"PingFang SC\", \"Noto Sans CJK SC\", \"Noto Sans SC\", sans-serif"
+    ],
+    "fight": [
+      [
+        "VSL-0015　引航灯",
+        25.26
+      ],
+      [
+        "本次预估　0 / 4 L ↔　护盾 4 点",
+        19.65
+      ],
+      [
+        "获得 4 点护盾。传递　下游最先发动的器物额外造成 4 点伤害。\n传递　溢水时生效，上游发动后重置。",
+        36.6
+      ]
+    ],
+    "loot": {
+      "box": [
+        438,
+        141
+      ],
+      "max": {
+        "id": "VSL-0019",
+        "used": 133.4,
+        "overflow": false
+      },
+      "overflow": []
+    },
+    "bagTrace": "17fac0c01d7baa699c0114661358fa6d73e74af81d0b2f1fddefc7212a4dce93",
+    "bagOriginalTrace": "6b9402a2ff4700cfbe62e028bf2014adb9ccaed66363d093d8b76542aa839211",
+    "bagRestored": true,
+    "bagRoundTrip": true
+  },
+  "1024i": {
+    "hot": {
+      "#ebbOpen": [
+        403.2,
+        525.44,
+        217.6,
+        35.2
+      ],
+      "#ebbClose": [
+        905.09,
+        45.34,
+        68,
+        24.64
+      ],
+      "#enter": [
+        373.12,
+        420.48,
+        277.76,
+        75.52
+      ],
+      "[data-key=\"1A\"]": [
+        339.84,
+        367.36,
+        97.28,
+        88.32
+      ],
+      "[data-key=pick1]": [
+        407.68,
+        98.88,
+        209.92,
+        196.48
+      ],
+      "[data-key=lens]": [
+        615.68,
+        352.64,
+        58.88,
+        60.16
+      ]
+    },
+    "events": [
+      35,
+      42,
+      30,
+      46
+    ],
+    "glyphs": {
+      "unique": 514,
+      "missing": [],
+      "copyFallback": []
+    },
+    "shelf": {
+      "longest": "VSL-0019",
+      "max": 100,
+      "wide": [],
+      "scroll": []
+    },
+    "digits": [
+      60,
+      60,
+      60,
+      60,
+      48
+    ],
+    "font": [
+      "Finial16, Jacquard24, EbbPixel, serif",
+      "EbbPixel, Arial, \"Microsoft YaHei\", \"PingFang SC\", \"Noto Sans CJK SC\", \"Noto Sans SC\", sans-serif",
+      "EbbGrid, EbbPixel, \"Microsoft YaHei\", \"PingFang SC\", \"Noto Sans CJK SC\", \"Noto Sans SC\", sans-serif",
+      "EbbGrid, EbbPixel, \"Microsoft YaHei\", \"PingFang SC\", \"Noto Sans CJK SC\", \"Noto Sans SC\", sans-serif"
+    ],
+    "fight": [
+      [
+        "VSL-0015　引航灯",
+        20.21
+      ],
+      [
+        "本次预估　0 / 4 L ↔　护盾 4 点",
+        15.72
+      ],
+      [
+        "获得 4 点护盾。传递　下游最先发动的器物额外造成 4 点伤害。\n传递　溢水时生效，上游发动后重置。",
+        32.32
+      ]
+    ],
+    "loot": {
+      "box": [
+        438,
+        141
+      ],
+      "max": {
+        "id": "VSL-0019",
+        "used": 133.4,
+        "overflow": false
+      },
+      "overflow": []
+    },
+    "bagTrace": "d452ada569785834e3dd3fd29bb105299b530a83841c54ed450318cfa0df72d1",
+    "bagOriginalTrace": "6b9402a2ff4700cfbe62e028bf2014adb9ccaed66363d093d8b76542aa839211",
+    "bagRestored": true,
+    "bagRoundTrip": true
+  },
+  "1280i": {
+    "hot": {
+      "#ebbOpen": [
+        504,
+        656.8,
+        272,
+        44
+      ],
+      "#ebbClose": [
+        1120.97,
+        59.83,
+        68,
+        24.64
+      ],
+      "#enter": [
+        466.4,
+        525.6,
+        347.2,
+        94.4
+      ],
+      "[data-key=\"1A\"]": [
+        424.8,
+        459.2,
+        121.6,
+        110.4
+      ],
+      "[data-key=pick1]": [
+        509.6,
+        123.6,
+        262.4,
+        245.6
+      ],
+      "[data-key=lens]": [
+        769.6,
+        440.8,
+        73.6,
+        75.2
+      ]
+    },
+    "events": [
+      35,
+      42,
+      30,
+      46
+    ],
+    "glyphs": {
+      "unique": 514,
+      "missing": [],
+      "copyFallback": []
+    },
+    "shelf": {
+      "longest": "VSL-0019",
+      "max": 75,
+      "wide": [],
+      "scroll": []
+    },
+    "digits": [
+      60,
+      60,
+      60,
+      60,
+      48
+    ],
+    "font": [
+      "Finial16, Jacquard24, EbbPixel, serif",
+      "EbbPixel, Arial, \"Microsoft YaHei\", \"PingFang SC\", \"Noto Sans CJK SC\", \"Noto Sans SC\", sans-serif",
+      "EbbGrid, EbbPixel, \"Microsoft YaHei\", \"PingFang SC\", \"Noto Sans CJK SC\", \"Noto Sans SC\", sans-serif",
+      "EbbGrid, EbbPixel, \"Microsoft YaHei\", \"PingFang SC\", \"Noto Sans CJK SC\", \"Noto Sans SC\", sans-serif"
+    ],
+    "fight": [
+      [
+        "VSL-0015　引航灯",
+        25.26
+      ],
+      [
+        "本次预估　0 / 4 L ↔　护盾 4 点",
+        19.65
+      ],
+      [
+        "获得 4 点护盾。传递　下游最先发动的器物额外造成 4 点伤害。\n传递　溢水时生效，上游发动后重置。",
+        40.4
+      ]
+    ],
+    "loot": {
+      "box": [
+        438,
+        141
+      ],
+      "max": {
+        "id": "VSL-0019",
+        "used": 133.4,
+        "overflow": false
+      },
+      "overflow": []
+    },
+    "bagTrace": "d452ada569785834e3dd3fd29bb105299b530a83841c54ed450318cfa0df72d1",
+    "bagOriginalTrace": "6b9402a2ff4700cfbe62e028bf2014adb9ccaed66363d093d8b76542aa839211",
+    "bagRestored": true,
+    "bagRoundTrip": true
+  },
+  "1024j": {
+    "hot": {
+      "#ebbOpen": [
+        403.2,
+        525.44,
+        217.6,
+        35.2
+      ],
+      "#ebbClose": [
+        905.09,
+        45.34,
+        68,
+        24.64
+      ],
+      "#enter": [
+        373.12,
+        420.48,
+        277.76,
+        75.52
+      ],
+      "[data-key=\"1A\"]": [
+        339.84,
+        367.36,
+        97.28,
+        88.32
+      ],
+      "[data-key=pick1]": [
+        407.68,
+        98.88,
+        209.92,
+        196.48
+      ],
+      "[data-key=lens]": [
+        615.68,
+        352.64,
+        58.88,
+        60.16
+      ]
+    },
+    "events": [
+      35,
+      42,
+      30,
+      46
+    ],
+    "glyphs": {
+      "unique": 514,
+      "missing": [],
+      "copyFallback": []
+    },
+    "shelf": {
+      "longest": "VSL-0019",
+      "max": 106,
+      "wide": [],
+      "scroll": []
+    },
+    "digits": [
+      60,
+      60,
+      60,
+      60,
+      48
+    ],
+    "font": [
+      "Finial16, Jacquard24, EbbPixel, serif",
+      "EbbPixel, Arial, \"Microsoft YaHei\", \"PingFang SC\", \"Noto Sans CJK SC\", \"Noto Sans SC\", sans-serif",
+      "Lamp12, EbbPixel, \"Microsoft YaHei\", \"PingFang SC\", \"Noto Sans CJK SC\", \"Noto Sans SC\", sans-serif",
+      "Lamp12, EbbPixel, \"Microsoft YaHei\", \"PingFang SC\", \"Noto Sans CJK SC\", \"Noto Sans SC\", sans-serif"
+    ],
+    "fight": [
+      [
+        "VSL-0015　引航灯",
+        20.21
+      ],
+      [
+        "本次预估　0 / 4 L ↔　护盾 4 点",
+        15.72
+      ],
+      [
+        "获得 4 点护盾。传递　下游最先发动的器物额外造成 4 点伤害。\n传递　溢水时生效，上游发动后重置。",
+        32.52
+      ]
+    ],
+    "loot": {
+      "box": [
+        438,
+        141
+      ],
+      "max": {
+        "id": "VSL-0019",
+        "used": 133.4,
+        "overflow": false
+      },
+      "overflow": []
+    },
+    "bagTrace": "2613133b44a6bfab86d7f5ad7f344211283fd3693123b8b22b28a52e82005da0",
+    "bagOriginalTrace": "6b9402a2ff4700cfbe62e028bf2014adb9ccaed66363d093d8b76542aa839211",
+    "bagRestored": true,
+    "bagRoundTrip": true
+  },
+  "1280j": {
+    "hot": {
+      "#ebbOpen": [
+        504,
+        656.8,
+        272,
+        44
+      ],
+      "#ebbClose": [
+        1120.97,
+        59.83,
+        68,
+        24.64
+      ],
+      "#enter": [
+        466.4,
+        525.6,
+        347.2,
+        94.4
+      ],
+      "[data-key=\"1A\"]": [
+        424.8,
+        459.2,
+        121.6,
+        110.4
+      ],
+      "[data-key=pick1]": [
+        509.6,
+        123.6,
+        262.4,
+        245.6
+      ],
+      "[data-key=lens]": [
+        769.6,
+        440.8,
+        73.6,
+        75.2
+      ]
+    },
+    "events": [
+      35,
+      42,
+      30,
+      46
+    ],
+    "glyphs": {
+      "unique": 514,
+      "missing": [],
+      "copyFallback": []
+    },
+    "shelf": {
+      "longest": "VSL-0019",
+      "max": 124,
+      "wide": [],
+      "scroll": []
+    },
+    "digits": [
+      60,
+      60,
+      60,
+      60,
+      48
+    ],
+    "font": [
+      "Finial16, Jacquard24, EbbPixel, serif",
+      "EbbPixel, Arial, \"Microsoft YaHei\", \"PingFang SC\", \"Noto Sans CJK SC\", \"Noto Sans SC\", sans-serif",
+      "Lamp12, EbbPixel, \"Microsoft YaHei\", \"PingFang SC\", \"Noto Sans CJK SC\", \"Noto Sans SC\", sans-serif",
+      "Lamp12, EbbPixel, \"Microsoft YaHei\", \"PingFang SC\", \"Noto Sans CJK SC\", \"Noto Sans SC\", sans-serif"
+    ],
+    "fight": [
+      [
+        "VSL-0015　引航灯",
+        25.26
+      ],
+      [
+        "本次预估　0 / 4 L ↔　护盾 4 点",
+        19.65
+      ],
+      [
+        "获得 4 点护盾。传递　下游最先发动的器物额外造成 4 点伤害。\n传递　溢水时生效，上游发动后重置。",
+        36.6
+      ]
+    ],
+    "loot": {
+      "box": [
+        438,
+        141
+      ],
+      "max": {
+        "id": "VSL-0019",
+        "used": 133.4,
+        "overflow": false
+      },
+      "overflow": []
+    },
+    "bagTrace": "2613133b44a6bfab86d7f5ad7f344211283fd3693123b8b22b28a52e82005da0",
+    "bagOriginalTrace": "6b9402a2ff4700cfbe62e028bf2014adb9ccaed66363d093d8b76542aa839211",
+    "bagRestored": true,
+    "bagRoundTrip": true
+  },
+  "1024k": {
+    "hot": {
+      "#ebbOpen": [
+        403.2,
+        525.44,
+        217.6,
+        35.2
+      ],
+      "#ebbClose": [
+        905.09,
+        45.34,
+        68,
+        24.64
+      ],
+      "#enter": [
+        373.12,
+        420.48,
+        277.76,
+        75.52
+      ],
+      "[data-key=\"1A\"]": [
+        339.84,
+        367.36,
+        97.28,
+        88.32
+      ],
+      "[data-key=pick1]": [
+        407.68,
+        98.88,
+        209.92,
+        196.48
+      ],
+      "[data-key=lens]": [
+        615.68,
+        352.64,
+        58.88,
+        60.16
+      ]
+    },
+    "events": [
+      35,
+      42,
+      30,
+      46
+    ],
+    "glyphs": {
+      "unique": 514,
+      "missing": [],
+      "copyFallback": []
+    },
+    "shelf": {
+      "longest": "VSL-0019",
+      "max": 106,
+      "wide": [],
+      "scroll": []
+    },
+    "digits": [
+      60,
+      60,
+      60,
+      60,
+      48
+    ],
+    "font": [
+      "Finial16, Jacquard24, EbbPixel, serif",
+      "EbbPixel, Arial, \"Microsoft YaHei\", \"PingFang SC\", \"Noto Sans CJK SC\", \"Noto Sans SC\", sans-serif",
+      "EbbBold, EbbPixel, \"Microsoft YaHei\", \"PingFang SC\", \"Noto Sans CJK SC\", \"Noto Sans SC\", sans-serif",
+      "EbbBold, EbbPixel, \"Microsoft YaHei\", \"PingFang SC\", \"Noto Sans CJK SC\", \"Noto Sans SC\", sans-serif"
+    ],
+    "fight": [
+      [
+        "VSL-0015　引航灯",
+        20.21
+      ],
+      [
+        "本次预估　0 / 4 L ↔　护盾 4 点",
+        15.72
+      ],
+      [
+        "获得 4 点护盾。传递　下游最先发动的器物额外造成 4 点伤害。\n传递　溢水时生效，上游发动后重置。",
+        32.32
+      ]
+    ],
+    "loot": {
+      "box": [
+        438,
+        141
+      ],
+      "max": {
+        "id": "VSL-0019",
+        "used": 133.4,
+        "overflow": false
+      },
+      "overflow": []
+    },
+    "bagTrace": "f4088677cf7b39fe6020c9b4dec635b12fb59b0087dd2bc386f9c02b0e9ee63d",
+    "bagOriginalTrace": "6b9402a2ff4700cfbe62e028bf2014adb9ccaed66363d093d8b76542aa839211",
+    "bagRestored": true,
+    "bagRoundTrip": true
+  },
+  "1280k": {
+    "hot": {
+      "#ebbOpen": [
+        504,
+        656.8,
+        272,
+        44
+      ],
+      "#ebbClose": [
+        1120.97,
+        59.83,
+        68,
+        24.64
+      ],
+      "#enter": [
+        466.4,
+        525.6,
+        347.2,
+        94.4
+      ],
+      "[data-key=\"1A\"]": [
+        424.8,
+        459.2,
+        121.6,
+        110.4
+      ],
+      "[data-key=pick1]": [
+        509.6,
+        123.6,
+        262.4,
+        245.6
+      ],
+      "[data-key=lens]": [
+        769.6,
+        440.8,
+        73.6,
+        75.2
+      ]
+    },
+    "events": [
+      35,
+      42,
+      30,
+      46
+    ],
+    "glyphs": {
+      "unique": 514,
+      "missing": [],
+      "copyFallback": []
+    },
+    "shelf": {
+      "longest": "VSL-0019",
+      "max": 124,
+      "wide": [],
+      "scroll": []
+    },
+    "digits": [
+      60,
+      60,
+      60,
+      60,
+      48
+    ],
+    "font": [
+      "Finial16, Jacquard24, EbbPixel, serif",
+      "EbbPixel, Arial, \"Microsoft YaHei\", \"PingFang SC\", \"Noto Sans CJK SC\", \"Noto Sans SC\", sans-serif",
+      "EbbBold, EbbPixel, \"Microsoft YaHei\", \"PingFang SC\", \"Noto Sans CJK SC\", \"Noto Sans SC\", sans-serif",
+      "EbbBold, EbbPixel, \"Microsoft YaHei\", \"PingFang SC\", \"Noto Sans CJK SC\", \"Noto Sans SC\", sans-serif"
+    ],
+    "fight": [
+      [
+        "VSL-0015　引航灯",
+        25.26
+      ],
+      [
+        "本次预估　0 / 4 L ↔　护盾 4 点",
+        19.65
+      ],
+      [
+        "获得 4 点护盾。传递　下游最先发动的器物额外造成 4 点伤害。\n传递　溢水时生效，上游发动后重置。",
+        40.4
+      ]
+    ],
+    "loot": {
+      "box": [
+        438,
+        141
+      ],
+      "max": {
+        "id": "VSL-0019",
+        "used": 133.4,
+        "overflow": false
+      },
+      "overflow": []
+    },
+    "bagTrace": "f4088677cf7b39fe6020c9b4dec635b12fb59b0087dd2bc386f9c02b0e9ee63d",
+    "bagOriginalTrace": "6b9402a2ff4700cfbe62e028bf2014adb9ccaed66363d093d8b76542aa839211",
+    "bagRestored": true,
+    "bagRoundTrip": true
+  },
+  "live": "H I J K G H, fight H I >0.5s"
+}

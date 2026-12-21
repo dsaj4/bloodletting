@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>退潮时分 · 器物说明试读</title>
+<style>
+@font-face{font-family:Finial;src:url(../vault/fonts/Finial16.woff2)}
+@font-face{font-family:Script24;src:url(../chapel/fonts/Jacquard24.woff2)}
+*{box-sizing:border-box}
+body{margin:auto;padding:24px 24px 64px;max-width:1340px;background:#100b0e;color:#efdbbe;font:15px/1.6 "Microsoft YaHei",sans-serif}
+header,nav,section,footer{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font:32px/1.4 Finial,serif;margin:0 0 6px;color:#ffe0a5}
+b{font:40px/1 Script24,serif;color:#d68b51}
+p{margin:6px 0;color:#bda798}
+a,button,select{border:1px solid #855538;color:#efd0a1;padding:6px 12px;cursor:pointer;background:#241618;text-decoration:none;font:inherit}
+a:hover,button:hover{border-color:#ffd499}
+header a,button[aria-pressed=true]{background:#76232a;border-color:#d39b68;color:#fff0c4}
+nav{position:sticky;top:0;background:#100b0efc;margin:20px 0 14px;padding:12px 0;border-block:1px solid #4e3027}
+section{justify-content:start;gap:5px}
+main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+main.wide,.real main{grid-template-columns:1fr}
+article{background:#090508;min-width:0}
+article div{overflow:auto}
+footer{padding:6px 12px;background:#28181a}
+footer a{font-size:14px;padding:3px 9px}
+img{display:block;max-width:100%;margin:auto}
+.real img{max-width:none}
+@media(max-width:780px){main{grid-template-columns:1fr}body{padding:14px 8px}nav{position:static}}
+</style>
+<header><div><b>Bloodletting</b><h1>引航灯</h1></div>
+<div><strong>器物说明　／　四款新字体和 G 版</strong><p>八丁饰尾体与西文编号保持不变。游戏中按 F3 换正文，Shift + F3 返回上一款，F2 对照原版。</p></div>
+<a href="play.html?seed=8">试玩缝合像素</a></header>
+<nav><section>
+<button data-width="1024">1024 × 576</button><button data-width="1280">1280 × 720</button>
+</section>
+<label>场景　<select>
+<option value="fight">引航灯 · 战斗检视</option>
+<option value="shelf">引航灯 · 器物试摆</option>
+<option value="loot">引航灯 · 战利品</option>
+<option value="long">两心罗盘 · 长说明</option>
+<option value="bag">割影灯 · 背包画布</option>
+</select></label>
+<label><input type="checkbox" checked> 原始像素</label></nav>
+<p>战斗截图固定在第 0 秒。原始像素模式下可左右滚动，取消勾选即可适应窗口。试玩从种子 8 开始，切换字体不会暂停战斗。</p>
+<main></main>
+<script>
+const main=document.querySelector('main'), scene=document.querySelector('select'), actual=document.querySelector('input');
+let width='1024';
+function display(){
+  main.replaceChildren();
+  document.body.classList.toggle('real',actual.checked);
+  main.classList.toggle('wide',scene.value==='fight');
+  for(const btn of document.querySelectorAll('button'))btn.setAttribute('aria-pressed',btn.dataset.width===width);
+  for(const [id,name] of Object.entries({h:'缝合像素 12',i:'GNU Unifont 16',j:'长坂点宋 12',k:'Noto Sans SC Bold',g:'上一版 · 系统黑体'})){
+    const card=document.createElement('article');
+    card.innerHTML='<footer><strong></strong><a>试玩这款</a></footer><div><img></div>';
+    const img=card.querySelector('img');
+    img.alt=card.querySelector('strong').textContent=id.toUpperCase()+'　'+name;
+    img.src=(id==='g'?'../finial/':'')+'proof/'+width+'-'+id+'-'+scene.value+'.png';
+    card.querySelector('a').href='play.html?seed=8&copy='+id;
+    main.append(card);
+  }
+}
+for(const btn of document.querySelectorAll('button'))btn.onclick=()=>{width=btn.dataset.width;display()};
+scene.onchange=actual.onchange=display;
+display();
+</script>
+</html>

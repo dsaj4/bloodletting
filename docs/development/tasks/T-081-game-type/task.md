@@ -7,9 +7,9 @@ status: 待审阅
 review: 不适用
 owner: 游戏字体统一专项对话
 updated: 2026-12-21
-stage: 八丁饰尾体 G 版可玩对照待审
-summary: 以第一幕 r1 记录八丁饰尾体试用、中文像素字选型和西文铭牌实机对照。
-recent_change: 用户点选八丁饰尾体 16。已生成 G 版，完成两档离线验证，待审阅。
+stage: 器物小字试读 H 至 K 待审
+summary: 第一幕器物说明、中文像素字和西文铭牌的同局对照与实机验证。
+recent_change: 按用户确认试验四种器物说明小字，对照 G，记录两档实测和许可。
 baseline: act1-20261221-r1 · 87cae61 · 有声 1d76ce4dde04af8f
 branch: codex/game-type
 change_record: docs/development/tasks/T-081-game-type/task.md
@@ -74,3 +74,9 @@ Windows Chrome 离线核对 1024 × 576 与 1280 × 720，两档均核对 56 件
 用户点选八丁饰尾体 16，具体字号和应用场景由本专项试拟。接续 bef0e91，批前工作树和暂存区干净，沿用已通知范围。[对照入口](../../../../explorations/EXP-018-game-type/finial/index.html)和[核对数据](../../../../explorations/EXP-018-game-type/finial/proof/report.json)。样机 25,564,041 字节，SHA-256 为 30a80997bc1b4495c64bd65b93cd7ca69fa714630ee39165e4b706025bde1ac0。
 
 两档 Windows Chrome 离线验证通过。56 件试摆说明、战利品铭牌和六处热区无新增溢出或热区变化。核对背包切换复原、同位心血宽度、四战 153 条事件、实战时钟和两个种子 8 入口。批前批后 npm run check 同为 22 项通过、1 项 T-024 至 T-023 的历史断链失败。未接入公共版本。
+
+### 2026-12-21 · 器物说明小字
+
+用户确认小字像素化试验。接续 e2709ec，开工工作树及暂存区干净，沿用本对话已通知的独占范围。保留 G 的名称、西文和心血，试排缝合像素、Unifont、长坂点宋与 Noto Sans SC Bold。默认 H 由专项建议，尚未采纳。[五档入口](../../../../explorations/EXP-018-game-type/body/index.html)和[实测数据](../../../../explorations/EXP-018-game-type/body/proof/report.json)。单页 25,862,194 字节，SHA-256 为 9fbcd73ef3709ec5ab955ecbdda79dd2442413d930e09d9f0480ab2eda5090ab。
+
+初测字体就绪时访问尚未初始化的 quiet，调整至页面加载后刷新画布。Windows Chrome 离线复测四档各两尺寸通过，56 件说明无横溢或铭牌超高，最大占高 133.4 / 141。六处热区、背包绘字复原、同位心血宽度、四战 153 事件、实战切换时钟通过。五个入口均进入种子 8。批前批后 npm run check 均 22 项通过，同一项 T-024 至 T-023 历史断链失败。未集成。

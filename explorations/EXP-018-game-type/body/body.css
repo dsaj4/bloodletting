@@ -1,0 +1,24 @@
+html[data-copy=h]{--study:EbbPixel}
+html[data-copy=i]{--study:EbbGrid}
+html[data-copy=j]{--study:Lamp12}
+html[data-copy=k]{--study:EbbBold}
+/* Keep names, numerical HUDs and controls on G. Keep the original word colours. */
+html[data-copy][data-type-b]:not([data-copy=g]) :is(
+  #ebbShelf .shelfText, #ebbShelf .termNote, #ebbShelf .extraNote,
+  #ebbHelp .sheetLines, #ebbHelp dl, #ebbHelp p, #ui .effectBody, #ui .quick,
+  #stage #ink .focusStrip.ebbFocus small, #stage #ink .focusStrip.ebbFocus small i,
+  #stage #ink .focusStrip.ebbFocus small .term,
+  #stage #ink .focusStrip.ebbFocus small .amount,
+  #ui .effectBody .amount,#ebbShelf .shelfText .amount,#ebbHelp .amount) {
+  font-family:var(--study), EbbPixel, var(--face-copy);
+  font-weight:400;
+  font-synthesis:none;
+}
+html[data-type-b]:is([data-copy=h],[data-copy=j]) #stage #ink .focusStrip.ebbFocus small {
+  font-size: 15px;
+  line-height:1.35;
+}
+html[data-type-b][data-copy=i] #ebbShelf .shelfText {font-size:16px}
+@media (max-width:1100px){
+  html[data-type-b]:is([data-copy=h],[data-copy=j]) #stage #ink .focusStrip.ebbFocus small {font-size:18.75px}
+}
