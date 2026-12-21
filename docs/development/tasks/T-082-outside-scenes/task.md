@@ -7,9 +7,9 @@ status: 进行中
 review: 不适用
 owner: 战外场景调整专项对话
 updated: 2026-12-21
-stage: 瓶中潮像素标题与踏入时长待审阅
-summary: 登记心脏与血瓶标题重绘、夜航对照、地图踏入试验及战外回归。
-recent_change: 保留夜航像素风，用心脏、血流、引航灯和血瓶替换旅人与船，补充实录。
+stage: 工坊、圣堂与湖灯标题对照待审阅
+summary: 登记战外标题三种叙事方向、原地图踏入时序与回归结果。
+recent_change: 新增工坊、圣堂、湖灯三版可玩对照和实录，未选定正式标题。
 baseline: act1-20261221-r1 · 87cae61 · 有声 1d76ce4dde04af8f
 branch: codex/outside-scenes
 change_record: docs/development/tasks/T-082-outside-scenes/task.md
@@ -61,3 +61,7 @@ change_record: docs/development/tasks/T-082-outside-scenes/task.md
 ### 2026-12-21 标题第二版
 
 从干净的 aa74da0 继续同一标题范围。用户认可像素风，认为小船与红斗篷旅人关联较弱，要求围绕心脏、血瓶和血流再做一版。试验[瓶中潮](../../../../explorations/EXP-019-outside-scenes/README.md)，引航灯分流为视觉提案。原版玩法未变，夜航仍可对照。两档 Chrome 标题和战外专项检查通过，改前改后全仓 22/23，历史断链清单一致。待审阅，未集成。
+
+### 2026-12-21 标题叙事对照
+
+从干净的 6c6bff2 继续同一标题范围。用户要求保留内敛像素风，隐去心脏、血瓶和血流，试做文字提案二、四、五。[三版样机与复测](../../../../explorations/EXP-019-outside-scenes/README.md)沿用菜单与文字框。工坊按编号排在首位，三版均未定案。六组 Chrome 标题检查通过，另测默认入口战外流程。全仓检查前后均为 22/23，历史断链清单一致。未集成。

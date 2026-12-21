@@ -7,7 +7,7 @@ out = here.parents[1] / ".tmp/exp019"
 out.mkdir(parents=True, exist_ok=True)
 
 
-def run(browser, width, touch):
+def run(browser, width, touch, mode):
     p = browser.new_page(viewport=dict(width=width, height=width*9//16),
                          offline=True, has_touch=touch,
                          reduced_motion="reduce" if touch else "no-preference")
@@ -15,9 +15,10 @@ def run(browser, width, touch):
     errors = []
     p.on("pageerror", lambda e: errors.append(str(e)))
     p.on("requestfailed", lambda r: errors.append(r.url[:80]))
-    p.goto((here / "play.html").as_uri()+"?seed=24")
+    p.goto((here / f"title-{mode}.html").as_uri())
     hit = p.tap if touch else p.click
     wait, ev = p.wait_for_function, p.evaluate
+    p.wait_for_url(f"**/play.html?title={mode}")
     wait("Front.active && !document.querySelector('#cover').hidden")
     assert p.inner_text('#enter') == '开始游戏'
     assert ev("""Array.from(document.querySelectorAll('#cover button')).every(e=>{
@@ -25,9 +26,14 @@ def run(browser, width, touch):
       return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight
         &&e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
     })""")
-    before = p.screenshot(path=out/f"pulse-{width}.png")
+    before = p.screenshot(path=out/f"study-{mode}-{width}.png")
     p.wait_for_timeout(350)
     assert (before == p.screenshot()) == touch
+    if touch:
+        for k in "245":
+            p.keyboard.press(k)
+            assert (p.screenshot() == before) == (k == mode)
+        p.keyboard.press(mode)
     for _ in range(2):
         audible = ev("Front.audible")
         hit("#bell")
@@ -68,19 +74,20 @@ def run(browser, width, touch):
         p.keyboard.press("Enter")
     wait("!Front.active && !anim && state.screen==='map'")
     assert ev("JSON.stringify(state)") == state
-    if touch:
+    if touch and mode == "2":
         p.goto((here / "play.html").as_uri()+"?seed=24&title=voyage")
         wait("Front.active")
         assert p.screenshot() == (here / "evidence/title-1024.png").read_bytes()
         hit("#enter")
         wait("!Front.active && state.screen==='map'")
     assert not errors, errors
-    print(width, "OK", flush=True)
+    print(mode, width, "OK", flush=True)
     p.context.close()
 
 
 with sync_playwright() as api:
     browser = api.chromium.launch(channel="chrome")
-    run(browser, 1024, True)
-    run(browser, 1280, False)
+    for mode in "245":
+        run(browser, 1024, True, mode)
+        run(browser, 1280, False, mode)
     browser.close()

@@ -221,6 +221,7 @@ const LowTide=(()=>{
   bank(5,189,24);bank(36,207,24);bank(74,221,27);
   bank(voyage?391:395,voyage?183:186,voyage?27:19);bank(voyage?364:375,voyage?206:210,voyage?29:25);bank(314,220,32);
   // INSERT PULSE
+  // INSERT STUDIES
   function boat(t,p){
     const x=243+round(23*ease(p)),y=181+round(sin(t*1.6))-round(8*ease(p));
     g.save();g.translate(x,y);
@@ -249,7 +250,15 @@ const LowTide=(()=>{
   }
   const stars=[[29,31],[130,26],[188,104],[219,39],[375,83],[53,102],[348,24]];
   function paint(ctx,t,focus,p){
-    g=frame;g.drawImage(land.canvas,0,0);g.drawImage(water.canvas,0,0);
+    g=frame;
+    if(!studies.paint(t,p))legacy(t,p);
+    g.globalAlpha=1-ease((p-.12)/.63);
+    wordmark(focus);
+    g.globalAlpha=1;
+    ctx.save();ctx.scale(4,4);ctx.drawImage(frame.canvas,0,0);ctx.restore()
+  }
+  function legacy(t,p){
+    g.drawImage(land.canvas,0,0);g.drawImage(water.canvas,0,0);
     for(const [x,y,w,c,k,a] of waves){
       const f=sin(k+t*1.45+y*.2);
       g.globalAlpha=a*(.52+.48*f);px(c,x+f*3,y,w)
@@ -270,10 +279,6 @@ const LowTide=(()=>{
     }
     g.drawImage(foreground.canvas,0,0);
     if(!voyage)pulse(t,p);
-    g.globalAlpha=1-ease((p-.12)/.63);
-    wordmark(focus);
-    g.globalAlpha=1;
-    ctx.save();ctx.scale(4,4);ctx.drawImage(frame.canvas,0,0);ctx.restore()
   }
   // Cut the lettering one row at a time. The lower edge stays flat ivory.
   const letters={
@@ -316,5 +321,5 @@ const LowTide=(()=>{
       px('#725664',115+s*12,34)
     }
   }
-  return {paint}
+  return {paint,select:studies.select}
 })();
