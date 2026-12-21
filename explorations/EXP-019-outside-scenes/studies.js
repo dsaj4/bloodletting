@@ -3,16 +3,16 @@
     const {cos,PI,hypot}=Math, tau=2*PI;
     const cache={},night='#0e1223',coal='#090d1a',copper='#93544a',honey='#edac65';
     const modes={'8':nave,'7':ruins,'6':drowned,'2':workshop,'4':chapel,'5':lamps};
-    let mode=new URLSearchParams(location.search).get('title')||'9';
-    function select(k){if(k==='9'||Object.hasOwn(modes,k)){mode=k;return true}}
+    let mode=new URLSearchParams(location.search).get('title')||'0';
+    function select(k){if(k==='0'||k==='9'||Object.hasOwn(modes,k)){mode=k;return true}}
     // INSERT CLERESTORY
     let detailed;
     function paint(t,p,ctx){
-      if(mode==='9'){
+      if(mode==='0'||mode==='9'){
         const old=seed;
         try{
           if(!detailed){seed=512;detailed=highNave()}
-          ctx.drawImage(detailed(t,p),0,0,1600,900);
+          ctx.drawImage(detailed(t,p,mode==='0'),0,0,1600,900);
           frame.clearRect(0,0,W,H)
         }finally{g=frame;seed=old}
         return true

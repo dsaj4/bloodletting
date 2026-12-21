@@ -429,17 +429,71 @@
         g.globalAlpha=.94*ease((x-598)/57)*ease((56-y)/25);px('#0b1023',x,y)
       }
       g.globalAlpha=1;
-      return (t,p)=>{
-        const a=offering(t,p),q=a.phase;
+      // The aortic arch stays anchored as the ventricles contract below it.
+      const heart=[
+        '          12 12',
+        '     12   46 45 12',
+        '     64  155555543',
+        '     54 15665445541',
+        '     43146421112441',
+        '  12 231552  12521  12',
+        '  164223451 2554112451',
+        '   354315522654126651',
+        '   12441354643234421',
+        '  133321245521123331',
+        ' 13554421122133443221',
+        '146654432111455444321',
+        '1565443213456654443221',
+        '1454432154355544443221',
+        '1443221544324444333221',
+        '1332155444432433333221',
+        ' 122543444432233332211',
+        '  1422444443322333221',
+        '   124444433332332221',
+        '    12344333333232221',
+        '     123333333223221',
+        '      12233333222221',
+        '        12233222221',
+        '          12222221',
+        '            11111'
+      ];
+      function relic(t,fall,beat){
+        const y=196+round(sin(t*1.36)+42*fall);
+        const colors=['','#350e26','#67112b','#a31632','#d12238','#f55048','#ffbd87'];
+        const gleam='rgba(255,162,93,'+beat*.32+')';
+        bloom(580,Math.min(235,y+13),32,34,'#ff1537',.38+.28*beat);
+        for(let j=0;j<heart.length;j++){
+          const row=heart[j],muscle=ease((j-8)/9)*beat;
+          const v=y+j-round(2*muscle);
+          if(v>=236)break;
+          for(let i=0;i<row.length;i++){
+            const tone=+row[i];
+            if(!tone)continue;
+            const x=569+i+round((11-i)*.13*muscle);
+            px(colors[tone],x,v);
+            if(tone>=3)px(gleam,x,v)
+          }
+        }
+        bloom(580,235,19,4,'#ff4932',.18+.4*beat)
+      }
+      return (t,p,alive)=>{
+        const a=offering(t,p),q=alive&&!p?0:a.phase;
+        // Keep the idle light independent of the short offering cue.
+        const wave=t*tau/10;
+        const daylight=alive?sin(wave)+.23*sin(wave*1.6):0;
+        const cycle=t%1.36;
+        const beatAt=s=>Math.exp(-(((cycle-s)/.095)**2));
+        const beat=alive?beatAt(.28)+.52*beatAt(.54):0;
+        const light=alive&&!p ? .22*beat : a.light;
         const response=ease((q-.53)/.15)*(p?1:1-ease((q-.79)/.21));
-        const f=.55+.07*sin(t*1.25)+.37*response;
+        const f=.55+(alive ? .19*daylight : .07*sin(t*1.25))+.37*response;
         g=canvas;
         g.drawImage(back.canvas,0,0);
         bloom(cx,cy,99,116,'#ff9454',.25+.5*response);
-        g.globalAlpha=f;g.drawImage(rays.canvas,0,0);
+        g.globalAlpha=Math.min(1,f);g.drawImage(rays.canvas,0,0);
         g.globalAlpha=1;g.drawImage(altar.canvas,0,0);
-        g.globalAlpha=.58+.31*response;g.drawImage(prism.canvas,0,0);
-        g.globalAlpha=.17+.34*response;g.drawImage(rays.canvas,0,0);
+        g.globalAlpha=.58+.31*response+(alive ? .095*sin(wave-.42) : 0);g.drawImage(prism.canvas,0,0);
+        g.globalAlpha=.17+.34*response+.085*daylight;g.drawImage(rays.canvas,0,0);
         g.globalAlpha=1;
         for(let j=0;j<150;j++){
           const k=(j*.618+t*.048)%1;
@@ -478,7 +532,7 @@
         for(const [x,y,h] of falls){
           if(y>412)continue;
           const w=round(3+h*.48);
-          bloom(x,y,2*w,5,'#ff1840',.37+.41*a.light);
+          bloom(x,y,2*w,5,'#ff1840',.37+.41*light);
           px('#e01a3c',x-w,y,w*2);px('#ff9877',x-2,y,4);
           px('#ed1738',x,y,1,h);px('#fd6251',x,y+round((t*1.7+x)%1*h));
           const v=(t*1.3+x*.27)%1;
@@ -492,11 +546,13 @@
           for(let i=238;i<y;i++)px(sin(i*.22-t*6+x)>0?scarlet:ruby,x,i);
           px('#ff7970',x,y+round((308-y)*((t*.89+x*.47)%1)**2),1,3)
         }
-        bloom(580,236,66,22,'#ff0b37',.4+a.light*.54);
-        bloom(578,256,34,46,'#ff2940',.11+a.light*.27);
+        bloom(580,236,66,22,'#ff0b37',.4+light*.54);
+        bloom(578,256,34,46,'#ff2940',.11+light*.27);
         px('#fff6c7',569,236,21);
         const r=q<.55?6:p?0:round(6*ease((q-.59)/.21));
-        if(r){
+        if(alive){
+          if(q<.55)relic(t,p?a.fall**2:0,beat)
+        }else if(r){
           const y=round(210+sin(2*t)*1.5+(q<.55?24*a.fall**4:0));
           jewel(580,y,r,a.light);
           px('#ff8a70',580,y-20,1,10);px('#ffe2bc',577,y-2,2,3);

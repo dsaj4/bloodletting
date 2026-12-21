@@ -30,7 +30,7 @@ def run(browser, width, touch, mode):
     p.wait_for_timeout(350)
     assert (before == p.screenshot()) == touch
     if touch:
-        for k in "9876452":
+        for k in "09876452":
             p.keyboard.press(k)
             assert (p.screenshot() == before) == (k == mode)
         p.keyboard.press(mode)
@@ -87,7 +87,7 @@ def run(browser, width, touch, mode):
 
 with sync_playwright() as api:
     browser = api.chromium.launch(channel="chrome")
-    for mode in "9876452":
+    for mode in "09876452":
         run(browser, 1024, True, mode)
         run(browser, 1280, False, mode)
     browser.close()

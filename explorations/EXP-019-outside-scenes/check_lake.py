@@ -11,7 +11,10 @@ def compare(browser, scene, suffix, boxes):
     page.goto((here / "play.html").as_uri()+suffix)
     page.wait_for_function("Front.active")
     readings = []
-    for t, name in [(0, "before"), (1.25, "after")]:
+    phases = [(0, "before"), (1.25, "after")]
+    if scene == "idle":
+        phases = [(7.5, "shade"), (2.5, "shine"), (0, "rest"), (.28, "beat"), (.54, "echo")]
+    for t, name in phases:
         levels = page.evaluate("""([t,boxes])=>{
           const ctx=$('chapel').getContext('2d');
           LowTide.paint(ctx,t,'',0);
@@ -27,6 +30,13 @@ def compare(browser, scene, suffix, boxes):
         print(name, levels)
         readings.append(levels)
         page.screenshot(path=out/f"{scene}-{name}.png")
+    if scene == "idle":
+        dark, lit, rest, beat, echo = readings
+        assert 25 > lit[0]-dark[0] > lit[1]-dark[1] > 0
+        assert len({sample[2] for sample in readings}) == 1
+        assert beat[3] > echo[3] > rest[3]
+        page.context.close()
+        return
     dark, lit = readings
     # The moon in the interior has its own slow halo. Its change should be
     # smaller than the light cast by the rose, not a full-frame flash.
@@ -42,5 +52,6 @@ with sync_playwright() as api:
     compare(browser, "drowned", "?title=6", [[297,59,44,44],[297,135,44,46],[250,40,20,20]])
     compare(browser, "ruins", "?title=7", [[310,45,22,22],[323,193,32,21],[270,26,13,12]])
     compare(browser, "nave", "?title=8", [[296,67,28,26],[260,156,50,22],[246,31,10,10]])
-    compare(browser, "clerestory", "", [[290,60,31,29],[254,157,67,25],[253,36,10,10]])
+    compare(browser, "clerestory", "?title=9", [[290,60,31,29],[254,157,67,25],[253,36,10,10]])
+    compare(browser, "idle", "", [[290,60,31,29],[254,157,67,25],[253,36,10,10],[284,99,12,12]])
     browser.close()
