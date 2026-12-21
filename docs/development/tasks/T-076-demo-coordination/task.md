@@ -7,11 +7,11 @@ status: 进行中
 review: 不适用
 owner: Bloodletting 开发总控
 updated: 2026-12-21
-stage: 本地 r3 已接入 17 件旧器物，腾讯云沿用 r2
-summary: 总控维护第一幕试玩、独立专项与发布交接，区分本地 r3 与线上 r2。
-recent_change: T-079 补画 17 件，统一奇遇与双方器物，73 件专项检查和本地通关通过。
+stage: 第一幕 r3 已上线，保留 r2 回滚
+summary: 总控维护第一幕试玩、独立专项与发布交接，本地与腾讯云均为 r3。
+recent_change: 原分享链接与本机转发已切换至 r3，公网下载与本地验收版一致，r2 可回滚。
 change_record: docs/development/tasks/T-076-demo-coordination/records/2026-12-21-act1-r3.md
-baseline: 第一幕 r2 · 2424b77、4d1f634、7d7546c · 有声 def20e25cea007e5
+baseline: 第一幕 r3 · 24883cd、T-079 a6bc1a6 · 有声 c04309234be316fc
 branch: codex/first-playable
 ---
 
@@ -19,9 +19,9 @@ branch: codex/first-playable
 
 **[三项分工与共同底版](records/2026-12-21-three-studies.md)**
 
-**[本地 r3 · 血契奇遇与 73 件器物](records/2026-12-21-act1-r3.md)**　·　有声单页位于 `prototypes/first-act/release-20261221-r3/dist/public/index.html`。
+**[线上 r3 · 血契奇遇与 73 件器物](records/2026-12-21-act1-r3.md)**　·　有声单页位于 `prototypes/first-act/release-20261221-r3/dist/public/index.html`。
 
-**[线上 r2 与部署交接](records/2026-12-21-act1-r2.md)**　·　[上一版 r1](records/2026-12-21-act1-release.md)　·　有声单页位于 `prototypes/first-act/release-20261221-r2/dist/public/index.html`。
+**[回滚版本 r2 与部署交接](records/2026-12-21-act1-r2.md)**　·　[首版 r1](records/2026-12-21-act1-release.md)　·　有声单页位于 `prototypes/first-act/release-20261221-r2/dist/public/index.html`。
 
 **[12 月 19 日至 21 日进展与自查](records/2026-12-21-progress-review.md)**　·　[共享版重建清单](records/2026-12-21-rebuild-inputs.json)
 
@@ -63,9 +63,13 @@ T-078 已完成血流接入，T-075 已登记第三版器物文案采纳。T-079
 
 - [x] 接入 T-079 旧器物，复核奇遇、整备、工坊、战利品、五种敌阵和原 56 件。
 
+- [x] 核验 r3 公网发布、缓存更新、开局和回滚路径。
+
 ## 过程记录
 
-- 2026-12-21 总控直接承接[血契奇遇接入与其他器物排查](records/2026-12-21-act1-r3.md)，T-079 承担补画，仅本地交付。
+- 2026-12-21 总控按用户要求交由原部署对话发布 [r3](records/2026-12-21-act1-r3.md)，沿用原分享地址。
+
+- 2026-12-21 总控直接承接[血契奇遇接入与其他器物排查](records/2026-12-21-act1-r3.md)，T-079 承担补画，先完成本地验收。
 
 - 2026-12-21 总控直接承接[第二次集中合版和线上更新](records/2026-12-21-act1-r2.md)。
 - 2026-12-21 总控直接承接[三项登记和对话分工](records/2026-12-21-three-studies.md)，保留已部署 r1。
