@@ -148,4 +148,4 @@ async function* carvings(cards){
     }
   }
 }
-module.exports={carvings};
+module.exports={carvings,solid};
