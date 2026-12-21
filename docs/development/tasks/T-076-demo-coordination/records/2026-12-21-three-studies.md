@@ -5,9 +5,9 @@ subtype: ticket
 status: 已完成
 review: 不适用
 updated: 2026-12-21
-summary: 固定 r1 作为三个独立专项的共同输入，区分文字样式、场景布局和战斗过场。完成状态仅指分工登记。
-recent_change: 用户要求分别新开三个对话。总控维护底版、公共索引和后续集成。
-change_record: docs/development/tasks/T-076-demo-coordination/task.md
+summary: 记录字体、战外场景和战斗演出的独立对话、工作树、r1 输入和转场分工。完成状态仅指启动登记。
+recent_change: 核对三个新对话均已启动，工作树从 205b0f6 检出，恢复包和版本摘要一致。
+change_record: docs/development/tasks/T-076-demo-coordination/records/2026-12-21-three-studies.md
 ---
 
 # 第一幕三个专项的共同输入与交接
@@ -29,6 +29,16 @@ change_record: docs/development/tasks/T-076-demo-coordination/task.md
 三边各写本树的任务目录和探索目录，脚本从不可变的 r1 读取输入，只生成自己的样机。主树保存启动时的任务卡，专项进度以各自分支为准。总控协调公共接入和声音组装。具体首轮切入点是建议，专项可按用户反馈调整。
 
 ## 实际结果与证据
+
+2026-12-21 17:27（北京时间），总控核对三个新对话均已启动，各自从 `205b0f6` 检出。三份 `inputs.zip` 和 `sha256.json` 与主工作树逐字节相同。下列路径相对于本机 `C:/Users/Administrator/.codex/worktrees/`。开工补报和制作进度由各对话记在自己的任务页。
+
+| 专项 | 对话 ID | 工作树 | 实时任务页 |
+| --- | --- | --- | --- |
+| T-081 | `01a297ec-a3e0-7842-bef5-2baf02e7d632` | `6c25/bloodletting/` | `docs/development/tasks/T-081-game-type/task.md` |
+| T-082 | `01a297ec-bafb-7800-8ac7-229dcf4914a3` | `042f/bloodletting/` | `docs/development/tasks/T-082-outside-scenes/task.md` |
+| T-083 | `01a297ec-c96e-7e51-a492-5c88e02083f9` | `7fdf/bloodletting/` | `docs/development/tasks/T-083-battle-motion/task.md` |
+
+任务和探索入口可从工作台地图查阅。本批登记前后主工作区检查均为 27/33，六项并行工具测试停在规则 02 的审阅检查。独立检出均为 22/23，T-024 到 T-023 的历史引用仍缺失。
 
 已核对[两版完整摘要](../../../../../prototypes/first-act/release-20261221/sha256.json)。有声页前缀 `1d76ce4dde04af8f`，普通页 `04e291ada07c6f33`。[种子 24 战报](2026-12-21-act1-battle.json)共四战 153 条事件。新检出不包含生成页，可在各自树根使用未占用的临时输出目录。
 
