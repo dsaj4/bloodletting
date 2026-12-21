@@ -7,9 +7,9 @@ status: 待审阅
 review: 不适用
 owner: 游戏字体统一专项对话
 updated: 2026-12-21
-stage: 中文原生点阵方案 F 已实测，待用户判断
-summary: 以有声 r1 对照四轮游戏字体方案，记录原生点阵、哥特式西文与数字排版实测。
-recent_change: 保留 E 版西文，增加精品点阵体 9×9 中文及两档实机对照。
+stage: 游戏字体合集已筛选，候选待审
+summary: 以第一幕 r1 为底稿，记录游戏字体资源、中文点阵和西文铭牌对照。
+recent_change: 从游戏字体合集中筛选四款中文字体，交付同场景截图与可输入试字页。
 baseline: act1-20261221-r1 · 87cae61 · 有声 1d76ce4dde04af8f
 branch: codex/game-type
 change_record: docs/development/tasks/T-081-game-type/task.md
@@ -64,3 +64,7 @@ Windows Chrome 离线核对 1024 × 576 与 1280 × 720，两档均核对 56 件
 用户肯定 E 西文，要求中文增强像素感。接续 e28a87a，批前树和暂存区干净，沿用已通知范围。试排 7×7 和 9×9 两种字重后建议[候选 F](../../../../explorations/EXP-018-game-type/bitmap/index.html)，保留 E 西文和长正文。见[许可及复测](../../../../explorations/EXP-018-game-type/README.md)。样机 25,602,439 字节，SHA-256 为 2b928fc808b05414c9496c65523aee611e8e635e019b2a399a2761be35e8612b。
 
 两档 Windows Chrome 离线检查通过，含 56 件说明、热区、心血宽度、种子 24 战报和正常计时。初测背包截图一次不一致，复测脚本等待字体就绪和两帧绘制后，两档背包往返及原画面一致。另验 F3 同局 E、F 开始按钮与各版截图一致，两个入口均为种子 8。npm run check 批前批后均 22 项通过、同一处 T-024 至 T-023 历史断链失败。候选未采纳，未集成。
+
+### 2026-12-21 · 专用字体合集
+
+按用户要求查找游戏字体收藏。接续 f4c1aa3，批前工作树与暂存区为空，沿用既有范围。[离线选集](../../../../explorations/EXP-018-game-type/vault/index.html)含四款新字与 F 版粗体。实测两档、20 张游戏截图片段，标题无溢出，开始按钮边界一致。另核对试字、字号、回退提示和离线加载。仅试排标题，西文及可玩版未变。批前批后 npm run check 均 22 项通过、同一项 T-024 至 T-023 历史断链失败。

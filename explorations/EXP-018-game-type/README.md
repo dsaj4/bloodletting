@@ -5,14 +5,22 @@ subtype: exploration
 status: 探索中
 review: 待审阅
 updated: 2026-12-21
-summary: 第一幕中文点阵与西文铭牌选型，含精品点阵体、圣堂铭文、缝合像素和系统字实机对照。
-recent_change: 新增 F 版精品点阵体 9×9 粗体与常规体，保留 Jacquard 24，F3 同局比较上一版。
+summary: 游戏字体合集、四款中文点阵试排和第一幕历轮实机对照，含来源与授权。
+recent_change: 新增游戏字体选集，对照长坂点宋、八丁饰尾体、人偶仿宋与 F 版，可输入汉字。
 change_record: docs/development/tasks/T-081-game-type/task.md
 ---
 
 # EXP-018 游戏字体统一
 
 ## 目标与核心假设
+
+### 第五轮 · 游戏字体选集
+
+[本地试字](vault/index.html) · [五款并排](vault/proof/selection.png)。用户希望从专门的游戏字体合集寻找候选。可从 [Panoply Games 的游戏像素字收藏](https://itch.io/c/6950268/pixel-fonts)、[奇幻游戏像素字](https://itch.io/game-assets/top-sellers/store/tag-fantasy/tag-pixel-font)、[MoonPX 多字体试排](https://moonpx.art/pixel-fonts)和[点阵字体目录](https://github.com/kqakqakqa/bitmap-font-gallery)继续筛选。专为游戏制作的 [Silver](https://poppyworks.itch.io/silver) 另有授权条件，本轮只列入口。
+
+优先试 [长坂点宋 12](https://github.com/yzdnn/ChangBanDianSong-12) 的三倍像素按钮和[八丁饰尾体 16](https://github.com/yzdnn/BaDingShiWeiTi-16) 的两倍像素地图名。另附[长坂点宋 16](https://github.com/yzdnn/ChangBanDianSong-16) 简体版和[人偶仿宋 16](https://github.com/yzdnn/RenOuFangSong-16)。四个中文子集按上列顺序分别为 45,444、58,640、48,028、64,376 字节，改名后按 SIL OFL 1.1 随附各自声明。保留 937 个汉字的轮廓，移除内嵌位图表，超出范围由系统字体显示。页面试排栏为单独字样，截图栏为游戏实机。尚未替换可玩版。
+
+[截图脚本](vault/capture.py)以 F 版种子 8 离线启动，仅在内存中改标题字族与字号，复测 1024 × 576 和 1280 × 720。用 Python、Playwright 和 Chrome 即可运行。若需[重做子集](vault/pack.py)，从四个仓库 Fonts 目录取脚本指定的同名 TTF 和对应根目录 OFL.txt，在本树 .tmp 保存 TTF 及以仓库名命名的 .txt 声明，准备首轮 r1 输入和 fontTools、Brotli。脚本锁定 TTF 摘要。
 
 ### 第四轮 · 精品点阵体 9×9
 

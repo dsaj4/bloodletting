@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>退潮时分 · 游戏字体选集</title>
+<style>
+@font-face{font-family:J;src:url(../chapel/fonts/Jacquard24.woff2)}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:1240px;padding:24px;color:#ebd4b0;background:#100c0e;font:15px/1.6 "Microsoft YaHei",sans-serif}
+header,nav,footer{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header{justify-content:space-between}
+h1{font:32px/1.2 Lamp16,serif;margin:4px 0 12px}
+p{margin:4px 0;color:#c3ad97}
+b{font:42px/1 J,serif;color:#d89359}
+a{color:#ebc791;text-underline-offset:4px}
+nav{border-block:1px solid #68402e;padding:14px 0;margin:14px 0 6px}
+button,input,select{font:inherit;border:1px solid #835037;padding:6px 10px;background:#271b1a;color:#f7e2bb}
+button,select{cursor:pointer}
+input{max-width:100%;width:200px}
+button[aria-pressed=true]{background:#792831;border-color:#d99157}
+article{display:grid;grid-template-columns:180px repeat(2,minmax(0,1fr)) minmax(150px,1fr);align-items:center;background:#170f11;border-bottom:1px solid #4d3025}
+article div{padding:12px}
+strong{display:block;font-size:16px}
+small{display:block;font-size:13px;color:#c6a17a}
+img{width:auto;max-width:100%;margin:auto;display:block}
+aside{font-size:13px;color:#ba9982;margin:8px 0 18px}
+output{text-align:center;display:block;color:#ffe2ae;letter-spacing:2px;overflow-wrap:anywhere;text-shadow:0 2px #662713;padding:6px}
+footer{margin:22px 0}
+@media(max-width:950px){article{grid-template-columns:1fr 1fr}body{padding:12px}nav{gap:8px}}
+@media(max-width:540px){article{grid-template-columns:1fr}output{padding-bottom:20px}}
+</style>
+<header><div><b>Bloodletting</b><h1>赤潮圣堂</h1></div>
+<p>第一幕　／　中文像素字体选集<br>开始按钮与地图取自游戏，试排文字可以修改。</p></header>
+<nav>
+<div><button aria-pressed="true" data-w="1024">1024 × 576</button>
+<button aria-pressed="false" data-w="1280">1280 × 720</button></div>
+<label>试排　<input value="引航灯" maxlength="24"></label>
+<label>字号　<select><option value="0">推荐倍数</option><option>24</option><option>32</option><option>36</option><option>48</option></select></label>
+<button id="next">换一组字</button>
+</nav>
+<aside>左起为字库、开始按钮、地图、试排。字号仅改变试排栏。图片随窗口缩小，点图查看原始像素。<span id="note"></span></aside>
+<main></main>
+<footer>继续找字
+<a href="https://github.com/kqakqakqa/bitmap-font-gallery">点阵字库目录</a>
+<a href="https://moonpx.art/pixel-fonts">MoonPX 多字体试排</a>
+<a href="https://itch.io/c/6950268/pixel-fonts">Panoply Games 选集</a>
+<a href="https://itch.io/game-assets/top-sellers/store/tag-fantasy/tag-pixel-font">奇幻像素素材</a>
+<a href="https://poppyworks.itch.io/silver">Silver 游戏字库</a>
+</footer>
+<script>
+const rows=[
+ ['Lamp12','长坂点宋 12','ChangBanDianSong-12',36,'粗笔画，三倍点阵'],
+ ['Lamp16','长坂点宋 16','ChangBanDianSong-16',32,'简体版，双倍点阵'],
+ ['Finial16','八丁饰尾体 16','BaDingShiWeiTi-16',32,'收笔带方形饰尾'],
+ ['Doll16','人偶仿宋 16','RenOuFangSong-16',32,'手写感，斜捺化为点'],
+ ['TileHeavy','精品点阵 9×9','',30,'上一版 F · 粗体']
+];
+const input=document.querySelector('input'),size=document.querySelector('select');
+for(const [id,name,repo,px,hint] of rows){
+ const folder=repo?'fonts/':'../bitmap/fonts/';
+ const face=new FontFace(id,'url('+folder+id+'.woff2)');
+ document.fonts.add(face);
+ face.load().catch(()=>document.querySelector('#note').textContent='字体加载失败，请检查本地文件。');
+ const row=document.createElement('article');
+ row.innerHTML='<div><strong>'+name+'</strong><small>'+hint+' · '+px+'px</small><a href="'+
+ (repo?'https://github.com/yzdnn/'+repo:'https://github.com/scott0107000/BoutiqueBitmap9x9')+
+ '">来源</a>　<a href="'+folder+(repo?id:'LICENSE')+'.txt">许可</a></div>'+
+ '<a><img alt="'+name+' 开始游戏"></a><a><img alt="'+name+' 赤潮圣堂"></a><output></output>';
+ row.id=id;
+ document.querySelector('main').append(row);
+}
+function show(width){
+ for(const btn of document.querySelectorAll('[data-w]'))btn.setAttribute('aria-pressed',btn.dataset.w===width);
+ for(const [id] of rows)document.getElementById(id).querySelectorAll('img').forEach((img,i)=>{
+   img.src=img.parentElement.href='proof/'+width+'-'+id+'-'+(i?'map':'start')+'.png';
+ });
+}
+function update(){
+ for(const [id,,,px] of rows){
+   const out=document.querySelector('#'+id+' output');
+   out.style.fontFamily=id+',serif';
+   out.style.fontSize=(Number(size.value)||px)+'px';
+   out.textContent=input.value;
+ }
+ const missing=[...new Set([...input.value].filter(c=>!coverage.includes(c)&&c.trim()))];
+ document.querySelector('#note').textContent=missing.length?' 系统回退字形　'+missing.join(' '):' 当前文字均在第一幕字库内。';
+}
+let n=0;
+document.querySelector('#next').onclick=()=>{input.value=['引航灯','割影灯','赤潮圣堂','两心罗盘','开始游戏'][++n%5];update()};
+for(const b of document.querySelectorAll('[data-w]'))b.onclick=()=>show(b.dataset.w);
+const coverage="一三上下不与且东两丧个中为主举么义之乐乘也买乳了争二于互五些交亭亮人什仅仍从仓他付代以仪们件价任份众优会传伤估但位低住体余你使例供依侧便促保信修俯倒候借值倾做停储催像充先光免入全六兰共关其养兼兽内册再冰决冷净准凋减凑凝几凡凹出击刀刃分切划列则刚初判利别到制刷刺刻前剥剩剪副割劈加动助励勾包化北匙医升半单占卡印即却压厚原去又叉及双反发取受变口句另只召可右叶号司各合吊同名后向吗含听启吸吹吻员呼命和咬品响哑哪唤唯唱喉嗜嘱嘴器四回因固图圈圣在地场均坊坐坛坝垂型垒基堂填境增墨壁声壳处备复外多夜够大太失头奇奏契奔奖套好如妥始子孔字存它守完定实客害家容宽寄对导封射将小少尖尚就尸尽尾局层居屏属岔岸巡工左巨差己已币布帆带帧帮常幅幕干平并床应底度座庭开弃式弓引弦弩弱弹强归当录形影往待很律得徽心必快态怎性总恒恢息悬情惯想意慢戏成戒或战截所手才扑打托扛扣扩扶找承把投抢护报抬抵抽拆拇拉拍拖拢拨择拾拿持挂指按挑挡挨捞损换掉掌排探接控推掩提握搏搭摆摇摘撕撞撤播攀攒支收改攻放效敌散数敲整文斗斜斧断新方施旁旅旋旗无旧早旱时明易是显普晶暂暖曲更替最有望朝期木未本朵杀束条来杯松构枕枚果架查标样根格桅框案桌梆检棺椅楼槛模横次款止正此步武残段母每比气水求汇汩沉没河沸油沾沿泄法注泵洁洒洪活派流浊浏浮海浸消涌涝涨液涸淋淌淬深淹清渊游源溢溺滚满滴漂漏演漫潜潮激灌火灯灰灵炉炮点炼热然照熔爪片牌牙物状狂独猎獠玩环现玻珀珠理琥璃瓣瓶瓷生用由甲画界留疏痕白的皮皿益盐盖盘目直相盾省看眼着睁短石码破础确碎碑碰示祭离种秒积称移程稍稳稿空穿突窗立竖站章童端笔笛第等筑算管箱精索紧繁红约纸线组细终经结绕绘给绝继绪续缓编缘缝缩缸罐罗置翻者而耗耳联股肩肺胆背胎胜胸能脉脏脐脚脱腔腕腹膜臂自至舌航般舱舵舷船色节芯花苏苗苞若英荡获菊萼落蓄薄虚虹蛾蝎蟹血行衣补表袋袖被裂装褶西要见观规视览角解触言誓警计认让记论设词试该语误请读谁调谢败货质贴费贼资赠赤走赶起趁超越足跌跑跨路跳身躯躲车轨转软载较输边达过运近返还这进远连迟退适逆选透逐递通速造逼遇道遗遭邻部都配醒释里重量金钟钩钳钻铁铃铅铜铭链销锁错锚锤锥键锯锻镜长门闭间阅防阵阶阻附际降限除随难集雕零雷需震露静非靠面音页顶顺须预领颈频颗题额风食馈首马骨髓高鱼鲨鲸鳃鳞鸥鹈鹕黑默鼓齐齿龙";
+input.oninput=size.onchange=update;
+show('1024');update();
+</script>
+</html>
