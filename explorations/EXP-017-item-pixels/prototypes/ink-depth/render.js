@@ -139,7 +139,7 @@ const Ink = (() => {
           // The black underprint closes subpixel gaps at the cut edges.
           r*=a/255;g*=a/255;b*=a/255;a=255;
         }
-        const strength=glass(key,u,v,r,g,b);
+        const strength=InkModels[key].relic?0:glass(key,u,v,r,g,b);
         if(strength>.02){
           // The channels hold a shallow film. The deep eye dominates the
           // apparent capacity and should read close to half at 50 percent.
@@ -148,7 +148,9 @@ const Ink = (() => {
         }
         const eye=key==='crab'&&v>510&&v<595&&r>119&&g>b*2;
         const value=flat?1:eye?1.13:m==='tongue'?1.15:(.88+.21*L)*(1-.47*occ);
-        r*=value;g*=value;b*=value;
+        const exposure=InkModels[key].gain||1;
+        if(InkModels[key].amber&&r>g*1.45)g+=.22*r;
+        r*=value*exposure;g*=value*exposure;b*=value*exposure;
       }
       out[idx]=r;out[idx+1]=g;out[idx+2]=b;out[idx+3]=a;
     }

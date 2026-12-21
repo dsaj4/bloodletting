@@ -53,8 +53,8 @@ function insert(text,anchor,chunk){
   if(pos<0||text.lastIndexOf(anchor)!==pos)throw Error('Missing or repeated anchor '+anchor);
   return text.slice(0,pos)+chunk+text.slice(pos);
 }
-async function build(root,audio,folder=__dirname,makeArt=plates,makeCode){
-  const pages=sources.slice(0,audio?2:1).map(([name,file,id])=>{
+async function build(root,audio,folder=__dirname,makeArt=plates,makeCode,inputs=sources){
+  const pages=inputs.slice(0,audio?2:1).map(([name,file,id])=>{
     const source=fs.readFileSync(path.join(root,file));
     if(digest(source)!==id)throw Error('Changed input '+file);
     return [name,source.toString('utf8')];

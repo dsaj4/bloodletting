@@ -15,7 +15,17 @@ source = """console.log(JSON.stringify([
 next_set = "--series" in sys.argv
 if next_set:
     source = source.replace("require('./mesh.js')", "require('./series/sculpt.cjs')()")
-models, palette = json.loads(subprocess.check_output(["node", "-e", source], cwd=root))
+library = "--library" in sys.argv
+if library:
+    root = root / "series" / "library"
+    process = subprocess.Popen(["node", "models.cjs"], cwd=root, stdout=subprocess.PIPE)
+    models = dict(json.loads(line) for line in process.stdout)
+    assert process.wait() == 0 and len(models) == 48
+    palette = json.loads(subprocess.check_output([
+        "node", "-e", "console.log(JSON.stringify(require('./render.js').palettes))"
+    ], cwd=root.parent.parent))
+else:
+    models, palette = json.loads(subprocess.check_output(["node", "-e", source], cwd=root))
 if next_set:
     root = root / "series"
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -104,6 +114,13 @@ if next_set:
              ("medic", "0017 · 船医的提灯", 0, 0, 2.45),
              ("pelican", "0021 · 母鹈鹕", 2.65, 0, 4.06)]
 
+if library:
+    scene.render.resolution_y = 1350
+    setup = [(key, model["title"], (i % 8 - 3.5) * 2.5, (2.5 - i // 8) * 2.5,
+              2.32 if model["cols"] > 1 or model["rows"] > 1 else 2.06)
+             for i, (key, model) in enumerate(models.items())]
+    fronts = {}
+
 for key, name, dx, dz, size in setup:
     model = models[key]
     group = bpy.data.collections.new(name)
@@ -114,9 +131,17 @@ for key, name, dx, dz, size in setup:
     mount.location = (dx, 0, dz)
     pose = Matrix.Rotation(radians(model['pitch']), 4, 'X') @ Matrix.Rotation(radians(model['yaw']), 4, 'Z')
     mount.rotation_euler = pose.to_euler()
-    image = bpy.data.images.load(str(root / "art" / (key + ".png")))
-    image.filepath_raw = "//art/" + key + ".png"
-    front = material(key + " · full", image=image)
+    if library:
+        letter = model["atlas"]
+        if letter not in fronts:
+            image = bpy.data.images.load(str(root / "art" / (letter + ".png")))
+            image.filepath_raw = "//art/" + letter + ".png"
+            fronts[letter] = material("Ink · " + letter, image=image)
+        front = fronts[letter]
+    else:
+        image = bpy.data.images.load(str(root / "art" / (key + ".png")))
+        image.filepath_raw = "//art/" + key + ".png"
+        front = material(key + " · full", image=image)
     for part in model["parts"]:
         build_part(part, model, size, group, mount,
                    dict(sides, ink=front, tongue=front, enamel=front))
@@ -128,7 +153,7 @@ scene.collection.objects.link(cam)
 cam.location = (0, -14, 0)
 cam.rotation_euler.x = pi/2
 camera.type = "ORTHO"
-camera.ortho_scale = 8.7
+camera.ortho_scale = 20.2 if library else 8.7
 
 for name, position, energy in [
         ("Key", (-3, -6, 6), 205), ("Rim", (5, 1, 3), 95)]:
@@ -150,5 +175,7 @@ for area in bpy.context.screen.areas:
         view.shading.color_type = 'TEXTURE'
 
 filename = "siblings.blend" if next_set else "ink-depth.blend"
+if library:
+    filename = "library.blend"
 bpy.ops.wm.save_as_mainfile(filepath=str(root / filename),
                             compress=True, relative_remap=False)

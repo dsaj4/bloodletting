@@ -5,14 +5,16 @@ subtype: exploration
 status: 探索中
 review: 待审阅
 updated: 2026-12-21
-summary: 《退潮时分》物品正式墨绘简模基准、八件正样与其余 48 件的批量重制。
-recent_change: 用户采纳正式物品美术基准，保留八件正样，按当前试玩清单重制其余 33 件容器和 15 件圣物。
-change_record: docs/development/tasks/T-079-item-pixels/records/2026-12-21-art-baseline.md
+summary: 《退潮时分》物品墨绘简模正式基准、八件正样和全表 56 件的离线试玩、图鉴、源件与验证。
+recent_change: 完成其余 48 件重制，覆盖全表 41 件容器和 15 件圣物，交付 32 组真实战利品、图鉴、模型和图条导出。
+change_record: explorations/EXP-017-item-pixels/records/2026-12-21-ink-library.md
 ---
 
 # EXP-017 器物像素形态与 2D 渲染探索
 
 **[正式物品美术基准 · 2026-12-21](../../docs/development/tasks/T-079-item-pixels/records/2026-12-21-art-baseline.md)**　·　[八件正样](records/ink-eight.png)
+
+**[物品图鉴 · 全 56 件](prototypes/ink-depth/series/library/catalog.html)**　·　[独立试玩](prototypes/ink-depth/series/library/index.html)　·　[战利品 · 32 组](prototypes/ink-depth/series/library/loot.html)　·　[48 件新作整板](records/ink-48.png)　·　[实战](records/ink-library-fight.png)　·　[源件、图条提取与复测](records/2026-12-21-ink-library.md)
 
 **[战利品预览 · 五组三选一](prototypes/ink-depth/series/loot.html)**　·　[首屏](records/ink-loot.png)　·　[展开铭牌](records/ink-loot-plaque.png)　·　[预览与复测记录](records/2026-12-20-ink-loot.md)
 

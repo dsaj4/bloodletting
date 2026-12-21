@@ -54,7 +54,7 @@ function socket(g,x,contact){
   }
   g.restore();
 }
-function mount(data,side,w,h){
+function mount(data,side,w,h,connector){
   const art=createCanvas(side,side),dst=createCanvas(w,h),g=dst.getContext('2d');
   art.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(data),side,side),0,0);
   const sx=(side-w)/2,sy=(side-h)/2;
@@ -72,7 +72,8 @@ function mount(data,side,w,h){
     let y=0;
     while(y<h&&pixels[(y*w+x)*4+3]<128)y++;
     assert.ok(y<h,'unconnected mouth at '+x);
-    socket(p,x,y);
+    if(connector)connector(p,x,y,socket,pixels,w);
+    else socket(p,x,y);
   }
   g.drawImage(ports,0,0,w,h);
   return Buffer.from(g.getImageData(0,0,w,h).data);
@@ -118,4 +119,4 @@ if(require.main===module){
   build(process.argv[2],process.argv.includes('--audio'),__dirname,plates,code)
     .catch(e=>{console.error(e);process.exitCode=1;});
 }
-module.exports={code,plates,fitted};
+module.exports={code,plates,fitted,mount,pack};

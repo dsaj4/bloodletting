@@ -3,15 +3,15 @@ id: T-079
 title: 器物像素形态与 2D 渲染探索
 kind: record
 subtype: task
-status: 进行中
+status: 待审阅
 review: 不适用
 owner: 器物美术试验对话（第六轮起）
 updated: 2026-12-21
-stage: 已正式采纳墨绘简模，批量重制其余 48 件物品
-summary: 《退潮时分》物品正式墨绘简模基准、八件正样与其余 48 件的批量重制。
-recent_change: 用户采纳正式物品美术基准，保留八件正样，按当前试玩清单重制其余 33 件容器和 15 件圣物。
-change_record: docs/development/tasks/T-079-item-pixels/records/2026-12-21-art-baseline.md
-baseline: 8caa61a 与 T-076 固定试玩 7bea36b97d487c83，第五轮另用 4d67269aadb45a22 与 c24a8b8455a3f8dd，第六轮使用 899a382，第七轮使用 e7a9462，第八轮使用 f7b4535 和文案第二版 af304bd 对应的试玩
+stage: 画法已正式采纳，48 件新作完成并待审图
+summary: 《退潮时分》物品墨绘简模正式基准、八件正样和全表 56 件的离线试玩、图鉴、源件与验证。
+recent_change: 完成其余 48 件重制，覆盖全表 41 件容器和 15 件圣物，交付 32 组真实战利品、图鉴、模型和图条导出。
+change_record: explorations/EXP-017-item-pixels/records/2026-12-21-ink-library.md
+baseline: 8caa61a 与 T-076 固定试玩 7bea36b97d487c83，第五轮另用 4d67269aadb45a22 与 c24a8b8455a3f8dd，第六轮使用 899a382，第七轮使用 e7a9462，第八轮使用 f7b4535 和文案第二版 af304bd 对应的试玩，全表沿用 bef7088 和 793d49a5d4ecf198、2a816bddc04443e0 两份试玩
 branch: codex/item-ink-depth
 ---
 
@@ -43,6 +43,9 @@ branch: codex/item-ink-depth
 - 主工作区只读图册 `D:/bloodletting/docs/development/tasks/T-066-scene-art/records/2026-12-18-baseline/README.md`。
 
 ## 完成条件与进度
+
+- [x] [正式画法决定](records/2026-12-21-art-baseline.md)已登记。沿用八件，新增 33 件容器和 15 件圣物，覆盖现行 56 件。交付[全表图鉴](../../../../explorations/EXP-017-item-pixels/prototypes/ink-depth/series/library/catalog.html)、[独立试玩](../../../../explorations/EXP-017-item-pixels/prototypes/ink-depth/series/library/index.html)、[战利品](../../../../explorations/EXP-017-item-pixels/prototypes/ink-depth/series/library/loot.html)及[源件和复测记录](../../../../explorations/EXP-017-item-pixels/records/2026-12-21-ink-library.md)。
+- [ ] 本批具体新图待审阅。共享入口仍由集成负责人维护。
 
 - [x] 交付[离线试样](../../../../explorations/EXP-017-item-pixels/prototypes/index.html)，含原版、候选轮廓及渲染差异。
 - [x] 对照实机大小与像素放大图，记录[剪影、材质和隔着玻璃的辨识度](../../../../explorations/EXP-017-item-pixels/records/2026-12-19-review.md)。
@@ -89,3 +92,4 @@ branch: codex/item-ink-depth
 - 2026-12-20 19:33（UTC+8）从首批干净提交 `32b3028` 开始已报第二阶段。重构浮标钟、船医的提灯与母鹈鹕。三件共 26 个分件，八件各 55 个角度、12 种摆向的干湿逐档检查通过。实测左右择食、首战获胜及独立重放。全仓 22/23，历史失效引用相同。待审阅双钟混排、腹囊与水线。
 - 2026-12-20 20:02（UTC+8）向 T-076 总控 `01a28c88-12d8-7501-8ca5-556f9ea4dc5a` 送达战利品画面补报。沿用 0aa2 独立树干净的 `7a6e4bb`，仅写本任务页、EXP-017 和本树临时目录。用户认可八件版本。新增独立战利品预览，普通及有声版已复测。正常开战两套阵容均获胜并重放一致。全仓检查改前改后 22/23，15 处历史失效引用不变。
 - 2026-12-21 10:17（UTC+8）向 T-076 总控 `01a28c88-12d8-7501-8ca5-556f9ea4dc5a` 送达正式采纳与批量重制补报。从 0aa2 独立树干净的 `bef7088` 继续，核对当前普通、有声入口 `793d49a5d4ecf198`、`2a816bddc04443e0`。仅写本任务目录、EXP-017 和本树临时目录。改前 22/23，15 处失效引用与上轮相同。
+- 2026-12-21 基准决定单独提交 `93f6207`。完成 48 件重制和 56 件图鉴，普通版 `50bd912b845bf1a5` 和有声版 `f82f3009e384b469` 均可重复构建。已复测 55 种容器摆法、15 件圣物、全表检视、整备、实战与战利品。重开验证 108 个封闭分件，按编号导出 182 张图条。 全仓改前、改后均 22/23，历史失效引用 15 处逐项一致，本任务与 EXP-017 无失效引用。

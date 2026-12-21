@@ -1,0 +1,33 @@
+<header>
+  <div><small>BLOODLETTING　 /　 退潮时分</small><h1>物品图鉴</h1></div>
+  <nav aria-label="类别">
+    <button data-kind="all" aria-pressed="true">全部 56</button>
+    <button data-kind="new">新制 48</button>
+    <button data-kind="vessel">容器 41</button>
+    <button data-kind="relic">圣物 15</button>
+  </nav>
+  <a href="?seed=24">返回标题　×</a>
+</header>
+<div class="tools">
+  <input type="search" placeholder="名称、编号或效果" aria-label="搜索物品">
+  <span class="counter"></span>
+  <label for="charge">血腔</label>
+  <input type="range" aria-label="血腔" id="charge" min="0" max="100" value="65">
+  <span class="level">65%</span>
+  <label class="water"><input type="checkbox" id="immerse">浸水</label>
+</div>
+<main>
+  <section aria-label="物品列表"></section>
+  <p class="empty" hidden>未找到物品</p>
+  <aside>
+    <div class="id"></div><h2></h2>
+    <div class="port"></div>
+    <div class="face"><div></div><canvas class="casting" width="600" height="380"></canvas></div>
+    <div class="turn"><label for="turn">侧转</label>
+      <input type="range" id="turn" min="-27" max="27" step="3" value="0">
+      <button class="angle" title="回到正面" aria-label="回到正面"></button></div>
+    <div class="note"></div>
+    <canvas class="gauge" width="312" height="180"></canvas>
+    <footer><a data-go="bag">放进整备</a><a data-go="reward">查看战利品</a></footer>
+  </aside>
+</main>
