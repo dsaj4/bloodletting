@@ -7,11 +7,11 @@ status: 进行中
 review: 不适用
 owner: Bloodletting 开发总控
 updated: 2026-12-21
-stage: 第一幕 r1 已部署，组织字体、战外场景与战斗演出三个独立专项
-summary: 总控维护试玩版本、专项对话和集成分工，按用户指定的默认方式接收新任务。
-recent_change: 登记 T-081 至 T-083 的共同底版和转场边界。用户向总控交代具体新任务或明确专项时，默认分别新开对话。
-change_record: docs/development/tasks/T-076-demo-coordination/records/2026-12-21-three-studies.md
-baseline: d8c39da 与 292 份输入，T-079 的 105298f，试玩 1d76ce4dde04af8f
+stage: 第一幕 r2 完成合版和本地验证，已交部署
+summary: 总控维护第一幕试玩、独立专项与发布交接，当前集中合版为 r2。
+recent_change: 合并三项视听改动并复验四战、器物及标题，保留 r1 回滚点。
+change_record: docs/development/tasks/T-076-demo-coordination/records/2026-12-21-act1-r2.md
+baseline: 第一幕 r2 · 2424b77、4d1f634、7d7546c · 有声 def20e25cea007e5
 branch: codex/first-playable
 ---
 
@@ -19,7 +19,7 @@ branch: codex/first-playable
 
 **[三项分工与共同底版](records/2026-12-21-three-studies.md)**
 
-**[当前集中试玩与部署交接](records/2026-12-21-act1-release.md)**　·　有声单页位于 `prototypes/first-act/release-20261221/dist/public/index.html`。
+**[当前集中试玩 r2 与部署交接](records/2026-12-21-act1-r2.md)**　·　[上一版 r1](records/2026-12-21-act1-release.md)　·　有声单页位于 `prototypes/first-act/release-20261221-r2/dist/public/index.html`。
 
 **[12 月 19 日至 21 日进展与自查](records/2026-12-21-progress-review.md)**　·　[共享版重建清单](records/2026-12-21-rebuild-inputs.json)
 
@@ -31,7 +31,7 @@ branch: codex/first-playable
 
 用户指定本对话负责 Demo 版本维护、指导 Agent 协作、避免冲突和版本不一致。总控维护本任务、Demo 统筹台账、导航和独立检查工具。场景与内容源件由各自对话负责，不代为决定玩法或发布版本。
 
-T-078 已完成血流接入，T-075 已登记第三版器物文案采纳。T-079 已交付独立的 56 件墨绘版，心脏改造暂缓，均未写入共享入口。T-080 以固定试玩为起点研究首幕与三幕候选。集中试玩 r1 已在独立交付目录完成组装。
+T-078 已完成血流接入，T-075 已登记第三版器物文案采纳。T-079 已交付独立的 56 件墨绘版，心脏改造暂缓，均未写入共享入口。T-080 以固定试玩为起点研究首幕与三幕候选。集中试玩 r2 在 r1 基础上集成 T-081 至 T-083 的视听成果。
 
 ### 总控接收新任务的默认安排
 
@@ -59,6 +59,7 @@ T-078 已完成血流接入，T-075 已登记第三版器物文案采纳。T-079
 
 ## 过程记录
 
+- 2026-12-21 总控直接承接[第二次集中合版和线上更新](records/2026-12-21-act1-r2.md)。
 - 2026-12-21 总控直接承接[三项登记和对话分工](records/2026-12-21-three-studies.md)，保留已部署 r1。
 - 2026-12-21 已收到指定部署对话回执，核对[访问条件与恢复方式](records/2026-12-21-act1-release.md#服务器回执)。
 - 2026-12-21 16:56 总控承接[第一幕集中收敛与部署交接](records/2026-12-21-act1-release.md)，只在独立交付目录集成。

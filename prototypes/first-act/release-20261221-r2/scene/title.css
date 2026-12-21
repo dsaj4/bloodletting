@@ -1,0 +1,28 @@
+#front #cover {color:#e6d4b1}
+#front #cover h1{left:268px;top:357px;color:#ebc993;text-shadow:none}
+#front #seal{left:68px;top:96px;width:778px;height:252px;border-radius:0}
+#front #cover :is(#enter,#manual,#ebbOpen){
+  left:288px;width:344px;height:82px;padding:0 0 0 10px;letter-spacing:10px;
+  color:#c5d2ca;text-shadow:0 3px #0e1221;transform:none;background:none;border:none
+}
+#front #cover #enter{top:468px;color:#ffe7b6}
+#front #cover #manual{top:552px;font-size:32px}
+#front #cover #ebbOpen{top:746px;height:60px;letter-spacing:4px;padding-left:4px;color:#94aaa8}
+#front #cover :is(#enter,#manual,#ebbOpen):is(:hover,:focus-visible){color:#fff2c7}
+#front #cover :is(#enter,#manual,#ebbOpen):before{
+  content:'';position:absolute;left:28px;width:20px;height:28px;background:#ef6b53;
+  clip-path:polygon(0 0,40% 0,40% 16%,70% 16%,70% 32%,100% 32%,100% 68%,70% 68%,70% 84%,40% 84%,40% 100%,0 100%);
+  display:none
+}
+#front #cover #ebbOpen:before{left:4px}
+#front #cover :is(#enter,#manual,#ebbOpen):is(:hover,:focus-visible):before,
+#front #cover:not(:has(:is(#manual,#ebbOpen):is(:hover,:focus-visible))) #enter:before{display:block}
+#front #cover :is(.pendant,#bell){width:70px;height:74px;top:18px;color:#b5c9c5;text-shadow:none}
+#front #cover .pendant:before,#front #cover .pendant:after{display:none}
+#front #cover .pendant svg{width:31px;height:31px}
+#front #cover #bell{left:auto;right:230px}
+#front #cover #bell span{top:66px;white-space:nowrap;font-size:21px;left:-22px;right:-22px}
+#front #cover #bell:before{content:'';width:33px;height:33px;background:currentColor;clip-path:polygon(0 34%,23% 34%,49% 10%,49% 90%,23% 66%,0 66%)}
+#front #cover #bell:after{content:'×';font:30px monospace;position:absolute;left:37px}
+#front #cover #bell[aria-pressed=true]:after{content:'))';font:20px monospace;letter-spacing:-4px}
+#front #cover :is(#bell,.pendant):is(:hover,:focus-visible){color:#ffdfa5}
