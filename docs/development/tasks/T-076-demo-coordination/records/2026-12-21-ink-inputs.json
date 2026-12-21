@@ -1,0 +1,158 @@
+{
+  "checkedAt": "2026-12-21T02:20:02.859Z",
+  "ok": true,
+  "outputs": [
+    {
+      "name": "场景整局",
+      "file": "docs/development/tasks/T-066-scene-art/records/2026-12-18-pack/demo.html",
+      "sha256": "9a185be35a0fa1d13f82cbd2d233d95a8edfbacac1a5e5ac0c726ff0dc4e3d17"
+    },
+    {
+      "name": "器物整局",
+      "file": "docs/development/tasks/T-066-scene-art/records/2026-12-18-ebb-tide-items/demo.html",
+      "sha256": "793d49a5d4ecf1980084f0d9a5bbca7d740b9fa88ecd2f03db18e2f6ae2ccee6"
+    },
+    {
+      "name": "场景有声",
+      "file": "workspaces/audiovisual-interaction/ui/audio/demo.html",
+      "sha256": "06d614566ac241da170c25555958c3d0e506661bb0eb3bbe9c9336796952db82",
+      "input": "9a185be35a0fa1d13f82cbd2d233d95a8edfbacac1a5e5ac0c726ff0dc4e3d17"
+    },
+    {
+      "name": "器物有声",
+      "file": "workspaces/audiovisual-interaction/ui/audio/ebb-tide.html",
+      "sha256": "2a816bddc04443e05eda43c75170355682a88c076672711591d4987d34c31d3e",
+      "input": "793d49a5d4ecf1980084f0d9a5bbca7d740b9fa88ecd2f03db18e2f6ae2ccee6"
+    }
+  ],
+  "runs": [
+    {
+      "name": "场景",
+      "file": "docs/development/tasks/T-066-scene-art/records/2026-12-18-iteration/verify.cjs",
+      "ok": true
+    },
+    {
+      "name": "器物",
+      "file": "docs/development/tasks/T-066-scene-art/records/2026-12-18-ebb-tide-items/build.cjs",
+      "ok": true
+    },
+    {
+      "name": "声音",
+      "file": "workspaces/audiovisual-interaction/ui/audio/assemble.cjs",
+      "ok": true
+    }
+  ],
+  "issues": [],
+  "wordingSource": "e35c0f3eb3c08800345b97937a71d632caf96190",
+  "artReference": {
+    "source": "bef708883cd608a43dbd1440bd7527af5045b8f1",
+    "folder": "explorations/EXP-017-item-pixels/prototypes/ink-depth/series",
+    "branch": "codex/item-ink-depth",
+    "sampleSha256": "cef6c7bf320aa54358a0459682976c754c6d73fee9ec7ec12be7c9a824a4ac1f",
+    "guideSha256": "9a97e08bf89e6235d1289142076a6675e1e52c6f6275c6ff1eba8ebb044c7644",
+    "sampleUsesPriorCardTable": true,
+    "changedCardFields": [
+      "desc",
+      "idea",
+      "lines",
+      "note",
+      "terms",
+      "use"
+    ],
+    "sharedEngineSha256": "c0dd6b6050e93590931d202832f6e8934364fe26fb4f4c62f18f601bb2ceb23a",
+    "sharedRunSha256": "ac1bbee18c2e3f4b552ad2065c7a4dfc309dd274172a24082a14277016bac03c",
+    "acceptedExamples": [
+      [
+        "VSL-0017",
+        "船医的提灯"
+      ],
+      [
+        "VSL-0018",
+        "鲸油长灯"
+      ],
+      [
+        "VSL-0021",
+        "母鹈鹕"
+      ],
+      [
+        "VSL-0028",
+        "断桅斧"
+      ],
+      [
+        "VSL-0034",
+        "小丧钟"
+      ],
+      [
+        "VSL-0035",
+        "浮标钟"
+      ],
+      [
+        "VSL-0047",
+        "白瓷寄居蟹"
+      ],
+      [
+        "VSL-0053",
+        "鲸落"
+      ]
+    ],
+    "remainingVessels": [
+      "VSL-0015",
+      "VSL-0016",
+      "VSL-0019",
+      "VSL-0020",
+      "VSL-0022",
+      "VSL-0023",
+      "VSL-0024",
+      "VSL-0025",
+      "VSL-0026",
+      "VSL-0027",
+      "VSL-0029",
+      "VSL-0030",
+      "VSL-0031",
+      "VSL-0032",
+      "VSL-0033",
+      "VSL-0036",
+      "VSL-0037",
+      "VSL-0038",
+      "VSL-0039",
+      "VSL-0040",
+      "VSL-0041",
+      "VSL-0042",
+      "VSL-0043",
+      "VSL-0044",
+      "VSL-0045",
+      "VSL-0046",
+      "VSL-0048",
+      "VSL-0049",
+      "VSL-0050",
+      "VSL-0051",
+      "VSL-0052",
+      "VSL-0054",
+      "VSL-0055"
+    ],
+    "remainingRelics": [
+      "RLC-0004",
+      "RLC-0005",
+      "RLC-0006",
+      "RLC-0007",
+      "RLC-0008",
+      "RLC-0009",
+      "RLC-0010",
+      "RLC-0011",
+      "RLC-0012",
+      "RLC-0013",
+      "RLC-0014",
+      "RLC-0015",
+      "RLC-0016",
+      "RLC-0017",
+      "RLC-0018"
+    ]
+  },
+  "fixedInput": {
+    "docs/development/tasks/T-076-demo-coordination/records/2026-12-19-1234-battle.json": "8a5f20f6033cb5f7e22b8bf044934784c145e154bda37975421ceda78a6ee211",
+    "docs/development/tasks/T-076-demo-coordination/records/2026-12-19-1234-route.json": "841fcd90f3baded90b15c84e8d2bfd44cf3a1dd211341639c67b38059e7f8cb7",
+    "docs/development/tasks/T-076-demo-coordination/records/2026-12-19-1234.html": "7bea36b97d487c83d530ea57fac7a4965a3ff58855a5bcf283e7a8793f4b66ad",
+    "docs/development/tasks/T-076-demo-coordination/records/2026-12-19-1234.json": "c1a054da7c72efda224020664ee206001c3bd675dd19a6ba388496e4ff4cc945",
+    "docs/development/tasks/T-076-demo-coordination/records/2026-12-19-1234.zip": "fe92932b2cae93cdb8a3a9063161c1eb609e6cfc175c2ba065c101f4b6d8cc19"
+  }
+}
