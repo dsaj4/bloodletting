@@ -26,7 +26,7 @@ def run(browser, width, touch, mode):
       return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight
         &&e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
     })""")
-    before = p.screenshot(path=out/f"study-{mode}-{width}.png")
+    before = p.screenshot(path=out/f"rite-{mode}-{width}.png")
     p.wait_for_timeout(350)
     assert (before == p.screenshot()) == touch
     if touch:

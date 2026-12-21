@@ -59,6 +59,154 @@
         px('#333147',x,y,7+rand()*14)
       }
     }
+    // One offering per cycle. The second beat is smaller and follows the impact.
+    const ruby='#c92842',scarlet='#f44346',blood='#771735',ember='#ff9570';
+    function offering(t,p){
+      const phase=p?Math.min(1,.27+p*1.06):((t+1.69)%3.6)/3.6;
+      const throb=(delay,width)=>Math.exp(-(((phase-delay)/width)**2));
+      const beat=throb(.59,.036)+.65*throb(.695,.039);
+      return {phase,beat,light:Math.max(beat,p?ease((phase-.53)*3):0),
+        fall:Math.min(1,Math.max(0,(phase-.27)/.28))**2}
+    }
+    function jewel(x,y,r,b){
+      r=round(r);y=round(y);
+      halo(x,y,r*4,'#fa172d',.58+.4*b);
+      shape(blood,x,y-2*r,x+r+1,y,x+r,y+r-1,x,y+r+2,x-r,y+r-1,x-r-1,y);
+      disc(ruby,x,y,r);
+      shape(scarlet,x,y-2*r,x+round(r*.5),y,x-r+1,y);
+      px(ember,x-round(r*.55),y-1,1,Math.max(1,round(r*.7)));
+      px(gleam,x-round(r*.55),y-1);
+      if(b>.3)px(rose,x-1,y+1,3)
+    }
+    function spill(x,from,to,a){
+      const {phase,fall,beat}=a;
+      if(phase>=.55){
+        const size=phase>.8?2:1;
+        px(blood,x,from-5,1,4);jewel(x,from-1,size,0)
+      }
+      if(phase<.55){
+        const r=1+round(1.7*ease(phase/.24));
+        const y=round(from+(to-from)*fall);
+        if(fall<.1)px(ruby,x,from-5,1,y-from+5);
+        jewel(x,y,r,beat)
+      }else if(phase<.69){
+        const q=(phase-.55)/.14;
+        for(let i=-2;i<=2;i++)px(ember,x+q*i*5,to-abs(i)*3*sin(PI*q))
+      }
+    }
+    // Etched circles and turning knots, projected into the plane of each surface.
+    function sigil(x,y,r,h,t,a,windowLight=false){
+      const {light,phase}=a,c=light>.55?ember:scarlet;
+      const point=(i,k=1)=>[round(x+cos(i)*r*k),round(y+sin(i)*h*k)];
+      g.globalAlpha=windowLight?.52+.37*light:.92;
+      disc('#580e2f66',x,y,r,h);
+      for(const k of [1,.79,.42])ringAt(x,y,r*k,k===1?c:ruby,h*k);
+      const count=windowLight?12:5;
+      for(let i=0;i<count;i++){
+        const v=t*.095+i*tau/count-PI/2;
+        if(windowLight)path(c,...point(v-.18,.77),...point(v,.3),...point(v+.18,.77));
+        else line(blood,...point(v,.8),...point(v+2*tau/count,.8));
+        const [u,w]=point(v);
+        disc(blood,u,w,2);px(gold,u-1,w,3);px(gleam,u,w-1,1,3)
+      }
+      for(let i=0;i<36;i++){
+        const v=i*tau/36;
+        line(i%3?ruby:gold,...point(v,1.06),...point(v,i%3?1.09:1.16))
+      }
+      if(phase>.55){
+        const q=(phase-.55)/.45;
+        g.globalAlpha=1-q;ringAt(x,y,r*(1+q*.43),ember,h*(1+q*.43));g.globalAlpha=1
+      }
+      g.globalAlpha=1
+    }
+    function knife(t,p){
+      const a=offering(t,p),x=306,y=round(139+sin(t*1.75)*1.5+5*ease(p*3));
+      sigil(x,170,22,10,t,a);
+      disc(blood,x,170,6,3);px(scarlet,x-4,169,7);
+      for(const [u,v] of [[299,175],[311,166],[295,168],[316,173]])px(ruby,u,v,2);
+      halo(x,169,30,red,a.light);
+      // Floating double-edged blade. Interrupted runes on either side.
+      g.save();g.translate(x,y);
+      halo(0,-28,32,'#8d123a',.82);
+      for(const s of [-1,1]){
+        for(let j=0;j<4;j++){
+          const u=s*(11+round(sin(j)*5)),v=-9*j-8;
+          path(scarlet,u-2,v-3,u+1,v,u-1,v+2);
+          px(ember,u+2,v-2,1,3)
+        }
+      }
+      shape(coal,0,1,-7,-28,0,-37,7,-28);
+      shape('#d1d3c1',0,-1,-5,-28,0,-34);
+      shape('#546277',0,-1,0,-34,5,-28);
+      path(gleam,0,-2,-5,-28,0,-34);
+      path(ruby,0,0,1,-14,0,-24);px(ember,0,-10,1,6);
+      px(ink,-3,-54,7,21);px(brass,-2,-52,2,17);
+      for(let j=0;j<5;j++)line(gold,-2,-51+j*3,2,-49+j*3);
+      for(const s of [-1,1]){
+        path(coal,0,-35,12*s,-33,15*s,-38);
+        path(gold,0,-34,11*s,-31,15*s,-37);
+        path(brass,0,-32,10*s,-30,14*s,-35)
+      }
+      for(const v of [-55,-33]){disc(ink,0,v,5);ringAt(0,v,4,gold);jewel(0,v,2,a.light)}
+      g.restore();spill(x,y+5,169,a)
+    }
+    function sacrament(t,p){
+      const a=offering(t,p),x=302,y=79;
+      // Twelve branching seams catch the light of the offering.
+      for(let i=0;i<12;i++){
+        const angle=i*PI/6;
+        const pt=(r,d)=>[round(x+r*cos(angle+d)),round(y+r*sin(angle+d))];
+        const u=ease((a.phase-.53)*3.4);
+        for(const s of [-1,1]){
+          path(blood,...pt(10,0),...pt(24,.09*s),...pt(33,.05*s),...pt(46,.19*s));
+          path(scarlet,...pt(11,0),...pt(24,.09*s),...pt(33,.05*s));
+          if(u>0&&u<1)disc(gleam,...pt(13+u*34,s*(.06+.11*u)),1)
+        }
+      }
+      disc(ink,x,y,14);ringAt(x,y,14,gold);ringAt(x,y,12,blood);
+      jewel(x,y,6+round(2*a.light),a.light);
+      // Blood runs in the lower lead channel and gathers above a bronze dish.
+      px(blood,x-1,89,3,26);px(scarlet,x,88,1,29);
+      spill(x,120,140,a);
+      halo(x,141,30,'#ff1935',.55+a.light*.45);
+      px(brass,300,144,5,6);px(gold,295,148,15);
+      shape('#64303a',286,139,318,139,311,146,293,146);
+      disc(gold,x,139,16,3);disc(blood,x,139,14,2);px(scarlet,293,139,19);
+      path(honey,286,139,294,146,310,146,318,139);
+      for(let j=0;j<5;j++)px(ember,299+j,139+round(a.beat),1);
+      sigil(x,207,52,11,t,a,true);
+      px('#f5284255',301,151,3,26);
+      for(let j=0;j<12;j++)px(j%2?ruby:scarlet,x+sin(t*2+j)*4,188+j*3,3)
+    }
+    function eclipse(t,p){
+      const a=offering(t,p);
+      // The broken reflection widens with the impact, then sinks back into the tide.
+      const wave=ease((a.phase-.55)/.45);
+      for(let j=0;j<3;j++){
+        const r=15+j*12+wave*13;
+        for(let i=0;i<144;i++){
+          const v=tau*i/144;
+          if(sin(v*6-t*.8+j) < -.45 || (i%17===0))continue;
+          g.globalAlpha=(.44+.45*a.light)*(j===2?1-wave*.8:1);
+          px(i%12?scarlet:gold,251+cos(v)*r,182+sin(v)*r*.24,2)
+        }
+      }
+      g.globalAlpha=1;
+      // Runoff from the offering cup cut into the near stone.
+      path(gold,243,141,251,150,259,141);path(brass,243,142,251,151,259,142);
+      px(blood,250,150,3,7);px(scarlet,251,149,1,8);
+      spill(251,160,180,a);
+      for(let i=0;i<5;i++){
+        const x=251+sin(i*21+t)*11;
+        px(scarlet,x,196+i*5,4+sin(t+i)*3)
+      }
+      halo(251,177,30,red,a.light*.85);
+      for(let j=0;j<11;j++){
+        const q=(t*.21+j*.242)%1;
+        g.globalAlpha=sin(q*PI);px(rose,251+sin(j*23+t)*34,181-q*34,1,2)
+      }
+      g.globalAlpha=1
+    }
     function workshop(){
       wall();
       // A recessed arched window looking across the strait.
@@ -135,18 +283,18 @@
       }
       g.globalAlpha=1;
       return (t,p)=>{
-        const power=ease(p*2);
+        const power=ease((p-.26)*3);
         flame(247,141,t,7+round(sin(t*4)+power*3));
         path('#51252b',233,121,260,155);path('#51252b',260,121,233,155);
         for(let i=0;i<3;i++){
           const q=(t*.22+i*.29)%1;
           px(rose,356+i*16,36+48*q,2,4)
         }
-        for(const [x,y,k] of [[306,170,.13],[356,157,.32],[366,116,.47]]){
+        for(const [x,y,k] of [[306,170,.26],[356,157,.38],[366,116,.51]]){
           const a=ease((p-k)*5);halo(x,y,26,glow,a);
           if(a>.5)disc(gleam,x,y,2)
         }
-        dust(t)
+        dust(t);knife(t,p)
       }
     }
     function chapel(){
@@ -170,9 +318,9 @@
       const pt=(a,r)=>[round(cx+r*cos(a)),round(cy+r*sin(a))];
       for(let i=0;i<24;i++){
         const a=i*tau/24,b=a+tau/24,m=(a+b)/2;
-        const tone=i%2?'#467894':'#374679';
+        const tone=i%2?'#34476d':'#352746';
         shape(tone,...pt(a,32),...pt(m,23),...pt(b,32),...pt(m,53));
-        shape(i%2?'#78b6bc':'#b04f57',...pt(a,37),...pt(m,52),...pt(a,53),...pt(a-.11,52));
+        shape(i%2?'#507992':'#961e3f',...pt(a,37),...pt(m,52),...pt(a,53),...pt(a-.11,52));
         shape(i%2?'#9c354f':'#673354',...pt(m,10),...pt(a,30),...pt(m,24),...pt(b,30));
         path(coal,...pt(m,10),...pt(a,32),...pt(m,53),...pt(b,32),...pt(m,10));
         path(coal,...pt(a,32),...pt(m,23),...pt(b,32));
@@ -193,7 +341,7 @@
       for(let i=-6;i<=6;i++)line('#373048',cx+21*i,172,cx+59*i,225);
       for(const y of [177,185,198,217])px('#353047',164,y,248);
       const panes=[];
-      for(let i=0;i<320;i++){
+      for(let i=0;i<90;i++){
         const v=rand()*tau,r=rand()*68;
         const radius=20+abs(r)*.72;
         panes.push([cx+radius*cos(v),207+radius*sin(v)*.23,
@@ -211,7 +359,7 @@
       const candles=[[276,141],[270,136],[328,137],[335,143],[244,164],[250,169],[351,167],[358,162]];
       for(const [x,y] of candles)px('#b68a74',x-1,y,3,y<150?149-y:175-y);
       return (t,p)=>{
-        const rise=ease(p*1.65);
+        const rise=ease((p-.26)*2.2);
         for(const s of [-1,1]){
           g.globalAlpha=.04+.09*rise;
           shape('#96cbfc',cx+s*29,76,cx+s*56,78,cx+s*104,215,cx+s*63,211)
@@ -233,7 +381,7 @@
         halo(cx,cy,31+round(rise*55),glow,.44+rise);
         if(rise>.5)disc(gleam,cx,cy,round((rise-.5)*19));
         for(const [x,y] of candles)flame(x,y-3,t+x,1);
-        dust(t)
+        dust(t);sacrament(t,p)
       }
     }
     function lamps(){
@@ -244,7 +392,14 @@
       }
       for(let i=0;i<155;i++)px(pick([slate,glass,ice]),rand()*400,rand()*90);
       halo(329,65,58,'#afe1d6');
-      disc('#ffedbe',329,65,26);
+      disc('#b32c43',329,65,26);
+      disc('#e45049',329,65,24);
+      disc('#281d39',326,61,23);
+      ringAt(329,65,26,'#f08263');ringAt(329,65,30,'#994355');
+      for(let i=0;i<24;i++){
+        const a=i*tau/24,r=i%6?33:38;
+        line(i%6?ruby:gold,329+31*cos(a),65+31*sin(a),329+r*cos(a),65+r*sin(a))
+      }
       for(let i=0;i<55;i++)px('#93b7bd66',238+rand()*152,54+rand()*38,rand()*40);
       ridge([0,65,190,78,241,63,266,85,290,79,333,99,376,72,401,60],'#405977',3);
       ridge([0,74,215,72,260,100,275,95,301,106,340,96,379,87,401,82],'#273958',3);
@@ -291,7 +446,9 @@
         px(gold,x-r-3,top,2*r+6)
       }
       return (t,p)=>{
-        const step=p?ease(p/.72)*4:(t*.38)%5;
+        const beat=offering(t,p).beat;
+        const step=p?ease((p-.26)/.5)*4:Math.max(0,(offering(t,p).phase-.55)*11);
+        halo(329,65,44,ruby,.12+.39*beat);
         for(let i=0;i<links.length;i++){
           const q=step-i;
           if(q<0||q>=1)continue;
@@ -300,7 +457,7 @@
         }
         posts.forEach(([x,y,r],i)=>{
           const power=p?(i?ease((step-i+.8)/.8):1-ease(step)) :
-            i===0?.92+.08*sin(t*3)-.3*ease(step):.48*Math.max(0,1-abs(step-i)*2);
+            i===0?.83+.17*beat-.25*ease(step):.48*Math.max(0,1-abs(step-i)*2);
           if(power<=0)return;
           const v=y-5*r;
           g.globalAlpha=power;
@@ -318,7 +475,7 @@
         for(let i=0;i<90;i++){
           g.globalAlpha=.28+.26*sin(i+t*2);px(ice,280+sin(i*53)*111,121+i,2+i%7)
         }
-        g.globalAlpha=1
+        g.globalAlpha=1;eclipse(t,p)
       }
     }
     return {paint,select}

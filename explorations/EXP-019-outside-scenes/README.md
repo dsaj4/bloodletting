@@ -5,8 +5,8 @@ subtype: exploration
 status: 探索中
 review: 待审阅
 updated: 2026-12-21
-summary: 战外标题的工坊、圣堂和湖灯三版动态对照，保留早期样机与地图踏入试验。
-recent_change: 新增 2、4、5 三个标题入口、原位切换及开场实录，复测菜单和继续旅程。
+summary: 工坊、圣堂与湖灯三版像素标题，用滴血献祭和光的双拍表现仪式，保留地图踏入试验。
+recent_change: 加入悬刀血印、彩窗祭盘和蚀月血纹，补录三版动态对照。
 change_record: docs/development/tasks/T-082-outside-scenes/task.md
 ---
 
@@ -20,11 +20,11 @@ change_record: docs/development/tasks/T-082-outside-scenes/task.md
 
 | 按键与入口 | 实机截图 | 点击开始后的变化 |
 | --- | --- | --- |
-| [2 守夜人的工坊](title-2.html) | [工作台](evidence/study-2-1280.png) | 引航灯照亮图纸，分规和铜管依次发光。 |
-| [4 沉睡的圣堂](title-4.html) | [彩窗](evidence/study-4-1280.png) | 平时从中心分岔的光沿窗格回流，地上亮起彩色投影。 |
-| [5 最后一盏灯](title-5.html) | [湖面](evidence/study-5-1280.png) | 近灯熄灭，光沿链条点亮远处的灯。 |
+| [2 守夜人的工坊](title-2.html) | [工作台](evidence/rite-2-1024.png) | 悬刀滴血落在图纸封印上，分规和铜管依次发光。 |
+| [4 沉睡的圣堂](title-4.html) | [彩窗](evidence/rite-4-1024.png) | 祭盘接住血滴，光沿彩窗分支回流，地面法阵响应。 |
+| [5 最后一盏灯](title-5.html) | [湖面](evidence/rite-5-1024.png) | 血滴入水，蚀月下的残环扩散，近灯熄灭，远灯依次亮起。 |
 
-[三版连续无声录像](evidence/studies.webm) · [分层绘制与动画](studies.js)。三版均未直接展示心脏、血瓶或血流。事件只发生在标题画面，未写入世界观或玩法。
+[三版连续无声录像](evidence/rites.webm) · [上轮对照](evidence/studies.webm) · [分层绘制与动画](studies.js)。用户要求保留血、献祭与魔法的神秘感，避免直接出现心脏和血瓶。每轮待机约 3.6 秒，血滴落下后光分强弱两次起伏，暗示心跳。减弱动效时保留落下中的血滴。画面只在标题生效，未改音频、世界观和玩法。
 
 ### 早期对照 · 瓶中潮
 
@@ -70,7 +70,7 @@ change_record: docs/development/tasks/T-082-outside-scenes/task.md
 | 0.672 至 1.362 秒 | 法阵亮足，保持原节点选择。此时仍在地图，战斗未开始。 |
 | 1.362 至 1.65 秒 | 按原速度淡出。结束时只调用一次原进场逻辑。 |
 
-不动战桌、字体、文字框、热区、掉落、战斗计时与判定。生成页 SHA-256 为 fb28caceb62bf62d8db19a09882a064388701e549b708a68391a8c91f2c3dcfb。
+不动战桌、字体、文字框、热区、掉落、战斗计时与判定。生成页 SHA-256 为 32ae3c62053392d3675419a18a91e66d423bf84803364372a687d6c980c0dbc8。
 
 ### 复测
 
