@@ -7,9 +7,9 @@ status: 进行中
 review: 不适用
 owner: 战外场景调整专项对话
 updated: 2026-12-21
-stage: 工坊、圣堂与湖灯标题对照待审阅
-summary: 登记战外标题献祭意象三版对照、地图踏入时序与回归。
-recent_change: 按用户反馈恢复血与魔法意象，用双拍光效暗示心跳，重测三版菜单与默认战外流程。
+stage: 圣堂内部标题与战斗踏入时长待审阅
+summary: 登记圣堂内部与湖上外景的标题对照、光影验证、地图踏入时序及战外回归。
+recent_change: 以破碎彩窗、斜照月光和残坛溢血重绘标题，五版对照与默认流程复测通过。
 baseline: act1-20261221-r1 · 87cae61 · 有声 1d76ce4dde04af8f
 branch: codex/outside-scenes
 change_record: docs/development/tasks/T-082-outside-scenes/task.md
@@ -69,3 +69,9 @@ change_record: docs/development/tasks/T-082-outside-scenes/task.md
 ### 2026-12-21 标题献祭意象
 
 从干净的 faedea9 继续同一标题范围。用户要求保留祭祀、血与魔法的神秘感，可不直接表现心脏和血瓶。[本轮三版与录像](../../../../explorations/EXP-019-outside-scenes/README.md)试用祭刀、祭盘、蚀月和双拍光效，均待审阅。文字框、玩法和声音未变。两档共六组标题测试与默认入口战外回归通过，全仓检查前后均为 22/23，历史断链清单一致。未集成。
+
+### 2026-12-21 残坛与破窗
+
+从 fa88bc5 继续同一标题范围。用户先要求融合第四版与第五版，湖上外景试做后改为圣堂内部。保留上轮中断前尚未提交的本任务外景为 6，默认展示 [7 残坛](../../../../explorations/EXP-019-outside-scenes/README.md)。破窗透光、祭坛破损和溢血来自用户要求，悬滴触发窗光为试验，未定案。未改字体、菜单布局、玩法和音频。
+
+Chrome 两档共十组标题检查、内外景光影抽帧及默认战外回归通过。全仓检查改前改后均为 22/23，历史断链清单相同。未合并或部署。

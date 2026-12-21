@@ -1,0 +1,44 @@
+"""Capture two phases of the lake and ruined chapel titles at the same resolution."""
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+here = Path(__file__).resolve().parent
+out = here.parents[1] / ".tmp/exp019"
+out.mkdir(parents=True, exist_ok=True)
+def compare(browser, scene, suffix, boxes):
+    page = browser.new_page(viewport=dict(width=1280, height=720), offline=True,
+                            reduced_motion="reduce")
+    page.goto((here / "play.html").as_uri()+suffix)
+    page.wait_for_function("Front.active")
+    readings = []
+    for t, name in [(0, "before"), (1.25, "after")]:
+        levels = page.evaluate("""([t,boxes])=>{
+          const ctx=$('chapel').getContext('2d');
+          LowTide.paint(ctx,t,'',0);
+          function brightness(x,y,w,h){
+            const box=[x,y,w,h].map(n=>Math.round(n*2.4));
+            const {data}=ctx.getImageData(...box);
+            let sum=0;
+            for(let i=0;i<data.length;i+=4)sum+=data[i]+data[i+1]+data[i+2];
+            return Math.round(sum/(box[2]*box[3]*3))
+          }
+          return boxes.map(box=>brightness(...box));
+        }""", [t, boxes])
+        print(name, levels)
+        readings.append(levels)
+        page.screenshot(path=out/f"{scene}-{name}.png")
+    dark, lit = readings
+    # The moon in the interior has its own slow halo. Its change should be
+    # smaller than the light cast by the rose, not a full-frame flash.
+    assert lit[0]-dark[0] > lit[1]-dark[1] > abs(lit[2]-dark[2])
+    if scene == "drowned":
+        assert lit[2] == dark[2]
+    page.context.close()
+
+
+with sync_playwright() as api:
+    browser = api.chromium.launch(channel="chrome")
+    # Rose, reflection or projected panes, moon.
+    compare(browser, "drowned", "?title=6", [[297,59,44,44],[297,135,44,46],[250,40,20,20]])
+    compare(browser, "ruins", "", [[310,45,22,22],[323,193,32,21],[270,26,13,12]])
+    browser.close()

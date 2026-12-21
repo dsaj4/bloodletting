@@ -1,9 +1,9 @@
-  // Three independent title studies. Cache the fixed masonry, sky and furniture.
+  // Independent title studies. Cache the fixed masonry, sky and furniture.
   const studies=(()=>{
     const {cos,PI,hypot}=Math, tau=2*PI;
     const cache={},night='#0e1223',coal='#090d1a',copper='#93544a',honey='#edac65';
-    const modes={'2':workshop,'4':chapel,'5':lamps};
-    let mode=new URLSearchParams(location.search).get('title')||'2';
+    const modes={'7':ruins,'6':drowned,'2':workshop,'4':chapel,'5':lamps};
+    let mode=new URLSearchParams(location.search).get('title')||'7';
     function select(k){if(Object.hasOwn(modes,k)){mode=k;return true}}
     function paint(t,p){
       if(!Object.hasOwn(modes,mode))return false;
@@ -478,5 +478,7 @@
         g.globalAlpha=1;eclipse(t,p)
       }
     }
+    // INSERT DROWNED
+    // INSERT RUINS
     return {paint,select}
   })();
