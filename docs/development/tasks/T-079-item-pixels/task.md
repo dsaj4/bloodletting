@@ -7,9 +7,9 @@ status: 待审阅
 review: 不适用
 owner: 器物美术试验对话（第六轮起）
 updated: 2026-12-21
-stage: 物品画法已采纳，48 件新作和心脏三套方案待审图
-summary: 《退潮时分》正式物品墨绘简模基准、全表 56 件重制与三种心脏的造型方案对照。
-recent_change: 新增赤肌金脉、骨瓷护心和铆铁心甲三套九件心脏审图，附原位战斗定帧、侧转与素模，未替换现行心脏。
+stage: 物品画法已采纳，48 件新作待审图。心脏暂沿用原版
+summary: 《退潮时分》物品墨绘简模基准、全表 56 件重制以及暂缓心脏改造的决定。
+recent_change: 用户认为新旧心脏效果相近，倾向先不修改。三套提案保留作参考。
 change_record: explorations/EXP-017-item-pixels/records/2026-12-21-ink-hearts.md
 baseline: 8caa61a 与 T-076 固定试玩 7bea36b97d487c83，第五轮另用 4d67269aadb45a22 与 c24a8b8455a3f8dd，第六轮使用 899a382，第七轮使用 e7a9462，第八轮使用 f7b4535 和文案第二版 af304bd 对应的试玩，全表沿用 bef7088 和 793d49a5d4ecf198、2a816bddc04443e0 两份试玩
 branch: codex/item-ink-depth
@@ -19,7 +19,7 @@ branch: codex/item-ink-depth
 
 ## 目标与范围
 
-2026-12-21 用户要求心脏同步物品画法，先给几个方案。沿用本任务独占范围做静态比较，暂不修改共享试玩、心脏动效、玩法或血流。
+2026-12-21 用户要求先看心脏采用物品画法的方案。审图后暂缓改造，保留现行心脏造型与动效。
 
 2026-12-21 用户[正式采纳物品墨绘简模基准](records/2026-12-21-art-baseline.md)，要求批量重做剩余物品。沿用已认可的 8 件，覆盖现行《退潮时分》56 件清单，保留玩法、文案、流路和实际结算。以下各轮反映当时的范围。
 
@@ -46,10 +46,10 @@ branch: codex/item-ink-depth
 
 ## 完成条件与进度
 
-- [x] 交付[心脏三套九件离线对照](../../../../explorations/EXP-017-item-pixels/prototypes/ink-depth/hearts/index.html)与[审图记录](../../../../explorations/EXP-017-item-pixels/records/2026-12-21-ink-hearts.md)。当前为候选造型，尚未选定。
+- [x] 交付[心脏三套九件离线对照](../../../../explorations/EXP-017-item-pixels/prototypes/ink-depth/hearts/index.html)与[审图记录](../../../../explorations/EXP-017-item-pixels/records/2026-12-21-ink-hearts.md)。心脏暂沿用原版，三套提案留档。
 
 - [x] [正式画法决定](records/2026-12-21-art-baseline.md)已登记。沿用八件，新增 33 件容器和 15 件圣物，覆盖现行 56 件。交付[全表图鉴](../../../../explorations/EXP-017-item-pixels/prototypes/ink-depth/series/library/catalog.html)、[独立试玩](../../../../explorations/EXP-017-item-pixels/prototypes/ink-depth/series/library/index.html)、[战利品](../../../../explorations/EXP-017-item-pixels/prototypes/ink-depth/series/library/loot.html)及[源件和复测记录](../../../../explorations/EXP-017-item-pixels/records/2026-12-21-ink-library.md)。
-- [ ] 本批具体新图待审阅。共享入口仍由集成负责人维护。
+- [ ] 48 件物品新图待审阅。共享入口仍由集成负责人维护。
 
 - [x] 交付[离线试样](../../../../explorations/EXP-017-item-pixels/prototypes/index.html)，含原版、候选轮廓及渲染差异。
 - [x] 对照实机大小与像素放大图，记录[剪影、材质和隔着玻璃的辨识度](../../../../explorations/EXP-017-item-pixels/records/2026-12-19-review.md)。
@@ -98,3 +98,4 @@ branch: codex/item-ink-depth
 - 2026-12-21 10:17（UTC+8）向 T-076 总控 `01a28c88-12d8-7501-8ca5-556f9ea4dc5a` 送达正式采纳与批量重制补报。从 0aa2 独立树干净的 `bef7088` 继续，核对当前普通、有声入口 `793d49a5d4ecf198`、`2a816bddc04443e0`。仅写本任务目录、EXP-017 和本树临时目录。改前 22/23，15 处失效引用与上轮相同。
 - 2026-12-21 基准决定单独提交 `93f6207`。完成 48 件重制和 56 件图鉴，普通版 `50bd912b845bf1a5` 和有声版 `f82f3009e384b469` 均可重复构建。已复测 55 种容器摆法、15 件圣物、全表检视、整备、实战与战利品。重开验证 108 个封闭分件，按编号导出 182 张图条。 全仓改前、改后均 22/23，历史失效引用 15 处逐项一致，本任务与 EXP-017 无失效引用。
 - 2026-12-21 11:10（UTC+8）向 T-076 总控 `01a28c88-12d8-7501-8ca5-556f9ea4dc5a` 送达心脏方案补报。沿用 0aa2 独立树干净的 `105298f` 与全表普通页 `50bd912b845bf1a5`，只写本任务、EXP-017 和本树临时目录。三套均含常搏凡心、双瓣裂心和沉钟慢心，完成 12 张双瓶定帧与 12 个出口的离线检查。
+- 2026-12-21 用户审看 `42f34c1` 后认为新旧心脏效果相近，倾向先不修改。本轮仅登记审图结论，物品的正式美术基准保持不变。

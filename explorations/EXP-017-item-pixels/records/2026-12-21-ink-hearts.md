@@ -5,8 +5,8 @@ subtype: review-board
 status: 已完成
 review: 不适用
 updated: 2026-12-21
-summary: 用赤肌金脉、骨瓷护心和铆铁心甲三种做法比较常搏凡心、双瓣裂心和沉钟慢心，附同场定帧与模型复测。
-recent_change: 用三套九件原稿检视正面、侧壁与同场出血口，保留原版和敌方心脏作参照。心脏方案尚未选定。
+summary: 三套墨绘心脏提案与原版的同场比较、模型复测和审图结论。
+recent_change: 用户认为新旧心脏效果相近，倾向暂沿用原版。三套提案保留作参考。
 change_record: docs/development/tasks/T-079-item-pixels/task.md
 ---
 
@@ -16,7 +16,9 @@ change_record: docs/development/tasks/T-079-item-pixels/task.md
 
 ## 背景与固定输入
 
-用户希望将心脏画法统一到[正式物品美术基准](../../../docs/development/tasks/T-079-item-pixels/records/2026-12-21-art-baseline.md)，先看几个方案。取 `105298f` 的[全表试玩](../prototypes/ink-depth/series/library/index.html)，普通页 SHA-256 前缀为 `50bd912b845bf1a5`。本轮独立审图，保留已交付试玩。用户尚未选定心脏方案。
+**审图结论**　2026-12-21 用户反馈“当前方案和原方案效果差不多，我倾向于先不修改。”心脏暂沿用原版造型和动效，三套提案保留作参考。
+
+本轮按[正式物品美术基准](../../../docs/development/tasks/T-079-item-pixels/records/2026-12-21-art-baseline.md)试作心脏方案。取 `105298f` 的[全表试玩](../prototypes/ink-depth/series/library/index.html)，普通页 SHA-256 前缀为 `50bd912b845bf1a5`。
 
 ## 执行过程与登记明细
 
@@ -28,7 +30,7 @@ change_record: docs/development/tasks/T-079-item-pixels/task.md
 | [B 骨瓷护心](../prototypes/ink-depth/hearts/art/ivory.png) | 骨白肋片围住红色心肌，留出瓣间空隙 | 左右分瓣、外沿与出口易辨认。上方白瓷面积若再增加，容易盖过出血口。 |
 | [C 铆铁心甲](../prototypes/ink-depth/hearts/art/iron.png) | 冷钢斜甲、黄铜铆钉和下方承重弧 | 沉钟慢心分量最足，常搏凡心也更像带甲器物。 |
 
-**审图建议**　优先用 B 试搏动。保留双瓣裂心的上桥和清晰空隙，沉钟慢心可借 C 的底托加强重量。若更看重裸露的肌肉收缩，A 更合适。
+**前期 AI 建议**　曾建议优先用 B 试搏动，沉钟慢心参考 C 的底托。该试验暂缓。
 
 ## 实际结果与证据
 
