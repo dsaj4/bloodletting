@@ -5,14 +5,22 @@ subtype: exploration
 status: 探索中
 review: 待审阅
 updated: 2026-12-21
-summary: 游戏字体合集、四款中文点阵试排和第一幕历轮实机对照，含来源与授权。
-recent_change: 新增游戏字体选集，对照长坂点宋、八丁饰尾体、人偶仿宋与 F 版，可输入汉字。
+summary: 第一幕八丁饰尾体可玩样机、历轮中文像素字与西文铭牌的对照及许可。
+recent_change: 按用户点选增加 G 版八丁饰尾体，F3 与精品点阵同局对照，保留西文、读数与黑体说明。
 change_record: docs/development/tasks/T-081-game-type/task.md
 ---
 
 # EXP-018 游戏字体统一
 
 ## 目标与核心假设
+
+### 第六轮 · 八丁饰尾体 16
+
+[试玩 G](finial/play.html) · [F 与 G 实寸对照](finial/index.html) · [离线测量](finial/proof/report.json)
+
+用户点选[八丁饰尾体 16](https://github.com/yzdnn/BaDingShiWeiTi-16)。本轮试用范围由专项提出。G 将地图标题、开始按钮和试摆、背包、战斗检视、战利品的器物名换为八丁饰尾体，保留手绘标题、Jacquard 24 铭牌编号、缝合像素心血和黑体说明。F3 切换 G 与上一可玩版 F，F2 对照最初的 r1 字形。切换不暂停。对照页入口固定种子 8，直接打开为随机开局。
+
+地图名和开始按钮在两档均按 32 CSS 像素显示，试摆名称 32，战斗和战利品沿用 27、24 设计字号。小屏铭牌的细笔画比 F 更轻，建议重点审阅「引航灯」。[字库](vault/fonts/Finial16.woff2)为 58,640 字节的 937 汉字子集，内嵌[许可](vault/fonts/Finial16.txt)，缺字回退缝合像素及系统字体。沿用 F 的构建链，将对照槽中的 E 字库替换为八丁饰尾体。按首轮准备有声 r1 后在树根运行 [python -B explorations/EXP-018-game-type/finial/assemble.py](finial/assemble.py) 和 [python -B explorations/EXP-018-game-type/finial/check.py](finial/check.py)，依赖同第二轮。
 
 ### 第五轮 · 游戏字体选集
 

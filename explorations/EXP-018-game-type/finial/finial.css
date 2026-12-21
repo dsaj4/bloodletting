@@ -1,0 +1,16 @@
+/* At both review sizes, reserve two screen pixels per 16px title cell. */
+html[data-type-b]:not([data-tiles]) :is(#place:not(.recharge), #enter) {
+  font-family: var(--face-name);
+  font-size: 40px;
+  letter-spacing: 12.5px;
+  text-shadow: 0 2.5px #80361d, 0 5px #180808, 0 0 9px #150708;
+}
+@media (max-width:1100px) {
+  html[data-type-b]:not([data-tiles]) :is(#place:not(.recharge), #enter) {
+    font-size: 50px;
+    letter-spacing: 10.9375px;
+  }
+}
+html[data-type-b]:not([data-tiles]) :is(#ebbShelf h2,#ebbHelp h2) {
+  font-size: 32px;
+}

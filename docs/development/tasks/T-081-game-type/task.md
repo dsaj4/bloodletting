@@ -7,9 +7,9 @@ status: 待审阅
 review: 不适用
 owner: 游戏字体统一专项对话
 updated: 2026-12-21
-stage: 游戏字体合集已筛选，候选待审
-summary: 以第一幕 r1 为底稿，记录游戏字体资源、中文点阵和西文铭牌对照。
-recent_change: 从游戏字体合集中筛选四款中文字体，交付同场景截图与可输入试字页。
+stage: 八丁饰尾体 G 版可玩对照待审
+summary: 以第一幕 r1 记录八丁饰尾体试用、中文像素字选型和西文铭牌实机对照。
+recent_change: 用户点选八丁饰尾体 16。已生成 G 版，完成两档离线验证，待审阅。
 baseline: act1-20261221-r1 · 87cae61 · 有声 1d76ce4dde04af8f
 branch: codex/game-type
 change_record: docs/development/tasks/T-081-game-type/task.md
@@ -68,3 +68,9 @@ Windows Chrome 离线核对 1024 × 576 与 1280 × 720，两档均核对 56 件
 ### 2026-12-21 · 专用字体合集
 
 按用户要求查找游戏字体收藏。接续 f4c1aa3，批前工作树与暂存区为空，沿用既有范围。[离线选集](../../../../explorations/EXP-018-game-type/vault/index.html)含四款新字与 F 版粗体。实测两档、20 张游戏截图片段，标题无溢出，开始按钮边界一致。另核对试字、字号、回退提示和离线加载。仅试排标题，西文及可玩版未变。批前批后 npm run check 均 22 项通过、同一项 T-024 至 T-023 历史断链失败。
+
+### 2026-12-21 · 八丁饰尾体可玩对照
+
+用户点选八丁饰尾体 16，具体字号和应用场景由本专项试拟。接续 bef0e91，批前工作树和暂存区干净，沿用已通知范围。[对照入口](../../../../explorations/EXP-018-game-type/finial/index.html)和[核对数据](../../../../explorations/EXP-018-game-type/finial/proof/report.json)。样机 25,564,041 字节，SHA-256 为 30a80997bc1b4495c64bd65b93cd7ca69fa714630ee39165e4b706025bde1ac0。
+
+两档 Windows Chrome 离线验证通过。56 件试摆说明、战利品铭牌和六处热区无新增溢出或热区变化。核对背包切换复原、同位心血宽度、四战 153 条事件、实战时钟和两个种子 8 入口。批前批后 npm run check 同为 22 项通过、1 项 T-024 至 T-023 的历史断链失败。未接入公共版本。
