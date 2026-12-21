@@ -7,9 +7,9 @@ status: 进行中
 review: 不适用
 owner: 战外场景调整专项对话
 updated: 2026-12-21
-stage: 夜航像素标题与踏入时长待审阅
-summary: 登记标题画面重绘、保留原地图的用户决定、战斗节点踏入试验及战外回归。
-recent_change: 按内敛像素风方向重绘夜航标题，完成菜单、返回旅程和战外回归。
+stage: 瓶中潮像素标题与踏入时长待审阅
+summary: 登记心脏与血瓶标题重绘、夜航对照、地图踏入试验及战外回归。
+recent_change: 保留夜航像素风，用心脏、血流、引航灯和血瓶替换旅人与船，补充实录。
 baseline: act1-20261221-r1 · 87cae61 · 有声 1d76ce4dde04af8f
 branch: codex/outside-scenes
 change_record: docs/development/tasks/T-082-outside-scenes/task.md
@@ -57,3 +57,7 @@ change_record: docs/development/tasks/T-082-outside-scenes/task.md
 17:56（UTC+8）从干净的 a28e10b 向 T-076 补报标题画面，发送返回 01a29808-18cd-7c22-8ef8-a041eaa29d07。文件范围不变。
 
 用户要求弱化标题的血腥感，采用内敛、风格化的独立游戏像素风。AI 试做[月下夜航与像素字标](../../../../explorations/EXP-019-outside-scenes/README.md)，未采纳。保留中文字体与原按钮动作，调整布局，标题心脏入口改为点击字标。原地图、战桌和手册内页不变。两档 Chrome 标题与战外专项检查通过，减弱动效、模拟触控和继续旅程已测。全仓检查前后均为 22/23，历史断链清单相同。等待用户审阅。
+
+### 2026-12-21 标题第二版
+
+从干净的 aa74da0 继续同一标题范围。用户认可像素风，认为小船与红斗篷旅人关联较弱，要求围绕心脏、血瓶和血流再做一版。试验[瓶中潮](../../../../explorations/EXP-019-outside-scenes/README.md)，引航灯分流为视觉提案。原版玩法未变，夜航仍可对照。两档 Chrome 标题和战外专项检查通过，改前改后全仓 22/23，历史断链清单一致。待审阅，未集成。

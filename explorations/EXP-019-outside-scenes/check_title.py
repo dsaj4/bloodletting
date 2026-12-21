@@ -25,7 +25,7 @@ def run(browser, width, touch):
       return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight
         &&e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
     })""")
-    before = p.screenshot(path=out/f"title-{width}.png")
+    before = p.screenshot(path=out/f"pulse-{width}.png")
     p.wait_for_timeout(350)
     assert (before == p.screenshot()) == touch
     for _ in range(2):
@@ -68,6 +68,12 @@ def run(browser, width, touch):
         p.keyboard.press("Enter")
     wait("!Front.active && !anim && state.screen==='map'")
     assert ev("JSON.stringify(state)") == state
+    if touch:
+        p.goto((here / "play.html").as_uri()+"?seed=24&title=voyage")
+        wait("Front.active")
+        assert p.screenshot() == (here / "evidence/title-1024.png").read_bytes()
+        hit("#enter")
+        wait("!Front.active && state.screen==='map'")
     assert not errors, errors
     print(width, "OK", flush=True)
     p.context.close()

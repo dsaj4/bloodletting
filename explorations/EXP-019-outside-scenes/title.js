@@ -1,5 +1,6 @@
 // Low tide. All marks live on the same 400 x 225 pixel grid.
 const LowTide=(()=>{
+  const voyage=new URLSearchParams(location.search).get("title")==="voyage";
   const W=400,H=225,sea=144,round=Math.round,{sin,abs,floor}=Math;
   function layer(){
     const a=document.createElement('canvas');a.width=W;a.height=H;
@@ -42,18 +43,20 @@ const LowTide=(()=>{
   function sky(){
     for(let y=0;y<sea;y++)for(let x=0;x<W;x++){
       const side=Math.min(1,Math.max(0,(x-94)/158+.055*sin(y*.08)));
-      const height=y/sea, halo=Math.hypot(x-293,y-85);
+      const height=y/sea, halo=voyage?Math.hypot(x-293,y-85):Math.hypot(x-301,y-50);
       let c=blend([14,19,39],[73,140,154],height**1.24);
       c=blend(c,[253,184,132],((height-.75)*4)**3);
-      c=blend(c,[187,211,178],(88-halo)/46);
+      const haze=voyage?(88-halo)/46:(75-halo)/45;
+      c=blend(c,[187,211,178],haze);
+      if(!voyage)c=blend(c,[19,28,50],(x-307)/25*(1-Math.min(1,y/50)));
       c=blend([15,21,40],c,.11+.89*side);
-      if(halo<52)c=blend([255,241,198],[255,181,125],(y-43)/91);
+      if(halo<(voyage?52:36))c=blend([255,241,198],[255,181,125],voyage?(y-43)/91:(y-21)/78);
       const threshold=(x%2?y%2?1:2:y%2?3:0)/4;
       px('rgb('+c.map(v=>8*floor(v/8+threshold*.6+rand()*.32)).join(',')+')',x,y)
     }
     for(let i=0;i<185;i++){
       const x=rand()*400,y=rand()*112;
-      if(Math.hypot(x-293,y-85)>53){
+      if(voyage?Math.hypot(x-293,y-85)>53:Math.hypot(x-301,y-50)>37){
         const c=pick(['#e1d9b6','#8bbabb','#536880','#465874']);
         if(x>209||y<46||y>88)px(c,x,y)
       }
@@ -125,6 +128,12 @@ const LowTide=(()=>{
       shape('#293d53',x-1,round(y),x+2,round(y)-12,x+4,round(y))
     }
     bridge(339,109,4,19,deep);
+    if(!voyage){
+      tower(372,127,3,13,144,false);
+      tower(383,111,4,22,144,false);
+      tower(230,127,3,13,144,false);
+      return headland()
+    }
     tower(320,84,6,27,124);
     tower(299,82,5,29,119);
     tower(311,65,7,34,119);
@@ -157,6 +166,9 @@ const LowTide=(()=>{
     }
     for(let i=0;i<11;i++)px(glow,279+rand()*50,120+rand()*9);
     ridge([368,144,379,121,384,115,390,93,400,81],deep,6);
+    headland()
+  }
+  function headland(){
     // The unlit headland behind the menu.
     ridge([0,63,31,89,64,103,114,105,159,110,174,116,196,134,227,144],'#1b283e',3);
     ridge([0,83,22,103,63,119,107,126,148,126,189,144],'#121b30',3)
@@ -201,13 +213,14 @@ const LowTide=(()=>{
     }
   }
   // Basalt edges and sparse dune grass.
-  for(const [x,y,w] of [[28,181,11],[55,186,5],[159,207,8],[183,203,4],[320,189,6],[349,183,9]]){
+  for(const [x,y,w] of [[28,181,11],[55,186,5],[159,207,8],[183,203,4],[voyage?320:220,189,6],[voyage?349:371,183,9]]){
     shape(ink,x-w,y,x-w+4,y-4,x+2,y-5,x+w,y);
     line(stone,x-w+4,y-4,x+2,y-5);line(slate,x+2,y-5,x+w,y);
     px('#26394b',x-w-3,y+1,2*w+7);px('#364b5d',x-5,y+3,w)
   }
   bank(5,189,24);bank(36,207,24);bank(74,221,27);
-  bank(391,183,27);bank(364,206,29);bank(314,220,32);
+  bank(voyage?391:395,voyage?183:186,voyage?27:19);bank(voyage?364:375,voyage?206:210,voyage?29:25);bank(314,220,32);
+  // INSERT PULSE
   function boat(t,p){
     const x=243+round(23*ease(p)),y=181+round(sin(t*1.6))-round(8*ease(p));
     g.save();g.translate(x,y);
@@ -246,13 +259,17 @@ const LowTide=(()=>{
       g.globalAlpha=.65+.3*sin(x+t*2);px('#92bcc3',x-1,y,3);px('#92bcc3',x,y-2,1,5);px(ivory,x,y)
     }
     g.globalAlpha=1;
-    for(let i=0;i<24;i++)px(i<16?red:'#aa3940',311-i,28+sin(i*.4+t*2)*1.5-i*.15,1,i<15?4:2);
-    for(let i=0;i<7;i++){
-      const x=234+i*6+round(4*sin(.27*t+i)),y=73-i*4+round(5*sin(i*2+t*.28));
-      const wing=round(1.4+sin(t*2+i*5)*.8);
-      line(deep,x-2,y-wing,x,y);line(deep,x,y,x+2,y-wing)
+    if(voyage){
+      for(let i=0;i<24;i++)px(i<16?red:'#aa3940',311-i,28+sin(i*.4+t*2)*1.5-i*.15,1,i<15?4:2);
+      for(let i=0;i<7;i++){
+        const x=234+i*6+round(4*sin(.27*t+i)),y=73-i*4+round(5*sin(i*2+t*.28));
+        const wing=round(1.4+sin(t*2+i*5)*.8);
+        line(deep,x-2,y-wing,x,y);line(deep,x,y,x+2,y-wing)
+      }
+      boat(t,p);
     }
-    boat(t,p);g.drawImage(foreground.canvas,0,0);
+    g.drawImage(foreground.canvas,0,0);
+    if(!voyage)pulse(t,p);
     g.globalAlpha=1-ease((p-.12)/.63);
     wordmark(focus);
     g.globalAlpha=1;
