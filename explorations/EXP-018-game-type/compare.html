@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>引航灯 · 字体对照 | 退潮时分</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:1440px;background:#100c0e;color:#e9d8c0;font:16px/1.6 "Microsoft YaHei",sans-serif}
+header,main,nav{padding:18px 4vw}
+header{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;padding-top:34px}
+h1,h2,p{margin:0}
+h1,h2{color:#ffdfa5;font:700 34px/1.4 KaiTi,serif}
+h2{font-size:26px;margin:1.1em 0 .4em}
+small,figcaption{color:#cea877;letter-spacing:2px}
+p{color:#c2ae9f;font-size:15px}
+nav,header div:last-child{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+nav{position:sticky;top:0;background:#100c0ef7;border-block:1px solid #50352b;z-index:1;padding-block:10px}
+button,a{color:#ecd3a9;text-decoration:none;font:inherit;border:1px solid #73513d;padding:6px 15px;background:#1c1313;cursor:pointer}
+a:first-child,button[aria-pressed=true]{background:#77252a;border-color:#df9660;color:#fff0ce}
+a:hover,button:hover{border-color:#ffe2b7}
+nav label{margin-left:auto;cursor:pointer}
+section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:12px 0 24px}
+figure{margin:0;min-width:0;background:#080507}
+figcaption{padding:7px 14px;font-size:14px;background:#221619}
+img{display:block;max-width:100%;margin:auto}
+div.crop{overflow:auto}
+.wide,.real section{grid-template-columns:1fr}
+.real img{max-width:none}
+main{padding-top:0;padding-bottom:55px}
+@media(max-width:740px){section{grid-template-columns:1fr}nav label{margin:0}button,a{font-size:14px;padding:5px 9px}}
+</style>
+<header>
+  <div><small>退潮时分　／　第一幕　·　EXP-018</small>
+    <h1>引航灯 · 字体对照</h1>
+    <p>种子 8　首战 1A　·　游戏中按 F2 切换，战斗继续计时。</p>
+  </div>
+  <div><a href="play.html?seed=8">试玩 B　统一版</a><a href="play.html?seed=8&amp;type=a">试玩 A　原版字形</a></div>
+</header>
+<nav>
+  <button aria-pressed="true" data-width="1024">1024 × 576</button>
+  <button aria-pressed="false" data-width="1280">1280 × 720</button>
+  <label><input type="checkbox"> 原始像素</label>
+</nav>
+<main>
+  <h2>同一件器物，三处说明</h2>
+  <p>先看名称和数字，再读「传递」。A 取自未修改的有声 r1，B 取自独立样机。战斗检视固定在开战第 0 秒。</p>
+  <section id="shelf" aria-label="器物试摆"></section>
+  <section id="fight" class="wide" aria-label="战斗右键检视"></section>
+  <section id="loot" aria-label="战利品放大铭牌"></section>
+  <h2>心血与入口</h2>
+  <p>地图保留当前值和上限的两行布局。B 的同位数读数等宽，整数位减少时仍会缩短。</p>
+  <section id="map" class="wide" aria-label="地图"></section>
+  <section id="life" class="wide" aria-label="战斗心血与流速"></section>
+  <section id="enter" aria-label="开始按钮"></section>
+  <h2>长说明与画布</h2>
+  <p>两心罗盘的原说明有 55 字。割影灯在战利品里占用的高度最大，这里另看它在背包画布的换行。</p>
+  <section id="long" aria-label="两心罗盘 · 试摆"></section>
+  <section id="bag" aria-label="割影灯 · 背包"></section>
+</main>
+<script>
+const buttons = document.querySelectorAll('button');
+function show(width) {
+  for (const b of buttons) b.setAttribute('aria-pressed', b.dataset.width === width);
+  for (const s of document.querySelectorAll('section')) {
+    s.replaceChildren();
+    for (const side of ['a','b']) {
+      const label = (side === 'a' ? 'A　原版' : 'B　统一') + '　／　' + s.ariaLabel;
+      const figure = document.createElement('figure');
+      figure.innerHTML = '<figcaption></figcaption><div class="crop"><img></div>';
+      figure.firstChild.textContent = label;
+      const img = figure.querySelector('img');
+      img.alt = label;
+      img.src = 'proof/' + width + '-' + side + '-' + s.id + '.png';
+      s.append(figure);
+    }
+  }
+}
+for (const b of buttons) b.onclick = () => show(b.dataset.width);
+document.querySelector('input').onchange = e => document.body.classList.toggle('real',e.target.checked);
+show('1024');
+</script>
+</html>

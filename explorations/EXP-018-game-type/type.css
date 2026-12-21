@@ -1,0 +1,44 @@
+/* EXP-018 · shared by the scene and the combat document */
+html[data-type-b] {
+  --face-name: KaiTi, STKaiti, "Kaiti SC", "Noto Serif SC", SimSun, serif;
+  --face-copy: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", "Noto Sans SC", sans-serif;
+  --face-value: Arial, "Liberation Sans", var(--face-copy);
+  --serif: var(--face-name);
+  --body: var(--face-copy);
+  --sans: var(--face-copy);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+html[data-type-b] :is(#front #ebbOpen, #ebbShelf, #ebbShelf h2, #ebbHelp h2,
+  #ui .reading.ebbText b, #ui .trayText b, #rig, #ink .focusStrip :is(.name,b)) {
+  font-family: var(--face-name);
+}
+html[data-type-b] :is(#ebbShelf .shelfText, #ebbShelf .termNote, #ebbShelf .extraNote,
+  #ebbShelf input, #ebbShelf .kitPieces, #ebbShelf .fine, #ebbHelp, #ui .ebbRead, #ui .reading.ebbText,
+  #ui .quick, #rig .brief, #ink .focusStrip .txt, #ink .ebbFocus small,
+  #ink .ebbFocus small i, #ink .survey .txt, #ink .near .txt) {
+  font-family: var(--face-copy);
+  font-weight: 400;
+}
+html[data-type-b] :is(#stage .meter, #stage .meter small, #stage .maxL, #place.recharge b,
+  #act-mix output, #ebbShelf i, #ebbShelf .amount, #ui .amount, #ebbHelp .amount, #ink, #ink small,
+  #ink .ebbFocus > span, #ink .ebbFocus .amount, #ink .near, #readScale .near,
+  #ink .near small, #readScale .near small, #ink .survey, #ink .toll, #ink .tideTag,
+  #ink .tideReport, #ink .sealLight, #ink .mouth, #rig .locker, #stage .prize.gold) {
+  font-family: var(--face-value);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-kerning: none;
+  letter-spacing: 0;
+}
+html[data-type-b] #stage .maxL, html[data-type-b] #stage .meter small {
+  font-weight: 400;
+}
+html[data-type-b] #ink .ebbFocus .amount {
+  font-weight: 700;
+  white-space: nowrap;
+}
+html[data-type-b] #ink .ebbFocus small { line-height: 1.24 }
+html[data-type-b] #ebbShelf .shelfText { line-height: 1.5 }
+html[data-type-b] #ui .reading.ebbText b { font-weight: 700 }
+html[data-type-b] #ui .reading.ebbText .effectBody { line-height: 1.19 }
+html[data-type-b] #ui .reading.ebbText .quick { line-height: 1.20 }

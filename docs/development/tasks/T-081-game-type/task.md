@@ -3,16 +3,16 @@ id: T-081
 title: 游戏字体统一
 kind: record
 subtype: task
-status: 待开始
+status: 待审阅
 review: 不适用
 owner: 游戏字体统一专项对话
 updated: 2026-12-21
-stage: 总控已登记，待专项接手
-summary: 以第一幕集中试玩 r1 为对照，专项处理游戏字体统一。
-recent_change: 固定首轮输入与交接范围，保留现行玩法和已部署版本。
+stage: 独立样机首轮已验证，待用户判断
+summary: 以第一幕有声 r1 为对照，交付可切换的字体样机与两档实机记录。
+recent_change: 核对 56 件说明、数字宽度、热区、字符覆盖和战报，首轮候选未采纳。
 baseline: act1-20261221-r1 · 87cae61 · 有声 1d76ce4dde04af8f
 branch: codex/game-type
-change_record: docs/development/tasks/T-076-demo-coordination/records/2026-12-21-three-studies.md
+change_record: docs/development/tasks/T-081-game-type/task.md
 ---
 
 # T-081 游戏字体统一
@@ -29,11 +29,19 @@ change_record: docs/development/tasks/T-076-demo-coordination/records/2026-12-21
 
 ## 完成条件与进度
 
-- [ ] 接手前核对本树提交、已有修改与暂存区，通知 T-076，记录时间、范围和实际输入。
-- [ ] 建议先做一组对照。同一件器物在试摆、战斗检视和战利品里并排看，再对照地图标题、按钮和心血数字。
-- [ ] 两档实寸核对长文案换行、缺字、按钮热区、读数跳动和离线加载。如引入字体文件，说明许可、体积与回退。
-- [ ] 整理源件、可复测入口和待决定项，检查差异并仅本地提交本任务。
+- [x] 接手前核对本树提交、已有修改与暂存区，通知 T-076，记录时间、范围和实际输入。
+- [x] 完成首轮对照。同一件器物在试摆、战斗检视和战利品里并排看，再对照地图标题、按钮和心血数字。
+- [x] 两档实寸核对长文案换行、缺字、按钮热区、读数跳动和离线加载。如引入字体文件，说明许可、体积与回退。
+- [x] 整理源件、可复测入口和待决定项，检查差异并仅本地提交本任务。
 
 ## 过程记录
 
 2026-12-21 总控直接登记。后续进度在本专项独立分支维护。
+
+2026-12-21 17:27（UTC+8）向 T-076 对话 `01a28c88-12d8-7501-8ca5-556f9ea4dc5a` 发送开工通知成功。接手树 `C:/Users/Administrator/.codex/worktrees/6c25/bloodletting`，HEAD 和空闲分支均为 `205b0f6`，工作区与暂存区为空。挂接 `codex/game-type`，限本任务目录及 EXP-018，临时文件在本树 .tmp。无共享文件改动。
+
+从本树发布构建器与 inputs.zip 还原，普通页 `04e291ada07c6f33`、有声页 `1d76ce4dde04af8f` 通过原版 smoke，均核对 56 件、70 种朝向、15 件圣物与四战 153 条事件。首轮独立有声样机 `6799adfe3eb3c0117aba5f42234bd2338f2379d1fc2588c8d7117fc885a4c239`，23,996,775 字节。见[试玩与对照](../../../../explorations/EXP-018-game-type/compare.html)和[实测数据](../../../../explorations/EXP-018-game-type/proof/report.json)。
+
+两档 Windows Chrome 离线验证通过，32 张对照图可加载，两个入口均进入种子 8。初测背包切回时一张截图不一致，固定指针移出并等待界面稳定后，复核绘字调用及两档画面均一致。保留现行手绘、文案、布局和计时。系统回退在其他平台的字宽待测。下一步请用户判断正文风格和小屏检视可读性，组合版由总控另行安排。
+
+Node 24.13.1 下 npm run check 改前 22 项通过、1 项失败，历史断链为 T-024 的 2026-12-12-validation.md 指向旧位置 T-023-first-playable/task.md。改后仍为 22 项通过、同一项失败，另核对本批两个文档中的相对链接均可定位。
