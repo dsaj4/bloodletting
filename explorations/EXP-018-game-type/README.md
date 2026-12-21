@@ -5,14 +5,28 @@ subtype: exploration
 status: 探索中
 review: 待审阅
 updated: 2026-12-21
-summary: 第一幕 r1 字体对照，含缝合像素简体等宽版的标题、读数、正文试用与离线实测。
-recent_change: 增加缝合像素 12px 样机，F3 切换正文，F2 对照原版，附许可、体积和两档实测。
+summary: 第一幕字体对照，含中世纪风标题、缝合像素和系统字的离线样机与两档实测。
+recent_change: 增加 E 版中文点阵标题和 Jacquard 24 铭牌，F3 对照 C 版，保留正文和心血读数。
 change_record: docs/development/tasks/T-081-game-type/task.md
 ---
 
 # EXP-018 游戏字体统一
 
 ## 目标与核心假设
+
+### 第三轮 · 圣堂铭文
+
+[同状态对照](chapel/index.html) · [独立试玩](chapel/play.html) · [两档记录](chapel/proof/report.json)
+
+用户希望尝试更贴近游戏气质的中世纪风像素字。E 是本轮建议。F3 对照上轮 C，F2 返回原版字形，再按一次恢复。战斗不会暂停。对照页使用种子 8，直接打开样机为随机开局。
+
+我试查了 Jacquard 12 和 24，两款都没有汉字，数字 1 和 8 字宽不同。E 在战斗检视和战利品的编号使用 [Jacquard 24](https://github.com/google/fonts/tree/main/ofl/jacquard24)。它的折角和粗细变化适合铜框，连续的大写字母在小屏却不容易认，建议只作为铭牌装饰。试摆的容量单位和心血沿用 C。对照页英文是字样展示，游戏手绘标题图形未改。
+
+中文标题字 Ebb Chapel 是本次试制的衍生字库。用 [Noto Serif SC](https://github.com/google/fonts/tree/main/ofl/notoserifsc) 的 740 字重，将每字压至 28 列，左右各留两列，按 32 格点阵生成阶梯轮廓，保留粗竖和尖角。地图名、开始按钮在两档均显示为 32 CSS 像素。覆盖 r1 源码 937 种汉字，未经逐字人工修形，新增汉字回退缝合像素和系统字。正文继续用黑体。
+
+[中文字体](chapel/fonts/Chapel.woff2) 88,420 字节，[西文字体](chapel/fonts/Jacquard24.woff2) 57,272 字节。[中文许可](chapel/fonts/serif.txt)与[西文许可](chapel/fonts/j24.txt)均为 SIL OFL 1.1，可随商业游戏分发，保留版权和许可，不得单卖字体。两份许可与字体随样机内嵌，单页比 C/D 增加 205,156 字节。
+
+从前述任务锁定的 r1 有声页重建，在树根运行 `python -B explorations/EXP-018-game-type/chapel/study.py`。复测运行 `python -B explorations/EXP-018-game-type/chapel/test.py`，依赖同第二轮。仅重新制字时需要 Pillow 和[制字脚本](chapel/carve.py)，将 Google Fonts 上述两个目录中的 NotoSerifSC[wght].ttf、Jacquard24-Regular.ttf 与各自 OFL.txt 依次保存为本树 .tmp 下的 serif.ttf、j24.ttf、serif.txt、j24.txt。仓库已附成品字库。
 
 ### 第二轮 · 缝合像素字体
 
@@ -52,7 +66,7 @@ change_record: docs/development/tasks/T-081-game-type/task.md
 
 ## 退出与采纳条件
 
-两轮均供对照，用户确认后再由总控安排组合版复测。若场景改变可用宽高，重测割影灯、两心罗盘和引航灯。展开版面由场景方向负责。
+各轮均供对照，用户确认后再由总控安排组合版复测。若场景改变可用宽高，重测割影灯、两心罗盘和引航灯。展开版面由场景方向负责。
 
 [构建器](build.py)只读取摘要锁定的 r1 有声页和本目录的[样式](type.css)、[切换逻辑](switch.js)，输出单文件样机。[复测脚本](verify.py)需要 Python、Playwright、fontTools 与本机 Chrome，重写本目录 proof 下的截图和数据。独立检出后从树根执行，第一条使用空闲输出目录。已有相同底稿可跳过第一条。
 

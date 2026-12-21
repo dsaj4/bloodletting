@@ -1,0 +1,23 @@
+html[data-type-b][data-full-pixel] {
+  --face-name: Chapel, EbbPixel, KaiTi, serif;
+}
+html[data-type-b][data-full-pixel] :is(#place:not(.recharge), #enter) {
+  font-size: 40px;
+  letter-spacing: 9px;
+  text-shadow: 0 2px #71341c, 0 4px #12090b, 0 0 9px #150708;
+}
+@media (max-width:1100px) {
+  html[data-type-b][data-full-pixel] :is(#place:not(.recharge), #enter) {font-size:50px}
+}
+html[data-type-b][data-full-pixel] :is(#ebbShelf h2,#ebbHelp h2) {
+  font-size: 28px;
+  letter-spacing: 2px;
+}
+html[data-type-b][data-full-pixel] #stage #ink .focusStrip.ebbFocus b {
+  font-family: Chapel, Jacquard24, EbbPixel, serif;
+  font-size: 27px;
+}
+html[data-type-b][data-full-pixel] #stage #ui .reading.ebbText b {
+  font-family: Chapel, Jacquard24, EbbPixel, serif;
+  font-size: 24px;
+}
