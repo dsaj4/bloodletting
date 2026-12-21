@@ -4,10 +4,10 @@ kind: index
 subtype: section
 status: 生效
 review: 待审阅
-updated: 2026-12-20
-summary: Bloodletting 任务与归档入口，提供开发协作、视觉专项和成长平衡研究的查阅路径。
-recent_change: T-080 由自主研究对话接手，登记独立工作树、任务书位置与固定试玩基线。
-change_record: docs/development/tasks/T-076-demo-coordination/records/2026-12-20-balance-handoff.md
+updated: 2026-12-21
+summary: 开发任务与归档入口，含第一幕协作、视觉专项、成长平衡研究及已采纳的器物说明。
+recent_change: T-075 已完成。用户正式采纳 56 件器物效果说明、29 个两字词条和第 04 卷写作规范。
+change_record: docs/development/tasks/T-075-item-wording/records/2026-12-21-adoption.md
 ---
 
 # 任务总入口（`docs/development/`）
@@ -22,6 +22,7 @@ change_record: docs/development/tasks/T-076-demo-coordination/records/2026-12-20
 - [T-079 · 器物像素形态与 2D 渲染探索](tasks/T-079-item-pixels/task.md) · [EXP-017](../../explorations/EXP-017-item-pixels/README.md)
 - [T-078 · 血流 3D 效果打磨](tasks/T-078-flow-3d/task.md) · [EXP-016](../../explorations/EXP-016-flow-3d/README.md) · [两项共用版本与分工](tasks/T-076-demo-coordination/records/2026-12-19-visual-studies.md)
 - [T-077 · Agent 开工通知与自动整理提交](tasks/T-077-agent-workflow/task.md) · [执行流程](../governance/workspace-workflow.md)
+- [T-075 · 退潮时分器物效果说明与词条](tasks/T-075-item-wording/task.md)（已完成，[第三版文案已采纳](tasks/T-075-item-wording/records/2026-12-21-adoption.md)）
 
 ## 二、已归档历史任务（`docs/development/archive/tasks/`）
 

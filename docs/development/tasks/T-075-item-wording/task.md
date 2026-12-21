@@ -3,19 +3,21 @@ id: T-075
 title: 退潮时分 · 器物效果说明与词条
 kind: record
 subtype: task
-status: 待审阅
+status: 已完成
 review: 不适用
 owner: 内容设计总管
 updated: 2026-12-21
-stage: 第三版卡面、词条和两份试玩已复核，等待用户审阅
-summary: 退潮时分 56 件器物的效果说明、29 个两字词条与实机检查。第三版补齐钟和开花的动作、触发与消耗。
-recent_change: 交付第三版逐件稿和两份本地试玩。补齐钟与开花的关联释义，统一破壳和活水，复核战斗与窗口显示。
-change_record: docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md
+stage: 第三版效果说明、批次词条和撰写规范已通过用户审阅并正式生效
+summary: 用户已采纳退潮时分 56 件器物的第三版效果说明、29 个两字词条与第 04 卷写作规范。
+recent_change: 固定已确认正文 e35c0f3，登记文案基准与单件玩法、平衡和试玩实现的审阅边界。
+change_record: docs/development/tasks/T-075-item-wording/records/2026-12-21-adoption.md
 baseline: 1d50005d1cc18578ba641f9ee9f41ffcfd63cf3b 加本地器物版 0a07f4c877026fe1
 branch: codex/first-playable
 ---
 
 # T-075 退潮时分 · 器物效果说明与词条
+
+**[第三版正式采纳](records/2026-12-21-adoption.md)　·　[56 件逐件读稿与实机证据](records/2026-12-21-mechanics.md)　·　[写作规范](../../../../workspaces/gameplay-content/content/wiki/04-item-wording.md)　·　[29 个词条](../../../../workspaces/gameplay-content/content/lexicon/03-ebb-tide.md)**
 
 ## 目标与范围
 
@@ -65,3 +67,11 @@ branch: codex/first-playable
 [第三版逐件稿与实机证据](records/2026-12-21-mechanics.md)列出 56 件器物。修改 33 张实体卡，其中 18 件更新效果正文。新增铜钟、钟声、含苞，点动作可同时查看关联释义。采用“破壳”，把“活水”与“来水已停”分开写明。保留器物数值和战斗规则。
 
 本次同一轮 `check-demo.mjs` 通过的场景、器物、场景有声、器物有声依次为 `9a185be35a0fa1d1`、`793d49a5d4ecf198`、`06d614566ac241da`、`2a816bddc04443e0`。17 组联动与 432 场战斗对照通过。已检查普通及有声版查词、背包详情、两场战中提示、第一幕全程和奖励与工坊。两份器物试玩保存在本机。全仓原有 6 项失败来自规则 02 待审阅。未开展新玩家盲读。
+
+### 2026-12-21　正式采纳
+
+10:16（本地时间）已向 T-076 开发总控补报采纳登记范围。分支 `codex/first-playable`，工作树 `D:/bloodletting`。本次维护第 04 卷、批次词条、56 张实体卡的采纳信息、任务与内容入口及内容文案基准。试玩只读核对。
+
+用户确认“正式采纳”。本次确认正文为 `e35c0f3eb3c08800345b97937a71d632caf96190`。第 04 卷作为后续器物说明的写作与验收规范。退潮时分采用本批 29 个词条与 56 件效果说明，保留“破壳”“活水”及钟与开花的关联释义。详见[采纳记录](records/2026-12-21-adoption.md)。
+
+后续改动从实体卡或批次词条开始。改变含义时按[复审流程](../../../governance/workspace-workflow.md)处理。[T-073](../T-073-ebb-tide-changes/task.md) 的决定及单件玩法、平衡、投放和工程验收状态保持原样。

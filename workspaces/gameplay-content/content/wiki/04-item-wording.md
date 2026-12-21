@@ -4,12 +4,14 @@ kind: wiki
 subtype: handbook
 wiki_line: content
 wiki_order: 40
-status: 初稿
-review: 待审阅
+status: 生效
+review: 已通过
+reviewed: 2026-12-21
+review_base: e35c0f3eb3c08800345b97937a71d632caf96190
 updated: 2026-12-21
-summary: 器物效果用固定动词和两字词条书写。先讲动作，再解释对象、触发和结果，以钟和开花为例验收。
-recent_change: 为新机制补充动作、状态、先后与例外写法。加入钟、开花和活水的跨卡判读。
-change_record: docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md
+summary: 正式器物说明规范。先写基本动作，再关联对象、触发、结果、消耗和例外，统一两字词条与验收方法。
+recent_change: 用户采纳第三版写法。第 04 卷作为后续器物效果说明的撰写和审阅基准。
+change_record: docs/development/tasks/T-075-item-wording/records/2026-12-21-adoption.md
 ---
 
 # 器物效果说明
@@ -20,7 +22,7 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-21-mech
 
 **读完卡面，玩家应能决定拿不拿、放哪儿、什么时候发动。** 第一次见到一个词，可以就地查。再见到它，只需要读这件器物带来的变化。
 
-用户明确要求减少器物指代、写清传递、统一使用“伤害”、词条限两字，优先保全玩法与易读性。以下是本轮拟定的写作约定，已用于[退潮时分](../locations/ebb-tide.md)。玩法以相应规则和版本为准。[试玩中的候选机制](../../../../docs/development/tasks/T-073-ebb-tide-changes/task.md)仍待决定。
+用户明确要求减少器物指代、写清传递、统一使用“伤害”、词条限两字，优先保全玩法与易读性。本卷已于 2026-12-21 [正式采纳](../../../../docs/development/tasks/T-075-item-wording/records/2026-12-21-adoption.md)，用于后续器物说明的撰写与验收。首批应用见[退潮时分](../locations/ebb-tide.md)。玩法以相应规则和版本为准。[试玩中的候选机制](../../../../docs/development/tasks/T-073-ebb-tide-changes/task.md)仍待决定。
 
 | 参考 | 具体观察 | 在本作中的取舍 |
 | --- | --- | --- |

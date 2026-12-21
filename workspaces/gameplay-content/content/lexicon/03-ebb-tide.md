@@ -4,17 +4,19 @@ kind: content
 subtype: lexicon
 wiki_line: content
 wiki_order: 70
-status: 初稿
-review: 待审阅
+status: 生效
+review: 已通过
+reviewed: 2026-12-21
+review_base: e35c0f3eb3c08800345b97937a71d632caf96190
 updated: 2026-12-21
-summary: 29 个两字词条。用悬钟、铜钟、钟声和敲钟解释计数与伤害，用含苞和开花解释一次性加成。
-recent_change: 补齐钟的基本动作与开花的完整过程。新增关联释义，统一破壳和活水，保留停水条件。
-change_record: docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md
+summary: 退潮时分正式采用的 29 个两字词条，包含铜钟与开花的触发、结算及破壳、活水等词条的读法。
+recent_change: 第三版玩家释义已获用户确认。保留现有词条定义、关联与速读，玩法提案单独审阅。
+change_record: docs/development/tasks/T-075-item-wording/records/2026-12-21-adoption.md
 ---
 
 # 退潮时分 · 卡面词条与读法
 
-只供[退潮时分](../locations/ebb-tide.md)的卡片和[联动算例](../rehearsals/2026-12-17-ebb-tide.md)使用。下文是玩家读法，暂按作者提案理解。对既有规则的增补、冲突与结算顺序见[战内提案](../../../../docs/proposals/ebb-tide/combat.md)与[待决定事项](../../../../docs/development/tasks/T-073-ebb-tide-changes/task.md)。原有名称可查[基础主效](01-effect-and-hook-lexicon.md)和[干扰与预警](02-interference-and-telegraph-templates.md)。
+只供[退潮时分](../locations/ebb-tide.md)的卡片和[联动算例](../rehearsals/2026-12-17-ebb-tide.md)使用。本表的玩家释义已于 2026-12-21 [正式采纳](../../../../docs/development/tasks/T-075-item-wording/records/2026-12-21-adoption.md)。对既有规则的增补、冲突与结算顺序见[战内提案](../../../../docs/proposals/ebb-tide/combat.md)与[待决定事项](../../../../docs/development/tasks/T-073-ebb-tide-changes/task.md)。原有名称可查[基础主效](01-effect-and-hook-lexicon.md)和[干扰与预警](02-interference-and-telegraph-templates.md)。
 
 ## 玩家词条
 

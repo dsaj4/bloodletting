@@ -6,10 +6,10 @@ wiki_line: content
 wiki_order: 504
 status: 初稿
 review: 待审阅
-updated: 2026-12-20
-summary: 退潮时分 · 分芯剪。圣物。洁净时，受照器物可将同一份加成传递给两个不同的目标。
-recent_change: 按两字词条重写卡面，统一伤害与合并范围，补充传递关系和具体搭配。
-change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plain-language.md
+updated: 2026-12-21
+summary: 退潮时分 · 文案已采纳 · 分芯剪。圣物。洁净时，受照器物可将同一份加成传递给两个不同的目标。
+recent_change: 登记第三版效果说明已采纳，保留单件玩法与平衡的独立审阅状态。
+change_record: docs/development/tasks/T-075-item-wording/records/2026-12-21-adoption.md
 ---
 
 # 分芯剪
@@ -23,7 +23,7 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 | 基础负责人／状态 | 内容设计总管整理，初稿 |
 | 深度负责人／状态 | 物品与平衡交件，待审阅 |
 | 验证状态 | 逐件复核正文、词条和搭配，实机范围见本轮记录 |
-| 用户采纳依据 | 按用户的通俗化要求修订，单件待审阅 |
+| 用户采纳依据 | 2026-12-21 用户正式采纳[第三版效果说明](../../../../../docs/development/tasks/T-075-item-wording/records/2026-12-21-adoption.md) |
 | 本次输入 | 《退潮时分》平衡修订二，[图鉴 35](../../../../../docs/development/tasks/T-072-ebb-tide-library/records/2026-12-17-import.md) |
 
 ## 基础设计
@@ -50,4 +50,4 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 
 ## 验证与采纳
 
-[本轮检查](../../../../../docs/development/tasks/T-075-item-wording/records/2026-12-20-plain-language.md)列出本件说明、通用词条及实机复核范围。效果及试玩实现仍待审阅。
+[第三版逐件读稿与检查](../../../../../docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md)列出本件效果说明、词条及实机复核结果。文案已生效，单件玩法、平衡与试玩实现另审。

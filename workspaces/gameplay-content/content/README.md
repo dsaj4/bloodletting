@@ -5,18 +5,18 @@ subtype: section
 status: 生效
 review: 待审阅
 updated: 2026-12-21
-summary: 首批内容、退潮时分的器物与投放。第三版读稿列出 56 件卡面和钟、开花等新机制的动作与解释。
-recent_change: 更新第三版器物效果说明的逐件读稿和 29 个两字词条入口。
-change_record: docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md
+summary: 首批内容与退潮时分的器物、投放和正式说明基准。第 04 卷、29 个两字词条和 56 件效果说明已采纳。
+recent_change: 登记 T-075 第三版文案正式采纳，关联写作规范、批次词条、逐件读稿及确认版本。
+change_record: docs/development/tasks/T-075-item-wording/records/2026-12-21-adoption.md
 ---
 
 # 内容设计库（`workspaces/gameplay-content/content/`）
 
-## 退潮时分 · 当前工作稿
+## 退潮时分 · 器物说明与内容设计
 
 | 入口 | 内容 |
 | --- | --- |
-| [56 件效果连读 · 第三版](../../../docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md) | [撰写规范](wiki/04-item-wording.md)、[29 个两字词条](lexicon/03-ebb-tide.md)、[试摆查词条](../../../docs/development/tasks/T-066-scene-art/records/2026-12-18-ebb-tide-items/demo.html)、[按编号查验](../../../docs/development/tasks/T-066-scene-art/records/2026-12-18-ebb-tide-items/index.html)与[有声版](../../audiovisual-interaction/ui/audio/ebb-tide.html)。第 04 卷与本批卡面均待审阅 |
+| [56 件效果连读 · 第三版](../../../docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md) | [撰写规范](wiki/04-item-wording.md)、[29 个两字词条](lexicon/03-ebb-tide.md)、[试摆查词条](../../../docs/development/tasks/T-066-scene-art/records/2026-12-18-ebb-tide-items/demo.html)、[按编号查验](../../../docs/development/tasks/T-066-scene-art/records/2026-12-18-ebb-tide-items/index.html)与[有声版](../../audiovisual-interaction/ui/audio/ebb-tide.html)。[第三版文案已采纳](../../../docs/development/tasks/T-075-item-wording/records/2026-12-21-adoption.md)，第 04 卷用于后续器物说明。玩法、平衡与投放另审 |
 
 ## 目录职责
 
