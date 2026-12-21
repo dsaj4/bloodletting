@@ -7,9 +7,9 @@ status: 待审阅
 review: 不适用
 owner: 游戏字体统一专项对话
 updated: 2026-12-21
-stage: 器物小字试读 H 至 K 待审
-summary: 第一幕器物说明、中文像素字和西文铭牌的同局对照与实机验证。
-recent_change: 按用户确认试验四种器物说明小字，对照 G，记录两档实测和许可。
+stage: 器物说明已选定缝合像素，独立固定版待审
+summary: 记录缝合像素正文标准、第一幕独立字体样机与实机验证。
+recent_change: 用户选定 H 档，去掉字体试验切换，复测两档共 16 张画面。
 baseline: act1-20261221-r1 · 87cae61 · 有声 1d76ce4dde04af8f
 branch: codex/game-type
 change_record: docs/development/tasks/T-081-game-type/task.md
@@ -77,6 +77,14 @@ Windows Chrome 离线核对 1024 × 576 与 1280 × 720，两档均核对 56 件
 
 ### 2026-12-21 · 器物说明小字
 
-用户确认小字像素化试验。接续 e2709ec，开工工作树及暂存区干净，沿用本对话已通知的独占范围。保留 G 的名称、西文和心血，试排缝合像素、Unifont、长坂点宋与 Noto Sans SC Bold。默认 H 由专项建议，尚未采纳。[五档入口](../../../../explorations/EXP-018-game-type/body/index.html)和[实测数据](../../../../explorations/EXP-018-game-type/body/proof/report.json)。单页 25,862,194 字节，SHA-256 为 9fbcd73ef3709ec5ab955ecbdda79dd2442413d930e09d9f0480ab2eda5090ab。
+用户确认小字像素化试验。接续 e2709ec，开工工作树及暂存区干净，沿用本对话已通知的独占范围。保留 G 的名称、西文和心血，试排缝合像素、Unifont、长坂点宋与 Noto Sans SC Bold。试读时默认 H 由专项建议。[五档入口](../../../../explorations/EXP-018-game-type/body/index.html)和[实测数据](../../../../explorations/EXP-018-game-type/body/proof/report.json)。单页 25,862,194 字节，SHA-256 为 9fbcd73ef3709ec5ab955ecbdda79dd2442413d930e09d9f0480ab2eda5090ab。
 
 初测字体就绪时访问尚未初始化的 quiet，调整至页面加载后刷新画布。Windows Chrome 离线复测四档各两尺寸通过，56 件说明无横溢或铭牌超高，最大占高 133.4 / 141。六处热区、背包绘字复原、同位心血宽度、四战 153 事件、实战切换时钟通过。五个入口均进入种子 8。批前批后 npm run check 均 22 项通过，同一项 T-024 至 T-023 历史断链失败。未集成。
+
+### 2026-12-21 · 确认缝合像素正文标准
+
+用户确认「缝合像素效果最好，可以作为字体标准」。确认对象为 `676a8180554c73cc0d0e9a8e4f8040fb7898cb5b` 的 H 档器物说明。沿用已通知范围，批前工作树和暂存区干净。探索页记录上次确认日期，新整理的固定版仍待审阅。
+
+[固定版](../../../../explorations/EXP-018-game-type/standard/play.html)直接从 r1 构建，保留 H 的标题、铭牌和心血搭配。移除试验键、选档参数与五款多余字库，单页 25,456,346 字节。原五档对照保持原样。未接入公共版本。
+
+[离线复测](../../../../explorations/EXP-018-game-type/standard/report.json)在 Windows Chrome 159 的 1024 × 576、1280 × 720 完成。首测一张长说明图单通道最多差 2 级，未改代码完整复测后 16 张与 H 逐像素相同。缝合像素覆盖底稿提取的 937 个汉字。56 件说明、六处热区、同位心血宽度、四战 153 条事件和实战时钟通过。批前批后 npm run check 均 22 过，1 项 T-024 指向 T-023 的历史断链失败。建议组合版复测不同系统回退及新框宽下的长说明。

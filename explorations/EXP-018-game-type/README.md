@@ -4,15 +4,38 @@ kind: proposal
 subtype: exploration
 status: 探索中
 review: 待审阅
+reviewed: 2026-12-21
+review_base: 676a8180554c73cc0d0e9a8e4f8040fb7898cb5b
 updated: 2026-12-21
-summary: 第一幕器物说明小字试读，含四款正文、八丁饰尾体名称与历轮样机和授权。
-recent_change: 增加 H 至 K 四档正文和 G 对照，实测两档战斗、试摆、背包和战利品。
+summary: 第一幕器物说明采用缝合像素 12，含固定版、离线复测和历轮对照。
+recent_change: 登记用户确认的 H 档正文，提供不含试验切换键的可玩版和复测报告。
 change_record: docs/development/tasks/T-081-game-type/task.md
 ---
 
 # EXP-018 游戏字体统一
 
 ## 目标与核心假设
+
+### 已确认的器物说明字体
+
+[离线试玩固定版](standard/play.html) · [实测记录](standard/report.json) · [原五档对照](body/index.html)
+
+2026-12-21 用户选定提交 `676a818` 中 H 档的**缝合像素 12px 简体等宽版**作为器物说明标准。以下固定版沿用 H 的搭配。历史候选仅保留作对照，公共版本由 T-076 协调。
+
+| 场景 | 固定版用字 |
+| --- | --- |
+| 试摆、查词、战斗检视、战利品、背包说明 | 缝合像素常规字重，保留关键词颜色。战斗主说明行高 1.35，在 1024 × 576 和 1280 × 720 均显示为 12 CSS 像素。其他场景按原布局缩放。 |
+| 心血及主要战斗读数 | 缝合像素等宽数字，同位数更新保持宽度。 |
+| 地图标题、主要按钮、器物名 | 沿用八丁饰尾体 16，铭牌西文编号用 Jacquard 24。手绘标题图形不变。 |
+
+[缝合像素](pixel/fonts/OFL.txt) 957,056 字节、[八丁饰尾体子集](vault/fonts/Finial16.txt) 58,640 字节、[Jacquard 24](chapel/fonts/j24.txt) 57,272 字节。三份 WOFF2 合计 1,072,968 字节，均按 SIL OFL 1.1 随页附版权和许可，含上游声明。主页面和战斗子页复用同一份字库。标题缺字先用缝合像素，正文缺字按平台回退到雅黑、苹方或思源黑体等系统字体。非整数缩放仍可能有灰边。
+
+[固定版构建器](standard/assemble.py)从摘要锁定的 r1 直接应用[样式](standard/standard.css)和画布字体，移除试读快捷键与额外字体。按文末命令还原底稿后，从树根执行以下命令。[复测](standard/check.py)另需 Pillow、Brotli，截图仅写入本树 .tmp/standard，报告中的差异范围为 null 表示与 H 逐像素相同。
+
+```powershell
+python -B explorations/EXP-018-game-type/standard/assemble.py
+python -B explorations/EXP-018-game-type/standard/check.py
+```
 
 ### 第七轮 · 器物说明小字
 
@@ -28,7 +51,7 @@ change_record: docs/development/tasks/T-081-game-type/task.md
 | K | Noto Sans SC Bold | 固定 700 字重的中文黑体，供比较小字粗细。 |
 | G | 系统黑体 | 上轮基准。 |
 
-本轮建议先试 H 和 I，尚未决定采纳。H 至 K 的字形覆盖试摆说明、查词、战斗检视、战利品和背包画布。主说明在不同方案下按点阵大小局部调字号，比较包含排版差异。非整数缩放、部分附注和画布仍可能出现灰边。汉字子集以外优先回退缝合像素及系统字。两档的六处按钮热区、56 件试摆和战利品铭牌、背包复原、四战 153 条事件均已复核。右键实测选用引航灯，未遍历所有战斗状态。
+本轮试读后用户选定 H。H 至 K 的字形覆盖试摆说明、查词、战斗检视、战利品和背包画布。主说明在不同方案下按点阵大小局部调字号，比较包含排版差异。非整数缩放、部分附注和画布仍可能出现灰边。汉字子集以外优先回退缝合像素及系统字。两档的六处按钮热区、56 件试摆和战利品铭牌、背包复原、四战 153 条事件均已复核。右键实测选用引航灯，未遍历所有战斗状态。
 
 [Unifont 16.0.04](https://unifoundry.com/pub/unifont/unifont-16.0.04/font-builds/unifont-16.0.04.otf) 双许可中选用 [OFL 1.1](body/fonts/EbbGrid.txt)，[EbbGrid](body/fonts/EbbGrid.woff2) 29,604 字节。[Noto Sans SC](https://github.com/google/fonts/tree/main/ofl/notosanssc) 采用 [OFL 1.1](body/fonts/EbbBold.txt)，[EbbBold](body/fonts/EbbBold.woff2) 137,440 字节。两者均改名并保留 937 个汉字与部分标点。复用上轮缝合像素及第五轮长坂点宋 12 子集，许可随单页内嵌。比 G 版增加 298,153 字节。
 
@@ -113,7 +136,7 @@ change_record: docs/development/tasks/T-081-game-type/task.md
 
 ## 退出与采纳条件
 
-各轮均供对照，用户确认后再由总控安排组合版复测。若场景改变可用宽高，重测割影灯、两心罗盘和引航灯。展开版面由场景方向负责。
+历史各轮均供对照，固定版接入由总控安排组合版复测。若场景改变可用宽高，重测割影灯、两心罗盘和引航灯。展开版面由场景方向负责。
 
 [构建器](build.py)只读取摘要锁定的 r1 有声页和本目录的[样式](type.css)、[切换逻辑](switch.js)，输出单文件样机。[复测脚本](verify.py)需要 Python、Playwright、fontTools 与本机 Chrome，重写本目录 proof 下的截图和数据。独立检出后从树根执行，第一条使用空闲输出目录。已有相同底稿可跳过第一条。
 

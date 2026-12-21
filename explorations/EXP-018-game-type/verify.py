@@ -39,7 +39,7 @@ def replay(page):
     })""", LOG)
 
 
-def run(browser, width, candidate, *, play=PLAY, proof=PROOF, check=None, query="", variant="b"):
+def run(browser, width, candidate, *, play=PLAY, proof=PROOF, check=None, query="", variant="b", switchable=True):
     height = width * 9 // 16
     page = browser.new_page(offline=True, viewport=dict(width=width, height=height),
                             reduced_motion='reduce', device_scale_factor=1)
@@ -139,7 +139,7 @@ def run(browser, width, candidate, *, play=PLAY, proof=PROOF, check=None, query=
         return [c.innerText, +r.height.toFixed(2)]
       })
     }""")
-    if candidate:
+    if candidate and switchable:
         for active in (False,True):
             page.keyboard.press('F2')
             assert duel.evaluate("document.documentElement.hasAttribute('data-type-b')") == active
@@ -198,7 +198,7 @@ def run(browser, width, candidate, *, play=PLAY, proof=PROOF, check=None, query=
     clip=dict(x=round(width*.74),y=round(height*.58),width=round(width*.25),height=round(height*.33))
     start=page.screenshot(clip=clip)
     (proof/f'{tag}-bag.png').write_bytes(start)
-    if candidate:
+    if candidate and switchable:
         page.keyboard.press('F2')
         result['bagOriginalTrace']=hashlib.sha256(json.dumps(inscription()).encode()).hexdigest()
         restored=page.screenshot(clip=clip)

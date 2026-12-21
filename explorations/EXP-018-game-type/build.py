@@ -48,14 +48,14 @@ def patch(s, duel):
     return s
 
 
-def build(transform=None):
+def build(transform=None, *, patcher=patch):
     data = SOURCE.read_bytes()
     assert hashlib.sha256(data).hexdigest() == DIGEST
     s = data.decode()
     i = s.index('const DuelSheet=') + len('const DuelSheet=')
     duel, end = json.JSONDecoder().raw_decode(s, i)
-    wrapper = patch(s[:i] + '@@DUEL@@' + s[end:], False)
-    duel = patch(duel, True)
+    wrapper = patcher(s[:i] + '@@DUEL@@' + s[end:], False)
+    duel = patcher(duel, True)
     if transform:
         wrapper, duel = transform(wrapper, False), transform(duel, True)
     child = json.dumps(duel, ensure_ascii=False).replace('</', r'<\/')

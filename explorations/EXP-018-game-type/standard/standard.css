@@ -1,0 +1,105 @@
+/* EXP-018 · shared by the scene and the combat document */
+html:root {
+  --face-name: Finial16, EbbPixel, KaiTi, serif;
+  --face-copy: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", "Noto Sans SC", sans-serif;
+  --face-value: EbbPixel, Arial, var(--face-copy);
+  font-synthesis: none;
+  --serif: var(--face-name);
+  --body: var(--face-copy);
+  --sans: var(--face-copy);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+html:root :is(#front #ebbOpen, #ebbShelf, #ebbShelf h2, #ebbHelp h2,
+  #ui .reading.ebbText b, #ui .trayText b, #rig, #ink .focusStrip :is(.name,b)) {
+  font-family: var(--face-name);
+}
+html:root :is(#ebbShelf .shelfText, #ebbShelf .termNote, #ebbShelf .extraNote,
+  #ebbShelf input, #ebbShelf .kitPieces, #ebbShelf .fine, #ebbHelp, #ui .ebbRead, #ui .reading.ebbText,
+  #ui .quick, #rig .brief, #ink .focusStrip .txt, #ink .ebbFocus small,
+  #ink .ebbFocus small i, #ink .survey .txt, #ink .near .txt) {
+  font-family: var(--face-copy);
+  font-weight: 400;
+}
+html:root :is(#stage .meter, #stage .meter small, #stage .maxL, #place.recharge b,
+  #act-mix output, #ebbShelf i, #ebbShelf .amount, #ui .amount, #ebbHelp .amount, #ink, #ink small,
+  #ink .ebbFocus > span, #ink .ebbFocus .amount, #ink .near, #readScale .near,
+  #ink .near small, #readScale .near small, #ink .survey, #ink .toll, #ink .tideTag,
+  #ink .tideReport, #ink .sealLight, #ink .mouth, #rig .locker, #stage .prize.gold) {
+  font-family: var(--face-value);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-kerning: none;
+  letter-spacing: 0;
+}
+html:root #stage .maxL, html:root #stage .meter small {
+  font-weight: 400;
+}
+html:root #ink .ebbFocus .amount {
+  font-weight: 700;
+  white-space: nowrap;
+}
+html:root #ink .ebbFocus small { line-height: 1.24 }
+html:root #ebbShelf .shelfText { line-height: 1.5 }
+html:root #ui .reading.ebbText b { font-weight: 700 }
+html:root #ui .reading.ebbText .effectBody { line-height: 1.19 }
+html:root #ui .reading.ebbText .quick { line-height: 1.20 }
+
+html:root #place {font-size:45px}
+html:root #stage .meter {font-size:30px}
+html:root #ink .focusStrip.ebbFocus small {font-family:var(--face-copy);line-height:1.25}
+html:root #ink .ebbFocus .amount {font-weight:400}
+@media (max-width:1100px) {
+  html:root #place {font-size:37.5px}
+  html:root #stage .meter {font-size:37.5px}
+}
+
+html:root #ebbShelf #ebbClose {font-family:KaiTi, STKaiti, serif}
+html:root :is(#ebbShelf .amount, #ebbHelp .amount,
+  #ui .amount, #ink .ebbFocus small .amount) {
+  font-family:Arial, var(--face-copy);
+  font-weight:700;
+}
+/* At both review sizes, reserve two screen pixels per 16px title cell. */
+html:root :is(#place:not(.recharge), #enter) {
+  font-family: var(--face-name);
+  font-size: 40px;
+  letter-spacing: 12.5px;
+  text-shadow: 0 2.5px #80361d, 0 5px #180808, 0 0 9px #150708;
+}
+@media (max-width:1100px) {
+  html:root :is(#place:not(.recharge), #enter) {
+    font-size: 50px;
+    letter-spacing: 10.9375px;
+  }
+}
+html:root :is(#ebbShelf h2,#ebbHelp h2) {
+  font-size: 32px;
+  letter-spacing: 2px;
+}
+html:root #stage #ink .focusStrip.ebbFocus b {
+  font-family: Finial16, Jacquard24, EbbPixel, serif;
+  font-size: 27px;
+}
+html:root #stage #ui .reading.ebbText b {
+  font-family: Finial16, Jacquard24, EbbPixel, serif;
+  font-size: 24px;
+}
+
+html:root :is(
+  #ebbShelf .shelfText, #ebbShelf .termNote, #ebbShelf .extraNote,
+  #ebbHelp .sheetLines, #ebbHelp dl, #ebbHelp p, #ui .effectBody, #ui .quick,
+  #stage #ink .focusStrip.ebbFocus small, #stage #ink .focusStrip.ebbFocus small i,
+  #stage #ink .focusStrip.ebbFocus small .term,
+  #stage #ink .focusStrip.ebbFocus small .amount,
+  #ui .effectBody .amount,#ebbShelf .shelfText .amount,#ebbHelp .amount) {
+  font-family:EbbPixel, var(--face-copy);
+  font-weight:400;
+  font-synthesis:none;
+}
+html:root #stage #ink .focusStrip.ebbFocus small {
+  font-size: 15px;
+  line-height:1.35;
+}
+@media (max-width:1100px){
+  html:root #stage #ink .focusStrip.ebbFocus small {font-size:18.75px}
+}
