@@ -38,7 +38,8 @@ def compare(browser, scene, suffix, boxes):
 
 with sync_playwright() as api:
     browser = api.chromium.launch(channel="chrome")
-    # Rose, reflection or projected panes, moon.
+    # Rose or shaft of light, reflection or projected panes, moon.
     compare(browser, "drowned", "?title=6", [[297,59,44,44],[297,135,44,46],[250,40,20,20]])
-    compare(browser, "ruins", "", [[310,45,22,22],[323,193,32,21],[270,26,13,12]])
+    compare(browser, "ruins", "?title=7", [[310,45,22,22],[323,193,32,21],[270,26,13,12]])
+    compare(browser, "nave", "", [[296,67,28,26],[260,156,50,22],[246,31,10,10]])
     browser.close()

@@ -2,8 +2,8 @@
   const studies=(()=>{
     const {cos,PI,hypot}=Math, tau=2*PI;
     const cache={},night='#0e1223',coal='#090d1a',copper='#93544a',honey='#edac65';
-    const modes={'7':ruins,'6':drowned,'2':workshop,'4':chapel,'5':lamps};
-    let mode=new URLSearchParams(location.search).get('title')||'7';
+    const modes={'8':nave,'7':ruins,'6':drowned,'2':workshop,'4':chapel,'5':lamps};
+    let mode=new URLSearchParams(location.search).get('title')||'8';
     function select(k){if(Object.hasOwn(modes,k)){mode=k;return true}}
     function paint(t,p){
       if(!Object.hasOwn(modes,mode))return false;
@@ -11,7 +11,7 @@
         const old=seed;
         seed=503+Number(mode);g=layer();px(night,0,0,W,H);
         const bg=g.canvas,animate=modes[mode]();
-        for(let x=0;x<242;x++){
+        if(mode!=="8")for(let x=0;x<242;x++){
           g.globalAlpha=.98*ease((242-x)/92);
           px('#0f1528',x,0,1,H)
         }
@@ -480,5 +480,6 @@
     }
     // INSERT DROWNED
     // INSERT RUINS
+    // INSERT NAVE
     return {paint,select}
   })();

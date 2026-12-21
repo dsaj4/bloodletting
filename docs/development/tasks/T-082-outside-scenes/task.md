@@ -7,9 +7,9 @@ status: 进行中
 review: 不适用
 owner: 战外场景调整专项对话
 updated: 2026-12-21
-stage: 圣堂内部标题与战斗踏入时长待审阅
-summary: 登记圣堂内部与湖上外景的标题对照、光影验证、地图踏入时序及战外回归。
-recent_change: 以破碎彩窗、斜照月光和残坛溢血重绘标题，五版对照与默认流程复测通过。
+stage: 长阶构图与开场动效待审阅
+summary: 登记标题构图探索、原生像素长阶、圣堂对照、地图踏入与回归。
+recent_change: 以第七版为参考生成三种机位，试做长阶仰视，保留原版比较。
 baseline: act1-20261221-r1 · 87cae61 · 有声 1d76ce4dde04af8f
 branch: codex/outside-scenes
 change_record: docs/development/tasks/T-082-outside-scenes/task.md
@@ -75,3 +75,9 @@ change_record: docs/development/tasks/T-082-outside-scenes/task.md
 从 fa88bc5 继续同一标题范围。用户先要求融合第四版与第五版，湖上外景试做后改为圣堂内部。保留上轮中断前尚未提交的本任务外景为 6，默认展示 [7 残坛](../../../../explorations/EXP-019-outside-scenes/README.md)。破窗透光、祭坛破损和溢血来自用户要求，悬滴触发窗光为试验，未定案。未改字体、菜单布局、玩法和音频。
 
 Chrome 两档共十组标题检查、内外景光影抽帧及默认战外回归通过。全仓检查改前改后均为 22/23，历史断链清单相同。未合并或部署。
+
+### 2026-12-21 从构图稿到原生像素
+
+从干净的 e760994 继续标题专项。用户喜欢残坛方向，要求先生成几版构图，再原生像素化实现。[三种构图与第八版样机](../../../../explorations/EXP-019-outside-scenes/README.md)保留模型原图供对照，AI 试选低机位长阶。楼廊俯视和临水近景仅为构图稿。原字体、文字框、声音及玩法不变，未采纳或集成。
+
+六版两档共十二组标题测试及三组光影检查通过。默认入口战外流程复测通过。全仓检查前后均为 22/23，历史断链清单一致。
