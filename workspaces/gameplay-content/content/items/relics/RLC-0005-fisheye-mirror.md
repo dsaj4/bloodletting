@@ -6,10 +6,10 @@ wiki_line: content
 wiki_order: 505
 status: 初稿
 review: 待审阅
-updated: 2026-12-20
+updated: 2026-12-21
 summary: 退潮时分 · 鱼眼灯镜。圣物。被溢水淋到时，左右最近的器物也能获得传递加成。水流方向不变。
-recent_change: 按两字词条重写卡面，统一伤害与合并范围，补充传递关系和具体搭配。
-change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plain-language.md
+recent_change: 采用活水一词，区分蓄满来源与发动时来水是否已停。
+change_record: docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md
 ---
 
 # 鱼眼灯镜
@@ -28,7 +28,7 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 
 ## 基础设计
 
-**不接水也能得到加成吗？** 把[引航灯](../vessels/VSL-0015-pilot-lantern.md)和[母鹈鹕](../vessels/VSL-0021-mother-pelican.md)合并，让溢水淋过鱼眼灯镜，继续流进[小丧钟](../vessels/VSL-0034-little-knell.md)。侧面的[旱鲨牙](../vessels/VSL-0016-dry-shark-fang.md)仍然断流，也能获得传递加成。
+**不接水也能得到加成吗？** 把[引航灯](../vessels/VSL-0015-pilot-lantern.md)和[母鹈鹕](../vessels/VSL-0021-mother-pelican.md)合并，让溢水淋过鱼眼灯镜，继续流进[小丧钟](../vessels/VSL-0034-little-knell.md)。侧面的[旱鲨牙](../vessels/VSL-0016-dry-shark-fang.md)已不再接水，也能获得传递加成。
 
 ## 深度设计
 
@@ -38,7 +38,7 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 >
 > 水流方向不变。
 
-**补充**　两侧即使断流或靠底水蓄满，也能获得加成。两侧与直接接水的下游共用次数，提供加成的器物不能受益。
+**补充**　两侧即使活水已停或靠底水蓄满，也能获得加成。两侧与直接接水的下游共用次数，提供加成的器物不能受益。
 
 被动生效，不挡水，不参与合并。左右各看最近的一件。共用判定见[批次词条](../../lexicon/03-ebb-tide.md)。
 
@@ -52,4 +52,4 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 
 ## 验证与采纳
 
-[本轮检查](../../../../../docs/development/tasks/T-075-item-wording/records/2026-12-20-plain-language.md)列出本件说明、通用词条及实机复核范围。效果及试玩实现仍待审阅。
+[本轮检查](../../../../../docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md)列出本件说明、通用词条及实机复核范围。效果及试玩实现仍待审阅。

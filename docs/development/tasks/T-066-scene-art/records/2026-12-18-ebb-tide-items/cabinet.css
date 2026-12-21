@@ -99,3 +99,32 @@
 
 #ebbShelf .objectName,#ebbHelp .objectName,#ui .objectName{white-space:nowrap}
 #ebbShelf .termNote div{clear:both;text-wrap:pretty}
+
+#ebbShelf .termNote dl:empty{display:none}
+#ebbShelf .termNote dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 11px;margin:6px 0 0;border-top:1px solid #503426;padding-top:5px}
+#ebbShelf .termNote dt{color:#ffd792}
+#ebbShelf .termNote dd{margin:0}
+@media(max-height:640px){#ebbShelf .termNote dl{gap:2px 8px;padding-top:3px;margin-top:3px}}
+
+#ebbShelf aside.linked .termNote{min-height:192px}
+@media(max-height:760px){
+  #ebbShelf aside.linked .identity>div{display:block}
+  #ebbShelf aside.linked .identity{display:flex;align-items:center;gap:12px}
+  #ebbShelf aside.linked .identity canvas{width:126px;height:79px;min-height:0;max-height:none}
+  #ebbShelf aside.linked h2{margin:3px 0}
+}
+@media(max-height:680px){#ebbShelf aside.linked .termNote{min-height:157px}}
+@media(max-height:640px){
+  #ebbShelf aside.linked .termNote{min-height:144px}
+  #ebbShelf aside.linked .identity canvas{width:85px;height:53px}
+  #ebbShelf aside.linked .identity{gap:8px}
+  #ebbShelf aside.linked h2{margin:1px 0 0}
+  #ebbShelf .termNote{padding-block:4px}
+}
+
+#ebbHelp:has(dt:nth-of-type(5)){width:min(680px,92vw);line-height:1.47}
+#ebbHelp:has(dt:nth-of-type(5)) dl{row-gap:6px}
+@media(max-height:640px){
+  #ebbHelp:has(dt:nth-of-type(5)){line-height:1.37;padding-block:14px 18px}
+  #ebbHelp:has(dt:nth-of-type(5)) .sheetLines{margin:6px 0 10px}
+}

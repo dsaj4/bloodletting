@@ -6,10 +6,10 @@ wiki_line: content
 wiki_order: 459
 status: 初稿
 review: 待审阅
-updated: 2026-12-20
-summary: 退潮时分 · 哑水雷。2×1，7 L，双劈。向敌瓶强灌 12 L。断流时，额外震荡敌方器物 6 L。
-recent_change: 统一伤害、对象和两字词条，复核触发条件与搭配。
-change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plain-language.md
+updated: 2026-12-21
+summary: 退潮时分 · 哑水雷。2×1，7 L，双劈。向敌瓶强灌 12 L。靠活水蓄满后，若来水已停，额外震荡敌方器物 6 L。
+recent_change: 采用活水一词，区分蓄满来源与发动时来水是否已停。
+change_record: docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md
 ---
 
 # 哑水雷
@@ -19,7 +19,7 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 | 项目 | 当前记录 |
 | --- | --- |
 | 稳定编号 | `VSL-0020` |
-| 设计分类／其他用途 | 容器 · 一　灯船进港 · 断流震荡 |
+| 设计分类／其他用途 | 容器 · 一　灯船进港 · 活水停流震荡 |
 | 基础负责人／状态 | 内容设计总管整理，初稿 |
 | 深度负责人／状态 | 物品与平衡交件，待审阅 |
 | 验证状态 | 逐件复核正文、词条和搭配，实机范围见本轮记录 |
@@ -28,7 +28,7 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 
 ## 基础设计
 
-**什么时候能顺带打断预警？** 让[引航灯](VSL-0015-pilot-lantern.md)成为唯一水源。先点[引航灯](VSL-0015-pilot-lantern.md)截断来水，再点哑水雷。来不及安排断流时，[投石胆](VSL-0024-sling-stone.md)能直接震荡。
+**什么时候能顺带打断预警？** 让[引航灯](VSL-0015-pilot-lantern.md)成为唯一水源。先点[引航灯](VSL-0015-pilot-lantern.md)截断来水，再点哑水雷。来不及截断活水时，[投石胆](VSL-0024-sling-stone.md)能直接震荡。
 
 ## 深度设计
 
@@ -36,7 +36,7 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 
 > 向敌瓶**强灌** 12 L。
 >
-> **断流**时，额外**震荡**敌方器物 6 L。
+> 靠**活水**蓄满后，若来水已停，额外**震荡**敌方器物 6 L。
 
 蓄满后点击发动。共边相连时合并，一起蓄水、一起发动。共用判定见[批次词条](../../lexicon/03-ebb-tide.md)。
 
@@ -50,4 +50,4 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 
 ## 验证与采纳
 
-[本轮检查](../../../../../docs/development/tasks/T-075-item-wording/records/2026-12-20-plain-language.md)列出本件说明、通用词条及实机复核范围。效果及试玩实现仍待审阅。
+[本轮检查](../../../../../docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md)列出本件说明、通用词条及实机复核范围。效果及试玩实现仍待审阅。

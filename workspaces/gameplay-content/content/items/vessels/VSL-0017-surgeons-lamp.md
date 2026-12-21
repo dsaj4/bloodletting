@@ -6,10 +6,10 @@ wiki_line: content
 wiki_order: 456
 status: 初稿
 review: 待审阅
-updated: 2026-12-20
+updated: 2026-12-21
 summary: 退潮时分 · 船医的提灯。1×1，4 L，双劈。回心 2 L。传递　下游最先发动的器物额外获得 5 点护盾。
-recent_change: 按两字词条重写卡面，统一伤害与合并范围，补充传递关系和具体搭配。
-change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plain-language.md
+recent_change: 统一破壳称呼和相关搭配。
+change_record: docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md
 ---
 
 # 船医的提灯
@@ -28,7 +28,7 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 
 ## 基础设计
 
-**怎样凑够剥壳需要的护盾？** 让下游的[袖叉](VSL-0022-sleeve-fork.md)先发动。它的 2 点护盾加上传递的 5 点，足够让分开放的[海蝎弩](VSL-0046-sea-scorpion-crossbow.md)剥壳。
+**怎样凑够破壳需要的护盾？** 让下游的[袖叉](VSL-0022-sleeve-fork.md)先发动。它的 2 点护盾加上传递的 5 点，足够让分开放的[海蝎弩](VSL-0046-sea-scorpion-crossbow.md)破壳。
 
 ## 深度设计
 
@@ -38,7 +38,7 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 >
 > **传递**　**下游**最先发动的器物额外获得 5 点**护盾**。
 
-**补充**　下游发动时获得这 5 点护盾。若要立即用来剥壳，须受浸血的软壳胎照射。
+**补充**　下游发动时获得这 5 点护盾。若要立即用来破壳，须受浸血的软壳胎照射。
 
 蓄满后点击发动。共边相连时合并，一起蓄水、一起发动。共用判定见[批次词条](../../lexicon/03-ebb-tide.md)。
 
@@ -52,4 +52,4 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 
 ## 验证与采纳
 
-[本轮检查](../../../../../docs/development/tasks/T-075-item-wording/records/2026-12-20-plain-language.md)列出本件说明、通用词条及实机复核范围。效果及试玩实现仍待审阅。
+[本轮检查](../../../../../docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md)列出本件说明、通用词条及实机复核范围。效果及试玩实现仍待审阅。

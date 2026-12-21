@@ -6,10 +6,10 @@ wiki_line: content
 wiki_order: 509
 status: 初稿
 review: 待审阅
-updated: 2026-12-20
-summary: 退潮时分 · 鲸须舌套。圣物。浸血时，受照器物通过震荡敲响的悬钟不会碎。
-recent_change: 统一伤害、对象和两字词条，复核触发条件与搭配。
-change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plain-language.md
+updated: 2026-12-21
+summary: 退潮时分 · 鲸须舌套。圣物。浸血时，若受照器物因震荡而敲钟，钟响后不移除铜钟。
+recent_change: 明确悬钟、敲钟或摘下的目标与时机，按本件实际结算补充读法。
+change_record: docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md
 ---
 
 # 鲸须舌套
@@ -28,15 +28,15 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 
 ## 基础设计
 
-**怎样敲钟又不碎钟？** 照到[投石胆](../vessels/VSL-0024-sling-stone.md)，靠它打断预警就能保留悬钟。用[夜巡梆](../vessels/VSL-0037-watch-clapper.md)主动敲钟仍会碎掉 1 口。
+**怎样敲钟又不减少钟数？** 照到[投石胆](../vessels/VSL-0024-sling-stone.md)，靠它打断预警就能保留铜钟。用[夜巡梆](../vessels/VSL-0037-watch-clapper.md)主动敲钟仍会移除 1 口。
 
 ## 深度设计
 
 占格 **1×1**　生效条件 **浸血**
 
-> **浸血**时，**受照**器物通过**震荡**敲响的**悬钟**不会碎。
+> **浸血**时，若**受照**器物因**震荡**而**敲钟**，钟响后不移除**铜钟**。
 
-**补充**　只有震荡把已满的敌方器物震至未满时才保留悬钟。主动敲钟和敌方发动仍会碎钟。
+**补充**　震荡把已满的敌方器物震至未满，钟照常响，数量不变。主动敲钟和敌方发动仍会移除 1 口。
 
 被动生效，不挡水，不参与合并。上下左右各看最近的一件。共用判定见[批次词条](../../lexicon/03-ebb-tide.md)。
 
@@ -50,4 +50,4 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 
 ## 验证与采纳
 
-[本轮检查](../../../../../docs/development/tasks/T-075-item-wording/records/2026-12-20-plain-language.md)列出本件说明、通用词条及实机复核范围。效果及试玩实现仍待审阅。
+[本轮检查](../../../../../docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md)列出本件说明、通用词条及实机复核范围。效果及试玩实现仍待审阅。

@@ -6,10 +6,10 @@ wiki_line: content
 wiki_order: 462
 status: 初稿
 review: 待审阅
-updated: 2026-12-20
+updated: 2026-12-21
 summary: 退潮时分 · 左舵骨。1×1，4 L，固定左斜。获得 6 点护盾。
-recent_change: 统一伤害、对象和两字词条，复核触发条件与搭配。
-change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plain-language.md
+recent_change: 统一破壳称呼和相关搭配。
+change_record: docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md
 ---
 
 # 左舵骨
@@ -28,7 +28,7 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 
 ## 基础设计
 
-**先拿盾，还是一起发动？** 和[海蝎弩](VSL-0046-sea-scorpion-crossbow.md)分开放，先拿 6 点护盾再剥壳。两件合并后，若一开始没有护盾，就要靠[软壳胎](../relics/RLC-0015-softshell-embryo.md)才能立刻消耗新盾。
+**先拿盾，还是一起发动？** 和[海蝎弩](VSL-0046-sea-scorpion-crossbow.md)分开放，先拿 6 点护盾再破壳。两件合并后，若一开始没有护盾，就要靠[软壳胎](../relics/RLC-0015-softshell-embryo.md)才能立刻消耗新盾。
 
 ## 深度设计
 
@@ -48,4 +48,4 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 
 ## 验证与采纳
 
-[本轮检查](../../../../../docs/development/tasks/T-075-item-wording/records/2026-12-20-plain-language.md)列出本件说明、通用词条及实机复核范围。效果及试玩实现仍待审阅。
+[本轮检查](../../../../../docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md)列出本件说明、通用词条及实机复核范围。效果及试玩实现仍待审阅。

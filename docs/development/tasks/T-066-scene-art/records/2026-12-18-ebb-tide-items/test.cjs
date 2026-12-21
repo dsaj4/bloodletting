@@ -62,7 +62,7 @@ mark([15,16],'先发动旱鲨牙造成 7 点伤害。先发动引航灯得 4 点
   const j=duel([[21,3,4],[27,4,4],[16,2,3],[34,5,2]]);
   ready(j.me,1,3);equal(j.me.byId[1].beak,0);equal(current(j).heal,3);
 }
-mark([15,16,21,104,105],'鱼眼灯镜让断流的旱鲨牙造成 13 点伤害。母鹈鹕择食时回心 4 L。分芯剪让两件各获一次加成');
+mark([15,16,21,104,105],'活水停下后，旱鲨牙借助鱼眼灯镜造成 13 点伤害。母鹈鹕择食时回心 4 L。分芯剪让两件各获一次加成');
 {
   const f=duel([[17,3,5],[22,2,3]]);
   f.advance(6);const e=fire(f,2);
@@ -86,7 +86,7 @@ mark([19,28,116],'割影灯与断桅斧共 16 点基础伤害，传递 8 点。�
   const h=duel([[15,3,5],[16,2,3],[106,1,3]]);
   ready(h.me);h.foe.shield=10;fire(h);equal(fire(h,2).damage,9);equal(h.foe.shield,10)
 }
-mark([20,106],'哑水雷断流时强灌 12 L 并震荡 6 L。锯齿船旗让旱鲨牙造成 9 点穿盾伤害');
+mark([20,106],'哑水雷靠活水蓄满、来水停下后强灌 12 L 并震荡 6 L。锯齿船旗让旱鲨牙造成 9 点穿盾伤害');
 {
   const f=duel([[23,3,5],[46,2,3]]);
   f.advance(4);equal(fire(f).shield,6);equal(hit(f,2),10);equal(f.me.shield,0);
@@ -111,7 +111,7 @@ mark([23,46,107,108],'左舵骨提供 6 点护盾，海蝎弩造成 10 点伤害
   ready(k.me);fire(k);ready(k.foe);k.advance(.01);
   assert(k.events.some(e=>e.type==='bell'&&e.pierce&&e.damage===2));equal(k.foe.shield,6)
 }
-mark([24,34,36,37,38,109,110],'先挂钟再震荡，钟声造成 5 点伤害。鲸须舌套保留悬钟，双锤不重复摘钟，石像的耳朵可让钟声穿盾');
+mark([24,34,36,37,38,109,110],'先挂钟再震荡，钟声造成 5 点伤害。鲸须舌套保留铜钟，双锤不重复摘钟，石像的耳朵可让钟声穿盾');
 {
   const f=duel([[27,2,4],[21,3,4],[24,4,5]],[[28,3,5]]);
   ready(f.me);ready(f.foe);f.foe.groups[0].at=1;
@@ -154,7 +154,7 @@ mark([33,35,39,41,42,44],'三种搭配分别实抽 15、11、8 L，强灌 16、1
     ready(h.me);equal(current(h).flowers.length,0)
   }
 }
-mark([40,46,111,112,113,114,115],'三种花分别增加 6 点伤害、11 点护盾或 3 口悬钟。每次开花只生效一次。溺童的乳牙抽干回心 3 L');
+mark([40,46,111,112,113,114,115],'三种花分别增加 6 点伤害、11 点护盾或 3 口铜钟。每次开花只生效一次。溺童的乳牙抽干回心 3 L');
 {
   for(const [water,old,result] of [[0,0,[2,0,6]],[10,0,[10,3,0]],[0,6,[10,3,6]]]){
     const f=duel(E.kits.shell[2]);f.me.pool=water;f.me.shield=old;ready(f.me);const a=fire(f);
@@ -170,7 +170,7 @@ mark([40,46,111,112,113,114,115],'三种花分别增加 6 点伤害、11 点护�
   k.me.shield=6;ready(k.me);ready(k.foe);const b=fire(k);
   assert.deepEqual([b.shield,b.flood,b.quake,k.foe.pool],[11,10,6,16])
 }
-mark([31,32,46,47,48,49,50,115],'合并剥壳共消耗 6 点护盾。三件合计造成 15 点伤害，回心 7 L。鳞贼上限 8 点，破冰船首震荡 6 L 并强灌 10 L');
+mark([31,32,46,47,48,49,50,115],'合并破壳共消耗 6 点护盾。三件合计造成 15 点伤害，回心 7 L。鳞贼上限 8 点，破冰船首震荡 6 L 并强灌 10 L');
 {
   const f=duel([[51,3,4],[22,1,2],[117,3,2]]);
   f.advance(3);equal(hit(f),9);equal(B.rate(f.me),2.8);
@@ -209,6 +209,61 @@ for(let seed=1;seed<=100;seed++){
 }
 mark([29,30],'撞船木占三格，造成 8 点伤害并强灌 12 L。铁棺盖单独提供 20 点护盾');
 console.log('missing',E.list.filter(v=>!stats.has(v.tide)).map(v=>v.id));
+{
+  // Adding a marker cannot ring a bell. A merged activation rings exactly once,
+  // even if a shield prevents all of that damage.
+  const a=duel([[34,3,5],[37,1,2]],[[23,3,5],[22,4,5]]);
+  ready(a.me);fire(a);
+  equal(a.foe.bells,2);
+  equal(a.events.filter(e=>e.type==='bell').length,0);
+  ready(a.foe);a.foe.byId[1].at=.01;a.advance(.03);
+  const struck=a.events.filter(e=>e.type==='bell');
+  equal(struck.length,1);
+  assert.deepEqual([struck[0].cause,struck[0].hit,struck[0].blocked,struck[0].left],['cast',2,2,1]);
+  fire(a,2);equal(a.foe.bells,0);
+  ready(a.me,2);fire(a,2);equal(a.events.filter(e=>e.type==='bell').length,2);
+  // Removing an old bell must not hit again or remove newly added ones.
+  const b=duel([[38,3,5],[34,4,5]]);
+  ready(b.me);b.foe.bells=2;
+  const result=fire(b);
+  assert.deepEqual([result.picked,result.hit,b.foe.bells],[2,9,2]);
+  assert(!b.events.some(e=>e.type==='bell'));
+  // Near the five-bell limit, each toll reads the new count.
+  const k=duel([[55,3,5]]);
+  k.foe.bells=4;k.me.hp=4;ready(k.me);fire(k);
+  assert.deepEqual(k.events.filter(e=>e.type==='bell').map(e=>[e.hit,e.left]),[[5,4],[4,3]]);
+}
+mark([34,37,38,55],'只悬钟不敲响。合并发动一次只响一次，全被护盾挡住仍少 1 口。摘旧钟保留新钟。4 口时再悬 2 口，敲两次造成 5 点和 4 点伤害，剩 3 口');
+{
+  // A flower that gets wet again closes without spending its charge.
+  // It can transfer to the first of the illuminated targets, never to both.
+  for(const k of [111,112,113]){
+    const f=duel([[22,1,4],[k,2,4],[22,4,4],[22,5,1]]);
+    const s=f.me,r=s.byId[2];
+    const level=amount=>{s.pool=amount;B.refresh(s)};
+    ready(s);level(39);assert(!r.brine);level(40);
+    assert(r.brine&&!r.active);level(0);assert(r.active);
+    level(33);assert(!r.active&&r.brine);
+    level(0);assert(r.active);fire(f,4);assert(r.active);
+    const take=fire(f,3);
+    assert.deepEqual(take.flowers,[2]);assert(!r.active&&!r.brine);
+    assert.deepEqual(fire(f,1).flowers,[]);
+    level(0);assert(!r.active);level(40);level(0);assert(r.active);
+  }
+  // Being splashed from above cannot prepare a flower.
+  const wet=duel([[111,3,4],[22,3,1]]);
+  B.refresh(wet.me);
+  assert(wet.me.byId[1].wet&&!wet.me.byId[1].brine);
+}
+mark([111,112,113],'只淋水不会含苞。沾水合拢后仍可重开。未受照的器物不消耗花，两个受照目标只有先发动的获益，凋谢后必须重新淹没');
+{
+  const f=duel([[15,3,5],[16,2,3]]);
+  ready(f.me);equal(current(f,2).hit,7);
+  fire(f);equal(current(f,2).hit,9);
+  f.me.pool=30;B.refresh(f.me);equal(current(f,2).hit,3);
+  f.me.byId[2].drawn=true;f.me.pool=0;B.refresh(f.me);equal(current(f,2).hit,3);
+}
+mark([15,16,20,106],'接着活水时不触发停水加成。靠活水蓄满并停止接水后才触发。靠底水蓄满或仍在底水中都不触发');
 for(const v of E.list)assert(stats.has(v.tide),v.id);
 const summary=E.list.map(v=>({id:v.id,name:v.name,geometry:[v.w,v.h],cap:v.cap,port:v.port,assertions:stats.get(v.tide)}));
 fs.writeFileSync(path.join(__dirname,'checks.json'),JSON.stringify(summary,null,2)+'\n');

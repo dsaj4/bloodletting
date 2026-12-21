@@ -45,7 +45,7 @@ const expected=old.cards.map(v=>{
 assert.equal(written.size,0);
 assert.deepEqual(B.cards,expected);
 for(const item of B.cards.filter(Boolean)){
-  assert(!/炉|创击|实伤回心|灯芯|含卤|浸没抽满|取火|传灯/.test(item.desc),item.id);
+  assert(!/炉|创击|实伤回心|灯芯|含卤|浸没抽满|取火|传灯|剥壳|断流/.test(item.desc),item.id);
   if(!item.tide)assert(!/^(伤害|护盾) [0-9]/.test(item.desc),item.id);
 }
 assert.deepEqual(first.init(),E.init());

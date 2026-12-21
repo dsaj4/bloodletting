@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 
 here = Path(__file__).resolve().parent
-evidence = here / "records" / "plain"
+evidence = here / "records" / "mechanics"
 evidence.mkdir(exist_ok=True)
 path = here.parent / "T-066-scene-art/records/2026-12-18-ebb-tide-items/play.py"
 spec = spec_from_file_location("ebb_play", path)

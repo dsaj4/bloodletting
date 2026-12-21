@@ -6,10 +6,10 @@ wiki_line: content
 wiki_order: 474
 status: 初稿
 review: 待审阅
-updated: 2026-12-20
-summary: 退潮时分 · 浮标钟。1×1，4 L，双劈。向敌瓶强灌 4 L。本次每强灌满 4 L，悬钟 1 口。
-recent_change: 统一伤害、对象和两字词条，复核触发条件与搭配。
-change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plain-language.md
+updated: 2026-12-21
+summary: 退潮时分 · 浮标钟。1×1，4 L，双劈。向敌瓶强灌 4 L。本次每强灌满 4 L，在敌瓶悬钟 1 口。
+recent_change: 明确悬钟、敲钟或摘下的目标与时机，按本件实际结算补充读法。
+change_record: docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md
 ---
 
 # 浮标钟
@@ -36,7 +36,7 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 
 > 向敌瓶**强灌** 4 L。
 >
-> 本次每**强灌**满 4 L，**悬钟** 1 口。
+> 本次每**强灌**满 4 L，在敌瓶**悬钟** 1 口。
 
 **补充**　合并后按本次强灌总量计算，包含传递和倒灌。震荡洒出的血不计入。
 
@@ -52,4 +52,4 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 
 ## 验证与采纳
 
-[本轮检查](../../../../../docs/development/tasks/T-075-item-wording/records/2026-12-20-plain-language.md)列出本件说明、通用词条及实机复核范围。效果及试玩实现仍待审阅。
+[本轮检查](../../../../../docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md)列出本件说明、通用词条及实机复核范围。效果及试玩实现仍待审阅。

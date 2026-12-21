@@ -6,10 +6,10 @@ wiki_line: content
 wiki_order: 506
 status: 初稿
 review: 待审阅
-updated: 2026-12-20
-summary: 退潮时分 · 锯齿船旗。圣物。洁净时，受照器物在断流时造成的伤害可穿盾。
-recent_change: 统一伤害、对象和两字词条，复核触发条件与搭配。
-change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plain-language.md
+updated: 2026-12-21
+summary: 退潮时分 · 锯齿船旗。圣物。洁净时，若受照器物靠活水蓄满且来水已停，本次伤害可穿盾。
+recent_change: 采用活水一词，区分蓄满来源与发动时来水是否已停。
+change_record: docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md
 ---
 
 # 锯齿船旗
@@ -19,7 +19,7 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 | 项目 | 当前记录 |
 | --- | --- |
 | 稳定编号 | `RLC-0006` |
-| 设计分类／其他用途 | 圣物 · 一　灯船进港 · 断流穿盾 |
+| 设计分类／其他用途 | 圣物 · 一　灯船进港 · 活水停流穿盾 |
 | 基础负责人／状态 | 内容设计总管整理，初稿 |
 | 深度负责人／状态 | 物品与平衡交件，待审阅 |
 | 验证状态 | 逐件复核正文、词条和搭配，实机范围见本轮记录 |
@@ -28,13 +28,13 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 
 ## 基础设计
 
-**怎样让断流的伤害穿盾？** 把锯齿船旗放在干处，照到[旱鲨牙](../vessels/VSL-0016-dry-shark-fang.md)。也可以直接装上[破甲锥](../vessels/VSL-0031-armor-awl.md)，但合并会增加需水量。
+**怎样让旱鲨牙的 9 点伤害穿盾？** 把锯齿船旗放在干处，照到[旱鲨牙](../vessels/VSL-0016-dry-shark-fang.md)。等它靠活水蓄满，截断来水再发动。也可以直接装上[破甲锥](../vessels/VSL-0031-armor-awl.md)，但合并会增加需水量。
 
 ## 深度设计
 
 占格 **1×1**　生效条件 **洁净**
 
-> **洁净**时，**受照**器物在**断流**时造成的**伤害**可**穿盾**。
+> **洁净**时，若**受照**器物靠**活水**蓄满且来水已停，本次**伤害**可**穿盾**。
 
 被动生效，不挡水，不参与合并。上下左右各看最近的一件。共用判定见[批次词条](../../lexicon/03-ebb-tide.md)。
 
@@ -48,4 +48,4 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 
 ## 验证与采纳
 
-[本轮检查](../../../../../docs/development/tasks/T-075-item-wording/records/2026-12-20-plain-language.md)列出本件说明、通用词条及实机复核范围。效果及试玩实现仍待审阅。
+[本轮检查](../../../../../docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md)列出本件说明、通用词条及实机复核范围。效果及试玩实现仍待审阅。

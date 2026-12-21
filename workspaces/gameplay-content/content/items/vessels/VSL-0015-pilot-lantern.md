@@ -6,10 +6,10 @@ wiki_line: content
 wiki_order: 454
 status: 初稿
 review: 待审阅
-updated: 2026-12-20
+updated: 2026-12-21
 summary: 退潮时分 · 引航灯。1×1，4 L，双劈。获得 4 点护盾。传递　下游最先发动的器物额外造成 4 点伤害。
-recent_change: 按两字词条重写卡面，统一伤害与合并范围，补充传递关系和具体搭配。
-change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plain-language.md
+recent_change: 采用活水一词，区分蓄满来源与发动时来水是否已停。
+change_record: docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md
 ---
 
 # 引航灯
@@ -28,7 +28,7 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 
 ## 基础设计
 
-**先拿护盾，还是先打伤害？** 让[旱鲨牙](VSL-0016-dry-shark-fang.md)只接引航灯溢出的水。两件都满时，先点[旱鲨牙](VSL-0016-dry-shark-fang.md)能打 7 点。先点引航灯能得 4 点护盾，再点[旱鲨牙](VSL-0016-dry-shark-fang.md)能靠断流打 9 点。
+**先拿护盾，还是先打伤害？** 让[旱鲨牙](VSL-0016-dry-shark-fang.md)只接引航灯溢出的水。两件都满时，先点[旱鲨牙](VSL-0016-dry-shark-fang.md)能打 7 点。先点引航灯获得 4 点护盾，再点[旱鲨牙](VSL-0016-dry-shark-fang.md)就能在活水停下后打 9 点。
 
 ## 深度设计
 
@@ -52,4 +52,4 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 
 ## 验证与采纳
 
-[本轮检查](../../../../../docs/development/tasks/T-075-item-wording/records/2026-12-20-plain-language.md)列出本件说明、通用词条及实机复核范围。效果及试玩实现仍待审阅。
+[本轮检查](../../../../../docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md)列出本件说明、通用词条及实机复核范围。效果及试玩实现仍待审阅。

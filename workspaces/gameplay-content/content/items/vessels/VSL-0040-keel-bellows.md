@@ -6,10 +6,10 @@ wiki_line: content
 wiki_order: 479
 status: 初稿
 review: 待审阅
-updated: 2026-12-20
+updated: 2026-12-21
 summary: 退潮时分 · 龙骨风箱。2×1，8 L，斜嘴。抽水 22 L。获得 5 点护盾。
-recent_change: 统一伤害、对象和两字词条，复核触发条件与搭配。
-change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plain-language.md
+recent_change: 说明含苞、开花条件和第一件受照器物获得的加成。
+change_record: docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md
 ---
 
 # 龙骨风箱
@@ -28,7 +28,7 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 
 ## 基础设计
 
-**怎样让上方开花、下方保持浸血？** 把[白蟹兰](../relics/RLC-0012-white-crab-orchid.md)摆在[软壳胎](../relics/RLC-0015-softshell-embryo.md)上方。算好抽水后的水位，让[白蟹兰](../relics/RLC-0012-white-crab-orchid.md)露出水面，[软壳胎](../relics/RLC-0015-softshell-embryo.md)仍被淹没。
+**怎样让上方开花、下方保持浸血？** 把[白蟹兰](../relics/RLC-0012-white-crab-orchid.md)摆在[软壳胎](../relics/RLC-0015-softshell-embryo.md)上方。算好抽水后的水位，让[白蟹兰](../relics/RLC-0012-white-crab-orchid.md)完全离水，[软壳胎](../relics/RLC-0015-softshell-embryo.md)仍被淹没。
 
 ## 深度设计
 
@@ -48,4 +48,4 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 
 ## 验证与采纳
 
-[本轮检查](../../../../../docs/development/tasks/T-075-item-wording/records/2026-12-20-plain-language.md)列出本件说明、通用词条及实机复核范围。效果及试玩实现仍待审阅。
+[本轮检查](../../../../../docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md)列出本件说明、通用词条及实机复核范围。效果及试玩实现仍待审阅。

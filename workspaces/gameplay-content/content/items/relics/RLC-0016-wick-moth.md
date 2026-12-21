@@ -6,10 +6,10 @@ wiki_line: content
 wiki_order: 516
 status: 初稿
 review: 待审阅
-updated: 2026-12-20
+updated: 2026-12-21
 summary: 退潮时分 · 扑灯蛾。圣物。洁净时，敌方击破己方护盾后，受照且已满的器物可再次传递。
-recent_change: 按两字词条重写卡面，统一伤害与合并范围，补充传递关系和具体搭配。
-change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plain-language.md
+recent_change: 统一破壳称呼和相关搭配。
+change_record: docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md
 ---
 
 # 扑灯蛾
@@ -36,7 +36,7 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 
 > **洁净**时，敌方击破己方**护盾**后，**受照**且已满的器物可再次**传递**。
 
-**补充**　只有敌方伤害耗尽护盾才生效。护盾到期和剥壳不触发。重置后，同一件下游器物也能再获得加成。
+**补充**　只有敌方伤害耗尽护盾才生效。护盾到期和破壳不触发。重置后，同一件下游器物也能再获得加成。
 
 被动生效，不挡水，不参与合并。上下左右各看最近的一件。共用判定见[批次词条](../../lexicon/03-ebb-tide.md)。
 
@@ -50,4 +50,4 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 
 ## 验证与采纳
 
-[本轮检查](../../../../../docs/development/tasks/T-075-item-wording/records/2026-12-20-plain-language.md)列出本件说明、通用词条及实机复核范围。效果及试玩实现仍待审阅。
+[本轮检查](../../../../../docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md)列出本件说明、通用词条及实机复核范围。效果及试玩实现仍待审阅。

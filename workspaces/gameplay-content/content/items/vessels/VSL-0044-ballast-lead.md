@@ -6,10 +6,10 @@ wiki_line: content
 wiki_order: 483
 status: 初稿
 review: 待审阅
-updated: 2026-12-20
+updated: 2026-12-21
 summary: 退潮时分 · 压舱铅。1×1，4 L，双劈。造成 2 点伤害。靠底水蓄满时，本次伤害和强灌量各提高 50%。
-recent_change: 统一伤害、对象和两字词条，复核触发条件与搭配。
-change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plain-language.md
+recent_change: 统一破壳称呼和相关搭配。
+change_record: docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md
 ---
 
 # 压舱铅
@@ -28,7 +28,7 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 
 ## 基础设计
 
-**让哪件器物从瓶底蓄满？** 与[海蝎弩](VSL-0046-sea-scorpion-crossbow.md)合并，剥壳的额外伤害也会提高。改配[浮标钟](VSL-0035-buoy-bell.md)，增加的强灌量可能够再挂一口钟。
+**让哪件器物从瓶底蓄满？** 与[海蝎弩](VSL-0046-sea-scorpion-crossbow.md)合并，破壳的额外伤害也会提高。改配[浮标钟](VSL-0035-buoy-bell.md)，增加的强灌量可能够再挂一口钟。
 
 ## 深度设计
 
@@ -52,4 +52,4 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 
 ## 验证与采纳
 
-[本轮检查](../../../../../docs/development/tasks/T-075-item-wording/records/2026-12-20-plain-language.md)列出本件说明、通用词条及实机复核范围。效果及试玩实现仍待审阅。
+[本轮检查](../../../../../docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md)列出本件说明、通用词条及实机复核范围。效果及试玩实现仍待审阅。

@@ -6,10 +6,10 @@ wiki_line: content
 wiki_order: 514
 status: 初稿
 review: 待审阅
-updated: 2026-12-20
+updated: 2026-12-21
 summary: 退潮时分 · 溺童的乳牙。圣物。浸血时，若受照器物抽干己方底水，回心 3 L。
-recent_change: 统一伤害、对象和两字词条，复核触发条件与搭配。
-change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plain-language.md
+recent_change: 统一破壳称呼和相关搭配。
+change_record: docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md
 ---
 
 # 溺童的乳牙
@@ -28,7 +28,7 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 
 ## 基础设计
 
-**抽干保命，还是留些底水？** [龙骨风箱](../vessels/VSL-0040-keel-bellows.md)抽干底水可以回心，却也会让[软壳胎](RLC-0015-softshell-embryo.md)露出水面。想立刻用新盾剥壳，就要保住水位。
+**抽干保命，还是留些底水？** [龙骨风箱](../vessels/VSL-0040-keel-bellows.md)抽干底水可以回心，却也会让[软壳胎](RLC-0015-softshell-embryo.md)露出水面。想立刻用新盾破壳，就要保住水位。
 
 ## 深度设计
 
@@ -50,4 +50,4 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 
 ## 验证与采纳
 
-[本轮检查](../../../../../docs/development/tasks/T-075-item-wording/records/2026-12-20-plain-language.md)列出本件说明、通用词条及实机复核范围。效果及试玩实现仍待审阅。
+[本轮检查](../../../../../docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md)列出本件说明、通用词条及实机复核范围。效果及试玩实现仍待审阅。

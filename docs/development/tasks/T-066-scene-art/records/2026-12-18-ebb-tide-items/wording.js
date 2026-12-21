@@ -21,6 +21,15 @@ const EbbWords=(()=>{
     }).join('')
   }
   const primary=v=>v.terms[0];
+  // A clicked action comes first, then the object and its consequences.
+  // The same object may be referenced by several actions on one card.
+  function glossary(v,key=primary(v).key){
+    const rows=new Map();
+    for(const term of [v.terms.find(t=>t.key===key),...v.terms]){
+      for(const t of [term,...(term.see||[])])if(!rows.has(t.key))rows.set(t.key,t);
+    }
+    return [...rows.values()]
+  }
   function hint(v){
     const t=primary(v);
     if(['伤害','护盾','回心','强灌','抽水'].includes(t.key))return '';
@@ -33,6 +42,6 @@ const EbbWords=(()=>{
     const tip=hint(v);
     return '<div class="effectBody" data-ebb-card="'+v.id+'">'+rich(v,v.desc,true)+'</div>'+(tip?'<div class="quick">'+tip+'</div>':'')
   }
-  return {clauses,html,rich,primary,hint,plaque}
+  return {clauses,html,rich,primary,glossary,hint,plaque}
 })();
 if(typeof window!=='undefined')window.EbbWords=EbbWords;

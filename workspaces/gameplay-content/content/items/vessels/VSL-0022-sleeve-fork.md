@@ -6,10 +6,10 @@ wiki_line: content
 wiki_order: 461
 status: 初稿
 review: 待审阅
-updated: 2026-12-20
+updated: 2026-12-21
 summary: 退潮时分 · 袖叉。1×1，4 L，双劈。造成 4 点伤害。获得 2 点护盾。
-recent_change: 统一伤害、对象和两字词条，复核触发条件与搭配。
-change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plain-language.md
+recent_change: 统一破壳称呼和相关搭配。
+change_record: docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md
 ---
 
 # 袖叉
@@ -28,7 +28,7 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 
 ## 基础设计
 
-**为什么有时只要 2 点护盾？** 让袖叉接收[割影灯](VSL-0019-shadow-lantern.md)的加成。敌方打破薄盾，[扑灯蛾](../relics/RLC-0016-wick-moth.md)就能重置传递。若要攒够剥壳消耗，可改用[两心罗盘](../relics/RLC-0017-twin-heart-compass.md)。
+**为什么有时只要 2 点护盾？** 让袖叉接收[割影灯](VSL-0019-shadow-lantern.md)的加成。敌方打破薄盾，[扑灯蛾](../relics/RLC-0016-wick-moth.md)就能重置传递。若要攒够破壳消耗，可改用[两心罗盘](../relics/RLC-0017-twin-heart-compass.md)。
 
 ## 深度设计
 
@@ -48,4 +48,4 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 
 ## 验证与采纳
 
-[本轮检查](../../../../../docs/development/tasks/T-075-item-wording/records/2026-12-20-plain-language.md)列出本件说明、通用词条及实机复核范围。效果及试玩实现仍待审阅。
+[本轮检查](../../../../../docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md)列出本件说明、通用词条及实机复核范围。效果及试玩实现仍待审阅。

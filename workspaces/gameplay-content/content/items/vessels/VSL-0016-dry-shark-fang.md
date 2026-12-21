@@ -6,10 +6,10 @@ wiki_line: content
 wiki_order: 455
 status: 初稿
 review: 待审阅
-updated: 2026-12-20
-summary: 退潮时分 · 旱鲨牙。1×1，4 L，双劈。造成 3 点伤害。断流时，改为造成 9 点伤害。
-recent_change: 统一伤害、对象和两字词条，复核触发条件与搭配。
-change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plain-language.md
+updated: 2026-12-21
+summary: 退潮时分 · 旱鲨牙。1×1，4 L，双劈。造成 3 点伤害。靠活水蓄满后，若来水已停，改为造成 9 点伤害。
+recent_change: 采用活水一词，区分蓄满来源与发动时来水是否已停。
+change_record: docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md
 ---
 
 # 旱鲨牙
@@ -19,7 +19,7 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 | 项目 | 当前记录 |
 | --- | --- |
 | 稳定编号 | `VSL-0016` |
-| 设计分类／其他用途 | 容器 · 一　灯船进港 · 断流增伤 |
+| 设计分类／其他用途 | 容器 · 一　灯船进港 · 活水停流增伤 |
 | 基础负责人／状态 | 内容设计总管整理，初稿 |
 | 深度负责人／状态 | 物品与平衡交件，待审阅 |
 | 验证状态 | 逐件复核正文、词条和搭配，实机范围见本轮记录 |
@@ -28,7 +28,7 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 
 ## 基础设计
 
-**怎样既断流又拿到加成？** 把[母鹈鹕](VSL-0021-mother-pelican.md)和[引航灯](VSL-0015-pilot-lantern.md)合并，让溢水转向另一侧并淋过[鱼眼灯镜](../relics/RLC-0005-fisheye-mirror.md)。旱鲨牙留在镜子侧面，不接水也能得到传递加成。
+**活水停了，还能拿到加成吗？** 把[母鹈鹕](VSL-0021-mother-pelican.md)和[引航灯](VSL-0015-pilot-lantern.md)合并，让溢水转向另一侧并淋过[鱼眼灯镜](../relics/RLC-0005-fisheye-mirror.md)。旱鲨牙留在镜子侧面，不接水也能得到传递加成。
 
 ## 深度设计
 
@@ -36,7 +36,7 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 
 > 造成 3 点**伤害**。
 >
-> **断流**时，改为造成 9 点**伤害**。
+> 靠**活水**蓄满后，若来水已停，改为造成 9 点**伤害**。
 
 蓄满后点击发动。共边相连时合并，一起蓄水、一起发动。共用判定见[批次词条](../../lexicon/03-ebb-tide.md)。
 
@@ -50,4 +50,4 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 
 ## 验证与采纳
 
-[本轮检查](../../../../../docs/development/tasks/T-075-item-wording/records/2026-12-20-plain-language.md)列出本件说明、通用词条及实机复核范围。效果及试玩实现仍待审阅。
+[本轮检查](../../../../../docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md)列出本件说明、通用词条及实机复核范围。效果及试玩实现仍待审阅。

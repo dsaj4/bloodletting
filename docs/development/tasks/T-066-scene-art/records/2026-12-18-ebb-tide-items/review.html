@@ -62,7 +62,7 @@ em{font-style:normal;color:var(--teal)}
 <p><a href="effects/index.html">60 段实战，逐帧查看 ↗</a>　<a href="effects/index.html#states">18 组状态对看</a>　<a href="effects/index.html#compare">特效开关对照</a></p>
 <div class="actions"><a class="go" href="demo.html">从标题开始</a><a class="go" href="demo.html?shelf=1">打开器物试摆</a><a href="demo.html?seed=24&amp;classic=1">旧卡</a></div>
 </div>
-<figure><video controls muted playsinline preload="metadata" poster="effects/poster.png" src="effects/battle-fx.mp4"></video><figcaption><a href="effects/index.html">战斗演出选段</a>　·　<a href="effects/index.html#mirror">借镜断流</a>　·　接入特效之前的 <a href="mirror.mp4">红嘴借镜实录</a> 与 <a href="mirror.json">两次出手</a></figcaption></figure>
+<figure><video controls muted playsinline preload="metadata" poster="effects/poster.png" src="effects/battle-fx.mp4"></video><figcaption><a href="effects/index.html">战斗演出选段</a>　·　<a href="effects/index.html#mirror">借镜增伤</a>　·　接入特效之前的 <a href="mirror.mp4">红嘴借镜实录</a> 与 <a href="mirror.json">两次出手</a></figcaption></figure>
 </header>
 <section id="compare"><span class="no">01　 /　 同条件比对</span><h2>切换画面，追踪同一件器物</h2>
 <div class="toolbar" id="switch"><button data-set="mirror" aria-pressed="true">鱼眼灯镜与旱鲨牙</button><button data-set="loot">战利品</button><button data-set="lens">举近查看</button><button data-set="pack">旧卡背包</button><button data-set="duel">旧卡战中</button>
@@ -90,7 +90,7 @@ let set='mirror',side=true;
 function show(on){
   side=on;const m=set==='mirror';
   scene.src=m?'mirror-'+(on?'on':'off')+'.png':(on?'after-':'before-')+set+'.png';
-  $('caption').textContent=m?(on?'可获得传递加成、断流、择食方向与激活标记':'仅隐藏上述提示，镜光和实际分流不变'):(on?'器物版 · 旧卡入口':'改前 · 直战与背包版');
+  $('caption').textContent=m?(on?'可获得传递加成、活水已停、择食方向与激活标记':'仅隐藏上述提示，镜光和实际分流不变'):(on?'器物版 · 旧卡入口':'改前 · 直战与背包版');
   $('a').ariaPressed=String(!side);$('b').ariaPressed=String(side);
   for(const btn of bar.querySelectorAll('[data-set]'))btn.ariaPressed=String(btn.dataset.set===set)
 }
@@ -108,7 +108,7 @@ const shots=[['run-1280-flow','地图开包，预演接血'],['run-1280-fire','�
 $('shots').innerHTML=shots.map(([pic,title])=>'<figure><a href="'+pic+'.png"><img loading="lazy" width="640" style="aspect-ratio:16/9" src="'+pic+'.png" alt="'+title+'"></a><figcaption>'+title+'</figcaption></figure>').join('');
 $('demos').innerHTML=trials.map(t=>'<article><a href="'+t.pic+'"><img loading="lazy" width="420" style="aspect-ratio:16/9" src="'+t.pic+'" alt="'+t.name+'"></a><h3>'+t.name+'</h3><p>'+t.how+'</p><div class="actions"><a href="'+t.url+'">进入试摆 →</a><a href="'+t.log+'">实战记录</a></div></article>').join('');
 function renderList(){
- const q=$('search').value.trim().toLowerCase(),list=rows.filter(r=>(r.id+r.name+r.desc+r.port).toLowerCase().includes(q));
+ const q=$('search').value.trim().toLowerCase(),list=rows.filter(r=>(r.id+r.name+r.desc+r.port+r.terms.map(t=>t.key).join(" ")).toLowerCase().includes(q));
  $('count').textContent=list.length+' / 56';
  $('catalog').innerHTML=list.map(r=>{
   const logs=r.live.map(([key,url])=>'<a href="'+url+'">'+key+'</a>').join(' ');

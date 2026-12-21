@@ -5,11 +5,29 @@ const base=require('./base.cjs');
 const content=path.resolve(__dirname,'../../../../../../workspaces/gameplay-content/content');
 const read=file=>fs.readFileSync(path.resolve(content,file),'utf8').replace(/\r/g,'');
 const index=read('locations/ebb-tide.md'),lex=read('lexicon/03-ebb-tide.md');
-const glossary=new Map();
+const glossary=new Map(),links=new Map();
 for(const [,key,short,full] of lex.matchAll(/^\| \*\*([^*]+)\*\* \| ([^|\n]+) \| ([^|\n]+) \|$/gm)){
   assert(!glossary.has(key),'词条重复 '+key);
   assert(/^[\u3400-\u9fff]{2}$/.test(key)&&!/[<>]/.test(short+full),'词条用两个汉字，释义用纯文本 '+key);
-  glossary.set(key,{key,short,full});
+  // A bold reference in a definition also opens its explanation, in reading order.
+  const related=[];
+  const plain=full.replace(/\*\*([^*]+)\*\*/g,(_,name)=>{related.push(name);return name});
+  assert(!/[*]/.test(plain+short),'词条标记未配对 '+key);
+  glossary.set(key,{key,short,full:plain});
+  links.set(key,related);
+}
+for(const t of glossary.values()){
+  const see=new Map();
+  function collect(key,stack){
+    assert(!stack.includes(key),'词条循环 '+[...stack,key].join(' → '));
+    assert(glossary.has(key),'缺少关联词条 '+key);
+    if(see.has(key))return;
+    const {full}=glossary.get(key);
+    see.set(key,{key,full});
+    for(const next of links.get(key))collect(next,[...stack,key]);
+  }
+  for(const key of links.get(t.key))collect(key,[t.key]);
+  if(see.size)t.see=[...see.values()];
 }
 const items=[];
 for(const [,id,name,link,use,pool,tickets] of index.matchAll(/^\| \[((?:VSL|RLC)-\d+) · (.+?)\]\((.+?)\) \| (.*?) \| ([CDS]) \| (\d+) \|/gm)){

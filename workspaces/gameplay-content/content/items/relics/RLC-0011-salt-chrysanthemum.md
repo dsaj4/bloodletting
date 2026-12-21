@@ -6,10 +6,10 @@ wiki_line: content
 wiki_order: 511
 status: 初稿
 review: 待审阅
-updated: 2026-12-20
-summary: 退潮时分 · 刀叶盐菊。圣物。开花后，最先发动的受照器物额外造成 6 点伤害。
-recent_change: 统一伤害、对象和两字词条，复核触发条件与搭配。
-change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plain-language.md
+updated: 2026-12-21
+summary: 退潮时分 · 刀叶盐菊。圣物。底水淹没时含苞，完全离水时开花。最先发动的受照器物额外造成 6 点伤害。
+recent_change: 说明含苞、开花条件和第一件受照器物获得的加成。
+change_record: docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md
 ---
 
 # 刀叶盐菊
@@ -34,7 +34,11 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 
 占格 **1×1**　生效条件 **开花**
 
-> **开花**后，最先发动的**受照**器物额外造成 6 点**伤害**。
+> **底水**淹没时**含苞**，完全离水时**开花**。
+>
+> 最先发动的**受照**器物额外造成 6 点**伤害**。
+
+**补充**　花开时才可获得加成。若同时有几朵花照到同一件器物，它能一次获得所有加成。
 
 被动生效，不挡水，不参与合并。上下左右各看最近的一件。共用判定见[批次词条](../../lexicon/03-ebb-tide.md)。
 
@@ -48,4 +52,4 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 
 ## 验证与采纳
 
-[本轮检查](../../../../../docs/development/tasks/T-075-item-wording/records/2026-12-20-plain-language.md)列出本件说明、通用词条及实机复核范围。效果及试玩实现仍待审阅。
+[本轮检查](../../../../../docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md)列出本件说明、通用词条及实机复核范围。效果及试玩实现仍待审阅。

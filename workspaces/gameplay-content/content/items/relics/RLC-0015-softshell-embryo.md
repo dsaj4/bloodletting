@@ -6,10 +6,10 @@ wiki_line: content
 wiki_order: 515
 status: 初稿
 review: 待审阅
-updated: 2026-12-20
-summary: 退潮时分 · 软壳胎。圣物。浸血时，受照器物自动用本次获得的护盾补足剥壳消耗。合计不足 6 点时不消耗护盾。
-recent_change: 统一伤害、对象和两字词条，复核触发条件与搭配。
-change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plain-language.md
+updated: 2026-12-21
+summary: 退潮时分 · 软壳胎。圣物。浸血时，受照器物自动用本次获得的护盾补足破壳消耗。合计不足 6 点时不消耗护盾。
+recent_change: 统一破壳称呼和相关搭配。
+change_record: docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md
 ---
 
 # 软壳胎
@@ -19,7 +19,7 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 | 项目 | 当前记录 |
 | --- | --- |
 | 稳定编号 | `RLC-0015` |
-| 设计分类／其他用途 | 圣物 · 五　壳里还有活物 · 新盾补足剥壳 |
+| 设计分类／其他用途 | 圣物 · 五　壳里还有活物 · 新盾补足破壳 |
 | 基础负责人／状态 | 内容设计总管整理，初稿 |
 | 深度负责人／状态 | 物品与平衡交件，待审阅 |
 | 验证状态 | 逐件复核正文、词条和搭配，实机范围见本轮记录 |
@@ -34,7 +34,7 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 
 占格 **1×1**　生效条件 **浸血**
 
-> **浸血**时，**受照**器物自动用本次获得的**护盾**补足**剥壳**消耗。
+> **浸血**时，**受照**器物自动用本次获得的**护盾**补足**破壳**消耗。
 >
 > 合计不足 6 点时不消耗**护盾**。
 
@@ -52,4 +52,4 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 
 ## 验证与采纳
 
-[本轮检查](../../../../../docs/development/tasks/T-075-item-wording/records/2026-12-20-plain-language.md)列出本件说明、通用词条及实机复核范围。效果及试玩实现仍待审阅。
+[本轮检查](../../../../../docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md)列出本件说明、通用词条及实机复核范围。效果及试玩实现仍待审阅。

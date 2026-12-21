@@ -6,10 +6,10 @@ wiki_line: content
 wiki_order: 488
 status: 初稿
 review: 待审阅
-updated: 2026-12-20
-summary: 退潮时分 · 破冰船首。2×1，8 L，斜嘴。获得 11 点护盾。震荡敌方器物 6 L。剥壳时，额外向敌瓶强灌 10 L。
-recent_change: 统一伤害、对象和两字词条，复核触发条件与搭配。
-change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plain-language.md
+updated: 2026-12-21
+summary: 退潮时分 · 破冰船首。2×1，8 L，斜嘴。获得 11 点护盾。震荡敌方器物 6 L。破壳时，额外向敌瓶强灌 10 L。
+recent_change: 明确悬钟、敲钟或摘下的目标与时机，按本件实际结算补充读法。
+change_record: docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md
 ---
 
 # 破冰船首
@@ -19,7 +19,7 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 | 项目 | 当前记录 |
 | --- | --- |
 | 稳定编号 | `VSL-0049` |
-| 设计分类／其他用途 | 容器 · 五　壳里还有活物 · 剥壳强灌 |
+| 设计分类／其他用途 | 容器 · 五　壳里还有活物 · 破壳强灌 |
 | 基础负责人／状态 | 内容设计总管整理，初稿 |
 | 深度负责人／状态 | 物品与平衡交件，待审阅 |
 | 验证状态 | 逐件复核正文、词条和搭配，实机范围见本轮记录 |
@@ -28,7 +28,7 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 
 ## 基础设计
 
-**要不要等够护盾再发动？** 有盾时和[浮标钟](VSL-0035-buoy-bell.md)合并，额外强灌可以挂钟，再用震荡敲钟。只想尽快打断预警时，[投石胆](VSL-0024-sling-stone.md)更省水。
+**要不要等够护盾再发动？** 有盾时和[浮标钟](VSL-0035-buoy-bell.md)合并，额外强灌可以挂钟，震荡打断预警时还能敲钟。只想尽快打断预警时，[投石胆](VSL-0024-sling-stone.md)更省水。
 
 ## 深度设计
 
@@ -36,7 +36,7 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 
 > 获得 11 点**护盾**。**震荡**敌方器物 6 L。
 >
-> **剥壳**时，额外向敌瓶**强灌** 10 L。
+> **破壳**时，额外向敌瓶**强灌** 10 L。
 
 蓄满后点击发动。共边相连时合并，一起蓄水、一起发动。共用判定见[批次词条](../../lexicon/03-ebb-tide.md)。
 
@@ -50,4 +50,4 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 
 ## 验证与采纳
 
-[本轮检查](../../../../../docs/development/tasks/T-075-item-wording/records/2026-12-20-plain-language.md)列出本件说明、通用词条及实机复核范围。效果及试玩实现仍待审阅。
+[本轮检查](../../../../../docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md)列出本件说明、通用词条及实机复核范围。效果及试玩实现仍待审阅。

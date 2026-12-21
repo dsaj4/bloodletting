@@ -6,10 +6,10 @@ wiki_line: content
 wiki_order: 513
 status: 初稿
 review: 待审阅
-updated: 2026-12-20
-summary: 退潮时分 · 倒挂钟萼。圣物。开花后，最先发动的受照器物额外悬钟 3 口。
-recent_change: 统一伤害、对象和两字词条，复核触发条件与搭配。
-change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plain-language.md
+updated: 2026-12-21
+summary: 退潮时分 · 倒挂钟萼。圣物。底水淹没时含苞，完全离水时开花。最先发动的受照器物在敌瓶悬钟 3 口。
+recent_change: 说明含苞、开花条件和第一件受照器物获得的加成。
+change_record: docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md
 ---
 
 # 倒挂钟萼
@@ -28,13 +28,17 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 
 ## 基础设计
 
-**怎样开花后马上敲钟？** 先用[舱底手摇泵](../vessels/VSL-0039-bilge-pump.md)降低水位，再让[投石胆](../vessels/VSL-0024-sling-stone.md)发动。新挂的钟能赶上这次震荡。
+**怎样开花后马上敲钟？** 先让底水淹没倒挂钟萼，用[舱底手摇泵](../vessels/VSL-0039-bilge-pump.md)抽水让花开，再让[投石胆](../vessels/VSL-0024-sling-stone.md)发动。若震荡打断了预警，新挂的钟就会响。
 
 ## 深度设计
 
 占格 **1×1**　生效条件 **开花**
 
-> **开花**后，最先发动的**受照**器物额外**悬钟** 3 口。
+> **底水**淹没时**含苞**，完全离水时**开花**。
+>
+> 最先发动的**受照**器物在敌瓶**悬钟** 3 口。
+
+**补充**　先悬钟，再结算震荡。如果这次震荡让已满的敌方器物变为未满，新挂的钟也会响。
 
 被动生效，不挡水，不参与合并。上下左右各看最近的一件。共用判定见[批次词条](../../lexicon/03-ebb-tide.md)。
 
@@ -48,4 +52,4 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 
 ## 验证与采纳
 
-[本轮检查](../../../../../docs/development/tasks/T-075-item-wording/records/2026-12-20-plain-language.md)列出本件说明、通用词条及实机复核范围。效果及试玩实现仍待审阅。
+[本轮检查](../../../../../docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md)列出本件说明、通用词条及实机复核范围。效果及试玩实现仍待审阅。

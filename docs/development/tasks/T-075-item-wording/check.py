@@ -11,15 +11,20 @@ audio = here.parents[3] / "workspaces/audiovisual-interaction/ui/audio/ebb-tide.
 cards = json.loads(subprocess.check_output(
     ["node", "-e", "console.log(JSON.stringify(require('./catalog.cjs')))"], cwd=items))
 assert len(cards) == 56
-terms = {term["key"] for card in cards for term in card["terms"]}
+def glossary(card):
+    return {row["key"]: row["full"] for term in card["terms"]
+            for row in [term, *term.get("see", [])]}
+
+
+terms = {key for card in cards for key in glossary(card)}
 errors = []
 
 
 def capture(page, tag):
     if "--capture" in sys.argv:
-        out = here / "records" / "plain"
+        out = here / "records" / "mechanics"
         out.mkdir(exist_ok=True)
-        page.screenshot(path=out / (tag + ".png"))
+        page.screenshot(path=out / (tag + ".png"), timeout=45000)
 
 
 def page_at(browser, width):
@@ -46,7 +51,8 @@ def shelf(page, source, width):
             term.click();
             const name=term.dataset.term;
             if(a.querySelector('.termNote b').textContent!==name)throw new Error(item.dataset.id);
-            terms[name]=a.querySelector('.termNote div').textContent;
+            terms[name]=[a.querySelector('.termNote div').textContent,
+              [...a.querySelectorAll('.termNote dt')].map(dt=>[dt.textContent,dt.nextElementSibling.textContent])];
             if(a.scrollHeight>a.clientHeight+1||a.scrollWidth>a.clientWidth+1)over.push(name);
           }
           rows.push([item.dataset.id,a.querySelector('.shelfText').textContent,terms,over]);
@@ -58,15 +64,31 @@ def shelf(page, source, width):
     for card, (item, desc, explained, over) in zip(cards, rows):
         assert item == card["id"] and desc == card["desc"], item
         assert not over, (item, over, width)
-        assert explained == {t["key"]: t["full"] for t in card["terms"]}, (item, explained)
-    page.fill("#ebbShelf input", "剥壳")
+        assert explained == {t["key"]: [t["full"], [[r["key"], r["full"]] for r in t.get("see", [])]]
+                             for t in card["terms"]}, (item, explained)
+    for key in ["活水", "破壳", "开花", "含苞", "悬钟", "铜钟", "钟声", "敲钟", "震荡"]:
+        page.fill("#ebbShelf input", key)
+        found = page.locator("#ebbList button").evaluate_all("list=>list.map(b=>b.dataset.id)")
+        expect = [v["id"] for v in cards if key in glossary(v) or key in (v["name"]+v["port"]+v["use"]+v["desc"])]
+        assert found == expect, (key, found, expect)
+    if source.name == "demo.html":
+        for key, item, tag in [("悬钟", "VSL-0034", "bell"), ("开花", "RLC-0013", "bloom"),
+                               ("悬钟", "RLC-0013", "calyx"), ("敲钟", "VSL-0037", "clapper"),
+                               ("活水", "VSL-0016", "water"), ("震荡", "VSL-0024", "quake")]:
+            page.fill("#ebbShelf input", key)
+            page.click('[data-id="' + item + '"]')
+            assert page.locator(".termNote b").text_content() == key, (item, key)
+            assert page.locator("#ebbShelf .identity h2").evaluate(
+                "el=>el.offsetHeight < parseFloat(getComputedStyle(el).fontSize)*1.8"), (item, width)
+            if width == 1280 or tag in ("bell", "bloom", "quake"):
+                capture(page, tag + "-" + str(width))
+    page.fill("#ebbShelf input", "破壳")
     count = page.locator("#ebbList button").count()
-    assert count == sum("剥壳" in c["desc"] for c in cards)
+    assert count == sum("破壳" in c["desc"] for c in cards)
     page.fill("#ebbShelf input", "传递")
     assert page.locator("#ebbList button").count() == 7
     if source.name == "demo.html":
         page.click('[data-id="VSL-0015"]')
-        capture(page, "transfer-" + str(width))
         page.locator('.shelfText [data-term="下游"]').first.click()
         assert page.locator(".termNote b").text_content() == "下游"
     print(source.name, width, "shelf", len(rows), "terms", len(terms), "search", count, flush=True)
@@ -96,7 +118,13 @@ def bag(page, card, width):
     panel.wait_for()
     assert panel.locator("h2").text_content() == card["name"]
     assert panel.locator(".sheetLines").text_content() == card["desc"]
-    assert set(panel.locator("dd").all_text_contents()) == {t["full"] for t in card["terms"]}
+    size = panel.evaluate("el=>[el.scrollWidth,el.clientWidth,el.scrollHeight,el.clientHeight]")
+    assert size[0] <= size[1]+1 and size[2] <= size[3]+1, (item, width, size)
+    entries = panel.locator("dt").all_text_contents()
+    assert len(entries) == len(set(entries))
+    assert dict(zip(entries, panel.locator("dd").all_text_contents())) == glossary(card)
+    if width == 960 and item in ("VSL-0034", "RLC-0013"):
+        capture(page, "bag-" + item)
     assert panel.locator("p").text_content() == card["note"]
     if item == "VSL-0046" and width == 1280:
         capture(page, "in-game")
@@ -123,7 +151,7 @@ with sync_playwright() as api:
     if "--audio" in sys.argv:
         page = page_at(browser, 1280)
         shelf(page, audio, 1280)
-        bag(page, cards[1], 1280)
+        bag(page, next(c for c in cards if c["tide"] == 113), 1280)
         page.close()
     browser.close()
 assert not errors, errors

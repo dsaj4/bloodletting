@@ -6,10 +6,10 @@ wiki_line: content
 wiki_order: 485
 status: 初稿
 review: 待审阅
-updated: 2026-12-20
-summary: 退潮时分 · 海蝎弩。1×1，4 L，双劈。造成 2 点伤害。剥壳时，额外造成 8 点伤害。
-recent_change: 统一伤害、对象和两字词条，复核触发条件与搭配。
-change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plain-language.md
+updated: 2026-12-21
+summary: 退潮时分 · 海蝎弩。1×1，4 L，双劈。造成 2 点伤害。破壳时，额外造成 8 点伤害。
+recent_change: 统一破壳称呼和相关搭配。
+change_record: docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md
 ---
 
 # 海蝎弩
@@ -19,7 +19,7 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 | 项目 | 当前记录 |
 | --- | --- |
 | 稳定编号 | `VSL-0046` |
-| 设计分类／其他用途 | 容器 · 五　壳里还有活物 · 剥壳增伤 |
+| 设计分类／其他用途 | 容器 · 五　壳里还有活物 · 破壳增伤 |
 | 基础负责人／状态 | 内容设计总管整理，初稿 |
 | 深度负责人／状态 | 物品与平衡交件，待审阅 |
 | 验证状态 | 逐件复核正文、词条和搭配，实机范围见本轮记录 |
@@ -36,7 +36,7 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 
 > 造成 2 点**伤害**。
 >
-> **剥壳**时，额外造成 8 点**伤害**。
+> **破壳**时，额外造成 8 点**伤害**。
 
 **补充**　合并后只扣一次护盾。已有 6 点护盾时，本件合计造成 10 点伤害。
 
@@ -52,4 +52,4 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 
 ## 验证与采纳
 
-[本轮检查](../../../../../docs/development/tasks/T-075-item-wording/records/2026-12-20-plain-language.md)列出本件说明、通用词条及实机复核范围。效果及试玩实现仍待审阅。
+[本轮检查](../../../../../docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md)列出本件说明、通用词条及实机复核范围。效果及试玩实现仍待审阅。

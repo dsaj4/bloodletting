@@ -6,10 +6,10 @@ wiki_line: content
 wiki_order: 463
 status: 初稿
 review: 待审阅
-updated: 2026-12-20
+updated: 2026-12-21
 summary: 退潮时分 · 投石胆。1×1，4 L，双劈。向敌瓶强灌 3 L。震荡敌方器物 3 L。
-recent_change: 统一伤害、对象和两字词条，复核触发条件与搭配。
-change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plain-language.md
+recent_change: 明确悬钟、敲钟或摘下的目标与时机，按本件实际结算补充读法。
+change_record: docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md
 ---
 
 # 投石胆
@@ -28,7 +28,7 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 
 ## 基础设计
 
-**要不要等钟挂好再打断？** 先发动[小丧钟](VSL-0034-little-knell.md)，再打断预警，就能用刚挂的钟造成伤害。若敌方马上要发动，先震荡更稳妥。
+**要不要等钟挂好再打断？** 先发动[小丧钟](VSL-0034-little-knell.md)，在敌瓶挂上 2 口钟。再震荡打断预警，钟就会响，造成 2 点伤害。若敌方马上要发动，先震荡更稳妥。
 
 ## 深度设计
 
@@ -48,4 +48,4 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 
 ## 验证与采纳
 
-[本轮检查](../../../../../docs/development/tasks/T-075-item-wording/records/2026-12-20-plain-language.md)列出本件说明、通用词条及实机复核范围。效果及试玩实现仍待审阅。
+[本轮检查](../../../../../docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md)列出本件说明、通用词条及实机复核范围。效果及试玩实现仍待审阅。

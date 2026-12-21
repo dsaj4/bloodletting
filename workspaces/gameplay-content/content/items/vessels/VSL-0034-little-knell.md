@@ -6,10 +6,10 @@ wiki_line: content
 wiki_order: 473
 status: 初稿
 review: 待审阅
-updated: 2026-12-20
-summary: 退潮时分 · 小丧钟。1×1，4 L，双劈。造成 3 点伤害。悬钟 2 口。
-recent_change: 统一伤害、对象和两字词条，复核触发条件与搭配。
-change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plain-language.md
+updated: 2026-12-21
+summary: 退潮时分 · 小丧钟。1×1，4 L，双劈。造成 3 点伤害。在敌瓶悬钟 2 口。
+recent_change: 明确悬钟、敲钟或摘下的目标与时机，按本件实际结算补充读法。
+change_record: docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md
 ---
 
 # 小丧钟
@@ -34,7 +34,9 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 
 占格 **1×1**　需水 **4 L**　满溢 **双劈**
 
-> 造成 3 点**伤害**。**悬钟** 2 口。
+> 造成 3 点**伤害**。在敌瓶**悬钟** 2 口。
+
+**补充**　只悬钟不会立刻敲响。敌瓶原本没有钟，挂上 2 口后，敌方下次发动器物会受到 2 点钟声伤害，剩 1 口。
 
 蓄满后点击发动。共边相连时合并，一起蓄水、一起发动。共用判定见[批次词条](../../lexicon/03-ebb-tide.md)。
 
@@ -48,4 +50,4 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 
 ## 验证与采纳
 
-[本轮检查](../../../../../docs/development/tasks/T-075-item-wording/records/2026-12-20-plain-language.md)列出本件说明、通用词条及实机复核范围。效果及试玩实现仍待审阅。
+[本轮检查](../../../../../docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md)列出本件说明、通用词条及实机复核范围。效果及试玩实现仍待审阅。

@@ -6,10 +6,10 @@ wiki_line: content
 wiki_order: 486
 status: 初稿
 review: 待审阅
-updated: 2026-12-20
-summary: 退潮时分 · 白瓷寄居蟹。1×1，4 L，双劈。获得 6 点护盾。剥壳时，额外悬钟 3 口。
-recent_change: 统一伤害、对象和两字词条，复核触发条件与搭配。
-change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plain-language.md
+updated: 2026-12-21
+summary: 退潮时分 · 白瓷寄居蟹。1×1，4 L，双劈。获得 6 点护盾。破壳时，在敌瓶悬钟 3 口。
+recent_change: 明确悬钟、敲钟或摘下的目标与时机，按本件实际结算补充读法。
+change_record: docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md
 ---
 
 # 白瓷寄居蟹
@@ -19,7 +19,7 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 | 项目 | 当前记录 |
 | --- | --- |
 | 稳定编号 | `VSL-0047` |
-| 设计分类／其他用途 | 容器 · 五　壳里还有活物 · 剥壳悬钟 |
+| 设计分类／其他用途 | 容器 · 五　壳里还有活物 · 破壳悬钟 |
 | 基础负责人／状态 | 内容设计总管整理，初稿 |
 | 深度负责人／状态 | 物品与平衡交件，待审阅 |
 | 验证状态 | 逐件复核正文、词条和搭配，实机范围见本轮记录 |
@@ -28,7 +28,7 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 
 ## 基础设计
 
-**护盾用来挡炮，还是用来剥壳？** 和[海蝎弩](VSL-0046-sea-scorpion-crossbow.md)合并后，让[软壳胎](../relics/RLC-0015-softshell-embryo.md)浸血就能立刻用掉新盾。若想留下这 6 点护盾，先降低水位。
+**护盾用来挡炮，还是用来破壳？** 和[海蝎弩](VSL-0046-sea-scorpion-crossbow.md)合并后，让[软壳胎](../relics/RLC-0015-softshell-embryo.md)浸血就能立刻用掉新盾。若想留下这 6 点护盾，先降低水位。
 
 ## 深度设计
 
@@ -36,9 +36,9 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 
 > 获得 6 点**护盾**。
 >
-> **剥壳**时，额外**悬钟** 3 口。
+> **破壳**时，在敌瓶**悬钟** 3 口。
 
-**补充**　默认要先有 6 点护盾才能剥壳。这次新获得的护盾要靠软壳胎才能用。
+**补充**　默认要先有 6 点护盾才能破壳。这次新获得的护盾要靠软壳胎才能用。
 
 蓄满后点击发动。共边相连时合并，一起蓄水、一起发动。共用判定见[批次词条](../../lexicon/03-ebb-tide.md)。
 
@@ -52,4 +52,4 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 
 ## 验证与采纳
 
-[本轮检查](../../../../../docs/development/tasks/T-075-item-wording/records/2026-12-20-plain-language.md)列出本件说明、通用词条及实机复核范围。效果及试玩实现仍待审阅。
+[本轮检查](../../../../../docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md)列出本件说明、通用词条及实机复核范围。效果及试玩实现仍待审阅。

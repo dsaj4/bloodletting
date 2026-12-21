@@ -6,10 +6,10 @@ wiki_line: content
 wiki_order: 460
 status: 初稿
 review: 待审阅
-updated: 2026-12-20
+updated: 2026-12-21
 summary: 退潮时分 · 母鹈鹕。1×2，6 L，择食。造成 4 点伤害。回心 2 L。择食时，改为回心 4 L。
-recent_change: 统一伤害、对象和两字词条，复核触发条件与搭配。
-change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plain-language.md
+recent_change: 采用活水一词，区分蓄满来源与发动时来水是否已停。
+change_record: docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md
 ---
 
 # 母鹈鹕
@@ -28,7 +28,7 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 
 ## 基础设计
 
-**怎样决定水流向哪边？** 让[小丧钟](VSL-0034-little-knell.md)和[旱鲨牙](VSL-0016-dry-shark-fang.md)各接一侧。点空[小丧钟](VSL-0034-little-knell.md)，水就全部流向它，[旱鲨牙](VSL-0016-dry-shark-fang.md)随即断流。和[水手的第二副肺](VSL-0027-sailors-second-lung.md)合并会改用斜嘴。
+**怎样决定水流向哪边？** 让[小丧钟](VSL-0034-little-knell.md)和[旱鲨牙](VSL-0016-dry-shark-fang.md)各接一侧。点空[小丧钟](VSL-0034-little-knell.md)，水就全部流向它，[旱鲨牙](VSL-0016-dry-shark-fang.md)随即停止接水。和[水手的第二副肺](VSL-0027-sailors-second-lung.md)合并会改用斜嘴。
 
 ## 深度设计
 
@@ -54,4 +54,4 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 
 ## 验证与采纳
 
-[本轮检查](../../../../../docs/development/tasks/T-075-item-wording/records/2026-12-20-plain-language.md)列出本件说明、通用词条及实机复核范围。效果及试玩实现仍待审阅。
+[本轮检查](../../../../../docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md)列出本件说明、通用词条及实机复核范围。效果及试玩实现仍待审阅。

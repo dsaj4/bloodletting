@@ -2,7 +2,8 @@
 // is allowed to add a second apparent stream. No additional hit surface.
 const animateTide=new URLSearchParams(parent.location.search).get('fx')!=='off';
 // Keep recorded tokens unchanged. Map the same event in live and held readouts.
-const tideNote=t=>t.replace(/^借火(\d+)$/,'传递 ×$1').replace(/^接舷$/,'挂钩').replace(/^摘花$/,'开花');
+const tideNote=(t,used=false)=>t.replace(/^借火(\d+)$/,'传递 ×$1').replace(/^接舷$/,'挂钩').replace(/^摘花$/,used?'花已凋谢':'开花加成')
+  .replace(/^断流$/,'活水已停').replace(/^剥壳$/,'破壳');
 function tideInk(s){
   if(!run.game.me.ebb&&!run.game.foe.ebb)return '';
   const l=Art.layout(s),other=s.side?run.game.me:run.game.foe;
@@ -35,7 +36,7 @@ function tideInk(s){
     if(s.side||!full(g))continue;
     const e=effects(s,g,other);
     if(g.beak)out+=at(x+g.beak*22,y+13,'mouth',g.beak<0?'◀':'▶');
-    let tag=e.excess>0?'漫顶 −'+fmt(e.excess*.5):e.notes.filter(n=>!n.startsWith('借火')&&!n.startsWith('择食')).slice(0,2).map(tideNote).join(' ');
+    let tag=e.excess>0?'漫顶 −'+fmt(e.excess*.5):e.notes.filter(n=>!n.startsWith('借火')&&!n.startsWith('择食')).slice(0,2).map(t=>tideNote(t)).join(' ');
     if(e.lights.length||tag)out+=at(x,y-18,'tideTag'+(e.excess?' hook':''),(e.lights.length?ember:'')+tag);
   }
   for(const r of s.relics){
@@ -56,9 +57,9 @@ function tideInk(s){
       if(event.theft)message.push('获得护盾 '+event.theft+' 点');
       if(event.own)message.push('己方流速 '+(event.own>0?'+':'')+fmt(event.own)+' L/s');
       if(event.drain)message.push('实抽 '+fmt(event.drain)+' L');
-      for(const tag of event.notes||[])message.push(tideNote(tag));
+      for(const tag of event.notes||[])message.push(tideNote(tag,true));
     }
-    if(event.type==='bell')message.push('钟响 '+event.hit+' 点'+(event.keep?' 留钟':'')+(event.pierce?' 穿盾':''));
+    if(event.type==='bell')message.push('钟声 '+event.hit+' 点'+(event.pierce?' 穿盾':'')+' · 剩 '+event.left+' 口');
   }
   if(!s.side&&message.length)out+=at(800,254,'tideReport shade',message.slice(-4).join('<br>'));
   const tolls=run.game.events.slice(-28).filter(e=>e.side!==s.side&&e.type==='bell'&&clock-e.t<.95);
@@ -71,21 +72,24 @@ function tideInk(s){
 function tideInspect(s,g,p){
   const v=cards[p.n],id=v.id+'　'+v.name;
   let detail='';
-  if(g.p){
-    const state=v.tide===117?(g.needle>0?'指左':g.needle<0?'指右':'等速'):g.active?'生效':g.brine?'含苞':g.wet?'淋水':'未生效';
+  const flower=v.tide&&v.port==='开花';
+  if(flower){
+    detail=(g.active?'已开花':g.brine?'含苞':'未开花')+'　照射 '+BL.recipients(g).length+' 件';
+  }else if(g.p){
+    const state=v.tide===117?(g.needle>0?'指左':g.needle<0?'指右':'等速'):g.active?'生效':g.wet?'淋水':'未生效';
     detail=state+'　'+v.port+'　'+BL.recipients(g).length+' 件';
   }else{
     const e=effects(s,g,s.side?run.game.me:run.game.foe),a=[];
     const d=g.beak||g.dir;
     a.push((g.parts.length>1?g.parts.length+' 件合并  ':'')+fmt(g.v)+' / '+g.cap+' L '+(d?(d<0?'←':'→'):'↔'));
     if(e.wet)a.push('浸没');
-    if(e.notes.length)a.push(...e.notes.map(tideNote));
+    if(e.notes.length)a.push(...e.notes.map(t=>tideNote(t)));
     for(const [key,text] of [['hit','伤害'],['shield','护盾'],['heal','回心'],['drain','实抽'],['flood','强灌'],['quake','震荡'],['bells','悬钟'],['knocks','敲钟'],['theft','命中后获盾']])if(e[key])a.push(text+' '+fmt(e[key])+({hit:' 点',shield:' 点',theft:' 点',heal:' L',drain:' L',flood:' L',quake:' L',bells:' 口',knocks:' 次'}[key]||''));
     if(e.excess>0)a.push('漫顶 −'+fmt(e.excess*.5));
     detail='本次预估　'+a.join('　');
   }
   const words=parent.EbbWords;
   const note=v.tide?words.rich(v,words.clauses(v,p).join('')):v.desc;
-  const cue=v.tide?words.hint(v):'';
+  const cue=flower?words.primary(v).short:v.tide?words.hint(v):'';
   return '<div class="focusStrip ebbFocus"><b>'+id+'</b><span>'+detail+'</span><small>'+note+(cue?'<i>'+cue+'</i>':'')+'</small></div>'
 }

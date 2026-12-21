@@ -6,10 +6,10 @@ wiki_line: content
 wiki_order: 489
 status: 初稿
 review: 待审阅
-updated: 2026-12-20
+updated: 2026-12-21
 summary: 退潮时分 · 鳞贼。1×1，4 L，双劈。造成 2 点伤害。本次每有 1 点伤害被敌方挡下，获得 1 点护盾。每件最多获得 8 点护盾。
-recent_change: 统一伤害、对象和两字词条，复核触发条件与搭配。
-change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plain-language.md
+recent_change: 统一破壳称呼和相关搭配。
+change_record: docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md
 ---
 
 # 鳞贼
@@ -40,7 +40,7 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 >
 > 每件最多获得 8 点**护盾**。
 
-**补充**　每点被抵挡的伤害只算一次。命中后才获得护盾，不能用于本次剥壳。
+**补充**　每点被抵挡的伤害只算一次。命中后才获得护盾，不能用于本次破壳。
 
 蓄满后点击发动。共边相连时合并，一起蓄水、一起发动。共用判定见[批次词条](../../lexicon/03-ebb-tide.md)。
 
@@ -54,4 +54,4 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 
 ## 验证与采纳
 
-[本轮检查](../../../../../docs/development/tasks/T-075-item-wording/records/2026-12-20-plain-language.md)列出本件说明、通用词条及实机复核范围。效果及试玩实现仍待审阅。
+[本轮检查](../../../../../docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md)列出本件说明、通用词条及实机复核范围。效果及试玩实现仍待审阅。

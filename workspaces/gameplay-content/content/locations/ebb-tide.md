@@ -6,10 +6,10 @@ wiki_line: content
 wiki_order: 701
 status: 初稿
 review: 待审阅
-updated: 2026-12-20
-summary: 退潮时分 56 件器物的单卡、用途与投放参数，含候选心瓶与三幕节点。
-recent_change: 按器物通俗说明更新用途和显示名称，投放、经济和战斗参数保持原值。
-change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plain-language.md
+updated: 2026-12-21
+summary: 退潮时分 56 件器物的目录、用途和三幕投放，含钟、花、破壳与活水联动。
+recent_change: 同步活水、破壳和摘钟等用途，保留卡池、权重、价格与起手配置。
+change_record: docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md
 ---
 
 # 退潮时分 · 器物目录与三幕投放表
@@ -22,8 +22,8 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 
 第一战拿了[海蝎弩](../items/vessels/VSL-0046-sea-scorpion-crossbow.md)，下一手打算做什么？
 
-- **等一件快盾。** 遇到[左舵骨](../items/vessels/VSL-0023-port-rudder.md)，把两件分开放，先拿护盾再发动海蝎弩。要是换来[白瓷寄居蟹](../items/vessels/VSL-0047-porcelain-hermit.md)，还得决定要不要让它和弩共用一次剥壳。
-- **拿眼前的东西。** 没见快盾，先用[投石胆](../items/vessels/VSL-0024-sling-stone.md)断炮。下一件若来[浮标钟](../items/vessels/VSL-0035-buoy-bell.md)，同一手震荡又能敲钟。再添[压舱铅](../items/vessels/VSL-0044-ballast-lead.md)，就有理由把两件一起沉到底排。
+- **等一件快盾。** 遇到[左舵骨](../items/vessels/VSL-0023-port-rudder.md)，把两件分开放，先拿护盾再发动海蝎弩。要是换来[白瓷寄居蟹](../items/vessels/VSL-0047-porcelain-hermit.md)，还得决定要不要让它和弩共用一次破壳。
+- **拿眼前的东西。** 没见快盾，先用[投石胆](../items/vessels/VSL-0024-sling-stone.md)断炮。下一件若来[浮标钟](../items/vessels/VSL-0035-buoy-bell.md)，震荡打断预警时就能敲钟。再添[压舱铅](../items/vessels/VSL-0044-ballast-lead.md)，就有理由把两件一起沉到底排。
 
 **查表**　C 是常货容器，D 是深货容器，S 是圣物。签数只在本池比较，章节不分池。起手分「出击」「次序」两组。首排用途只筛 C 格，「—」不入专门小表，所有 C 均可作散货。池别和签数由全局稿提供，与卡面强弱分开维护。
 
@@ -38,15 +38,15 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 | 编号与卡面 | 用途 | 池 | 签 | 起手组 | 首排用途 |
 | --- | --- | :---: | ---: | --- | --- |
 | [VSL-0015 · 引航灯](../items/vessels/VSL-0015-pilot-lantern.md) | 护盾与传递 | C | 1 | — | 防炮 |
-| [VSL-0016 · 旱鲨牙](../items/vessels/VSL-0016-dry-shark-fang.md) | 断流增伤 | C | 1 | 出击 | 抢攻 |
+| [VSL-0016 · 旱鲨牙](../items/vessels/VSL-0016-dry-shark-fang.md) | 活水停流增伤 | C | 1 | 出击 | 抢攻 |
 | [VSL-0017 · 船医的提灯](../items/vessels/VSL-0017-surgeons-lamp.md) | 回心与传递 | C | 1 | 次序 | 防炮 |
 | [VSL-0018 · 鲸油长灯](../items/vessels/VSL-0018-whale-oil-lamp.md) | 传递强灌 | D | 2 | — | — |
 | [VSL-0019 · 割影灯](../items/vessels/VSL-0019-shadow-lantern.md) | 传递基础伤害 | C | 1 | — | 抢攻 |
-| [VSL-0020 · 哑水雷](../items/vessels/VSL-0020-silent-mine.md) | 断流震荡 | C | 1 | — | 防炮、动水 |
+| [VSL-0020 · 哑水雷](../items/vessels/VSL-0020-silent-mine.md) | 活水停流震荡 | C | 1 | — | 防炮、动水 |
 | [VSL-0021 · 母鹈鹕](../items/vessels/VSL-0021-mother-pelican.md) | 择食分流 | D | 2 | — | — |
 | [RLC-0004 · 分芯剪](../items/relics/RLC-0004-wick-shears.md) | 传递给两件 | S | 1 | — | — |
 | [RLC-0005 · 鱼眼灯镜](../items/relics/RLC-0005-fisheye-mirror.md) | 向左右传递 | S | 1 | — | — |
-| [RLC-0006 · 锯齿船旗](../items/relics/RLC-0006-sawtooth-pennant.md) | 断流穿盾 | S | 1 | — | — |
+| [RLC-0006 · 锯齿船旗](../items/relics/RLC-0006-sawtooth-pennant.md) | 活水停流穿盾 | S | 1 | — | — |
 
 ### 二　拆船场
 
@@ -75,7 +75,7 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 | [VSL-0035 · 浮标钟](../items/vessels/VSL-0035-buoy-bell.md) | 强灌悬钟 | C | 1 | 次序 | 动水 |
 | [VSL-0036 · 守灵人的长椅](../items/vessels/VSL-0036-vigil-bench.md) | 护盾与悬钟 | D | 1 | — | — |
 | [VSL-0037 · 夜巡梆](../items/vessels/VSL-0037-watch-clapper.md) | 主动敲钟 | C | 1 | — | 防炮 |
-| [VSL-0038 · 拆钟锤](../items/vessels/VSL-0038-bell-breaker.md) | 拆钟增伤 | C | 1 | — | — |
+| [VSL-0038 · 拆钟锤](../items/vessels/VSL-0038-bell-breaker.md) | 摘钟增伤 | C | 1 | — | — |
 | [RLC-0009 · 鲸须舌套](../items/relics/RLC-0009-baleen-sleeve.md) | 震荡留钟 | S | 1 | — | — |
 | [RLC-0010 · 石像的耳朵](../items/relics/RLC-0010-statues-ear.md) | 钟声穿盾 | S | 1 | — | — |
 
@@ -99,12 +99,12 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 
 | 编号与卡面 | 用途 | 池 | 签 | 起手组 | 首排用途 |
 | --- | --- | :---: | ---: | --- | --- |
-| [VSL-0046 · 海蝎弩](../items/vessels/VSL-0046-sea-scorpion-crossbow.md) | 剥壳增伤 | C | 1 | — | — |
-| [VSL-0047 · 白瓷寄居蟹](../items/vessels/VSL-0047-porcelain-hermit.md) | 剥壳悬钟 | D | 1 | — | — |
-| [VSL-0048 · 骨髓匙](../items/vessels/VSL-0048-marrow-spoon.md) | 剥壳回心 | C | 1 | — | 抢攻 |
-| [VSL-0049 · 破冰船首](../items/vessels/VSL-0049-icebreaker-prow.md) | 剥壳强灌 | D | 1 | — | — |
+| [VSL-0046 · 海蝎弩](../items/vessels/VSL-0046-sea-scorpion-crossbow.md) | 破壳增伤 | C | 1 | — | — |
+| [VSL-0047 · 白瓷寄居蟹](../items/vessels/VSL-0047-porcelain-hermit.md) | 破壳悬钟 | D | 1 | — | — |
+| [VSL-0048 · 骨髓匙](../items/vessels/VSL-0048-marrow-spoon.md) | 破壳回心 | C | 1 | — | 抢攻 |
+| [VSL-0049 · 破冰船首](../items/vessels/VSL-0049-icebreaker-prow.md) | 破壳强灌 | D | 1 | — | — |
 | [VSL-0050 · 鳞贼](../items/vessels/VSL-0050-scale-thief.md) | 敌盾转己盾 | C | 1 | — | 抢攻 |
-| [RLC-0015 · 软壳胎](../items/relics/RLC-0015-softshell-embryo.md) | 新盾补足剥壳 | S | 1 | — | — |
+| [RLC-0015 · 软壳胎](../items/relics/RLC-0015-softshell-embryo.md) | 新盾补足破壳 | S | 1 | — | — |
 | [RLC-0016 · 扑灯蛾](../items/relics/RLC-0016-wick-moth.md) | 破盾重置传递 | S | 1 | — | — |
 
 ### 六　两颗心

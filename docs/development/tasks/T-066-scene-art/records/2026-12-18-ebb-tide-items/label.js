@@ -31,7 +31,7 @@ function ebbRows(v,phrases,size,width){
 function ebbLabel(s,p,x,y,name,text,z,list,local){
   const v=BL.cards[p.n],g=z.inspected,[w,h]=BL.dimensions(p);
   const dir=BL.direction(p),way=v.relic?'圣物':dir?(dir<0?'左斜':'右斜'):v.port;
-  const active=!p.x?'暂存':!g?'':g.active?'生效':g.brine?'含苞':g.wet?'淋水':'未生效';
+  const active=!p.x?'暂存':!g?'':g.active?(g.brine?'开花':'生效'):g.brine?'含苞':g.wet?'淋水':'未生效';
   const state=v.relic?active+(g?' · '+BL.recipients(g).length+' 件':''):v.cap+' L';
   const bonus=p.hit||p.shield;
   const cx=1380,wide=310;

@@ -6,10 +6,10 @@ wiki_line: content
 wiki_order: 469
 status: 初稿
 review: 待审阅
-updated: 2026-12-20
+updated: 2026-12-21
 summary: 退潮时分 · 撞船木。3×1，10 L，双劈。造成 8 点伤害。向敌瓶强灌 12 L。
-recent_change: 统一伤害、对象和两字词条，复核触发条件与搭配。
-change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plain-language.md
+recent_change: 明确悬钟、敲钟或摘下的目标与时机，按本件实际结算补充读法。
+change_record: docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md
 ---
 
 # 撞船木
@@ -28,7 +28,7 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 
 ## 基础设计
 
-**等到蓄满能换来几口钟？** 与[浮标钟](VSL-0035-buoy-bell.md)合并，强灌合计 16 L，能挂 4 口钟。想更早敲钟，可让[小丧钟](VSL-0034-little-knell.md)单独发动。
+**等到蓄满能换来几口钟？** 与[浮标钟](VSL-0035-buoy-bell.md)合并，强灌合计 16 L，能挂 4 口钟。想早点挂钟，可让[小丧钟](VSL-0034-little-knell.md)单独发动。
 
 ## 深度设计
 
@@ -48,4 +48,4 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-20-plai
 
 ## 验证与采纳
 
-[本轮检查](../../../../../docs/development/tasks/T-075-item-wording/records/2026-12-20-plain-language.md)列出本件说明、通用词条及实机复核范围。效果及试玩实现仍待审阅。
+[本轮检查](../../../../../docs/development/tasks/T-075-item-wording/records/2026-12-21-mechanics.md)列出本件说明、通用词条及实机复核范围。效果及试玩实现仍待审阅。
