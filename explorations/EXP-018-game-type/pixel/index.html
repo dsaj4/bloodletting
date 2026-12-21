@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>退潮时分 · 缝合像素字体实机对照</title>
+<style>
+*{box-sizing:border-box}
+body{background:#0e090c;color:#ecdbc2;font:16px/1.6 "Microsoft YaHei",sans-serif;margin:0 auto;max-width:1344px;padding:30px 24px 60px}
+header,nav{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+h1,h2,p{margin:0}h1{color:#ffdfa2;font:700 32px/1.4 KaiTi,serif}
+h2{font-size:19px;margin:26px 0 10px;color:#ffe6bc}
+p{font-size:14px;color:#c8ab90}small{color:#d8a46c;letter-spacing:2px}
+a,button{display:inline-block;text-decoration:none;cursor:pointer;background:#221719;border:1px solid #835538;padding:7px 14px;color:#f6cf94;font:inherit}
+a:first-child,button[aria-pressed=true]{color:#ffebbc;background:#742627;border-color:#bc7554}
+nav{position:sticky;top:0;background:#0e090cf7;border-block:1px solid #4d3127;margin-top:18px;padding:11px 0}
+section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+figure{margin:0;background:#080608;min-width:0}
+figcaption{padding:6px 14px;background:#241719;color:#d2ab77;font-size:14px}
+img{display:block;max-width:100%;margin:auto}
+.wide,.real section{grid-template-columns:1fr}
+.real img{max-width:none}
+figure div{overflow:auto}
+@media(max-width:780px){section{grid-template-columns:1fr}body{padding:15px 10px}button,a{font-size:14px;padding:5px 9px}}
+</style>
+<header>
+<div><small>退潮时分　／　第一幕</small><h1>缝合像素字体 · 12px</h1>
+<p>简体等宽版　／　Fusion Pixel　／　种子 8</p></div>
+<div><a href="play.html?seed=8">试玩 C　像素标题</a> <a href="play.html?seed=8&amp;full">试玩 D　像素正文</a></div>
+</header>
+<nav>
+<div><button data-width="1024">1024 × 576</button> <button data-width="1280">1280 × 720</button></div>
+<p>游戏内按 F3 切换 C / D，F2 对照原版。战斗继续计时。</p>
+<label><input type="checkbox"> 原始像素</label>
+</nav>
+<h2>标题与读数</h2>
+<p>两种方案都保留手绘标题图形。对照地图上「赤潮圣堂」的笔画和左上角的心血数字。</p>
+<section class="wide" id="map" aria-label="地图"></section>
+<section id="enter" aria-label="开始游戏"></section>
+<section class="wide" id="life" aria-label="战斗心血"></section>
+<h2>引航灯</h2>
+<p>C 用黑体排说明，D 把说明也换成像素字。检视画面取自同一战斗的第 0 秒。</p>
+<section id="shelf" aria-label="器物试摆"></section>
+<section class="wide" id="fight" aria-label="战斗检视"></section>
+<section id="loot" aria-label="战利品"></section>
+<h2>较长的说明</h2>
+<section id="long" aria-label="两心罗盘 · 试摆"></section>
+<section id="bag" aria-label="割影灯 · 背包"></section>
+<script>
+const labels={a:'A　原版',c:'C　像素标题',d:'D　像素正文'};
+function display(width){
+  for(const button of document.querySelectorAll('button'))button.setAttribute('aria-pressed',button.dataset.width===width);
+  for(const block of document.querySelectorAll('section')){
+    block.replaceChildren();
+    const modes=['map','life','enter'].includes(block.id)?'ac':'cd';
+    for(const mode of modes){
+      const title=labels[mode]+'　／　'+block.ariaLabel;
+      const item=document.createElement('figure');
+      item.innerHTML='<figcaption></figcaption><div><img></div>';
+      item.firstChild.textContent=title;
+      const img=item.querySelector('img');
+      img.alt=title;
+      img.src=(mode==='a'?'../':'')+'proof/'+width+'-'+mode+'-'+block.id+'.png';
+      block.append(item);
+    }
+  }
+}
+for(const b of document.querySelectorAll('button'))b.onclick=()=>display(b.dataset.width);
+document.querySelector('input').onchange=e=>document.body.classList.toggle('real',e.target.checked);
+display('1024');
+</script>
+</html>

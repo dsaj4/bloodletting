@@ -39,7 +39,7 @@ def replay(page):
     })""", LOG)
 
 
-def run(browser, width, candidate):
+def run(browser, width, candidate, *, play=PLAY, proof=PROOF, check=None, query="", variant="b"):
     height = width * 9 // 16
     page = browser.new_page(offline=True, viewport=dict(width=width, height=height),
                             reduced_motion='reduce', device_scale_factor=1)
@@ -48,15 +48,15 @@ def run(browser, width, candidate):
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.on('requestfailed', lambda r: errors.append(r.url[:80]))
     page.on('request', lambda r: errors.append(r.url[:80]) if r.url.startswith(('http:', 'https:')) else None)
-    base = (PLAY if candidate else SOURCE).as_uri()
-    page.goto(base + '?seed=8')
-    tag = str(width) + ('-b' if candidate else '-a')
+    base = (play if candidate else SOURCE).as_uri()
+    page.goto(base + '?seed=8'+query)
+    tag = str(width) + ('-'+variant if candidate else '-a')
     result = {'hot': {}, 'events': replay(page), 'glyphs': glyphs(page)}
     assert sum(result['events']) == 153
     assert page.evaluate('EbbItems.list.length') == 56
 
     def shot(name, x, y, w, h):
-        page.screenshot(path=PROOF / f'{tag}-{name}.png', clip=dict(x=x,y=y,width=w,height=h))
+        page.screenshot(path=proof / f'{tag}-{name}.png', clip=dict(x=x,y=y,width=w,height=h))
 
     def hot(selector):
         el = page.locator(selector)
@@ -127,6 +127,8 @@ def run(browser, width, candidate):
     page.mouse.move(x+frame['x'], y+frame['y'])
     page.mouse.down(button='right')
     assert '引航灯' in duel.locator('.ebbFocus').inner_text()
+    if check:
+        result['font'] = check(page, duel)
     shot('fight',0,height-height//7,width,height//7)
     shot('life',0,0,width,height//4)
     result['fight'] = duel.locator('.ebbFocus').evaluate("""el=>{
@@ -172,7 +174,7 @@ def run(browser, width, candidate):
     page.wait_for_selector('#ebbHelp[open]')
     assert '引航灯' in page.locator('#ebbHelp h2').inner_text()
     page.keyboard.press('Escape')
-    page.goto(base+'?seed=24&desk=1&item=VSL-0019')
+    page.goto(base+'?seed=24&desk=1&item=VSL-0019'+query)
     page.wait_for_function('state.screen==="arrange" && state.details')
     page.mouse.move(1,1)
     page.wait_for_function('!anim && !hover')
@@ -192,7 +194,7 @@ def run(browser, width, candidate):
     result['bagTrace']=hashlib.sha256(json.dumps(before).encode()).hexdigest()
     clip=dict(x=round(width*.74),y=round(height*.58),width=round(width*.25),height=round(height*.33))
     start=page.screenshot(clip=clip)
-    (PROOF/f'{tag}-bag.png').write_bytes(start)
+    (proof/f'{tag}-bag.png').write_bytes(start)
     if candidate:
         page.keyboard.press('F2')
         result['bagOriginalTrace']=hashlib.sha256(json.dumps(inscription()).encode()).hexdigest()

@@ -1,0 +1,29 @@
+/* Fusion Pixel 12px · regular outlines only, including numbers. */
+html[data-type-b] {
+  --face-name: EbbPixel, KaiTi, STKaiti, SimSun, serif;
+  font-synthesis: none;
+  --face-value: EbbPixel, Arial, var(--face-copy);
+}
+html[data-type-b][data-full-pixel] {
+  --face-copy: EbbPixel, "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif;
+}
+html[data-type-b] #place {font-size:45px}
+html[data-type-b] #enter {font-size:45px}
+html[data-type-b] #stage .meter {font-size:30px}
+html[data-type-b] #ebbShelf h2 {font-size:24px}
+html[data-type-b][data-full-pixel] #ebbShelf .shelfText {font-size:18px;line-height:1.35}
+html[data-type-b] #ink .focusStrip.ebbFocus small {font-family:var(--face-copy);line-height:1.25}
+html[data-type-b] #ink .ebbFocus .amount {font-weight:400}
+@media (max-width:1100px) {
+  html[data-type-b] :is(#place,#enter) {font-size:37.5px}
+  html[data-type-b] #stage .meter {font-size:37.5px}
+  html[data-type-b][data-full-pixel] #ink .ebbFocus small {font-size:18.75px}
+}
+
+/* Preserve the natural advance of the close control, including its full-width space. */
+html[data-type-b] #ebbShelf #ebbClose {font-family:KaiTi, STKaiti, serif}
+html[data-type-b]:not([data-full-pixel]) :is(#ebbShelf .amount, #ebbHelp .amount,
+  #ui .amount, #ink .ebbFocus small .amount) {
+  font-family:Arial, var(--face-copy);
+  font-weight:700;
+}

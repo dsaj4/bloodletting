@@ -48,14 +48,17 @@ def patch(s, duel):
     return s
 
 
-def build():
+def build(transform=None):
     data = SOURCE.read_bytes()
     assert hashlib.sha256(data).hexdigest() == DIGEST
     s = data.decode()
     i = s.index('const DuelSheet=') + len('const DuelSheet=')
     duel, end = json.JSONDecoder().raw_decode(s, i)
     wrapper = patch(s[:i] + '@@DUEL@@' + s[end:], False)
-    child = json.dumps(patch(duel, True), ensure_ascii=False).replace('</', r'<\/')
+    duel = patch(duel, True)
+    if transform:
+        wrapper, duel = transform(wrapper, False), transform(duel, True)
+    child = json.dumps(duel, ensure_ascii=False).replace('</', r'<\/')
     # r1 has two whitespace-only lines in the outer script.
     wrapper = wrapper.replace('\n \n', '\n\n').replace('\n  \n', '\n\n')
     return once(wrapper, '@@DUEL@@', child).encode()

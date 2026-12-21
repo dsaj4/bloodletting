@@ -5,14 +5,28 @@ subtype: exploration
 status: 探索中
 review: 待审阅
 updated: 2026-12-21
-summary: 第一幕有声 r1 同局切换字体，用引航灯对照试摆、战斗检视、战利品及读数。
-recent_change: 增加离线样机、两档实寸对照和 56 件说明测量，保留原布局，候选待审。
+summary: 第一幕 r1 字体对照，含缝合像素简体等宽版的标题、读数、正文试用与离线实测。
+recent_change: 增加缝合像素 12px 样机，F3 切换正文，F2 对照原版，附许可、体积和两档实测。
 change_record: docs/development/tasks/T-081-game-type/task.md
 ---
 
 # EXP-018 游戏字体统一
 
 ## 目标与核心假设
+
+### 第二轮 · 缝合像素字体
+
+[看实机对比](pixel/index.html) · [直接试玩](pixel/play.html) · [两档实测](pixel/proof/report.json)
+
+用户要求找适合游戏气质的像素字体。我建议先试 **Fusion Pixel 12px 简体等宽版**。地图名的方角和台阶状笔画能接上铜框与像素图标，数字 0 有斜线，心血小数点明显。默认 C 保留黑体长说明，D 把长说明也换成像素字。F3 在两档之间切换，F2 对照原版字形，切换不暂停。用户尚未采纳。
+
+- 12px 是母版点阵大小。地图名和开始按钮在 1024、1280 两档分别显示为 24、36 CSS 像素，地图主读数均为 24。手绘标题图形保留。「合上」若换用半宽乘号，热区会从 68 缩到 59.5，故两版均沿用该按钮原字体。
+- 选用 [TakWolf 发布的 2026.11.10 等宽 WOFF2 包](https://github.com/TakWolf/fusion-pixel-font/releases/tag/2026.11.10)内简体文件。对 r1 源码中 937 个不同汉字核对字符表，方舟像素同版 12px 缺 16 个，缝合像素 10px、12px 均覆盖。12px 可以在这两档实寸上把地图字做成整数倍。未测试的分辨率仍可能出现非整数缩放。
+- [原始字体](pixel/fonts/fusion-pixel-12px-monospaced-zh_hans.ttf.woff2)未裁剪，957,056 字节。按 [SIL OFL 1.1](pixel/fonts/OFL.txt) 可随商业游戏分发，须保留版权及许可，不得单独售卖字体。另附 [Ark Pixel](pixel/fonts/LICENSES/ark-pixel/OFL.txt)、[Cubic 11](pixel/fonts/LICENSES/cubic-11/OFL.txt)、[Galmuri](pixel/fonts/LICENSES/galmuri/LICENSE.txt) 上游声明，均随单页内嵌。完整样机 25,297,757 字节，比首轮样机增加 1,300,982 字节。
+- 主页面和战斗页共用内嵌字节，缺字继续回退本机楷体、雅黑、苹方、Arial 和系统字体。特殊符号如 −、✦ 不在该像素字库内。Windows Chrome 离线实测 C、D 各两档，56 件说明无横向溢出或超出铭牌，六处抽查热区和原版相同。1024 下 D 的密集小字更难辨，建议先看 C 的战斗检视。
+- [生成脚本](pixel.py)在下方第一轮相同的 r1 输入上叠加[像素样式](pixel.css)和[切换逻辑](pixel-switch.js)。树根运行 `python -B explorations/EXP-018-game-type/pixel.py`，再运行 `python -B explorations/EXP-018-game-type/verify_pixel.py`。复测还需要 Brotli 以读取 WOFF2。原首轮样机不变。
+
+### 第一轮 · 系统字体
 
 打开[同状态对照](compare.html)，选择 1024 × 576 或 1280 × 720。勾选「原始像素」可横向查看实寸。两枚试玩按钮都从种子 8 开始，也可直接打开[随机开局的独立样机](play.html)。F2 在原版字形 A 和候选 B 之间切换，页签显示当前版本，战斗继续计时。建议先在器物试摆的「容器」看引航灯，合上后开始游戏，进 1A，按住右键看左瓶上方的引航灯。赢下首战后选中间一件，再点击放大镜。
 
@@ -38,7 +52,7 @@ change_record: docs/development/tasks/T-081-game-type/task.md
 
 ## 退出与采纳条件
 
-首轮供对照，用户确认后再由总控安排组合版复测。若场景改变可用宽高，重测割影灯、两心罗盘和引航灯。展开版面由场景方向负责。
+两轮均供对照，用户确认后再由总控安排组合版复测。若场景改变可用宽高，重测割影灯、两心罗盘和引航灯。展开版面由场景方向负责。
 
 [构建器](build.py)只读取摘要锁定的 r1 有声页和本目录的[样式](type.css)、[切换逻辑](switch.js)，输出单文件样机。[复测脚本](verify.py)需要 Python、Playwright、fontTools 与本机 Chrome，重写本目录 proof 下的截图和数据。独立检出后从树根执行，第一条使用空闲输出目录。已有相同底稿可跳过第一条。
 
