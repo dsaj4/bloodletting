@@ -5,9 +5,9 @@ subtype: section
 status: 生效
 review: 待审阅
 updated: 2026-12-21
-summary: 开发任务与归档入口，含第一幕协作、视觉专项、成长平衡研究及已采纳的器物说明。
-recent_change: T-075 已完成。用户正式采纳 56 件器物效果说明、29 个两字词条和第 04 卷写作规范。
-change_record: docs/development/tasks/T-075-item-wording/records/2026-12-21-adoption.md
+summary: 开发任务与归档入口，含第一幕字体、战外场景、战斗演出及版本统筹。
+recent_change: 增加 T-081 至 T-083，分别维护字体、战外和战斗演出，沿用集中试玩 r1。
+change_record: docs/development/tasks/T-076-demo-coordination/records/2026-12-21-three-studies.md
 ---
 
 # 任务总入口（`docs/development/`）
@@ -18,6 +18,9 @@ change_record: docs/development/tasks/T-075-item-wording/records/2026-12-21-adop
 
 ## 一、当前活跃任务（`docs/development/tasks/`）
 
+- [T-083 · 战斗演出和动画调整](tasks/T-083-battle-motion/task.md) · [EXP-020](../../explorations/EXP-020-battle-motion/README.md)
+- [T-082 · 战外场景调整](tasks/T-082-outside-scenes/task.md) · [EXP-019](../../explorations/EXP-019-outside-scenes/README.md)
+- [T-081 · 游戏字体统一](tasks/T-081-game-type/task.md) · [EXP-018](../../explorations/EXP-018-game-type/README.md)
 - [T-080 · 成长与平衡自主研究 · 第一幕至三幕](tasks/T-076-demo-coordination/records/2026-12-20-balance-handoff.md)（进度见 `codex/progression-balance` 工作树） · [初始讨论稿](tasks/T-080-progression-balance/task.md)
 - [T-079 · 器物像素形态与 2D 渲染探索](tasks/T-079-item-pixels/task.md) · [EXP-017](../../explorations/EXP-017-item-pixels/README.md)
 - [T-078 · 血流 3D 效果打磨](tasks/T-078-flow-3d/task.md) · [EXP-016](../../explorations/EXP-016-flow-3d/README.md) · [两项共用版本与分工](tasks/T-076-demo-coordination/records/2026-12-19-visual-studies.md)
