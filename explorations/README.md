@@ -5,9 +5,9 @@ subtype: section
 status: 生效
 review: 待审阅
 updated: 2026-12-21
-summary: 独立探索及关联任务入口，含第一幕字体、战外场景、战斗演出等视觉对照。
-recent_change: 登记 EXP-018 至 EXP-020。统一用第一幕 r1 进行隔离对照。
-change_record: docs/development/tasks/T-076-demo-coordination/records/2026-12-21-three-studies.md
+summary: 独立探索及关联任务入口，含游戏核心设计研究与第一幕视觉对照。
+recent_change: 登记 T-084 与 EXP-021，先由独立对话讨论研究目标和判断依据。
+change_record: docs/development/tasks/T-076-demo-coordination/records/2026-12-21-core-design.md
 ---
 
 # 探索方向入口（`explorations/`）
@@ -20,6 +20,7 @@ change_record: docs/development/tasks/T-076-demo-coordination/records/2026-12-21
 
 | 方向 | 状态与定位 | 关联生产落点 |
 | --- | --- | --- |
+| [EXP-021 · 游戏核心设计长期探索](EXP-021-core-design/README.md) | 以 T-080 研究为起点，先讨论目标 | [T-084](../docs/development/tasks/T-084-core-design/task.md) |
 | [EXP-018 · 游戏字体统一](EXP-018-game-type/README.md) | 第一幕 r1 独立对照 | [T-081](../docs/development/tasks/T-081-game-type/task.md) |
 | [EXP-019 · 战外场景调整](EXP-019-outside-scenes/README.md) | 第一幕 r1 独立对照 | [T-082](../docs/development/tasks/T-082-outside-scenes/task.md) |
 | [EXP-020 · 战斗演出和动画调整](EXP-020-battle-motion/README.md) | 第一幕 r1 独立对照 | [T-083](../docs/development/tasks/T-083-battle-motion/task.md) |

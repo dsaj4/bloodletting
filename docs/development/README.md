@@ -5,9 +5,9 @@ subtype: section
 status: 生效
 review: 待审阅
 updated: 2026-12-21
-summary: 开发任务与归档入口，含第一幕字体、战外场景、战斗演出及版本统筹。
-recent_change: 增加 T-081 至 T-083，分别维护字体、战外和战斗演出，沿用集中试玩 r1。
-change_record: docs/development/tasks/T-076-demo-coordination/records/2026-12-21-three-studies.md
+summary: 开发任务与归档入口，含核心设计长期研究、第一幕视觉专项及版本统筹。
+recent_change: 登记 T-084 与 EXP-021，先由独立对话讨论研究目标和判断依据。
+change_record: docs/development/tasks/T-076-demo-coordination/records/2026-12-21-core-design.md
 ---
 
 # 任务总入口（`docs/development/`）
@@ -18,6 +18,7 @@ change_record: docs/development/tasks/T-076-demo-coordination/records/2026-12-21
 
 ## 一、当前活跃任务（`docs/development/tasks/`）
 
+- [T-084 · 游戏核心设计长期探索与自主迭代](tasks/T-084-core-design/task.md) · [EXP-021](../../explorations/EXP-021-core-design/README.md)（进度见 `codex/core-design`）
 - [T-083 · 战斗演出和动画调整](tasks/T-083-battle-motion/task.md) · [EXP-020](../../explorations/EXP-020-battle-motion/README.md)
 - [T-082 · 战外场景调整](tasks/T-082-outside-scenes/task.md) · [EXP-019](../../explorations/EXP-019-outside-scenes/README.md)
 - [T-081 · 游戏字体统一](tasks/T-081-game-type/task.md) · [EXP-018](../../explorations/EXP-018-game-type/README.md)
