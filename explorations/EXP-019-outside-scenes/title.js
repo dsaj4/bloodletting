@@ -251,7 +251,7 @@ const LowTide=(()=>{
   const stars=[[29,31],[130,26],[188,104],[219,39],[375,83],[53,102],[348,24]];
   function paint(ctx,t,focus,p){
     g=frame;
-    if(!studies.paint(t,p))legacy(t,p);
+    if(!studies.paint(t,p,ctx))legacy(t,p);
     g.globalAlpha=1-ease((p-.12)/.63);
     wordmark(focus);
     g.globalAlpha=1;

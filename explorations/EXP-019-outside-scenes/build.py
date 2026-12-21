@@ -48,6 +48,7 @@ html = html.replace("    if(k==='g')by('gray').click();",
 title = title.replace('    // INSERT DROWNED', (here / 'drowned.js').read_text(encoding='utf8'))
 title = title.replace('    // INSERT RUINS', (here / 'ruins.js').read_text(encoding='utf8'))
 title = title.replace('    // INSERT NAVE', (here / 'nave.js').read_text(encoding='utf8'))
+title = title.replace('    // INSERT CLERESTORY', (here / 'clerestory.js').read_text(encoding='utf8'))
 css = (here / 'title.css').read_text(encoding='utf8')
 html = html.replace('</head>', '<style>\n'+css+'\n</style></head>', 1)
 html = html.replace('const Front=(()=>{', title+'\nconst Front=(()=>{', 1)
