@@ -124,14 +124,12 @@
   }
   // A petal is bounded by two cubic curves. Veins follow the fold,
   // branching in the same surface coordinates, even on the curled tips.
-  function petal(root,left,right,palette,id){
-    function curve(p,t){
-      const a=1-t;
-      return root.map((v,i)=>a*a*a*v+3*a*a*t*p[i]+3*a*t*t*p[i+2]+t*t*t*p[i+4])
-    }
+  function petal(root,left,right,palette,id,moving=false){
     function uv(t,s){
-      const a=curve(left,t),b=curve(right,t);
-      return [mix(a[0],b[0],s),mix(a[1],b[1],s)]
+      const a=1-t,b=3*a*a*t,h=3*a*t*t,k=t*t*t;
+      const x=a*a*a*root[0]+k*left[4],y=a*a*a*root[1]+k*left[5];
+      return [x+b*mix(left[0],right[0],s)+h*mix(left[2],right[2],s),
+              y+b*mix(left[1],right[1],s)+h*mix(left[3],right[3],s)]
     }
     const rim=(s,from=0,to=1)=>Array.from({length:38},(_,i)=>uv(mix(from,to,i/37),s));
     const base=rim(0),top=rim(1);
@@ -140,18 +138,27 @@
     c.save();c.clip();
     for(let j=0;j<8;j++){
       const a=j/8,b=a+.14;
-      const line=rim(a).concat(rim(b,1,0)).flat();
-      shape(line,['#ffda9a32','#72111515','#44132127','#18101d37','#e19a6020','#fff5c431','#ffffff11','#fffaba26'][j],null)
+      const fill=['#ffda9a32','#72111515','#44132127','#18101d37','#e19a6020','#fff5c431','#ffffff11','#fffaba26'][j];
+      if(moving){
+        // Interpolate the cubic controls directly for the moving folds.
+        // Avoid tessellating sixteen extra edges per petal on every frame.
+        const p=(i,s)=>mix(left[i],right[i],s);
+        c.beginPath();c.moveTo(x,y);
+        c.bezierCurveTo(p(0,a),p(1,a),p(2,a),p(3,a),u,v);
+        c.bezierCurveTo(p(2,b),p(3,b),p(0,b),p(1,b),x,y);
+        c.fillStyle=fill;c.fill()
+      }else shape(rim(a).concat(rim(b,1,0)).flat(),fill,null)
     }
-    for(let j=0;j<84;j++){
+    for(let j=0;j<(moving?54:84);j++){
       const t=n(j+id*123),s=n(j+id*37+4);
       const [x,y]=uv(t,s);
       dot(x,y,j%3?'#631c292c':'#ffecb05c',2+j%4,3);
-      stroke([x,y,...uv(t+.046,s+.035)],j%2?'#60182234':'#fffcd536',1.6)
+      if(!moving||j%3===0)stroke([x,y,...uv(t+.046,s+.035)],j%2?'#60182234':'#fffcd536',1.6)
     }
     function vein(t0,t1,s0,s1,w,key){
       let p=[];
-      for(let j=0;j<=12;j++){
+      const step=moving&&w<1.6?4:1;
+      for(let j=0;j<=12;j+=step){
         const q=j/12,t=mix(t0,t1,q),s=mix(s0,s1,q*q*.56+.44*q);
         const [x,y]=uv(t,s);
         p.push(x+3*(n(j+key)-.5),y+4*(n(j+key+42)-.5));
@@ -208,18 +215,18 @@
       grad(800,300,800,555,'#0b0510','#04040a','#240610','#9f0e1a'));
     for(let k=-4;k<=4;k++)path(`M${800+k*13} 412 Q${800+k*2} 494 800 582`,null,'#ab1a2345',2)
   }
-  function side(f){
+  function side(f,draw=petal){
     const a=f===1?24:-6;
-    petal([2,191],[75,248,245,396,212+f*12,223+a],[151,304,164,154,212+f*12,223+a],mid,7+f);
-    petal([21,223],[34,411,263,495,282+f*9,331+a],[150,203,200,411,282+f*9,331+a],mid,21+f);
-    petal([0,218],[41,471,206,422,227,560-a],[192,312,155,357,227,560-a],
+    draw([2,191],[75,248,245,396,212+f*12,223+a],[151,304,164,154,212+f*12,223+a],mid,7+f);
+    draw([21,223],[34,411,263,495,282+f*9,331+a],[150,203,200,411,282+f*9,331+a],mid,21+f);
+    draw([0,218],[41,471,206,422,227,560-a],[192,312,155,357,227,560-a],
       ['#200b17','#8e4035','#dc8553','#ffcf80'],14+f);
-    petal([2,174],[-13,319,77,425,190,431+a],[73,267,142,215,190,431+a],mid,12+f)
+    draw([2,174],[-13,319,77,425,190,431+a],[73,267,142,215,190,431+a],mid,12+f)
   }
-  function hood(){
-    petal([802,171],[687,316,623,231,599,313],[780,337,617,387,599,313],mid,22);
-    petal([801,169],[765,302,891,333,960,273],[855,243,884,275,960,273],pale,35);
-    petal([803,158],[799,282,632,320,748,467],[974,393,711,313,748,467],pale,2);
+  function hood(draw=petal){
+    draw([802,171],[687,316,623,231,599,313],[780,337,617,387,599,313],mid,22);
+    draw([801,169],[765,302,891,333,960,273],[855,243,884,275,960,273],pale,35);
+    draw([803,158],[799,282,632,320,748,467],[974,393,711,313,748,467],pale,2);
     for(let j=-4;j<=4;j++){
       const x=800+j*4;
       stroke([800+j,164,x,186,x+j*4,209,x+j*8,226],j%2?'#5e3e38':'#d6b38d',2)

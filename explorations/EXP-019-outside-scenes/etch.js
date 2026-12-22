@@ -65,17 +65,18 @@
           }else jewel(0,-35,3.6,rim,1.5)
         })
       }
-      // Arc from the wax tip or the soul flame. The filament tapers into
+      // INSERT INCANTATION
+      // Arc from the soul flame. The filament tapers into
       // separate drops just before it meets the surface of the vessel.
-      function thread(n,bottle,t,p){
+      function thread(n,t,p){
         const u=(p-.08)/.39;
         if(u<=0||u>=1.5)return;
-        const col=hue(bottle);
-        const startY=bottle?677:401,endY=ys[n]+30,endX=xs[n]-19;
+        const col=hue(false);
+        const startY=401,endY=ys[n]+30,endX=xs[n]-19;
         const point=v=>{
           const a=1-v;
           return [434*a**3+3*a*a*v*589+3*a*v*v*771+v**3*endX,
-            startY*a**3+3*a*a*v*(bottle?799:248)+3*a*v*v*(endY+(bottle?106:-98))+v**3*endY]
+            startY*a**3+3*a*a*v*248+3*a*v*v*(endY-98)+v**3*endY]
         };
         const head=clamp(u);
         fade(clamp(u*8)*clamp((1.5-u)*2),()=>{
@@ -85,7 +86,7 @@
             const [x,y]=point(v),[xx,yy]=point(Math.min(1,v+.019));
             const k=1-j/48;
             fade(k,()=>{
-              stroke([x,y,xx,yy],bottle?'#9f1024':'#236284',7*k);
+              stroke([x,y,xx,yy],'#236284',7*k);
               stroke([x,y,xx,yy],col,3*k);
               if(!(j%3))flash(x,y,26,col,.29);
               if(!(j%4))sparkle(x+4*sin(9*v),y+21*(1-k)*sin(j+t*7),2.7*k,'#fff6c5')
@@ -168,5 +169,5 @@
           }
         }
       }
-      return {xs,ys,dropX,cord,dish,seal,thread,tarnish}
+      return {xs,ys,dropX,cord,dish,seal,thread,tarnish,curse,contact}
     })();

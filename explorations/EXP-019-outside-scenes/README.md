@@ -5,8 +5,8 @@ subtype: exploration
 status: 探索中
 review: 待审阅
 updated: 2026-12-22
-summary: 圣所瓶身与心脏的铜盘选择、蜡百合附魔反馈、听潮、养血亭、战利品、标题与地图对照。
-recent_change: 瓶身和心脏沿用红线与浅盘。点右侧血滴预览花尖引血或花心引焰，再点还原，确认换装才耗血。
+summary: 圣所蜡百合施咒与瓶身吸附、心脏附魔、听潮、养血亭、战利品、标题和地图的实机对照。
+recent_change: 蜡百合扇动吐出七枚暗咒，瓶身分三拨迅速吸入，接触后显出蚀纹。两种瓶位均已验证，预览可还原，确认换装才扣 5 L。
 change_record: docs/development/tasks/T-082-outside-scenes/task.md
 ---
 
@@ -14,7 +14,21 @@ change_record: docs/development/tasks/T-082-outside-scenes/task.md
 
 ## 目标与核心假设
 
+### 器脏圣所 · 蜡百合吐咒与瓶身吸附
+
+打开 temple.html，选「身体」，点瓶子右侧的血滴。再次点按可还原。用 ?seed=25 复现宽腹瓶，?seed=24 复现细颈瓶。减弱动效时直接显示余纹。普通流程使用 play.html。
+
+[两种瓶位短片](evidence/incantation.webm) · [正常播放实录](evidence/incantation-live.webm) · [宽腹瓶](evidence/incantation.png) · [细颈瓶小屏](evidence/incantation-thin.png) · [上轮引血](evidence/etch.webm)
+
+用户希望花瓣扇动吐出暗黑咒文，瓶身像地图心血回充那样迅速吸走。试稿让[外瓣和前瓣](vesper.js)从根部依次扇开，瓣尖稍晚跟上。[七枚咒文](incantation.js)在花前散开，玻璃上先收起一圈微光，再分三拨吸入。借用地图 returnPulse 的平方加速和两次落点亮光。数量与时长待审阅。
+
+从按下血滴算起，0.88 秒开始吸附，每枚飞行 0.34 秒，1.22 秒首次接触，约 1.46 秒全部吸入。瓶壁自首次接触起蔓延蚀纹，约 2.2 秒花瓣复位。心脏仍用冷焰。文字空间与热区沿用下方铜盘版，确认换装才支付 5 L。
+
+短片按游戏时间每秒采样 40 帧，原速依次展示宽腹瓶、细颈瓶的开启和还原。实录包含两次进场和实际点击。[动效检查](check_etch.py)在两个瓶位分别比对花瓣、瓶面、两者间的空隙和左上心血栏，另测心脏、撤回、返回和重复确认。
+
 ### 器脏圣所 · 红线铜盘与附魔
+
+以下为 4caba99 的演出对照。
 
 打开 temple.html，点「身体」或「灵魂」，再点候选右侧的血滴。加 ?seed=25 可复现实录的赠印位置。正常游戏从 play.html 进入。
 
@@ -234,7 +248,7 @@ change_record: docs/development/tasks/T-082-outside-scenes/task.md
 | 0.672 至 1.362 秒 | 法阵亮足，保持原节点选择。此时仍在地图，战斗未开始。 |
 | 1.362 至 1.65 秒 | 按原速度淡出。结束时只调用一次原进场逻辑。 |
 
-不动战桌、字体、文字框、热区、掉落、战斗计时与判定。生成页 SHA-256 为 b3b1f7211ef6d8b6c610a4fc4d42e5193396abc140215b17dc83e53bcd45efb6。
+不动战桌、字体、文字框、热区、掉落、战斗计时与判定。生成页 SHA-256 为 04cba45c025797c013e8c830c8dccb08ab4bbe831d62427a1191e6256268aa33。
 
 ### 复测
 

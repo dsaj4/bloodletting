@@ -114,13 +114,16 @@
       const idle=s.axis===null,swap=a?.kind==='consecrate',paid=!idle&&pending.has(s);
       const q=a?.kind==='present'?ease(a.p):1,p=swap?a.p:0,glow=sin(PI*p);
       // Preview runs on scene time and never locks the controls or pays early.
-      const u=paid&&!quiet?clamp((t-etchedAt)/1.86):1;
+      const elapsed=paid&&!quiet?t-etchedAt:10;
+      const spell=paid&&s.axis?elapsed:0;
+      const u=s.axis?1:clamp(elapsed/1.86);
       const pull=sin(PI*clamp(u/.57));
       const answer=idle?(h==='heart'?1:h==='bottle'?-1:0):(s.axis?-1:1);
-      Apse.vigil(t,glow,answer,idle,a?.kind==='present'?sin(PI*a.p):1.76*pull);
+      const mouth=Apse.vigil(t,glow,answer,idle,a?.kind==='present'?sin(PI*a.p):1.76*pull,spell);
       if(idle)return;
       const target=3-s.marks[s.axis],mark=paid?target:s.marks[s.axis];
-      const burn=paid?ease((u-.37)/.56):0;
+      const burn=paid?ease(s.axis?(elapsed-Etch.contact)/.82:(u-.37)/.56):0;
+      let landing;
       if(!swap)fade(q,()=>Etch.cord(t));
       for(const n of [1,2,0]){
         const hot=h==='offer'+n||s.picked===n;
@@ -133,11 +136,15 @@
           Etch.dish(n,s.axis,t,charged,hot);
           if(swap&&s.picked===n)aureole(x,y,75,t,glow);
           display(s,s.axis,n,x,y,size,t,turn);
-          if(n===target&&paid)at(x,y,()=>Etch.tarnish(n,s.axis,t,size,turn,burn))
+          if(n===target&&paid){
+            landing=[x-12,y+19];
+            at(x,y,()=>Etch.tarnish(n,s.axis,t,size,turn,burn))
+          }
         })
       }
       if(!swap)fade(q,()=>Etch.seal(target,t,paid,h==='transfer',cost(s)));
-      if(paid)Etch.thread(target,s.axis,t,u);
+      if(paid&&s.axis)Etch.curse(spell,mouth,...landing);
+      else if(paid)Etch.thread(target,t,u);
       if(swap&&s.picked!==0){
         for(let i=0;i<8;i++){
           const k=ease((p-i*.021)*2.4);

@@ -91,10 +91,54 @@
     }
     light(altarX,714,266,'#dc240c',.23,.7)
   }
+  // Positive motion opens the flower. The lower lobes follow the upper
+  // pair with a delay, and the soft tips lag behind the base of each petal.
+  function fanBeat(sec){
+    return -.59*ease(sec/.24)+1.6*ease((sec-.24)/.30)
+      -1.14*ease((sec-.54)/.32)+.94*ease((sec-.86)/.27)
+      -.92*ease((sec-1.13)/.49)+.11*ease((sec-1.62)/.33)
+  }
+  let fanCanvas;
+  function fanLayer(sec,face,angle,shift){
+    if(!fanCanvas){
+      fanCanvas=document.createElement('canvas');
+      fanCanvas.width=440;fanCanvas.height=364
+    }
+    const scene=c;
+    try{
+      c=fanCanvas.getContext('2d');
+      c.clearRect(0,0,440,364);
+      c.save();c.translate(220,182);c.scale(.5,.5);
+      function fold(f){
+        let index=0;
+        return (root,left,right,palette,id)=>{
+          const i=index++,delay=(face?[.055,.10,.12]:[.025,.08,.115,0])[i]+(f===1?.02:0);
+          // Local petal space. Keep the base attached and flex both cubic
+          // boundaries together so the branching veins remain on the folds.
+          const axis=face?[[-28,-47],[21,-35],[-47,-114]][i]:
+            [[6,-46],[12,-87],[71,-119],[52,-53]][i];
+          const bend=points=>points.map((v,j)=>{
+            const joint=floor(j/2);
+            const k=fanBeat(sec-delay-joint*.043);
+            const curl=joint===1?(i%2?1:-1)*(j%2?17:9):0;
+            return v+k*(axis[j%2]*[.22,.77,1][joint]+curl)
+          });
+          petal(root,bend(left),bend(right),palette,id,true)
+        }
+      }
+      if(face)at(-800,-360+shift,()=>hood(fold(0)));
+      else for(const f of [-1,1]){
+        at(0,-170,()=>at(0,-190,()=>side(f,fold(f))),f,1,f*angle)
+      }
+    }finally{c.restore();c=scene}
+    c.drawImage(fanCanvas,-440,-364,880,728)
+  }
   // A short response to pointing, a deeper bow or opening on commitment.
   // Smooth in game time so drawer pauses and reduced motion behave like the rest of 4A.
   let lastVigil=-1,warm=0,cool=0;
-  function vigil(t,glow,answer,idle,accent){
+  function vigil(t,glow,answer,idle,accent,spell=0){
+    const casting=spell>0&&spell<2.22;
+    const fan=casting?fanBeat(spell):0;
     const dt=t-lastVigil;
     const blend=quiet||dt<0||dt>.25?1:1-Math.exp(-7*dt);
     lastVigil=t;
@@ -113,7 +157,7 @@
       shape([0,3,-5,-6,v,-27,6,-10],ivory,null);
       stroke([0,5,1,-6],dark,3)
     },.39+r/40);
-    const breath=sin(t*1.16),dy=round(5*breath+weight*(16+beat*5)-lift*(17+4*breath)),scale=1.195;
+    const breath=sin(t*1.16),dy=round(5*breath-17*fan+weight*(16+beat*5)-lift*(17+4*breath)),scale=1.195;
     at(altarX-800,0,()=>{
       at(800,319,()=>c.drawImage(art.halo,-360,-257,720,660),1.28,1.41);
       for(let i=0;i<3;i++){
@@ -130,22 +174,33 @@
         show(art.throat);
         light(0,-22,165,'#070410',.68,1.16);
         light(0,55,85,'#05030b',.91,1.04);
-        for(let i=0;i<2;i++){
-          const a=(i?1:-1)*(.032*sin(t*1.16-.73)-.028*glow+weight*(.129+.029*beat)-.136*lift);
-          at(0,-170,()=>c.drawImage(art.wings[i],-360,-190,720,660),1,1,a)
+        const angle=.032*sin(t*1.16-.73)-.028*glow+weight*(.129+.029*beat)-.136*lift;
+        if(casting)fanLayer(spell,false,angle,0);
+        else for(let i=0;i<2;i++){
+          at(0,-170,()=>c.drawImage(art.wings[i],-360,-190,720,660),1,1,(i?1:-1)*angle)
         }
         // The outer petals sit in shade behind the pale folded hood.
         light(-140,-101,176,'#21091a',.54,.77);
         light(160,-77,176,'#1c0c19',.61,1.05);
         light(18,45,121,'#0c030d',.69,1.02);
-        at(0,round(3*sin(t*1.16+.31)+weight*9-lift*17),()=>show(art.hood));
+        const shift=round(3*sin(t*1.16+.31)+weight*9-lift*17);
+        if(casting)fanLayer(spell,true,0,shift);
+        else at(0,shift,()=>show(art.hood));
         flash(0,167,234,'#fd3f0c',.19+.047*breath+.42*glow);
         flash(0,-175,173,'#bacaff',.19+.045*sin(t*.91));
         flash(-56,-37,89,'#ffdfb3',.11);
         flash(0,235,59,'#ff5419',.21+.08*breath);
         for(let f of [-1,1])flash(159*f,116,98,'#fb632a',.15+.07*breath);
         if(warm>.01)incarnate(t,weight,beat);
-        if(cool>.01)breatheLight(t,lift)
+        if(cool>.01)breatheLight(t,lift);
+        if(casting){
+          const open=ease((spell-.23)/.32)*(1-ease((spell-1.25)/.55));
+          light(3,65,141,'#110119',open*.96,1.26);
+          for(const f of [-1,1]){
+            flash(f*(59+21*fan),64,85,'#bd1941',open*.32,1.71)
+          }
+          flash(0,58,77,'#fe3040',open*(.51+.22*fan),1.26)
+        }
       },scale);
       offering(t,0,354+dy+scale*251);
       const impact=1-clamp(((t*.26+.06)%1)*7);
@@ -160,7 +215,8 @@
       if(glow)flash(800,772,344,'#ff301a',glow*.85,.49);
       motes(t,800,754,806,698,72,'#f2a44c',.88,.5)
     });
-    if(idle)pendants(t)
+    if(idle)pendants(t);
+    return [altarX,354+dy+scale*62]
   }
   // Warmth descends through the folds to the blood collecting at the tip.
   function incarnate(t,weight,beat){
