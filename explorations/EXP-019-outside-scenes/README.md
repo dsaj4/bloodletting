@@ -5,8 +5,8 @@ subtype: exploration
 status: 探索中
 review: 待审阅
 updated: 2026-12-22
-summary: 听潮提灯来客造型探索、听潮与圣所像素实机、养血亭、战利品、标题及地图回归。
-recent_change: 沿用 A 的提灯动作，避开工坊触手造型，增加夜鹭、骨甲鱼、角灯鹿三版候选。
+summary: 听潮角灯鹿原生像素实机、圣所、养血亭、战利品、标题与地图回归。
+recent_change: 按 F 重绘听潮，珊瑚角悬灯，鳞颈带鳃盖和发光点，附托起对照、支付实录和双端回归。
 change_record: docs/development/tasks/T-082-outside-scenes/task.md
 ---
 
@@ -14,9 +14,15 @@ change_record: docs/development/tasks/T-082-outside-scenes/task.md
 
 ## 目标与核心假设
 
+### 听潮 · 角灯鹿
+
+[此前实机](evidence/tide-new.png) · [F 构图](evidence/tide-study-f.png) · [新版实机](evidence/stag.png) · [托起](evidence/stag-raised.png) · [正常动效实录](evidence/stag.webm)
+
+用户选定 F 并要求增加深海生物特征。[原生绘制](stag.js)使用 800 × 450 像素层，生图不参与运行。远岸冷光穿过塔楼，珊瑚枝下的提灯映亮骨面。铜铃轻摇，颈侧两列光点沿鳞片起伏。点击任一馈赠，灯随鹿角抬起，骨杯离开石台。再次点击放回，或点击勾印支付。石碑最终位置下移 18 个设计坐标单位，为碑尖留出灯光。文字框、热区和判定不变。
+
 ### 听潮 · 提灯来客第二轮
 
-用户喜欢 A 的提灯动作，希望与工坊的触手生物区分。下列生图只作构图参考，尚未接入试玩。选定后按原热区和新版器物重绘。
+用户喜欢 A 的提灯动作，希望与工坊的触手生物区分。下列生图只作构图参考，尚未接入试玩。已按 F 重绘，保留新版器物。
 
 | 方案 | 提灯与递物 | 原生绘制时需留意 |
 | --- | --- | --- |
@@ -26,7 +32,7 @@ change_record: docs/development/tasks/T-082-outside-scenes/task.md
 
 ### 听潮 · 第一轮构图存档（触手方向已排除）
 
-以[现有实机](evidence/tide-new.png)为参照生成的无界面构图稿，仅供选向。三图均为 1672 × 941，未接入游戏。
+以[上一版实机](evidence/tide-new.png)为参照生成的无界面构图稿，仅供选向。三图均为 1672 × 941，未接入游戏。
 
 | 方案 | 生物与光影 | 对照实机时要处理的地方 |
 | --- | --- | --- |
@@ -38,7 +44,7 @@ change_record: docs/development/tasks/T-082-outside-scenes/task.md
 
 构建后打开 tide.html 或 temple.html，分别直达 5C、4A。两个入口仅用于预览，初始心血设为 31 L，刷新重试。正常路线使用 play.html。
 
-- 听潮 [原画面](evidence/tide-old.png) · [精修](evidence/tide-new.png) · [托起](evidence/raised-new.png) · [实录](evidence/tide.webm)。远岸回廊和塔楼映入水面。试用兜帽下的发光鳃丝与卷曲触腕，末端各自摆动，随叩灯短暂亮起。
+- 听潮历史对照 [原画面](evidence/tide-old.png) · [精修](evidence/tide-new.png) · [托起](evidence/raised-new.png) · [实录](evidence/tide.webm)。远岸回廊和塔楼映入水面。试用兜帽下的发光鳃丝与卷曲触腕，末端各自摆动，随叩灯短暂亮起。
 - 圣所 [原画面](evidence/temple-old.png) · [精修](evidence/temple-new.png) · [心脏](evidence/hearts-new.png) · [瓶身](evidence/bottles-new.png) · [实录](evidence/temple.webm)。金面具和指节加镶饰，肩羽随呼吸起伏，彩窗、投光、烛烟分层绘制。
 - [场景增量](rites.js)沿用标题的 800 × 450 分层画法，动态细节叠在原画面坐标上。底版仍为 r1。仅在两处展示时使用 e39d02e 中 release-20261221-r3/legacy-plates.json 的 VSL-0012、RLC-0003 转面与 17 件旧器物的 rack 图集。字号、热区和文字框未变。
 - [复测](check_rites.py)参数同 check.py。种子 24，缩短路线，鼠标与模拟触控各比对 35 个状态的热区、选择与资源。覆盖听潮不足、放回、支付、离开和圣所返回、转印、原装强化、更换及整备回图。录像为正常动效，截图为减弱动效。造型待审阅。
@@ -136,7 +142,7 @@ change_record: docs/development/tasks/T-082-outside-scenes/task.md
 | 0.672 至 1.362 秒 | 法阵亮足，保持原节点选择。此时仍在地图，战斗未开始。 |
 | 1.362 至 1.65 秒 | 按原速度淡出。结束时只调用一次原进场逻辑。 |
 
-不动战桌、字体、文字框、热区、掉落、战斗计时与判定。生成页 SHA-256 为 da14e503fb29477ddaa620fa485061f27aa2a86348fd908a9dab18bd5924858e。
+不动战桌、字体、文字框、热区、掉落、战斗计时与判定。生成页 SHA-256 为 bd674bfae3cf651368c9069148400d1e27677114bde21ec5603af6b2da6f7554。
 
 ### 复测
 

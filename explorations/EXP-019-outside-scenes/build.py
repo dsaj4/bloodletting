@@ -79,20 +79,29 @@ patch("vessel('spring',x,y,193+rise*20,.19*sin(.78*t),.15);",
 patch("drop(x,325+67*a*a,3+a*3)", "drop(x,325+(y-407)*a*a,3+a*3)")
 patch("flash(x,y+19,58,'#fb1921',.41+.19*sin(t*3))",
       "flash(x,y+19,75,'#fb1921',.09+.04*sin(t*3))")
-# Paint inside the existing layer stack. Keep the original hand and prize masks.
+# Paint inside the existing layer stack. Keep the original prize layers and glass mask.
 rites = (here/'rites.js').read_text(encoding='utf8')
+rites = rites.replace('  // INSERT STAG', (here/'stag.js').read_text(encoding='utf-8-sig'))
 rites = rites.replace('@@rack@@', (here/'rack-r3.json').read_text(encoding='utf8'))
 for name in ['claw', 'stele']:
     data = (here/(name+'-r3.webp')).read_bytes()
     rites = rites.replace('@@'+name+'@@', base64.b64encode(data).decode())
 patch("const Ferry=(()=>{", rites+"\nconst Ferry=(()=>{")
-patch("function crossing(t,red){", "function crossing(t,red,tap){")
-patch("    crossing(t,red);", "    crossing(t,red,tap);")
-patch("layer('shore',Ferry.shore);", "layer('shore',Ferry.shore);Rites.coast(t);")
-patch("layer('keeper',Ferry.keeper,-breath,breath);",
-      "layer('keeper',Ferry.keeper,-breath,breath);at(-breath,breath,()=>Rites.veil(t,tap,red));")
-patch("layer('palm',Ferry.palm,0,0);", "layer('palm',Ferry.palm,0,0);Rites.wrist(t);")
-patch("layer('sill',Ferry.sill,wave,y);", "layer('sill',Ferry.sill,wave,y);at(wave,y,()=>Rites.lantern(t,tap));")
+# Replace the keeper, its hand and the old suspension. Keep Tide's prize and payment logic.
+start = part.index("  function crossing(t,red){")
+end = part.index("  function drawPrize(", start)
+part = part[:start] + part[end:]
+patch("    crossing(t,red);", "    Rites.Stag.scene(t,tap,red,lift,wave,y);")
+patch("        chain(77,-455,22,-322,20,'#66503f');", "")
+patch("        chain(151,-445,119,-185,12,'#423234');", "")
+# Leave a lit gap between the pointed stele and the new, narrower arch.
+patch("sy=550+y-133*rise", "sy=550+y-115*rise")
+patch("layer('housing',Ferry.housing,wave,y);", "Rites.Stag.lamp(wave,y,lift,()=>layer('housing',Ferry.housing));")
+patch("at(wave,y,()=>knock(cycle,tap,lift));", "Rites.Stag.lamp(wave,y,lift,()=>knock(cycle,tap,lift));")
+patch("at(wave,y,()=>{\n      glass(t,lift,tap,red)", "Rites.Stag.lamp(wave,y,lift,()=>{\n      glass(t,lift,tap,red)")
+patch("layer('fingers',Ferry.fingers);", "")
+patch("layer('sill',Ferry.sill,wave,y);", "Rites.Stag.lamp(wave,y,lift,()=>{layer('sill',Ferry.sill);Rites.lantern(t,tap)});")
+patch("layer('bow',Ferry.bow);", "Rites.Stag.surface(t,tap,red);")
 patch("vessel(id,xx,yy,span,.18*sin(.97*t+(id===claw?2:0))+u*4,.19+.04*sin(.8*t)+u*.42);",
       "Rites.reward(id===claw,xx,yy,span,.18*sin(.97*t+(id===claw?2:0))+u*4);")
 patch("  function piece(p,x,y,d,active=false,rail=true){",
