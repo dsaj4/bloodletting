@@ -5,8 +5,8 @@ subtype: exploration
 status: 探索中
 review: 待审阅
 updated: 2026-12-22
-summary: 器脏圣所天平与身体、灵魂对话选择，听潮角灯鹿、养血亭、战利品、标题及地图回归。
-recent_change: 蜡百合双手改悬盘，入口左身体右灵魂，器物只在两侧展示，中央改为说明与原装强化文字。
+summary: 器脏圣所蜡百合偏心构图与纵向对话、双盘对照、听潮角灯鹿、养血亭、战利品、标题及地图回归。
+recent_change: 试用左侧完整花冠和右侧纵向问答，分支不再压扁花冠。沿用交易，旧双盘可独立对照。
 change_record: docs/development/tasks/T-082-outside-scenes/task.md
 ---
 
@@ -14,11 +14,31 @@ change_record: docs/development/tasks/T-082-outside-scenes/task.md
 
 ## 目标与核心假设
 
-### 器脏圣所 · 身体与灵魂
+### 器脏圣所 · 烛下问答（构图试验）
+
+构建后由 temple.html 直达本版，或打开[旧双盘](temple-balance.html)。正常游戏 play.html 也可加 ?temple=balance 回看旧版。
+
+[旧版入口](evidence/balance.png) · [新版同状态](evidence/litany-still.png) · [待机](evidence/litany.png) · [瓶身选中](evidence/litany-bottle.png) · [心脏选中](evidence/litany-heart.png) · [实录](evidence/litany.webm)
+
+用户希望调整双盘并列时分散的视觉重心，并让文字给花冠留出空间。本轮试用[左侧近景](vesper.js)，花冠按 1.195 倍等比绘制，所有分支都保持同样尺寸。血滴、祭盘和花心对齐，冷光照在花茎上。右侧帷幕承载[纵向问答](litany.js)和[文字排版](litany.css)。肋骨、幽火下各留一只小托盘。新热区随选项移到右侧。分支内先选候选、强化原装或转印，再确认。仍调用原交易逻辑。
+
+1600 × 900 坐标，沿用原字体。下表给出文字可用空间，右列为点击范围。
+
+| 位置 | 文字宽 × 高 | 热区宽 × 高 |
+| --- | --- | --- |
+| 司祭或分支标题、问句 | 344 × 50、640 × 78 | 无 |
+| 身体、灵魂 | 各 355 × 182 | 各 640 × 182 |
+| 候选名、赠印与数值 | 各 355 × 170 | 各 640 × 170 |
+| 原装强化与增量 | 530 × 82 | 640 × 82 |
+| 原文、数值变化及回收 | 640 × 172 | 无 |
+| 返回、转印、确认、离开 | 117 × 90、168 × 98、194 × 98、112 × 90 | 同左 |
+| 默然离开 | 282 × 91 | 同左 |
+
+### 器脏圣所 · 身体与灵魂（双盘对照）
 
 [蜡手旧版](evidence/lily-still.png) · [天平入口](evidence/balance.png) · [身体](evidence/balance-bottle.png) · [灵魂](evidence/balance-heart.png) · [选中后](evidence/balance-selected.png) · [实录](evidence/balance.webm)
 
-打开 temple.html 直达 4A。用户要求用天平替换双手，入口以对话选择身体或灵魂，中间仅显示文字。[天平](lily.js) 左盘试用肋骨象征身体，右盘试用有翼幽火象征灵魂。司祭的问句和两种象征为本轮试稿。进入对应分支后，两件候选留在盘上，点选让天平倾斜，中央显示说明及数值变化。点击强化原装文字可保留原装，再按确认生效。[展示逻辑](balance.js) 与[排版](balance.css) 仅用于本探索，交易仍走底版。
+打开 [双盘对照](temple-balance.html) 直达旧版 4A。用户要求用天平替换双手，入口以对话选择身体或灵魂，中间仅显示文字。[天平](lily.js) 左盘试用肋骨象征身体，右盘试用有翼幽火象征灵魂。司祭的问句和两种象征为本轮试稿。进入对应分支后，两件候选留在盘上，点选让天平倾斜，中央显示说明及数值变化。点击强化原装文字可保留原装，再按确认生效。[展示逻辑](balance.js) 与[排版](balance.css) 仅用于本探索，交易仍走底版。
 
 1600 × 900 设计坐标下可用文字宽高如下，字体沿用底版。
 
@@ -36,7 +56,7 @@ change_record: docs/development/tasks/T-082-outside-scenes/task.md
 
 [上一版](evidence/temple-new.png) · [同状态对照](evidence/lily-still.png) · [待机](evidence/lily.png) · [心脏](evidence/lily-heart.png) · [血瓶](evidence/lily-bottle.png) · [正常动效实录](evidence/lily.webm)
 
-用户选定 [C](evidence/temple-study-c.png)。[原生绘制](lily.js) 在 800 × 450 网格分层绘制花瓣、血脉、蜡手与祭盘，沿用底版的半分辨率绘制函数，未嵌入参考图。花冠轻摆，约每 3.85 秒落下一滴血，涟漪从落点散开。心脏和血瓶选择沿用原有 0.68 秒展开过程，花冠上抬，中央器物显露。原字框、按钮热区和判定不变。构建后打开 temple.html 可直接预览 4A。
+用户选定 [C](evidence/temple-study-c.png)。[原生绘制](lily.js) 在 800 × 450 网格分层绘制花瓣、血脉、蜡手与祭盘，沿用底版的半分辨率绘制函数，未嵌入参考图。花冠轻摆，约每 3.85 秒落下一滴血，涟漪从落点散开。心脏和血瓶选择沿用原有 0.68 秒展开过程，花冠上抬，中央器物显露。原字框、按钮热区和判定不变。此历史造型见上方实录。
 
 ### 器脏圣所 · 司祭构图候选
 
@@ -81,7 +101,7 @@ change_record: docs/development/tasks/T-082-outside-scenes/task.md
 - 听潮历史对照 [原画面](evidence/tide-old.png) · [精修](evidence/tide-new.png) · [托起](evidence/raised-new.png) · [实录](evidence/tide.webm)。远岸回廊和塔楼映入水面。试用兜帽下的发光鳃丝与卷曲触腕，末端各自摆动，随叩灯短暂亮起。
 - 圣所历史对照 [原画面](evidence/temple-old.png) · [精修](evidence/temple-new.png) · [心脏](evidence/hearts-new.png) · [瓶身](evidence/bottles-new.png) · [实录](evidence/temple.webm)。金面具和指节加镶饰，肩羽随呼吸起伏，彩窗、投光、烛烟分层绘制。
 - [场景增量](rites.js)沿用标题的 800 × 450 分层画法，动态细节叠在原画面坐标上。底版仍为 r1。仅在两处展示时使用 e39d02e 中 release-20261221-r3/legacy-plates.json 的 VSL-0012、RLC-0003 转面与 17 件旧器物的 rack 图集。字号、热区和文字框未变。
-- [复测](check_rites.py)参数同 check.py。种子 24，缩短路线，鼠标与模拟触控各比对 41 个状态的热区、选择与资源。入口按用户要求对调两侧动作，保留两个热区尺寸并单独断言映射。覆盖听潮不足、放回、支付、离开和圣所返回、转印、原装强化、更换及整备回图。录像为正常动效，截图为减弱动效。造型待审阅。
+- [复测](check_rites.py)参数同 check.py。种子 24，缩短路线，鼠标与模拟触控各比对 41 个状态的热区、选择与资源。新布局按操作键比较状态，另查点击中心、文字溢出、边界与重叠。追加 --balance 可复查旧双盘的热区和入口映射。覆盖听潮不足、放回、支付、离开和圣所返回、转印、原装强化、更换及整备回图。录像为正常动效，截图为减弱动效。造型待审阅。
 
 ### 战利品与养血亭
 
@@ -176,7 +196,7 @@ change_record: docs/development/tasks/T-082-outside-scenes/task.md
 | 0.672 至 1.362 秒 | 法阵亮足，保持原节点选择。此时仍在地图，战斗未开始。 |
 | 1.362 至 1.65 秒 | 按原速度淡出。结束时只调用一次原进场逻辑。 |
 
-不动战桌、字体、文字框、热区、掉落、战斗计时与判定。生成页 SHA-256 为 4706657863a5d7c519b98fe25f64a901f441fa86f363394fc287f36389f18109。
+不动战桌、字体、文字框、热区、掉落、战斗计时与判定。生成页 SHA-256 为 2d666dacbea807ebd278b106663f0b03383270dee363b32baa4e4dca8e5fba10。
 
 ### 复测
 

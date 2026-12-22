@@ -112,8 +112,9 @@ start = part.index("const Apse=(()=>{") + len("const Apse=(()=>{")
 end = part.index("  return {paint,handsAt,plate}", start)
 plate = part[part.index("  function plate(w,h,fn,grain=true){", start):part.index("  let back,base,tips;", start)]
 lily = (here/'lily.js').read_text(encoding='utf-8-sig')
+lily += (here/'vesper.js').read_text(encoding='utf8')
 part = part[:start] + "\n  let seed=719;const roll=()=>noise(seed++);\n" + plate + lily + part[end:]
-patch("return {paint,handsAt,plate}", "return {paint,plate}")
+patch("return {paint,handsAt,plate}", "return {paint,plate,vigil,token}")
 # Only replace the display functions. The original press handler owns all transactions.
 start = part.index("  const med=", part.index("const Temple=(()=>{"))
 end = part.index("  function star(", start)
@@ -123,7 +124,10 @@ for first, following in [("sealBowl(s,t,h)", "blessing(s,t,p)"), ("votive(t)", "
     end = part.index("  function " + following + "{", start)
     part = part[:start] + part[end:]
 patch("['bonus','temple'].includes(state.screen)?'heart'", "state.screen==='temple'?'bottle':state.screen==='bonus'?'heart'")
-part = part.replace('</style>', (here/'balance.css').read_text(encoding='utf8') + '</style>', 1)
+temple_end = "  return {paint,buttons,press,gemHeart,heart}"
+patch(temple_end, (here/'litany.js').read_text(encoding='utf8') + temple_end)
+css = '\n'.join((here/file).read_text(encoding='utf8') for file in ['balance.css', 'litany.css'])
+part = part.replace('</style>', css + '</style>', 1)
 html = part
 target = here / "play.html"
 output = html.encode()

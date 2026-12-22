@@ -8,32 +8,57 @@ out = here.parents[1]/'.tmp/rites'
 out.mkdir(parents=True,exist_ok=True)
 
 
-def check(browser, file, touch, updated):
+def check(browser, file, touch, updated, balance=False):
     width = 1024 if touch else 1280
     page = browser.new_page(offline=True, has_touch=touch, reduced_motion='reduce',
                             viewport=dict(width=width,height=width*9//16))
     errors, trace = [], []
     page.on('pageerror',lambda e: errors.append(str(e)))
     page.set_default_timeout(6000)
-    page.goto(file.resolve().as_uri()+'?seed=24')
+    page.goto(file.resolve().as_uri()+'?seed=24'+('&temple=balance' if balance else ''))
     click = page.tap if touch else page.click
     click('#enter')
     wait, ev = page.wait_for_function, page.evaluate
     wait("!Front.active&&!anim")
     def record():
         if updated and ev("state.screen==='temple'"):
-            assert ev("""()=>[...ui.querySelectorAll('.oracle,.oracle>*,.answer,.answer>*,.question,.returnValue')]
+            assert ev("""()=>[...ui.querySelectorAll('.oracle,.oracle>*,.answer,.answer>*,.question,.returnValue,.verse,.verse>*')]
                 .every(e=>e.scrollWidth<=e.clientWidth+1 && e.scrollHeight<=e.clientHeight+1)""")
         sample=ev("""()=>[state.screen,state.heartL,state.gold,state.maxL,state.extra,
             state.heart,state.bottle,state.marks,state.armed,state.axis,state.picked,Voyage.run.stash.map(m=>m.n),
             Array.from(document.querySelectorAll('[data-key]'),e=>[e.dataset.key,e.style.cssText,e.getAttribute('aria-disabled')])]""")
-        # The entrance switches the two actions, preserving both physical rectangles.
+        # The old balance reversed the two actions within r1 rectangles.
+        # The litany has new, vertically arranged rectangles. Compare state, focus
+        # order of the two replies and availability separately from the geometry.
         if updated and sample[0]=='temple' and ev('state.axis===null'):
             entry=[b for b in sample[-1] if b[0] in ('heart','bottle')]
             assert [b[0] for b in entry]==['bottle','heart']
             assert '身体' in page.locator('[data-key=bottle]').inner_text()
             assert '灵魂' in page.locator('[data-key=heart]').inner_text()
-            entry[0][0],entry[1][0]='heart','bottle'
+            if balance:
+                entry[0][0],entry[1][0]='heart','bottle'
+        if not balance and sample[0]=='temple':
+            if updated:
+                assert ev("""()=>{
+                    const nodes=[...ui.querySelectorAll('.verse.hit')];
+                    const rect=e=>e.getBoundingClientRect();
+                    const bounds=rect(stage);
+                    const options=nodes.filter(e=>e.matches('.reply,.keep'));
+                    return options.length===(state.axis===null?2:3) &&
+                        options.every((el,i)=>!i||rect(el).top>=rect(options[i-1]).bottom) &&
+                        nodes.every((el,i)=>{
+                            const r=rect(el);
+                            const mid=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+                            return mid?.closest('[data-key]')===el && r.left>=bounds.left+bounds.width*.53 &&
+                              r.right<=bounds.right && r.top>=bounds.top && r.bottom<=bounds.bottom &&
+                              nodes.slice(i+1).every(other=>{
+                                  const b=rect(other);
+                                  return r.bottom<=b.top||b.bottom<=r.top||r.left>=b.right||r.right<=b.left
+                              })
+                        })
+                }""")
+            sample[-1]=sorted([key, None if key in ('bottle','heart','offer0','offer1','offer2',
+                'accept','back','transfer','leave') else style, disabled] for key,style,disabled in sample[-1])
         trace.append(sample)
     def visit(node, hp=31):
         # Reset between branches. Only the approach path and starting hp are shortened.
@@ -51,7 +76,7 @@ def check(browser, file, touch, updated):
             wait('!anim')
             record()
     def shot(name):
-        if not touch:
+        if not touch and not balance:
             page.mouse.move(1,1)
             page.wait_for_timeout(250)
             dest=out/(name+('-new' if updated else '-old')+'.png')
@@ -81,7 +106,7 @@ def check(browser, file, touch, updated):
     press('offer2')
     if updated:
         assert '退仓' in page.locator('.returnValue').inner_text()
-        shot('balance-selected')
+        shot('litany-selected')
     press('offer2')
     press('back','leave')
     assert ev('state.heartL===31 && state.screen==="map"')
@@ -91,7 +116,10 @@ def check(browser, file, touch, updated):
     press('back','leave')
     for axis in ('heart','bottle'):
         visit('4A')
-        press(axis,'transfer','accept')
+        press(axis,'transfer')
+        if updated:
+            assert '心血' in page.locator('.detail' if not balance else '.oracle').inner_text()
+        press('accept')
         assert ev('state.heartL===26')
         press('offer0','accept')
         assert ev('state.screen==="map"')
@@ -109,6 +137,7 @@ def check(browser, file, touch, updated):
 with sync_playwright() as api:
     b=api.chromium.launch(channel='chrome')
     for touch in (False,True):
-        reference=check(b,Path(sys.argv[1])/'public/index.html',touch,False)
-        assert reference==check(b,here/'play.html',touch,True)
+        balance='--balance' in sys.argv
+        reference=check(b,Path(sys.argv[1])/'public/index.html',touch,False,balance)
+        assert reference==check(b,here/'play.html',touch,True,balance)
     b.close()
