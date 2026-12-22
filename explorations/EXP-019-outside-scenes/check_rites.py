@@ -183,8 +183,15 @@ def check(browser, file, touch, updated, balance=False):
         key='offer'+str(recipient)
         if litany:
             switch=page.get_by_role('switch')
+            price=switch.bounding_box()
+            row=page.locator('[data-key='+key+']').bounding_box()
+            assert price['x']>=row['x']+row['width']
+            assert abs(price['y']+price['height']/2-row['y']-row['height']/2)<1
+            assert '−5 L' in switch.inner_text()
             def check_preview(on):
                 assert switch.get_attribute('aria-checked')==str(on).lower()
+                assert switch.bounding_box()==price
+                assert ('还原' in switch.inner_text())==on
                 assert ev('JSON.stringify(Voyage.run)')==before
                 assert ev('state.heartL===31 && state.gold===0 && state.marks[state.axis]===1')
                 for n in (1,2):

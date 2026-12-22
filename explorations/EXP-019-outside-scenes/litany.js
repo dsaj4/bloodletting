@@ -1,7 +1,8 @@
   // Keep the seal preview local to this visit. The page and the final offer use the same Run rules.
   const Litany=(()=>{
-    const cx=1180,w=640,left=cx-w/2;
-    const offers=[514,212,388];
+    const cx=1180,w=640;
+    // INSERT ETCH
+    const offers=Etch.ys;
     const selected=(s,value)=>s.picked===value?' chosen':'';
     const action=(key,x,y,width,height,text,title,cls,off=false)=>
       button(key,x,y,width,height,text,title,'verse '+cls,off);
@@ -9,6 +10,7 @@
     const line=(title,text)=>'<b>'+title+'</b><small>'+text+'</small>';
     // Temporarily set aside a free choice while previewing the other seal.
     const pending=new WeakMap();
+    let etchedAt=-10;
     function stamped(run,axis){
       // markAgain advances the random sequence, spends hp and moves the mark.
       // Isolate all three until the replacement itself succeeds.
@@ -42,6 +44,7 @@
           if(!cost(s)){announce('至少保留 1 L 心血');return}
           const free=s.picked===0||s.picked===s.marks[s.axis];
           pending.set(s,free?s.picked:null);
+          etchedAt=quiet?-10:time;
           if(free)s.picked=null
         }
         const view=preview(s),gift=Rite.plan(view,view.marks[s.axis]);
@@ -74,60 +77,71 @@
       }
       const view=preview(s),on=view!==s,can=cost(s);
       const row=bottles[s.bottle].w*2+s.extra;
-      let html=heading(s.axis?'重塑瓶身':'重塑心脏',88);
-      for(const n of [1,2]){
-        const p=Rite.plan(view,n),value=(p.bottle?p.row:p.max)+' L';
-        const tag=p.marked?'<em>赠印 +'+(p.bottle?1:6)+'</em>':'';
-        const stat=p.marked?'<strong>'+value+'</strong>':value;
-        const label=p.bottle?bottles[n].w+' × '+bottles[n].h+'　每行 ':'上限 ';
-        const flow=p.bottle?'':'　'+(n===1?'2 × 1.2':p.q)+' L/s';
-        html+=action('offer'+n,cx,offers[n],w,170,line(p.name+tag,label+stat+flow),
-          opt(p)+'，'+label+value+flow+(p.bottle?'，退仓 '+p.retreat.length+' 件':''),
-          'vow reply option'+selected(s,n))
+      const target=3-s.marks[s.axis];
+      let html='';
+      for(const n of [1,2,0]){
+        const p=Rite.plan(view,n),gift=p.marked?'<em>+'+(p.bottle?1:6)+'</em>':'';
+        const amount=(p.bottle?p.row:p.max)+' L';
+        const value=p.marked?'<strong>'+amount+'</strong>':amount;
+        const stat=p.keep?(p.bottle?'每行 '+row:'上限 '+s.maxL)+' → '+amount:
+          p.bottle?bottles[n].w+' × '+bottles[n].h+'　每行 '+value:
+            '上限 '+value+(n===2?'　'+p.q+' L/s':'');
+        const effect=p.keep?'强化原装':p.bottle?(n===1?'水位缓升':'水位速升'):
+          n===1?'双口各 1.2 L/s':'每 6 秒重搏 1.5 秒，流速 2.8 L/s';
+        const title=opt(p)+'，'+stat.replace(/<[^>]+>/g,'')+'，'+effect;
+        html+=action('offer'+n,1115,offers[n],510,202,
+          line(p.name+gift,stat)+'<small class="effect">'+effect.replace('，','<br>')+'</small>',
+          title,'vow reply option '+(p.bottle?'body':'soul')+(p.keep?' keep':'')+selected(s,n))
       }
-      const keep=Rite.plan(s,0),gain=(s.axis?'每行 '+row+' → '+keep.row:'上限 '+s.maxL+' → '+keep.max)+' L';
-      html+=action('offer0',cx,offers[0],w,82,line('强化原装',gain),
-        '强化原装，'+gain,'vow keep'+selected(s,0));
-      const price=can?'−5 L 心血':'心血不足';
-      const toggle='转印<i class="thread" aria-hidden="true"><span>'+(on?'开':'关')+'</span></i><small>'+price+'</small>';
-      html+=action('transfer',cx,602,460,88,toggle,
-        can?'转印，确认更换时消耗 5 L 心血':'转印，需至少保留 1 L 心血','vow transfer',!can)
+      const price=can?'−5 L':'不足';
+      html+=action('transfer',Etch.dropX,offers[target],120,172,
+        '<small>'+price+'</small>'+(on?'<em>还原</em>':''),
+        can?'转印至'+Rite.plan(s,target).name+'，更换时消耗 5 L 心血':'转印，心血不足，需保留 1 L','vow transfer',!can)
         .replace('<button ','<button role="switch" aria-checked="'+on+'" ');
       const p=Rite.plan(view,s.picked);
-      if(p&&!p.keep){
-        const result=p.bottle?'退仓 '+p.retreat.length+' 件':'心血 '+s.heartL+' → '+p.hp+' L';
-        const effect=p.bottle?(p.n===1?'水位缓升':'水位速升'):
-          p.n===1?'双口分流':'每 6 秒重搏 1.5 秒，流速 2.8 L/s';
-        html+=note(cx,702,w,'<span>'+effect+'</span><small class="returnValue">'+result+
-          '　回收 +'+p.gold+' 凝血</small>','verse vow detail',100)
-      }
-      html+=action('back',919,801,117,90,'返回','返回司祭的问话','vow hush');
+      html+=action('back',919,815,117,90,'返回','返回司祭的问话','vow hush');
       if(p){
-        html+=action('accept',cx,801,310,98,p.keep?'确认强化':on?'转印并更换':'确认更换',
+        if(!p.keep){
+          const result=p.bottle?'退仓 '+p.retreat.length+' 件':'心血 '+s.heartL+' → '+p.hp+' L';
+          html+=note(cx,751,w,'<small class="returnValue">'+result+'　回收 +'+p.gold+' 凝血</small>','verse vow detail',40)
+        }
+        html+=action('accept',cx,817,310,90,p.keep?'确认强化':on?'转印并更换':'确认更换',
           '确认'+opt(p)+(on?'，消耗 5 L 心血':''),'vow seal')
       }
-      return html+action('leave',1444,801,112,90,'离开','离开圣所，保留原装','vow hush')
+      return html+action('leave',1444,815,112,90,'离开','离开圣所，保留原装','vow hush')
     }
     function paint(s,t,h,a){
-      const idle=s.axis===null,swap=a?.kind==='consecrate';
+      const idle=s.axis===null,swap=a?.kind==='consecrate',paid=!idle&&pending.has(s);
       const q=a?.kind==='present'?ease(a.p):1,p=swap?a.p:0,glow=sin(PI*p);
-      // Preview on focus, then sustain the chosen response even after the pointer leaves.
+      // Preview runs on scene time and never locks the controls or pays early.
+      const u=paid&&!quiet?clamp((t-etchedAt)/1.86):1;
+      const pull=sin(PI*clamp(u/.57));
       const answer=idle?(h==='heart'?1:h==='bottle'?-1:0):(s.axis?-1:1);
-      Apse.vigil(t,glow,answer,idle,a?.kind==='present'?sin(PI*a.p):0);
+      Apse.vigil(t,glow,answer,idle,a?.kind==='present'?sin(PI*a.p):1.76*pull);
       if(idle)return;
-      for(let n of [1,2]){
-        const x=left+110,y=offers[n],hot=h==='offer'+n||s.picked===n;
+      const target=3-s.marks[s.axis],mark=paid?target:s.marks[s.axis];
+      const burn=paid?ease((u-.37)/.56):0;
+      if(!swap)fade(q,()=>Etch.cord(t));
+      for(const n of [1,2,0]){
+        const hot=h==='offer'+n||s.picked===n;
+        const rise=hot?7:0,charged=mark===n;
+        const x=Etch.xs[n],y=offers[n]-rise+round(2*sin(t*1.38+n))+(s.axis&&n===2?5:0);
         fade(q*(swap&&s.picked!==n?1-ease(p*4):1),()=>{
           const k=(.87+.13*q)*(hot?1.035:1);
-          if(hot)flash(x,y,118,s.axis?'#ff8034':'#8dccde',.21);
+          const size=(s.axis?[.51,.52,.469][n]:[.502,.576,.576][n])*k;
+          const turn=swap&&s.picked===n?PI*2*ease(p):0;
+          Etch.dish(n,s.axis,t,charged,hot);
           if(swap&&s.picked===n)aureole(x,y,75,t,glow);
-          display(s,s.axis,n,x,y+(s.axis&&n===2?4:0),s.axis?[0,.55,.481][n]*k:.61*k,t,swap&&s.picked===n?PI*2*ease(p):0)
+          display(s,s.axis,n,x,y,size,t,turn);
+          if(n===target&&paid)at(x,y,()=>Etch.tarnish(n,s.axis,t,size,turn,burn))
         })
       }
+      if(!swap)fade(q,()=>Etch.seal(target,t,paid,h==='transfer',cost(s)));
+      if(paid)Etch.thread(target,s.axis,t,u);
       if(swap&&s.picked!==0){
         for(let i=0;i<8;i++){
           const k=ease((p-i*.021)*2.4);
-          fade(sin(PI*k),()=>Sign.draw('coin',mix(965,216,k),mix(offers[s.picked],54,k)-127*sin(PI*k),.59))
+          fade(sin(PI*k),()=>Sign.draw('coin',mix(Etch.xs[s.picked],216,k),mix(offers[s.picked],54,k)-127*sin(PI*k),.59))
         }
       }
     }

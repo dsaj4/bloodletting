@@ -125,7 +125,9 @@ for first, following in [("sealBowl(s,t,h)", "blessing(s,t,p)"), ("votive(t)", "
     part = part[:start] + part[end:]
 patch("['bonus','temple'].includes(state.screen)?'heart'", "state.screen==='temple'?'bottle':state.screen==='bonus'?'heart'")
 temple_end = "  return {paint,buttons,press,gemHeart,heart}"
-patch(temple_end, (here/'litany.js').read_text(encoding='utf8') + temple_end)
+litany = (here/'litany.js').read_text(encoding='utf8')
+litany = litany.replace('    // INSERT ETCH', (here/'etch.js').read_text(encoding='utf8'))
+patch(temple_end, litany + temple_end)
 # Commit a pending transfer at the original replacement boundary, after consecration.
 patch("const ok=plan.keep?run.improve(s.axis):run.replace(s.axis,plan.n);",
       "const ok=plan.keep?run.improve(s.axis):Temple.replace?Temple.replace(s,run):run.replace(s.axis,plan.n);")

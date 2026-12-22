@@ -5,8 +5,8 @@ subtype: exploration
 status: 探索中
 review: 待审阅
 updated: 2026-12-22
-summary: 圣所转印开关、蜡百合问答、听潮角灯鹿、养血亭、战利品、标题及地图对照与验证。
-recent_change: 缩短瓶身和心脏选择页文字。转印开关即时预览赠印和数值，确认更换时才结算心血。
+summary: 圣所瓶身与心脏的铜盘选择、蜡百合附魔反馈、听潮、养血亭、战利品、标题与地图对照。
+recent_change: 瓶身和心脏沿用红线与浅盘。点右侧血滴预览花尖引血或花心引焰，再点还原，确认换装才耗血。
 change_record: docs/development/tasks/T-082-outside-scenes/task.md
 ---
 
@@ -14,9 +14,23 @@ change_record: docs/development/tasks/T-082-outside-scenes/task.md
 
 ## 目标与核心假设
 
+### 器脏圣所 · 红线铜盘与附魔
+
+打开 temple.html，点「身体」或「灵魂」，再点候选右侧的血滴。加 ?seed=25 可复现实录的赠印位置。正常游戏从 play.html 进入。
+
+[瓶身](evidence/etch-bottle.png) · [心脏](evidence/etch-heart.png) · [瓶壁受蚀](evidence/etch-glass.png) · [心脏引焰](evidence/etch-flame.png) · [预览、还原和确认的实录](evidence/etch.webm)
+
+用户要求采用入口样式，保留器物、效果和右侧耗血按钮，加入腐蚀、附魔反馈。已确认点按只预览，再点还原，确认换装才扣 5 L。试稿让红线串起两件候选和原装，只有可接收转印的那一件旁边显示血滴。选中后才列退仓或心血变化、回收与确认。原装仍可免费强化。
+
+[演出](etch.js)沿用入口的花瓣动作。1.86 秒内，先由花尖送出血光或花心牵出冷焰，再沿瓶壳或随心跳变化的轮廓生成蚀纹，亮边褪成细纹。减弱动态时直接显示余纹。[选择与支付](litany.js)沿用上一轮的副本试算。预览不会改变随机数或锁住返回和确认。
+
+1600 × 900 下[排版](litany.css)保留原字体。三个器物热区各 510 × 202，第一件与原装文字各 292 × 202，第二件文字 270 × 202。血滴热区 120 × 172，价格与还原文字 120 × 67。结算摘要 640 × 40，返回、确认和离开依次为 117 × 90、310 × 90、112 × 90。
+
+[动效检查](check_etch.py)构建后直接运行，正常动效下对照同一时刻的花瓣、器物和心血栏，检查连点还原、返回和快速确认。另用 [check_rites.py](check_rites.py) 核对血滴与目标同行、始终位于右侧且不重叠、预览和结算一致。截图包括正常播放与固定时刻采样。
+
 ### 器脏圣所 · 转印开关
 
-构建后打开 temple.html，选择「身体」或「灵魂」。加 ?seed=24 可复现下列截图。正常游戏仍从 play.html 进入。
+以下为 47c920a 的对照，截图使用种子 24。
 
 [瓶身关](evidence/transfer-bottle-off.png) · [瓶身开](evidence/transfer-bottle-on.png) · [心脏关](evidence/transfer-heart-off.png) · [心脏开](evidence/transfer-heart-on.png) · [正常动效实录](evidence/transfer.webm)
 
@@ -220,7 +234,7 @@ change_record: docs/development/tasks/T-082-outside-scenes/task.md
 | 0.672 至 1.362 秒 | 法阵亮足，保持原节点选择。此时仍在地图，战斗未开始。 |
 | 1.362 至 1.65 秒 | 按原速度淡出。结束时只调用一次原进场逻辑。 |
 
-不动战桌、字体、文字框、热区、掉落、战斗计时与判定。生成页 SHA-256 为 8c8c954c65c73d6a4ffd6790fc998696d699eba2d68be79b53191e3a4458080c。
+不动战桌、字体、文字框、热区、掉落、战斗计时与判定。生成页 SHA-256 为 b3b1f7211ef6d8b6c610a4fc4d42e5193396abc140215b17dc83e53bcd45efb6。
 
 ### 复测
 
