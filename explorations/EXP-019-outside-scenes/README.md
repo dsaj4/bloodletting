@@ -5,8 +5,8 @@ subtype: exploration
 status: 探索中
 review: 待审阅
 updated: 2026-12-22
-summary: 器脏圣所司祭构图、听潮角灯鹿原生像素实机、养血亭、战利品、标题与地图回归。
-recent_change: 用户认可听潮角灯鹿。圣所新增彩翼蛾、金面黑鹮、蜡百合三版司祭构图，待选择。
+summary: 器脏圣所蜡百合司祭、听潮角灯鹿原生像素实机、养血亭、战利品、标题与地图回归。
+recent_change: 按 C 重绘蜡百合司祭，加入花冠抬升、血滴涟漪和融蜡双手，附两条选择页对照与实录。
 change_record: docs/development/tasks/T-082-outside-scenes/task.md
 ---
 
@@ -14,9 +14,15 @@ change_record: docs/development/tasks/T-082-outside-scenes/task.md
 
 ## 目标与核心假设
 
+### 器脏圣所 · 蜡百合司祭
+
+[上一版](evidence/temple-new.png) · [同状态对照](evidence/lily-still.png) · [待机](evidence/lily.png) · [心脏](evidence/lily-heart.png) · [血瓶](evidence/lily-bottle.png) · [正常动效实录](evidence/lily.webm)
+
+用户选定 [C](evidence/temple-study-c.png)。[原生绘制](lily.js) 在 800 × 450 网格分层绘制花瓣、血脉、蜡手与祭盘，沿用底版的半分辨率绘制函数，未嵌入参考图。花冠轻摆，约每 3.85 秒落下一滴血，涟漪从落点散开。心脏和血瓶选择沿用原有 0.68 秒展开过程，花冠上抬，中央器物显露。原字框、按钮热区和判定不变。构建后打开 temple.html 可直接预览 4A。
+
 ### 器脏圣所 · 司祭构图候选
 
-以[实机](evidence/temple-new.png)为参照生成无界面构图，保留双手呈物的关系。对照[心脏选择页](evidence/hearts-new.png)，展开时还需给中央器物和强化数值留空。以下适配建议未实现。
+以[实机](evidence/temple-new.png)为参照生成无界面构图，保留双手呈物的关系。对照[心脏选择页](evidence/hearts-new.png)，展开时还需给中央器物和强化数值留空。以下为构图阶段的建议，已按 C 试制。
 
 | 方案 | 轮廓与光源 | 进入选择页时的处理建议 |
 | --- | --- | --- |
@@ -55,7 +61,7 @@ change_record: docs/development/tasks/T-082-outside-scenes/task.md
 构建后打开 tide.html 或 temple.html，分别直达 5C、4A。两个入口仅用于预览，初始心血设为 31 L，刷新重试。正常路线使用 play.html。
 
 - 听潮历史对照 [原画面](evidence/tide-old.png) · [精修](evidence/tide-new.png) · [托起](evidence/raised-new.png) · [实录](evidence/tide.webm)。远岸回廊和塔楼映入水面。试用兜帽下的发光鳃丝与卷曲触腕，末端各自摆动，随叩灯短暂亮起。
-- 圣所 [原画面](evidence/temple-old.png) · [精修](evidence/temple-new.png) · [心脏](evidence/hearts-new.png) · [瓶身](evidence/bottles-new.png) · [实录](evidence/temple.webm)。金面具和指节加镶饰，肩羽随呼吸起伏，彩窗、投光、烛烟分层绘制。
+- 圣所历史对照 [原画面](evidence/temple-old.png) · [精修](evidence/temple-new.png) · [心脏](evidence/hearts-new.png) · [瓶身](evidence/bottles-new.png) · [实录](evidence/temple.webm)。金面具和指节加镶饰，肩羽随呼吸起伏，彩窗、投光、烛烟分层绘制。
 - [场景增量](rites.js)沿用标题的 800 × 450 分层画法，动态细节叠在原画面坐标上。底版仍为 r1。仅在两处展示时使用 e39d02e 中 release-20261221-r3/legacy-plates.json 的 VSL-0012、RLC-0003 转面与 17 件旧器物的 rack 图集。字号、热区和文字框未变。
 - [复测](check_rites.py)参数同 check.py。种子 24，缩短路线，鼠标与模拟触控各比对 35 个状态的热区、选择与资源。覆盖听潮不足、放回、支付、离开和圣所返回、转印、原装强化、更换及整备回图。录像为正常动效，截图为减弱动效。造型待审阅。
 
@@ -152,7 +158,7 @@ change_record: docs/development/tasks/T-082-outside-scenes/task.md
 | 0.672 至 1.362 秒 | 法阵亮足，保持原节点选择。此时仍在地图，战斗未开始。 |
 | 1.362 至 1.65 秒 | 按原速度淡出。结束时只调用一次原进场逻辑。 |
 
-不动战桌、字体、文字框、热区、掉落、战斗计时与判定。生成页 SHA-256 为 bd674bfae3cf651368c9069148400d1e27677114bde21ec5603af6b2da6f7554。
+不动战桌、字体、文字框、热区、掉落、战斗计时与判定。生成页 SHA-256 为 10f29a4763a776177969a246a62f92f6723f05dc5c29334e33d83b345bed9512。
 
 ### 复测
 

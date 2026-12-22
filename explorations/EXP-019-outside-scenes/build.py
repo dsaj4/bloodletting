@@ -107,18 +107,18 @@ patch("vessel(id,xx,yy,span,.18*sin(.97*t+(id===claw?2:0))+u*4,.19+.04*sin(.8*t)
 patch("  function piece(p,x,y,d,active=false,rail=true){",
       """  function piece(p,x,y,d,active=false,rail=true){
     if(state.screen==='temple'&&Rites.rack(p,x,y,d))return;""")
-patch("let back,base,tips;", "let back,vestments,base,tips;")
-patch("vault();nimbus();robes();head();",
-      """vault();Rites.windows();nimbus();robes()
-    });
-    vestments=plate(800,450,()=>{
-      head();Rites.mask();""")
-patch("prepare();c.drawImage(back,0,0,1600,900);",
-      """prepare();c.drawImage(back,0,0,1600,900);
-    Rites.breathe(t,glow);
-    c.drawImage(vestments,0,0,1600,900);Rites.incense(t,glow);""")
-patch("finger(m,n,x,y,12);joint(x,y,13,.61);",
-      "finger(m,n,x,y,12);joint(x,y,13,.61);Rites.knuckle(x,y,a,b,i);")
+# Keep the shared plate rasterizer and Temple's interaction and item layers.
+start = part.index("const Apse=(()=>{") + len("const Apse=(()=>{")
+end = part.index("  return {paint,handsAt,plate}", start)
+plate = part[part.index("  function plate(w,h,fn,grain=true){", start):part.index("  let back,base,tips;", start)]
+lily = (here/'lily.js').read_text(encoding='utf-8-sig')
+part = part[:start] + "\n  let seed=719;const roll=()=>noise(seed++);\n" + plate + lily + part[end:]
+start = part.index("  function votive(t){")
+end = part.index("  function paint(s,t,h,anim){", start)
+part = part[:start] + part[end:]
+patch("""    Apse.paint(t,active);
+    if(idle||show)fade(idle?1:1-q,()=>votive(t));""",
+      "    Apse.paint(t,active,idle?0:q);")
 html = part
 target = here / "play.html"
 output = html.encode()
