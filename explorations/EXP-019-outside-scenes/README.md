@@ -5,14 +5,24 @@ subtype: exploration
 status: 探索中
 review: 待审阅
 updated: 2026-12-22
-summary: 听潮角灯鹿原生像素实机、圣所、养血亭、战利品、标题与地图回归。
-recent_change: 按 F 重绘听潮，珊瑚角悬灯，鳞颈带鳃盖和发光点，附托起对照、支付实录和双端回归。
+summary: 器脏圣所司祭构图、听潮角灯鹿原生像素实机、养血亭、战利品、标题与地图回归。
+recent_change: 用户认可听潮角灯鹿。圣所新增彩翼蛾、金面黑鹮、蜡百合三版司祭构图，待选择。
 change_record: docs/development/tasks/T-082-outside-scenes/task.md
 ---
 
 # EXP-019 战外场景调整
 
 ## 目标与核心假设
+
+### 器脏圣所 · 司祭构图候选
+
+以[实机](evidence/temple-new.png)为参照生成无界面构图，保留双手呈物的关系。对照[心脏选择页](evidence/hearts-new.png)，展开时还需给中央器物和强化数值留空。以下适配建议未实现。
+
+| 方案 | 轮廓与光源 | 进入选择页时的处理建议 |
+| --- | --- | --- |
+| [A 彩翼蛾](evidence/temple-study-a.png) | 翼脉形成彩窗，月光把斑纹投到祭台上。 | 压低翼眼和胸针亮度，避免与选中光圈争夺视线。 |
+| [B 金面黑鹮](evidence/temple-study-b.png) | 斜光照出弯喙边缘，左侧持烛队列衬出司祭的体量。 | 让喙尖跟随所选一侧，避免始终暗示左侧心脏。 |
+| [C 蜡百合](evidence/temple-study-c.png) | 花瓣像带血脉的蜡，祭盘反光照亮花心和掌纹。 | 花冠抬起，血滴落盘，让中央器物落在暗袍前。 |
 
 ### 听潮 · 角灯鹿
 
