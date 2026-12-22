@@ -1,5 +1,6 @@
 """Build the standalone EXP-019 comparison from the exact audible release."""
 from pathlib import Path
+import base64
 import hashlib
 import json
 import sys
@@ -67,13 +68,40 @@ patch("if(s.lens)html+=note(", "if(reading(s,p))html+=note(")
 patch("announce(s.lens?v.name+", "announce(reading(s,v)?v.name+")
 patch("}else if(s.lens){", "}else if(reading(s,p)){")
 patch("if(!s.lens)stroke([-4,-12,-4,6]", "if(!reading(s,p))stroke([-4,-12,-4,6]")
-patch("  function fountain(t,hi,full,p){",
-      (here / 'spring.js').read_text(encoding='utf8')+'  function fountain(t,hi,full,p){')
+spring = (here / 'spring.js').read_text(encoding='utf8')
+for tag, name in [('@@CUP@@', 'spout-r3.webp'), ('@@FLASK@@', 'flask.png')]:
+    spring = spring.replace(tag, base64.b64encode((here / name).read_bytes()).decode())
+patch("  function fountain(t,hi,full,p){", spring+'  function fountain(t,hi,full,p){')
+patch("vessel('VSL-0003',0,-22-(hi?11:0),188,-.26+.12*sin(t),.31);",
+      "spout(-22-(hi?11:0),-.26+.12*sin(t));")
 patch("vessel('spring',x,y,193+rise*20,.19*sin(.78*t),.15);",
-      "springFlask(x,y,t,rise,hi&&!full);")
-patch("drop(x,325+67*a*a,3+a*3)", "drop(x,325+(y-411)*a*a,3+a*3)")
+      "springFlask(x,y,t,rise);")
+patch("drop(x,325+67*a*a,3+a*3)", "drop(x,325+(y-407)*a*a,3+a*3)")
+patch("flash(x,y+19,58,'#fb1921',.41+.19*sin(t*3))",
+      "flash(x,y+19,75,'#fb1921',.09+.04*sin(t*3))")
 html = part
 target = here / "play.html"
 output = html.encode()
 target.write_bytes(output)
 print(target, hashlib.sha256(output).hexdigest())
+
+# Isolated review shortcut. No fixture or shortcut is injected into play.html.
+preview = """
+<script>
+window.addEventListener('load',()=>{
+  document.querySelector('#enter').click();
+  function visit(){
+    if(Front.active||anim)return requestAnimationFrame(visit);
+    const r=Voyage.run;
+    r.hero.hp=31;
+    r.open=['3C'];
+    Voyage.sync(state);
+    Journey.pass(state,'3C');
+    cross(false)
+  }
+  requestAnimationFrame(visit)
+});
+</script>
+"""
+body, end = html.rsplit('</body>', 1)
+(here/'court.html').write_bytes((body+preview+'</body>'+end).encode())

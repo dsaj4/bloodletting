@@ -5,8 +5,8 @@ subtype: exploration
 status: 探索中
 review: 待审阅
 updated: 2026-12-22
-summary: 战利品原文、养血亭回血瓶、标题与地图踏入的样机和复测。
-recent_change: 选中战利品即展示效果原文，重绘养血亭血瓶，补测回血与满血锁定。
+summary: 养血亭墨绘回血瓶与新版器物对照、战利品原文、标题及地图回归。
+recent_change: 养血亭沿用 r3 左侧器物图集，以同款墨绘渲染器重做回血瓶，增加独立预览。
 change_record: docs/development/tasks/T-082-outside-scenes/task.md
 ---
 
@@ -16,8 +16,14 @@ change_record: docs/development/tasks/T-082-outside-scenes/task.md
 
 ### 战利品与养血亭
 
+构建后打开 court.html 可直接试用养血亭。此预览将心血设为 31 L 并直达 3C，刷新重试。正常游戏打开 play.html，不含预览设置。
+
+[本轮实机](evidence/flask-court.png) · [左侧器物与血瓶](evidence/flask-pair.png)。在 r1 样机中仅给养血亭左侧展示位接入 r3 的 VSL-0003 转面图集。1600 × 900 减弱动效选中回血时，左侧区域与 r3 同状态逐像素一致。中央[血瓶模型](flask-model.js)用同一套 T-079 墨绘工具绘制，13 个角度、9 档液面。保留原血量、热区和文字框。用户认可上轮战利品，保持原样。
+
+[重新生成图集](bake_flask.py)用 python -B bake_flask.py，需本地 Git 对象 a6bc1a6（建模和渲染）及 e39d02e（r3 图集）、Playwright 和 Chrome。常规构建直接使用已提交的 flask.png 与 spout-r3.webp，不依赖其他工作树。
+
 - 战利品 [原数值](evidence/loot-old.png) · [默认原文](evidence/loot-new.png) · [空心弹排版样例](evidence/loot-shell.png)。选中或换选即显示原铭牌，放大镜与 I 切换数值。沿用 1600 × 900 场景中的 438 × 141 文字框及原字体。种子 24 的首战同状态对照使用实际掉落。空心弹单独替换预览数据核对用户截图，未改掉落表。
-- 养血亭 [原血瓶](evidence/heal-old.png) · [新血瓶](evidence/heal-new.png)。[独立像素绘制](spring.js) 使用金边、玻璃切面和浅金十字。上方血滴对齐瓶口，确认后液面升高。沿用 282 × 265 热区和 88 × 40 数值框。瓶形与装饰待审阅。
+- 养血亭 [原血瓶](evidence/heal-old.png) · [上轮平面血瓶](evidence/heal-new.png)。[独立像素绘制](spring.js) 使用金边、玻璃切面和浅金十字。上方血滴对齐瓶口，确认后液面升高。沿用 282 × 265 热区和 88 × 40 数值框。本轮改为立体铜耳与浮雕十字。
 
 ### 标题叙事对照
 
@@ -101,7 +107,7 @@ change_record: docs/development/tasks/T-082-outside-scenes/task.md
 | 0.672 至 1.362 秒 | 法阵亮足，保持原节点选择。此时仍在地图，战斗未开始。 |
 | 1.362 至 1.65 秒 | 按原速度淡出。结束时只调用一次原进场逻辑。 |
 
-不动战桌、字体、文字框、热区、掉落、战斗计时与判定。生成页 SHA-256 为 0080c1ba4ec66cf9aa2c4947a84e3d3390bff4d8b885c3139020775cfe0583fb。
+不动战桌、字体、文字框、热区、掉落、战斗计时与判定。生成页 SHA-256 为 fbafa3d1d6261e138b3ecb62e9dc49d11014796c5baf6a93f0ed15d9d8fc9e03。
 
 ### 复测
 
