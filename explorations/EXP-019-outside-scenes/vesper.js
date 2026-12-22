@@ -91,7 +91,18 @@
     }
     light(altarX,714,266,'#dc240c',.23,.7)
   }
-  function vigil(t,glow,hue){
+  // A short response to pointing, a deeper bow or opening on commitment.
+  // Smooth in game time so drawer pauses and reduced motion behave like the rest of 4A.
+  let lastVigil=-1,warm=0,cool=0;
+  function vigil(t,glow,answer,idle,accent){
+    const dt=t-lastVigil;
+    const blend=quiet||dt<0||dt>.25?1:1-Math.exp(-7*dt);
+    lastVigil=t;
+    const depth=idle ? .7 : 1;
+    warm=mix(warm,answer<0?depth:0,blend);
+    cool=mix(cool,answer>0?depth:0,blend);
+    const weight=warm*(1+.35*accent),lift=cool*(1+.35*accent);
+    const beat=Math.pow(.5+.5*cos(t*3.9),6);
     prepare();
     if(!art.veil)art.veil=plate(800,450,hangingVeil,false);
     c.drawImage(art.veil,0,0,1600,900);
@@ -102,12 +113,16 @@
       shape([0,3,-5,-6,v,-27,6,-10],ivory,null);
       stroke([0,5,1,-6],dark,3)
     },.39+r/40);
-    const breath=sin(t*1.16),dy=round(5*breath),scale=1.195;
+    const breath=sin(t*1.16),dy=round(5*breath+weight*(16+beat*5)-lift*(17+4*breath)),scale=1.195;
     at(altarX-800,0,()=>{
       at(800,319,()=>c.drawImage(art.halo,-360,-257,720,660),1.28,1.41);
       for(let i=0;i<3;i++){
         const a=t*.16+i*2.094;
         flash(800+329*cos(a),319+223*sin(a),22,'#ffab4c',.44)
+      }
+      if(cool>.01){
+        flash(800,124,267,'#70d3ff',.29*lift,1.62);
+        fade(cool*.77,()=>oval(800,319,332,227,null,'#a1ecf7',1.6))
       }
       // Uniform scale in every branch. The hood, outer petals and throat breathe separately.
       at(800,354+dy,()=>{
@@ -116,41 +131,106 @@
         light(0,-22,165,'#070410',.68,1.16);
         light(0,55,85,'#05030b',.91,1.04);
         for(let i=0;i<2;i++){
-          const a=(i?1:-1)*(.032*sin(t*1.16-.73)-.028*glow);
+          const a=(i?1:-1)*(.032*sin(t*1.16-.73)-.028*glow+weight*(.129+.029*beat)-.136*lift);
           at(0,-170,()=>c.drawImage(art.wings[i],-360,-190,720,660),1,1,a)
         }
         // The outer petals sit in shade behind the pale folded hood.
         light(-140,-101,176,'#21091a',.54,.77);
         light(160,-77,176,'#1c0c19',.61,1.05);
         light(18,45,121,'#0c030d',.69,1.02);
-        at(0,round(3*sin(t*1.16+.31)),()=>show(art.hood));
+        at(0,round(3*sin(t*1.16+.31)+weight*9-lift*17),()=>show(art.hood));
         flash(0,167,234,'#fd3f0c',.19+.047*breath+.42*glow);
         flash(0,-175,173,'#bacaff',.19+.045*sin(t*.91));
         flash(-56,-37,89,'#ffdfb3',.11);
         flash(0,235,59,'#ff5419',.21+.08*breath);
         for(let f of [-1,1])flash(159*f,116,98,'#fb632a',.15+.07*breath);
-        if(hue)flash(0,72,247,hue,.17)
+        if(warm>.01)incarnate(t,weight,beat);
+        if(cool>.01)breatheLight(t,lift)
       },scale);
       offering(t,0,354+dy+scale*251);
       const impact=1-clamp(((t*.26+.06)%1)*7);
       flash(800,774,152,'#ffae5a',.26+.44*impact,.035);
       flash(800,795,46,'#ff3517',.43+.31*impact,1.91);
+      if(warm>.01){
+        const wave=(t*3.9/(2*PI)+.86)%1;
+        flash(800,779,264,'#ff300c',weight*(.13+.25*beat),.24);
+        fade(warm*.83*sin(PI*wave),()=>oval(800,780,12+201*wave,2+21*wave,null,'#ffb34a',2.5))
+      }
+      if(cool>.01)flash(800,779,173,'#8bdcfb',.23*lift,.19);
       if(glow)flash(800,772,344,'#ff301a',glow*.85,.49);
       motes(t,800,754,806,698,72,'#f2a44c',.88,.5)
-    })
+    });
+    if(idle)pendants(t)
   }
-  function token(f,x,y,t,hot){
-    const color=f<0?'#ff9a3f':'#75eddf';
-    at(x,y,()=>{
-      const v=3*sin(t*1.5+f)-(hot?6:0);
-      flash(0,-4,109,color,hot?.37:.17);
-      c.drawImage(f<0?art.body:art.spirit,-69,v-80,138,142);
-      // Low dishes take the place of the paired hanging scales.
-      c.drawImage(art.pan,0,178,212,66,-92,35,184,58);
-      flash(0,53,96,color,hot?.48:.32,.19);
-      for(let i=0;i<14;i++){
-        const u=(n(i)+t*.24)%1;
-        fade(.79*sin(u*PI),()=>dot(118*n(i+28)-59,49-98*u,color,3,3))
+  // Warmth descends through the folds to the blood collecting at the tip.
+  function incarnate(t,weight,beat){
+    flash(0,161,203,'#ec280b',weight*(.16+.14*beat),1.12);
+    for(const f of [-1,1]){
+      flash(f*127,75,132,'#ff621e',weight*(.13+.09*beat));
+      flash(f*56,156,57,'#ff4311',.16*weight,1.8);
+      for(let i=0;i<24;i++){
+        const u=i/24,v=(t*3.9-u*3.8);
+        const x=f*(123*(1-u)**1.34+13*sin(u*PI*2)),y=80+162*u;
+        const pulse=weight*(.5+.5*cos(v))**5;
+        flash(x,y,19,'#ff3409',.16*pulse,1.57);
+        fade(pulse*.78,()=>dot(x,y,i%4?'#ff9a46':'#ffeb9b',3,5))
       }
-    })
+    }
+    flash(0,228,43,'#ff592a',weight*(.2+.14*beat),1.62)
+  }
+  // A cold flame rises in the hollow. Sparks split outward like the winged emblem.
+  function breatheLight(t,lift){
+    const k=sin(t*2.2);
+    flash(0,54,155,'#4ad9f4',lift*(.24+.03*k),1.53);
+    at(0,83-12*lift+6*k,()=>{
+      const sway=9*sin(t*2.7);
+      flash(0,-10,54,'#63e7ee',.58*lift,1.6);
+      fade(lift,()=>{
+        shape([0,22,-14,5,-16,-7,-5,-29,sway,-52,10,-28,8,-11,17,-16,14,4],
+          grad(0,-49,0,22,'#37729933','#5bbfcd','#e2fff2'),null);
+        shape([0,20,-7,4,3,-20,3,0,8,-3,6,9], '#effff2',null)
+      })
+    },lift*.96);
+    for(let i=0;i<24;i++){
+      const u=(n(i)+t*(.17+.1*n(i+3)))%1;
+      const x=(i%2?1:-1)*(u*u*225+8+44*n(i+19))+7*sin(4*u+t+i);
+      const y=119-354*u;
+      fade(lift*sin(PI*u),()=>{
+        flash(x,y,11,'#7be9ff',.56);
+        dot(x,y,'#d7fffc',2,i%4?3:7)
+      })
+    }
+    for(const f of [-1,1])flash(f*184,-59,102,'#67cde6',.24*lift,1.29)
+  }
+  function pendants(t){
+    // One waxed cord comes down from the canopy, threaded through both offerings.
+    const dx=round(3*sin(.86*t)),x=983+dx,z=1068+2*dx;
+    const cord='M893 -4 C862 170 911 287 '+x+' 356 '+
+      'C'+x+' 494 '+(z-12)+' 456 '+z+' 546 '+
+      'C'+z+' 665 '+(z+57)+' 636 '+(z+57)+' 708';
+    path(cord,null,'#1b070c',5);
+    path(cord,null,'#732032',2);
+    at(-2,0,()=>path(cord,null,'#b879464a',1.3));
+    for(const [u,y] of [[x,356],[z,546],[z+57,707]]){
+      oval(u,y-9,2,3,amber);
+      oval(u,y,3,4,'#ca8949','#3d1920',1.5);
+      dot(u-1,y-2,ivory)
+    }
+    jewel(z+57,718,5,'#90212a',1.84);
+    for(const f of [-1,1]){
+      const a=f<0?warm:cool,color=f<0?'#ff933b':'#8ce9ef';
+      at(f<0?x:z,f<0?410:600,()=>{
+        flash(0,0,111,color,.12+.36*a);
+        const bob=round(2*sin(t*1.46+f)-9*a);
+        fade(.78+.22*a,()=>c.drawImage(f<0?art.body:art.spirit,-54,bob-57,108,111));
+        // A sliver of the bronze pan catches the chapel light.
+        path('M-65 37 Q0 70 65 37 Q0 84 -65 37','#67332a','#be8051',1.6);
+        path('M-63 38 Q-7 66 41 47',null,'#f9c480',2);
+        flash(0,55,76,color,.21+.48*a,.12);
+        for(let i=0;i<9;i++){
+          const u=(n(i)+.22*t)%1;
+          fade(sin(PI*u)*(.25+a),()=>dot(n(i+26)*122-61,46-94*u,color,2,3))
+        }
+      })
+    }
   }

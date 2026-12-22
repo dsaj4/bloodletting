@@ -5,8 +5,8 @@ subtype: exploration
 status: 探索中
 review: 待审阅
 updated: 2026-12-22
-summary: 器脏圣所蜡百合偏心构图与纵向对话、双盘对照、听潮角灯鹿、养血亭、战利品、标题及地图回归。
-recent_change: 试用左侧完整花冠和右侧纵向问答，分支不再压扁花冠。沿用交易，旧双盘可独立对照。
+summary: 圣所红线问答与蜡百合双分支反馈、听潮角灯鹿、养血亭、战利品、标题及地图回归。
+recent_change: 圣所用细红线串起身体与灵魂，移除分隔线和箭头。身体引起花瓣低垂，灵魂引起花冠舒展和冷焰上浮。
 change_record: docs/development/tasks/T-082-outside-scenes/task.md
 ---
 
@@ -14,9 +14,19 @@ change_record: docs/development/tasks/T-082-outside-scenes/task.md
 
 ## 目标与核心假设
 
+### 器脏圣所 · 红线问答
+
+构建后打开 temple.html 直达 4A。对照[上一版入口](evidence/litany-still.png)与[新版同状态](evidence/cord-still.png)。[待机](evidence/cord.png) · [身体预览](evidence/cord-body.png) · [灵魂预览](evidence/cord-soul.png) · [瓶身选择](evidence/cord-bottle.png) · [心脏选择](evidence/cord-heart.png) · [正常动效实录](evidence/cord.webm)
+
+用户认可偏心构图，希望选项简练并融入环境，蜡百合对两种回答给出不同动作。[本轮试稿](vesper.js)以帷幕垂下的细红线串起两只浅盘，去掉长分隔线、箭头和整行底色。[入口文字](litany.js)只保留回答与重塑对象，数值和原文在分支内查看。
+
+鼠标悬停或键盘聚焦时预演，点选时加深并延续至分支内。身体使花冠低垂合拢，暖光向血池汇聚。灵魂使花瓣向外舒展，冷焰与微光向上浮起。减少动态效果时直接呈现相应静态姿态。[复测](check_rites.py)在减弱动效下分别采样下瓣红通道与花心蓝通道。待机、身体和灵魂读数依次为 182/18、203/53、199/133。
+
+沿用原字体和上版点击区域。1600 × 900 下，[排版](litany.css)文字空间调整为标题 640 × 50、身体 396 × 182、灵魂 311 × 182、两件候选各 396 × 170，其余沿用下表。
+
 ### 器脏圣所 · 烛下问答（构图试验）
 
-构建后由 temple.html 直达本版，或打开[旧双盘](temple-balance.html)。正常游戏 play.html 也可加 ?temple=balance 回看旧版。
+此版留存图像及录像，另可打开[旧双盘](temple-balance.html)。正常游戏 play.html 也可加 ?temple=balance 回看旧版。
 
 [旧版入口](evidence/balance.png) · [新版同状态](evidence/litany-still.png) · [待机](evidence/litany.png) · [瓶身选中](evidence/litany-bottle.png) · [心脏选中](evidence/litany-heart.png) · [实录](evidence/litany.webm)
 
@@ -196,7 +206,7 @@ change_record: docs/development/tasks/T-082-outside-scenes/task.md
 | 0.672 至 1.362 秒 | 法阵亮足，保持原节点选择。此时仍在地图，战斗未开始。 |
 | 1.362 至 1.65 秒 | 按原速度淡出。结束时只调用一次原进场逻辑。 |
 
-不动战桌、字体、文字框、热区、掉落、战斗计时与判定。生成页 SHA-256 为 2d666dacbea807ebd278b106663f0b03383270dee363b32baa4e4dca8e5fba10。
+不动战桌、字体、文字框、热区、掉落、战斗计时与判定。生成页 SHA-256 为 9cb4869b16a5892b11d791a983cb6307db5fce02f95eddaffdcd885a95d6ff30。
 
 ### 复测
 

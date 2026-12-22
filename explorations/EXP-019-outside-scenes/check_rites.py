@@ -83,6 +83,19 @@ def check(browser, file, touch, updated, balance=False):
             frame = page.screenshot(path=dest)
             if name in ('tide','temple'):
                 assert frame == page.screenshot()
+    def flower():
+        # Sample the hollow and the lower petals at rest in reduced motion.
+        return ev('''()=>{
+            const canvas=document.getElementById('paint'), ctx=canvas.getContext('2d');
+            const k=canvas.width/1600;
+            function average(x,y,w,h,channel){
+                const data=ctx.getImageData(x*k,y*k,w*k,h*k).data;
+                let total=0;
+                for(let i=channel;i<data.length;i+=4)total+=data[i];
+                return Math.round(total*4/data.length)
+            }
+            return [average(335,494,198,92,0),average(412,352,44,114,2)]
+        }''')
     visit('5C',7)
     assert page.locator('[data-key=seal]').is_disabled()
     press('leave')
@@ -97,12 +110,28 @@ def check(browser, file, touch, updated, balance=False):
     assert ev('state.heartL===24 && Voyage.run.stash.length===2')
     visit('4A')
     shot('temple')
+    litany=updated and not balance
+    if litany:
+        page.mouse.move(1,1)
+        idle=flower()
+        if not touch:
+            for key,channel in [('bottle',0),('heart',1)]:
+                page.hover('[data-key='+key+']')
+                assert flower()[channel]>idle[channel]
+                page.screenshot(path=out/('focus-'+key+'.png'))
     press('heart')
     assert ev('state.axis===0')
     shot('hearts')
+    if litany:
+        spirit=flower()
     press('back','bottle')
     assert ev('state.axis===1')
     shot('bottles')
+    if litany:
+        body=flower()
+        print('lower red / central blue',idle,body,spirit,flush=True)
+        assert body[0]>idle[0] and spirit[1]>idle[1]
+        assert body[0]>spirit[0] and spirit[1]>body[1]
     press('offer2')
     if updated:
         assert '退仓' in page.locator('.returnValue').inner_text()

@@ -1,7 +1,7 @@
   // The scene keeps the original Temple.press and Rite.plan. Only the presentation changes.
   const Litany=(()=>{
     const cx=1180,w=640,left=cx-w/2;
-    const rows=[410,600],offers=[514,212,388];
+    const offers=[514,212,388];
     const selected=(s,value)=>s.picked===value?' chosen':'';
     const action=(key,x,y,width,height,text,title,cls,off=false)=>
       button(key,x,y,width,height,text,title,'verse '+cls,off);
@@ -11,8 +11,8 @@
       if(s.axis===null){
         return heading('蜡百合司祭',154)+
           note(cx,245,w,'「你愿将什么交给我？」','verse voice',78)+
-          action('bottle',cx,rows[0],w,182,line('身体','重塑瓶身，改变形状或容量。'),'身体，查看瓶身的更换与强化','reply')+
-          action('heart',cx,rows[1],w,182,line('灵魂','重塑心脏，改变上限或流速。'),'灵魂，查看心脏的更换与强化','reply soul')+
+          action('bottle',cx,410,w,182,line('身体','重塑瓶身'),'身体，查看瓶身的更换与强化','reply')+
+          action('heart',cx,600,w,182,line('灵魂','重塑心脏'),'灵魂，查看心脏的更换与强化','reply soul')+
           action('leave',cx,790,282,91,'默然离开','离开圣所，保留原装','hush')
       }
       const family=s.axis?bottles:hearts,bonus=s.axis?'每行容量 +1 L':'心血上限 +6 L';
@@ -54,27 +54,18 @@
       }
       return html+action('leave',1444,801,112,90,'离开','离开圣所，保留原装','vow hush')
     }
-    function rule(y){
-      const g=Ferry.grad(left,0,left+w,0,'#bd753800','#9b5a2f','#633729','#bc733800');
-      stroke([left,y,left+w,y],g,2);
-      shape([left+25,y,left+41,y-5,left+53,y,left+41,y+5],'#c69355',null)
-    }
     function paint(s,t,h,a){
       const idle=s.axis===null,swap=a?.kind==='consecrate',mark=a?.kind==='mark';
       const q=a?.kind==='present'?ease(a.p):1,p=swap||mark?a.p:0,glow=sin(PI*p);
-      const hue=idle?(h==='heart'?'#4ef1ea':h==='bottle'?'#ff992e':null):(s.axis?'#ff992e':'#4ef1ea');
-      Apse.vigil(t,glow,hue);
-      if(idle){
-        for(let i=0;i<2;i++)Apse.token(i?1:-1,left+114,rows[i],t,h===(i?'heart':'bottle'));
-        for(let y of [315,505,695])rule(y);
-        return
-      }
-      for(let y of [124,300,476,555,743])rule(y);
+      // Preview on focus, then sustain the chosen response even after the pointer leaves.
+      const answer=idle?(h==='heart'?1:h==='bottle'?-1:0):(s.axis?-1:1);
+      Apse.vigil(t,glow,answer,idle,a?.kind==='present'?sin(PI*a.p):0);
+      if(idle)return;
       for(let n of [1,2]){
         const x=left+110,y=offers[n],hot=h==='offer'+n||s.picked===n;
         fade(q*(swap&&s.picked!==n?1-ease(p*4):1),()=>{
           const k=(.87+.13*q)*(hot?1.035:1);
-          if(hot)flash(x,y,118,'#ff8034',.21);
+          if(hot)flash(x,y,118,s.axis?'#ff8034':'#8dccde',.21);
           if(swap&&s.picked===n)aureole(x,y,75,t,glow);
           display(s,s.axis,n,x,y+(s.axis&&n===2?4:0),s.axis?[0,.55,.481][n]*k:.61*k,t,swap&&s.picked===n?PI*2*ease(p):0)
         })

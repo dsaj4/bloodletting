@@ -114,7 +114,7 @@ plate = part[part.index("  function plate(w,h,fn,grain=true){", start):part.inde
 lily = (here/'lily.js').read_text(encoding='utf-8-sig')
 lily += (here/'vesper.js').read_text(encoding='utf8')
 part = part[:start] + "\n  let seed=719;const roll=()=>noise(seed++);\n" + plate + lily + part[end:]
-patch("return {paint,handsAt,plate}", "return {paint,plate,vigil,token}")
+patch("return {paint,handsAt,plate}", "return {paint,plate,vigil}")
 # Only replace the display functions. The original press handler owns all transactions.
 start = part.index("  const med=", part.index("const Temple=(()=>{"))
 end = part.index("  function star(", start)
