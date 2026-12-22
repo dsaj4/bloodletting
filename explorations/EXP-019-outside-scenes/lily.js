@@ -54,7 +54,7 @@
       shape([x,0,x+4,0,x+(x-800)*7+46,502,x+(x-800)*7,502],'#b1dfff09',null)
     }
     light(800,0,91,'#a0d4ff',.43,3);
-    // Velvet sleeves fall away from the palms. Worn damask borders.
+    // Worn damask borders.
     pair(f=>{
       path('M-4 431 Q190 171 389 287 C518 343 618 397 838 326 L845 804 H-4Z',
         grad(10,335,70,758,'#211421','#07060e','#140a10'),dark,6);
@@ -89,6 +89,7 @@
           i%2?'#33151b':'#622a21','#1a0c13',4)
       }
     });
+    for(let x of [367,1233])light(x,422,259,'#06040b',.8,1.46);
     light(800,687,455,'#07040b',.75);
     light(800,751,245,'#b31c11',.48);
     // Altar with reflections broken by joints and droplets.
@@ -234,96 +235,133 @@
       },1,1,a+PI/2)
     }
   }
-  function wax(x,y,h,w){
-    path(`M${x-w} ${y} q${w} 12 ${2*w} 0 l${-w*.8} ${h} q4 18 -5 11 Z`,
-      grad(x,y,x,y+h,'#e09960','#945034','#ffae52'),'#4d2020',1.7);
-    dot(x-1,y+h+4,ivory,2,5)
-  }
-  function digit(nodes){
-    // Tapered phalanges, creases and a loop of red votive thread.
-    for(let j=0;j<nodes.length-1;j++){
-      const [x,y,r]=nodes[j],[u,v,z]=nodes[j+1],h=Math.hypot(u-x,v-y);
-      at(x,y,()=>{
-        const skin=grad(0,-r,0,r,'#fff5bc','#f6b870','#bd6941','#63302c','#230f1a');
-        path(`M0 ${-r} L${h} ${-z} Q${h+z*1.7} 0 ${h} ${z} L0 ${r} Q${-r*1.45} 0 0 ${-r}`,skin,'#462026',2);
-        stroke([2,-r+1,h*.61,-r*.58-z*.35,h,-z],ivory,2.2);
-        if(j===nodes.length-2){
-          shape([h*.12,-r*.54,h*.53,-r*.62,h+4,-2,h*.7,1,h*.16,1],'#f8d59a','#975940',1.7)
-        }else{
-          for(let k=0;k<4;k++){
-            const a=h-9+k*3;
-            stroke([a,-z*.55,a-4,0,a-2,z*.66],'#63262a91',1.7)
-          }
-        }
-        if(j===1){
-          for(let k=-1;k<=1;k++){
-            const a=h*.27+k*4;
-            stroke([a,-r-2,a-4,-2,a-1,r],dark,4);
-            stroke([a,-r-2,a-4,-2,a-1,r],'#ae1220',2.8);
-            dot(a-3,-r+4,'#ff6944',3,4)
-          }
-        }
-      },1,1,Math.atan2(v-y,u-x))
-    }
-  }
-  function palm(f){
-    path('M55 57 Q209 -58 407 -138 L412 218 Q226 113 47 73Z',
-      grad(151,-21,182,117,'#301417','#0b080e','#271114'),dark,6);
-    for(let i=0;i<10;i++){
-      const x=119+i*11;
-      path(`M${x} -3 Q${x+42} 47 ${x+6} 101`,null,i%2?'#10080e':'#65382c',6)
-    }
-    for(let i=0;i<19;i++){
-      const x=182+7*i,y=-22-3*i;
-      stroke([x,y,x+15,y+27,x+11,y+38,x+4,y+26,x+24,y+10],i%3?'#5b3127':'#986039',2);
-      stroke([x,86+i*2,x+10,68+i*2,x+4,72+i*2,x+15,83+i*2],'#713e27',2)
-    }
-    for(let i=0;i<11;i++)wax(97+i*6,14,47+n(i+9+f)*65,9);
-    digit([[67,21,41],[117,-11,32],[146,-66,22],[187,-91,5]]);
-    path('M-152 -1 Q-67 -30 52 -11 Q92 -14 107 -44 Q153 4 127 68 C62 109 -41 102 -116 60Z',
-      grad(0,-17,0,91,'#ffed9e','#f29b4e','#ae5936','#4c1f20','#210d18'),'#592522',4);
-    path('M-133 0 Q-44 -25 2 -9 Q49 -1 100 -32 Q41 32 -120 23Z',
-      grad(0,-24,0,27,'#fff3ad','#ffab50','#c96834'));
-    for(let j=0;j<10;j++){
-      const x=-81+j*18;
-      path(`M${x} 9 q-16 24 25 47`,null,'#71262183',2);
-      dot(x,11,ivory,5)
-    }
-    for(let i=0;i<5;i++)wax(-97+i*39,64+18*sin(i*.75),7+18*n(i+f),5);
-    for(let j=0;j<4;j++){
-      path(`M${-94+j*8} 1 Q-4 ${13+j*6} 71 -8`,null,'#aa48228a',1.8)
-    }
-    for(let j=0;j<38;j++){
-      const x=n(j)*183-105,y=n(j+45)*22;
-      dot(x,y,j%3?'#8d2d211f':'#ffefac8b',3,3)
-    }
-    flash(0,-14,145,'#ff8e1d',.39,.51)
-  }
-  function fingers(){
-    light(0,54,124,'#2a1017',.34,.34);
-    for(let i=3;i>=0;i--){
-      const x=-105+i*41,y=40+9*sin(i);
-      digit([[x+26,y+22,24],[x-21,y+1,20],[x-41,y-17,14],[x-54,y-45+3*i,3]]);
-      const u=x-27,v=y-11;
-      if(i===1||i===3){
-        path(`M${u} ${v} q-37 14 -5 25 q24 -28 34 -8 q1 22 -29 -12 l7 68`,null,'#770c1e',3);
-        dot(u+6,v+68,'#de442a',4,5)
+  // The beam rotates about the calyx. Both pans stay level under gravity.
+  function beam(){
+    pair(()=>{
+      path('M0 136 L214 136 Q371 183 469 126 L443 162 Q352 208 218 160 H0Z',
+        grad(0,131,0,181,'#f4b968','#583332','#1c101c','#ac693a'),dark,6);
+      path('M27 140 L214 140 Q369 188 466 129',null,amber,3);
+      path('M195 140 Q365 121 444 146 Q341 69 229 139',null,'#ac693a',5);
+      for(let i=0;i<10;i++){
+        const x=322+i*12;
+        stroke([x,157-i, x+3,150-i, x+7,157-i],'#e5a358',2)
       }
-      stroke([u,v,u+27,v+34,u+48,v+41],'#650e17',3)
+      for(let r of [15,10,5])oval(433,154,r,r,r===5?'#d44322':'#301821',r===10?amber:'#ab683c',3);
+      dot(429,150,ivory,4)
+    })
+  }
+  function pan(){
+    const bronze=grad(-182,0,175,0,'#4b2421','#fec576','#9c4d29','#41212b','#23101a','#914627','#ffce79','#542523');
+    for(let f of [-1,1])at(0,0,()=>{
+      chain(0,-364,117,-253,14,'#bc7840');
+      chain(117,-253,164,-2,14,'#cf8b49');
+      path('M-1 -351 Q67 -240 117 -253 L104 -269 Q98 -225 124 -217',null,'#ae6440',3);
+      jewel(117,-253,8,'#b52a26',1.6);
+      for(let i=0;i<5;i++){
+        const x=121+i*9,y=-247+i*51;
+        dot(x-3,y,ivory,3,4);
+        oval(x,y+4,5,4,null,'#cc8c4f',2)
+      }
+      path('M152 14 L177 -26 L184 -7 L195 -41 L197 -5 L153 30Z','#5c2b22','#bc783b',3)
+    },f,1);
+    oval(0,-362,10,13,null,'#efab52',4);
+    path('M-180 0 Q-155 50 -46 53 L0 76 L46 53 Q155 50 180 0Z',bronze,dark,5);
+    for(let i=-10;i<=10;i++){
+      const u=i*15,v=44-i*i*.19;
+      shape([u-7,13,u,v,u+7,13],i%2?'#301521':'#552222','#f2a353',1.6);
+      dot(u,v-4,amber,3,4)
     }
+    path('M-160 21 Q0 92 160 21',null,'#a05e39',4);
+    oval(0,0,181,22,bronze,dark,4);
+    oval(0,-4,181,21,'#441d20','#fac57a',4);
+    oval(0,-4,170,16,'#190d14','#ba6434',3);
+    oval(0,-4,143,12,'#7e2920','#522020',2);
+    for(let j=0;j<85;j++){
+      const x=168*cos(j*2.4),y=-4+17*sin(j*2.4);
+      dot(x,y,j%3?'#58201a':ivory,4)
+    }
+    jewel(0,46,15,'#a8191f',1.65);
+    stroke([-9,43,0,25,4,33],ivory,2)
+  }
+  // Ivory vertebrae and an open, empty rib cage.
+  function body(){
+    const bone=grad(-83,0,84,0,'#7d4234','#f7c48a','#ffeeb8','#ac6747','#fbdaa0','#7f4331');
+    for(let i=0;i<16;i++){
+      const v=-104+i*14,w=10+5*sin(i*.7);
+      shape([-w,v-5,0,v-1,w,v-5,w-4,v+5,0,v+11,4-w,v+5],bone,'#482124',2);
+      dot(-4,v+3,ivory,6,3)
+    }
+    for(let f of [-1,1])at(0,0,()=>{
+      path('M3 -65 Q27 -91 70 -78 L94 -58 L77 -59 Q44 -77 5 -45Z',bone,'#482124',3);
+      stroke([7,-64,38,-80,65,-77,88,-61],ivory,3);
+      for(let i=0;i<7;i++){
+        const v=-52+i*17,r=65+20*sin(i*.61),u=i<4?7:13+(i-4)*12;
+        const d='M4 '+v+' C'+(r-9)+' '+(v-41)+' '+(r+39)+' '+(v+2)+' '+u+' '+(v+19);
+        path(d,null,'#3f1a1c',15);
+        path(d,null,'#a65d36',11);
+        at(-1,-3,()=>path(d,null,bone,7));
+        at(0,-5,()=>path(d,null,ivory,2));
+        dot(u,v+15,ivory,4,3)
+      }
+    },f,1);
+    shape([-15,-57,0,-48,15,-57,8,8,0,36,-8,7],bone,'#743322',3);
+    stroke([-11,-53,-4,-28,0,21],ivory,3);
+    for(let i=0;i<85;i++)dot(138*n(i)-69,134*n(i+45)-74,i%4?'#63201855':'#fff1be93',3,3)
+  }
+  function spirit(){
+    for(let f of [-1,1])at(0,0,()=>{
+      for(let i=0;i<6;i++){
+        const y=i*14-12,u=110-i*10,v=-89+i*30;
+        path('M18 '+y+' Q70 '+(y-3)+' '+u+' '+v+' Q'+(u-9)+' '+(v+58)+' 26 '+(y+24)+'Z',
+          grad(25,y,u,v,'#221937','#375875','#7cb6b5','#ffe5a9'),'#171023',4);
+        stroke([30,y+19,u-17,v+28,u,v],'#9ccdc7',2)
+      }
+    },f,1);
+    path('M0 93 C-92 26 5 -50 -28 -114 Q57 -85 28 8 L49 -17 Q75 35 0 93Z',
+      grad(0,-98,0,89,'#215383','#429396','#87ecdc','#fffaca'),'#74b6c7',3);
+    path('M0 90 Q-37 44 7 -47 Q0 17 27 6 Q36 52 0 90','#e8fff0','#b9ffef',2);
+    path('M-26 84 Q-101 32 -36 -43 Q-63 27 -26 84',null,'#8dd9d4',3);
+    shape([0,-15,13,34,0,66,-13,34],'#285376','#fffecc',3);
+    oval(0,34,4,10,ivory)
   }
   let art;
   function prepare(){
     if(art)return;
     const full=fn=>plate(800,450,fn);
     const flower=fn=>plate(360,330,()=>at(-440,0,fn));
-    const hand=fn=>plate(300,174,()=>at(212,138,fn));
+    const emblem=fn=>plate(132,136,()=>at(132,136,fn));
     art={back:full(sanctuary),halo:flower(halo),throat:flower(throat),
       wings:[-1,1].map(f=>flower(()=>at(800,0,()=>side(f),f,1))),
-      hood:flower(hood),palm:[-1,1].map(f=>hand(()=>palm(f))),tips:hand(fingers)}
+      hood:flower(hood),beam:full(beam),pan:plate(212,244,()=>at(212,399,pan)),
+      body:emblem(body),spirit:emblem(spirit)}
   }
-  function handsAt(f,front,lift=0){
-    at(800+433*f,546-lift,()=>c.drawImage(front?art.tips:art.palm[f>0?1:0],-212,-138,600,348),f,1)
+  let lastFrame=0,lean=0;
+  function scales(t,bias,q,render){
+    // Dampen the beam only. Timing of the selection and payment is unchanged.
+    const elapsed=t-lastFrame;
+    lean=quiet||elapsed<=0||elapsed>.2?bias:mix(lean,bias,1-Math.exp(-13*elapsed));
+    lastFrame=t;
+    const tilt=round(4*sin(t*1.21)+lean*13);
+    at(800,136,()=>c.drawImage(art.beam,-800,-154,1600,900),1,1,tilt/433);
+    for(let f of [-1,1]){
+      const x=800+433*f,y=500+f*tilt,hot=f===bias;
+      at(x,y,()=>{
+        const color=f<0?'#ff862d':'#60ebe9';
+        c.drawImage(art.pan,-212,-399,424,488);
+        flash(0,-4,183,'#ff8c23',hot?.54:.29,.25);
+        fade(1-q,()=>{
+          const v=-150+5*sin(t*1.32+f);
+          flash(0,v,172,color,(hot?.45:.24)+.04*sin(t*1.8));
+          c.drawImage(f<0?art.body:art.spirit,-132,v-136,264,272);
+          flash(0,-9,120,color,.31,.19);
+          for(let i=0;i<23;i++){
+            const a=(t*.24+n(i))%1,u=98*(2*n(i+42)-1);
+            fade(sin(PI*a)*.8,()=>dot(u+6*sin(t+i),-14-a*227,i%3?color:ivory,3,4))
+          }
+        })
+      });
+      if(q)render(f,x,y)
+    }
   }
   function offering(t,q,tip){
     // The same clock drives the falling bead and the wavefront after impact.
@@ -354,7 +392,7 @@
       dot(x,789+j*4,j%3?'#fb412487':'#ffb64688',3+n(j+4)*21,2)
     }
   }
-  function paint(t,glow,q){
+  function paint(t,glow,q,bias,render){
     prepare();c.drawImage(art.back,0,0,1600,900);
     for(const [x,y,k] of candles)at(x,y,()=>{
       const dx=4*sin(t*3+x)+3*sin(t*6+y);
@@ -363,6 +401,7 @@
       shape([0,3,-7,-6,dx,-31,7,-10],ivory,null);
       stroke([0,5,1,-6],dark,3)
     },k);
+    scales(t,bias,q,render);
     const breath=sin(t*1.22),dy=2*round(3*breath-29*q),sy=1-.38*q;
     const show=img=>c.drawImage(img,440,0,720,660);
     at(0,-38*q,()=>show(art.halo),1,1-.21*q);
@@ -383,9 +422,5 @@
     if(q)light(800,778,342,'#07060d',.91*q,.27);
     fade(1-q,()=>offering(t,q,dy+sy*611));
     if(glow)flash(800,324,341,'#ff5319',glow*.45);
-    for(let f of [-1,1]){
-      const a=(t*.29+f*.23+1)%1;
-      fade(sin(PI*a)*.79,()=>dot(800+f*566,637+80*a*a,amber,3,6))
-    }
     motes(t,800,685,1480,642,63,'#f1ae62',1,.37)
   }

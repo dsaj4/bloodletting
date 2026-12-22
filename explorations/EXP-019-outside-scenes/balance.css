@@ -1,0 +1,40 @@
+#stage.temple .hit,#stage.temple .question,#stage.temple .oracle,#stage.temple .returnValue{
+  font: bold 29px/1.2 var(--serif);
+  color:#ffe0a0;
+}
+#stage.temple .question{font-size:34px;letter-spacing:3px;color:#ffeac7}
+.temple .answer,.temple .oracle{display:flex;flex-direction:column;gap:5px;pointer-events:none}
+.temple .answer{position:absolute;bottom:0;width:100%;align-items:center}
+.temple .answer b{display:flex;align-items:center;gap:12px;letter-spacing:2px}
+.temple .answer b::before,.temple .answer b::after{
+  content:"";width:28px;height:9px;background:linear-gradient(90deg,transparent,#e6954c);
+  clip-path:polygon(0 38%,72% 38%,85% 0,100% 50%,85% 100%,72% 62%,0 62%)
+}
+.temple .answer b::after{transform:scaleX(-1)}
+.temple .answer small,.temple .oracle span,.temple .oracle small,#stage.temple .returnValue{
+  font:24px/1.35 var(--body);letter-spacing:0;color:#efd4b2
+}
+.temple .panChoice:not(.vow) b{font-size:38px;letter-spacing:6px}
+.temple .panChoice[data-key=heart] b{color:#bcf1e4}
+.temple .oracle{background:radial-gradient(ellipse,#08040bfa 25%,#09060cba 55%,transparent 74%);justify-content:center;gap:10px}
+.temple .oracle b{font-size:31px;letter-spacing:1px}
+.temple .oracle span{max-width:426px;text-wrap:balance}
+.temple .oracle small,#stage.temple .returnValue{color:#ffbe7a}
+.temple .keepChoice .answer,.temple .moveSeal .answer{
+  padding:7px 0;background:linear-gradient(90deg,transparent,#41191bee 23%,#41191bee 77%,transparent);
+  border-block:2px solid;border-image:linear-gradient(90deg,transparent,#d78c4e,transparent) 1
+}
+.temple .moveSeal .answer{bottom:13px}
+.temple .moveSeal small{color:#ff9882}
+#stage.temple .hit[aria-disabled=true] .answer{filter:grayscale(.9);opacity:.72}
+#stage.temple .minor,#stage.temple .confirmRite{
+  background:radial-gradient(ellipse closest-side,#2f1519 24%,transparent);
+  text-decoration:underline;text-decoration-color:#b06e3b;text-underline-offset:10px
+}
+#stage.temple .confirmRite{color:#fff2bf;font-size:32px}
+#stage.temple .hit:is(.chosen,:hover,:focus-visible):not([aria-disabled=true]),
+#stage.temple .hit:is(.chosen,:hover,:focus-visible):not([aria-disabled=true]) b{
+  color:#fff7d8;text-shadow:0 0 5px black,0 0 14px #ea7426,0 0 26px #fd6f13
+}
+.temple .chosen .answer b::before,.temple .chosen .answer b::after{background:#fff1ac}
+.temple .chosen .answer b{text-decoration:underline;text-decoration-color:#eab15e;text-underline-offset:4px}

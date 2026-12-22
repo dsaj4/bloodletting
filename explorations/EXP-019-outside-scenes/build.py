@@ -113,12 +113,17 @@ end = part.index("  return {paint,handsAt,plate}", start)
 plate = part[part.index("  function plate(w,h,fn,grain=true){", start):part.index("  let back,base,tips;", start)]
 lily = (here/'lily.js').read_text(encoding='utf-8-sig')
 part = part[:start] + "\n  let seed=719;const roll=()=>noise(seed++);\n" + plate + lily + part[end:]
-start = part.index("  function votive(t){")
-end = part.index("  function paint(s,t,h,anim){", start)
-part = part[:start] + part[end:]
-patch("""    Apse.paint(t,active);
-    if(idle||show)fade(idle?1:1-q,()=>votive(t));""",
-      "    Apse.paint(t,active,idle?0:q);")
+patch("return {paint,handsAt,plate}", "return {paint,plate}")
+# Only replace the display functions. The original press handler owns all transactions.
+start = part.index("  const med=", part.index("const Temple=(()=>{"))
+end = part.index("  function star(", start)
+part = part[:start] + (here/'balance.js').read_text(encoding='utf8') + part[end:]
+for first, following in [("sealBowl(s,t,h)", "blessing(s,t,p)"), ("votive(t)", "press(s,key,kbd)")]:
+    start = part.index("  function " + first + "{", part.index("const Temple=(()=>{"))
+    end = part.index("  function " + following + "{", start)
+    part = part[:start] + part[end:]
+patch("['bonus','temple'].includes(state.screen)?'heart'", "state.screen==='temple'?'bottle':state.screen==='bonus'?'heart'")
+part = part.replace('</style>', (here/'balance.css').read_text(encoding='utf8') + '</style>', 1)
 html = part
 target = here / "play.html"
 output = html.encode()

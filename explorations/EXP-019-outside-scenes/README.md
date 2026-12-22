@@ -5,8 +5,8 @@ subtype: exploration
 status: 探索中
 review: 待审阅
 updated: 2026-12-22
-summary: 器脏圣所蜡百合司祭、听潮角灯鹿原生像素实机、养血亭、战利品、标题与地图回归。
-recent_change: 按 C 重绘蜡百合司祭，加入花冠抬升、血滴涟漪和融蜡双手，附两条选择页对照与实录。
+summary: 器脏圣所天平与身体、灵魂对话选择，听潮角灯鹿、养血亭、战利品、标题及地图回归。
+recent_change: 蜡百合双手改悬盘，入口左身体右灵魂，器物只在两侧展示，中央改为说明与原装强化文字。
 change_record: docs/development/tasks/T-082-outside-scenes/task.md
 ---
 
@@ -14,7 +14,25 @@ change_record: docs/development/tasks/T-082-outside-scenes/task.md
 
 ## 目标与核心假设
 
-### 器脏圣所 · 蜡百合司祭
+### 器脏圣所 · 身体与灵魂
+
+[蜡手旧版](evidence/lily-still.png) · [天平入口](evidence/balance.png) · [身体](evidence/balance-bottle.png) · [灵魂](evidence/balance-heart.png) · [选中后](evidence/balance-selected.png) · [实录](evidence/balance.webm)
+
+打开 temple.html 直达 4A。用户要求用天平替换双手，入口以对话选择身体或灵魂，中间仅显示文字。[天平](lily.js) 左盘试用肋骨象征身体，右盘试用有翼幽火象征灵魂。司祭的问句和两种象征为本轮试稿。进入对应分支后，两件候选留在盘上，点选让天平倾斜，中央显示说明及数值变化。点击强化原装文字可保留原装，再按确认生效。[展示逻辑](balance.js) 与[排版](balance.css) 仅用于本探索，交易仍走底版。
+
+1600 × 900 设计坐标下可用文字宽高如下，字体沿用底版。
+
+| 位置 | 宽 × 高 |
+| --- | --- |
+| 入口问句 | 754 × 66 |
+| 身体、灵魂及副行 | 375 × 84、377 × 84 |
+| 两侧器物名与数值 | 各 387 × 80 |
+| 中央说明 | 449 × 196，说明正文最大宽 426 |
+| 强化原装与增量 | 302 × 90 |
+| 退仓、回收或转印效果 | 529 × 50 |
+| 返回、转印、确认、离开 | 114 × 102、178 × 97、155 × 117、119 × 115 |
+
+### 器脏圣所 · 蜡百合司祭（历史对照）
 
 [上一版](evidence/temple-new.png) · [同状态对照](evidence/lily-still.png) · [待机](evidence/lily.png) · [心脏](evidence/lily-heart.png) · [血瓶](evidence/lily-bottle.png) · [正常动效实录](evidence/lily.webm)
 
@@ -63,7 +81,7 @@ change_record: docs/development/tasks/T-082-outside-scenes/task.md
 - 听潮历史对照 [原画面](evidence/tide-old.png) · [精修](evidence/tide-new.png) · [托起](evidence/raised-new.png) · [实录](evidence/tide.webm)。远岸回廊和塔楼映入水面。试用兜帽下的发光鳃丝与卷曲触腕，末端各自摆动，随叩灯短暂亮起。
 - 圣所历史对照 [原画面](evidence/temple-old.png) · [精修](evidence/temple-new.png) · [心脏](evidence/hearts-new.png) · [瓶身](evidence/bottles-new.png) · [实录](evidence/temple.webm)。金面具和指节加镶饰，肩羽随呼吸起伏，彩窗、投光、烛烟分层绘制。
 - [场景增量](rites.js)沿用标题的 800 × 450 分层画法，动态细节叠在原画面坐标上。底版仍为 r1。仅在两处展示时使用 e39d02e 中 release-20261221-r3/legacy-plates.json 的 VSL-0012、RLC-0003 转面与 17 件旧器物的 rack 图集。字号、热区和文字框未变。
-- [复测](check_rites.py)参数同 check.py。种子 24，缩短路线，鼠标与模拟触控各比对 35 个状态的热区、选择与资源。覆盖听潮不足、放回、支付、离开和圣所返回、转印、原装强化、更换及整备回图。录像为正常动效，截图为减弱动效。造型待审阅。
+- [复测](check_rites.py)参数同 check.py。种子 24，缩短路线，鼠标与模拟触控各比对 41 个状态的热区、选择与资源。入口按用户要求对调两侧动作，保留两个热区尺寸并单独断言映射。覆盖听潮不足、放回、支付、离开和圣所返回、转印、原装强化、更换及整备回图。录像为正常动效，截图为减弱动效。造型待审阅。
 
 ### 战利品与养血亭
 
@@ -158,7 +176,7 @@ change_record: docs/development/tasks/T-082-outside-scenes/task.md
 | 0.672 至 1.362 秒 | 法阵亮足，保持原节点选择。此时仍在地图，战斗未开始。 |
 | 1.362 至 1.65 秒 | 按原速度淡出。结束时只调用一次原进场逻辑。 |
 
-不动战桌、字体、文字框、热区、掉落、战斗计时与判定。生成页 SHA-256 为 10f29a4763a776177969a246a62f92f6723f05dc5c29334e33d83b345bed9512。
+不动战桌、字体、文字框、热区、掉落、战斗计时与判定。生成页 SHA-256 为 4706657863a5d7c519b98fe25f64a901f441fa86f363394fc287f36389f18109。
 
 ### 复测
 
