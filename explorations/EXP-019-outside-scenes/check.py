@@ -92,9 +92,30 @@ def play(browser, file, width, touch, quiet=True):
     wait("state.screen==='loot'&&!anim", timeout=20000)
     gains = ev("[Voyage.run.loot,state.gold,state.heartL]")
     assert gains[1] == battle["cash"]
+    variant = "new" if file == candidate else "old"
+    def capture(scene):
+        if quiet:
+            frame(variant+"-"+scene)
+
+    def reading():
+        return ev("""()=>{
+          const text=document.querySelector('.prize .effectBody');
+          return !!text && text.textContent===Journey.prize(state).desc
+        }""")
+
     press("pick0")
+    capture("loot")
+    assert reading() == (file == candidate)
     press("lens")
+    assert reading() == (file == baseline)
     assert ev("state.lens")
+    if file == candidate:
+        press("pick1")
+        assert reading()
+        press("pick0")
+        assert reading()
+        p.keyboard.press("i")
+        assert not reading()
     press("lens")
     press("pick0")
     assert ev("state.picked===null")
@@ -105,6 +126,39 @@ def play(browser, file, width, touch, quiet=True):
     assert result == ["1A", ["2A","2B"], gains[1]+(5 if touch else 0), gains[2],
                       [] if touch else [gains[0][0]]], result
     unchanged("returned")
+    if quiet:
+        # Isolate the rest screen after the verified reward. Only the route is
+        # shortened here. Keep the real hero, original scene and confirmation.
+        ev("""()=>{
+          Voyage.run.open=['3C'];
+          Voyage.sync(state);
+          if(!Journey.pass(state,'3C'))throw Error('rest');
+          cross(false)
+        }""")
+        capture("rest")
+        boxes.append(geometry())
+        press("heal")
+        capture("heal")
+        press("heal")
+        assert ev("state.picked===null && state.heartL") == gains[2]
+        press("heal")
+        press("tend")
+        wait("state.screen==='map'&&!anim")
+        assert ev("[state.heartL,state.maxL,state.gold]") == [60,60,result[2]]
+        ev("""()=>{
+          Voyage.run.open=['7A'];
+          Voyage.sync(state);
+          Journey.pass(state,'7A');
+          cross(false)
+        }""")
+        assert key("heal").is_disabled()
+        assert key("tend").count()==0
+        # Low health fixture separates a 40% restore from a refill to max.
+        ev("Voyage.run.hero.hp=12; Voyage.sync(state); update(); draw()")
+        press("heal")
+        press("tend")
+        wait("state.screen==='map'&&!anim")
+        assert ev("[state.heartL,state.maxL,state.gold]") == [36,60,result[2]]
     if file == candidate and not quiet:
         key("2A").click()
         assert ev("anim.kind==='sail' && anim.duration===.96 && !anim.holdSeconds")

@@ -57,6 +57,22 @@ html = html.replace('Chapel.paint(t,focus,progress,ring,sw,pull);',
         cover.style.opacity=1-ease((progress-.12)/.63);''', 1)
 html = html.replace('const dy=43*Math.max(ease(progress*5),pull);',
                     'const dy=10*Math.max(ease(progress*5),pull);', 1)
+# Keep lens as the alternate-view flag so picking, Escape and audio stay intact.
+part = html
+patch("  const holding=s=>Number.isInteger(s.picked);",
+      '''  const holding=s=>Number.isInteger(s.picked);
+  const reading=(s,p)=>p.tide?!s.lens:s.lens;''')
+patch("s.lens?'还原铭牌':'放大铭牌，I'", "reading(s,p)?'还原铭牌':'放大铭牌，I'")
+patch("if(s.lens)html+=note(", "if(reading(s,p))html+=note(")
+patch("announce(s.lens?v.name+", "announce(reading(s,v)?v.name+")
+patch("}else if(s.lens){", "}else if(reading(s,p)){")
+patch("if(!s.lens)stroke([-4,-12,-4,6]", "if(!reading(s,p))stroke([-4,-12,-4,6]")
+patch("  function fountain(t,hi,full,p){",
+      (here / 'spring.js').read_text(encoding='utf8')+'  function fountain(t,hi,full,p){')
+patch("vessel('spring',x,y,193+rise*20,.19*sin(.78*t),.15);",
+      "springFlask(x,y,t,rise,hi&&!full);")
+patch("drop(x,325+67*a*a,3+a*3)", "drop(x,325+(y-411)*a*a,3+a*3)")
+html = part
 target = here / "play.html"
 output = html.encode()
 target.write_bytes(output)

@@ -4,15 +4,20 @@ kind: proposal
 subtype: exploration
 status: 探索中
 review: 待审阅
-updated: 2026-12-21
-summary: 长阶圣堂待机窗光与心跳、历版原生像素机位及战外流程对照。
-recent_change: 默认第十版，彩窗明暗和祭坛心跳各自变化。按 9 看悬滴，按 0 返回心脏。
+updated: 2026-12-22
+summary: 战利品原文、养血亭回血瓶、标题与地图踏入的样机和复测。
+recent_change: 选中战利品即展示效果原文，重绘养血亭血瓶，补测回血与满血锁定。
 change_record: docs/development/tasks/T-082-outside-scenes/task.md
 ---
 
 # EXP-019 战外场景调整
 
 ## 目标与核心假设
+
+### 战利品与养血亭
+
+- 战利品 [原数值](evidence/loot-old.png) · [默认原文](evidence/loot-new.png) · [空心弹排版样例](evidence/loot-shell.png)。选中或换选即显示原铭牌，放大镜与 I 切换数值。沿用 1600 × 900 场景中的 438 × 141 文字框及原字体。种子 24 的首战同状态对照使用实际掉落。空心弹单独替换预览数据核对用户截图，未改掉落表。
+- 养血亭 [原血瓶](evidence/heal-old.png) · [新血瓶](evidence/heal-new.png)。[独立像素绘制](spring.js) 使用金边、玻璃切面和浅金十字。上方血滴对齐瓶口，确认后液面升高。沿用 282 × 265 热区和 88 × 40 数值框。瓶形与装饰待审阅。
 
 ### 标题叙事对照
 
@@ -96,9 +101,11 @@ change_record: docs/development/tasks/T-082-outside-scenes/task.md
 | 0.672 至 1.362 秒 | 法阵亮足，保持原节点选择。此时仍在地图，战斗未开始。 |
 | 1.362 至 1.65 秒 | 按原速度淡出。结束时只调用一次原进场逻辑。 |
 
-不动战桌、字体、文字框、热区、掉落、战斗计时与判定。生成页 SHA-256 为 1eb9c235a9df347dcaaa7d23a7f0e2c9546e3aae8baaf72879bd9bede5195445。
+不动战桌、字体、文字框、热区、掉落、战斗计时与判定。生成页 SHA-256 为 0080c1ba4ec66cf9aa2c4947a84e3d3390bff4d8b885c3139020775cfe0583fb。
 
 ### 复测
+
+1280 × 720 临时逐件代入 56 件本版器物，效果正文与描述一致，原框无溢出。战外脚本在两档减弱动效下比较底版与新版。领取后仅在测试中缩短路径进入 3C、7A，验证回血选择、取消、确认、满血禁用和低血量回充。52.08 L 回到 60 L，另设 12 L 回到 36 L，凝血不变。
 
 仓库根目录使用 Python、Playwright 和 Chrome。已有经校验的 .tmp/r1 时可跳过前两条 Python 命令。生成页仅本地使用。
 
