@@ -8,9 +8,9 @@ review: 不适用
 owner: Bloodletting 开发总控
 updated: 2026-12-22
 stage: 第一幕 r3 已上线，保留 r2 回滚
-summary: 总控维护第一幕 r3、独立快速审阅版、专项协作与发布交接。
-recent_change: 增加本地快速审阅入口，按场景、地图节点、器物或联动重播，线上仍为 r3。
-change_record: docs/development/tasks/T-085-review-switch/task.md
+summary: 总控维护第一幕 r3、快速审阅版、战利品演出交接与其他专项协作。
+recent_change: 登记 T-083 血液凝物与桌纹试做，复核 r1 至 r3 交接差异，线上和审阅版不变。
+change_record: docs/development/tasks/T-076-demo-coordination/records/2026-12-22-loot-motion.md
 baseline: 第一幕 r3 · 24883cd、T-079 a6bc1a6 · 有声 c04309234be316fc
 branch: codex/first-playable
 ---
@@ -68,6 +68,8 @@ T-078 已完成血流接入，T-075 已登记第三版器物文案采纳。T-079
 - [x] 核验 r3 公网发布、缓存更新、开局和回滚路径。
 
 ## 过程记录
+
+- 2026-12-22 总控直接登记 [T-083 血液凝物与战利品交接](records/2026-12-22-loot-motion.md)，专项沿用 r1 独立试做，待验收。
 
 - 2026-12-21 总控按用户要求交由原部署对话发布 [r3](records/2026-12-21-act1-r3.md)，沿用原分享地址。
 
