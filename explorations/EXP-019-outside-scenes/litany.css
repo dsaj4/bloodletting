@@ -29,10 +29,36 @@
 .verse.reply.soul small{color:#92afa9}
 .verse.keep{gap:32px}
 .verse.keep small{color:#edbd89}
-.verse.transfer,.verse.detail{flex-direction:column;gap:6px}
-.verse.transfer small{font-size:22px;color:#ff9981}
+.verse.option strong{font-weight:normal;color:#ffb17d}
+.verse.detail{flex-direction:column;gap:5px}
+.verse.transfer{gap:26px}
+.verse.transfer small{color:#d59d8b}
+.verse.transfer .thread{
+  position:relative;width:142px;height:32px;flex:none;
+  background:linear-gradient(#75412e,#c28955,#68402c) center/100% 4px no-repeat
+}
+.verse.transfer .thread span{
+  display:block;margin:auto;width:46px;font:24px/32px var(--serif);color:#d5b694;
+  background:linear-gradient(90deg,transparent,#0c060c 15% 85%,transparent)
+}
+.verse.transfer[aria-checked=true] .thread span{color:#ffe1ad;text-shadow:0 0 13px #ff6432}
+.verse.transfer .thread::before,.verse.transfer .thread::after{
+  content:"";position:absolute;top:7px;width:18px;height:18px;transform:rotate(45deg);
+  box-shadow:inset 0 0 0 2px #ab774e;background:#190e12
+}
+.verse.transfer .thread::before{left:4px}
+.verse.transfer .thread::after{right:4px}
+.verse.transfer[aria-checked=false] .thread::before{
+  background:#d1a778;box-shadow:inset 0 0 0 3px #502e22,0 0 0 2px #cb9666
+}
+.verse.transfer[aria-checked=true] .thread{
+  background:linear-gradient(#a73b2c,#ffac72,#812021) center/100% 4px no-repeat
+}
+.verse.transfer[aria-checked=true] .thread::after{
+  background:#fff1be;box-shadow:inset 0 0 0 3px #b72a1a,0 0 0 2px #ffbc6a,0 0 22px 4px #d13521
+}
+.verse.transfer[aria-checked=true] small{color:#ff977b}
 .verse.detail span{color:#f4dfc0;text-wrap:balance}
-.verse.detail b{font-size:28px;color:#ffb784}
 #stage.temple .verse.hush{color:#c7a885;font-size:27px;letter-spacing:4px}
 #stage.temple .verse.seal{font-weight:bold;color:#ffe2a5;background:radial-gradient(ellipse closest-side,#70242493,transparent)}
 #stage.temple .hit.verse{--shine:#eb733b;--silk:#ffd798}
@@ -41,7 +67,7 @@
 #stage.temple .hit.verse:is(.chosen,:hover,:focus-visible):not([aria-disabled=true]) b{
   color:#fff4d8;text-shadow:0 2px 4px #09050b,0 0 16px var(--shine)
 }
-.verse.hit:is(.chosen,:hover,:focus-visible):not([aria-disabled=true])::after,.verse.seal::after{
+.verse.hit:is(.chosen,:hover,:focus-visible):not(.transfer,[aria-disabled=true])::after,.verse.seal::after{
   content:"";position:absolute;bottom:9%;width:122px;max-width:90%;height:2px;
   background:linear-gradient(90deg,transparent,var(--silk),transparent)
 }

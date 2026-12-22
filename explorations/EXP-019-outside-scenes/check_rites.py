@@ -20,12 +20,13 @@ def check(browser, file, touch, updated, balance=False):
     click('#enter')
     wait, ev = page.wait_for_function, page.evaluate
     wait("!Front.active&&!anim")
-    def record():
+    def record(shared=True):
         if updated and ev("state.screen==='temple'"):
             assert ev("""()=>[...ui.querySelectorAll('.oracle,.oracle>*,.answer,.answer>*,.question,.returnValue,.verse,.verse>*')]
                 .every(e=>e.scrollWidth<=e.clientWidth+1 && e.scrollHeight<=e.clientHeight+1)""")
         sample=ev("""()=>[state.screen,state.heartL,state.gold,state.maxL,state.extra,
             state.heart,state.bottle,state.marks,state.armed,state.axis,state.picked,Voyage.run.stash.map(m=>m.n),
+            Voyage.run.random, Voyage.run.hero.hp,
             Array.from(document.querySelectorAll('[data-key]'),e=>[e.dataset.key,e.style.cssText,e.getAttribute('aria-disabled')])]""")
         # The old balance reversed the two actions within r1 rectangles.
         # The litany has new, vertically arranged rectangles. Compare state, focus
@@ -59,7 +60,8 @@ def check(browser, file, touch, updated, balance=False):
                 }""")
             sample[-1]=sorted([key, None if key in ('bottle','heart','offer0','offer1','offer2',
                 'accept','back','transfer','leave') else style, disabled] for key,style,disabled in sample[-1])
-        trace.append(sample)
+        if shared:
+            trace.append(sample)
     def visit(node, hp=31):
         # Reset between branches. Only the approach path and starting hp are shortened.
         ev("""([node,hp])=>{
@@ -70,11 +72,11 @@ def check(browser, file, touch, updated, balance=False):
           cross(false)
         }""",[node,hp])
         record()
-    def press(*keys):
+    def press(*keys,shared=True):
         for key in keys:
             click('[data-key="'+key+'"]')
             wait('!anim')
-            record()
+            record(shared)
     def shot(name):
         if not touch and not balance:
             page.mouse.move(1,1)
@@ -145,16 +147,82 @@ def check(browser, file, touch, updated, balance=False):
     press('back','leave')
     for axis in ('heart','bottle'):
         visit('4A')
-        press(axis,'transfer')
-        if updated:
-            assert '心血' in page.locator('.detail' if not balance else '.oracle').inner_text()
-        press('accept')
-        assert ev('state.heartL===26')
+        press(axis)
+        if balance:
+            press('transfer')
+            if updated:
+                assert '心血' in page.locator('.oracle').inner_text()
+            press('accept')
+            assert ev('state.heartL===26')
+        elif litany:
+            # A free choice or leaving the page discards the draft.
+            press('transfer','back',axis,shared=False)
+            assert page.get_by_role('switch').get_attribute('aria-checked')=='false'
+            press('transfer','offer1',shared=False)
+            assert ev('state.heartL===31 && state.picked===1')
+            assert page.get_by_role('switch').get_attribute('aria-checked')=='false'
+            press('transfer',shared=False)
+            assert ev('state.picked===null')
+            press('transfer',shared=False)
+            assert ev('state.picked===1')
+            press('transfer',shared=False)
         press('offer0','accept')
         assert ev('state.screen==="map"')
         visit('4A')
         press(axis,'offer1','accept')
         assert ev('state.screen==="arrange" && state.gold===8')
+        press('ready')
+        assert ev('state.screen==="map"')
+        if balance:
+            continue
+        # r1 pays before choosing. Compare both paths at the first shared
+        # post-payment state and after refit, including the Run random sequence.
+        visit('4A')
+        press(axis)
+        recipient=ev('3-state.marks[state.axis]')
+        key='offer'+str(recipient)
+        if litany:
+            switch=page.get_by_role('switch')
+            def check_preview(on):
+                assert switch.get_attribute('aria-checked')==str(on).lower()
+                assert ev('JSON.stringify(Voyage.run)')==before
+                assert ev('state.heartL===31 && state.gold===0 && state.marks[state.axis]===1')
+                for n in (1,2):
+                    option=page.locator('[data-key=offer'+str(n)+']')
+                    marked=n==(recipient if on else 3-recipient)
+                    assert option.locator('em').count()==int(marked)
+                    base=[0,14,6] if axis=='bottle' else [0,54,72]
+                    value=base[n]+(1 if axis=='bottle' else 6)*marked
+                    assert str(value)+' L' in option.inner_text()
+            before=ev('JSON.stringify(Voyage.run)')
+            check_preview(False)
+            press('transfer',shared=False)
+            check_preview(True)
+            assert not page.locator('[data-key=accept]').count()
+            press(key,shared=False)
+            for on in (False,True):
+                press('transfer',shared=False)
+                check_preview(on)
+                assert ev('state.picked')==recipient
+                if axis=='heart':
+                    assert ('31 → 33 L' if on else '31 → 37 L') in page.locator('.detail').inner_text()
+                shot('transfer-'+axis+('-on' if on else '-off'))
+            if not touch:
+                switch.focus()
+                for k,on in [('Space',False),('Enter',True)]:
+                    page.keyboard.press(k)
+                    check_preview(on)
+                    assert ev("document.activeElement.dataset.key==='transfer' && state.picked===2")
+            assert '转印并更换' in page.locator('[data-key=accept]').inner_text()
+        else:
+            press('transfer','accept',key,shared=False)
+            assert ev('state.heartL===26')
+        press('accept')
+        assert ev('state.screen==="arrange" && state.gold===8')
+        if axis=='bottle':
+            assert ev('state.heartL===26 && state.extra===1 && state.bottle===2')
+        else:
+            assert ev('state.heartL===33 && state.maxL===78 && state.heart===2')
         press('ready')
         assert ev('state.screen==="map"')
     assert not errors,errors

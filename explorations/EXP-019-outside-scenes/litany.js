@@ -1,4 +1,4 @@
-  // The scene keeps the original Temple.press and Rite.plan. Only the presentation changes.
+  // Keep the seal preview local to this visit. The page and the final offer use the same Run rules.
   const Litany=(()=>{
     const cx=1180,w=640,left=cx-w/2;
     const offers=[514,212,388];
@@ -7,6 +7,63 @@
       button(key,x,y,width,height,text,title,'verse '+cls,off);
     const heading=(text,y)=>note(cx,y,w,'<span>'+text+'</span>','verse heading',50);
     const line=(title,text)=>'<b>'+title+'</b><small>'+text+'</small>';
+    // Temporarily set aside a free choice while previewing the other seal.
+    const pending=new WeakMap();
+    function stamped(run,axis){
+      // markAgain advances the random sequence, spends hp and moves the mark.
+      // Isolate all three until the replacement itself succeeds.
+      const draft=Object.assign(Object.create(Object.getPrototypeOf(run)),run,{
+        hero:{...run.hero},mark:[...run.mark]
+      });
+      return draft.markAgain(axis)?draft:null
+    }
+    function preview(s){
+      if(!pending.has(s))return s;
+      const draft=stamped(Voyage.run,s.axis);
+      if(!draft)return s;
+      return {...s,marks:draft.mark,precise:draft.hero.hp,heartL:+draft.hero.hp.toFixed(2)}
+    }
+    function replace(s,run){
+      if(!pending.has(s))return run.replace(s.axis,s.picked);
+      const draft=stamped(run,s.axis);
+      if(!draft||draft.mark[s.axis]!==s.picked||!draft.replace(s.axis,s.picked))return false;
+      Object.assign(run,draft);
+      pending.delete(s);
+      return true
+    }
+    function handle(s,key,kbd){
+      if(key==='heart'||key==='bottle'||key==='back')pending.delete(s);
+      if(s.axis===null)return press(s,key,kbd);
+      if(key==='transfer'){
+        if(pending.has(s)){
+          s.picked=pending.get(s)??s.picked;
+          pending.delete(s)
+        }else{
+          if(!cost(s)){announce('至少保留 1 L 心血');return}
+          const free=s.picked===0||s.picked===s.marks[s.axis];
+          pending.set(s,free?s.picked:null);
+          if(free)s.picked=null
+        }
+        const view=preview(s),gift=Rite.plan(view,view.marks[s.axis]);
+        hover='';update(kbd?key:'');
+        announce((pending.has(s)?'开启转印，确认更换时支付 5 L 心血':'关闭转印')+
+          '，'+gift.name+'，'+(gift.bottle?'每行 '+gift.row:'上限 '+gift.max)+' L');
+        return
+      }
+      if(pending.has(s)&&/^offer[012]$/.test(key)){
+        const n=Number(key.at(-1));
+        if(n===0||n===s.marks[s.axis])pending.delete(s);
+        else{
+          pending.set(s,null);
+          s.picked=s.picked===n?null:n;
+          hover='';update(kbd?key:'');
+          const p=Rite.plan(preview(s),s.picked);
+          announce(p?opt(p)+'，转印消耗 5 L 心血，回收 '+p.gold+' 凝血':'放回');
+          return
+        }
+      }
+      return press(s,key,kbd)
+    }
     function buttons(s){
       if(s.axis===null){
         return heading('蜡百合司祭',154)+
@@ -15,48 +72,45 @@
           action('heart',cx,600,w,182,line('灵魂','重塑心脏'),'灵魂，查看心脏的更换与强化','reply soul')+
           action('leave',cx,790,282,91,'默然离开','离开圣所，保留原装','hush')
       }
-      const family=s.axis?bottles:hearts,bonus=s.axis?'每行容量 +1 L':'心血上限 +6 L';
+      const view=preview(s),on=view!==s,can=cost(s);
       const row=bottles[s.bottle].w*2+s.extra;
-      let html=heading(s.axis?'身体 · 重塑瓶身':'灵魂 · 重塑心脏',88);
-      for(let n of [1,2]){
-        const p=Rite.plan(s,n);
-        const stats=s.axis?bottles[n].w+' × '+bottles[n].h+'　每行 '+p.row+' L':
-          '上限 '+p.max+' L　'+(n===1?'2 × 1.2':p.q)+' L/s';
-        const tag=p.marked?'<em>赠印</em>':'';
-        html+=action('offer'+n,cx,offers[n],w,170,line(p.name+tag,stats),
-          opt(p)+'，'+stats+(p.bottle?'，退仓 '+p.retreat.length+' 件':''),'vow reply option'+selected(s,n))
+      let html=heading(s.axis?'重塑瓶身':'重塑心脏',88);
+      for(const n of [1,2]){
+        const p=Rite.plan(view,n),value=(p.bottle?p.row:p.max)+' L';
+        const tag=p.marked?'<em>赠印 +'+(p.bottle?1:6)+'</em>':'';
+        const stat=p.marked?'<strong>'+value+'</strong>':value;
+        const label=p.bottle?bottles[n].w+' × '+bottles[n].h+'　每行 ':'上限 ';
+        const flow=p.bottle?'':'　'+(n===1?'2 × 1.2':p.q)+' L/s';
+        html+=action('offer'+n,cx,offers[n],w,170,line(p.name+tag,label+stat+flow),
+          opt(p)+'，'+label+value+flow+(p.bottle?'，退仓 '+p.retreat.length+' 件':''),
+          'vow reply option'+selected(s,n))
       }
-      html+=action('offer0',cx,offers[0],w,82,line('强化原装',bonus),
-        '强化原装，'+bonus,'vow keep'+selected(s,0));
-      const p=Rite.plan(s,s.picked),transfer=s.picked==='transfer';
-      let desc=s.axis?'这副身体还容得下你吗？':'可还认得自己的心跳？';
-      let change=s.axis?'现有瓶身每行容纳 '+row+' L':'现有心脏上限 '+s.maxL+' L';
-      let reward='带赠印的新器将额外获得强化。';
-      if(transfer){
-        const a=s.marks[s.axis];
-        desc='将赠印从「'+family[a].name+'」转给「'+family[3-a].name+'」。';
-        change='心血  '+s.heartL+' → '+Number((s.heartL-5).toFixed(2))+' L';
-        reward='赠印效果　'+bonus
-      }else if(p){
-        desc=family[p.n].desc;
-        change=s.axis?'每行容量  '+row+' → '+p.row+' L':
-          p.keep?'心血上限  '+s.maxL+' → '+p.max+' L':
-            '心血  '+s.heartL+'/'+s.maxL+' → '+p.hp+'/'+p.max+' L';
-        reward=p.keep?'保留原装，不消耗心血。':'回收 +'+p.gold+' 凝血'+(s.axis?'　退仓 '+p.retreat.length+' 件':'')
+      const keep=Rite.plan(s,0),gain=(s.axis?'每行 '+row+' → '+keep.row:'上限 '+s.maxL+' → '+keep.max)+' L';
+      html+=action('offer0',cx,offers[0],w,82,line('强化原装',gain),
+        '强化原装，'+gain,'vow keep'+selected(s,0));
+      const price=can?'−5 L 心血':'心血不足';
+      const toggle='转印<i class="thread" aria-hidden="true"><span>'+(on?'开':'关')+'</span></i><small>'+price+'</small>';
+      html+=action('transfer',cx,602,460,88,toggle,
+        can?'转印，确认更换时消耗 5 L 心血':'转印，需至少保留 1 L 心血','vow transfer',!can)
+        .replace('<button ','<button role="switch" aria-checked="'+on+'" ');
+      const p=Rite.plan(view,s.picked);
+      if(p&&!p.keep){
+        const result=p.bottle?'退仓 '+p.retreat.length+' 件':'心血 '+s.heartL+' → '+p.hp+' L';
+        const effect=p.bottle?(p.n===1?'水位缓升':'水位速升'):
+          p.n===1?'双口分流':'每 6 秒重搏 1.5 秒，流速 2.8 L/s';
+        html+=note(cx,702,w,'<span>'+effect+'</span><small class="returnValue">'+result+
+          '　回收 +'+p.gold+' 凝血</small>','verse vow detail',100)
       }
-      html+=note(cx,651,w,'<span>'+desc+'</span><b>'+change+'</b><small class="returnValue">'+reward+'</small>','verse vow detail',172);
-      html+=action('back',919,801,117,90,'返回','返回司祭的问话','vow hush')+
-        action('transfer',1075,801,168,98,line('转印',cost(s)?'−5 L 心血':'心血不足'),
-          cost(s)?'支付 5 L 转移赠印':'心血不足，需至少保留 1 L','vow transfer'+selected(s,'transfer'),!cost(s));
-      if(p||transfer){
-        html+=action('accept',1272,801,194,98,transfer?'确认转印':p.keep?'确认强化':'确认更换',
-          transfer?'确认支付 5 L 转印':'确认'+opt(p),'vow seal')
+      html+=action('back',919,801,117,90,'返回','返回司祭的问话','vow hush');
+      if(p){
+        html+=action('accept',cx,801,310,98,p.keep?'确认强化':on?'转印并更换':'确认更换',
+          '确认'+opt(p)+(on?'，消耗 5 L 心血':''),'vow seal')
       }
       return html+action('leave',1444,801,112,90,'离开','离开圣所，保留原装','vow hush')
     }
     function paint(s,t,h,a){
-      const idle=s.axis===null,swap=a?.kind==='consecrate',mark=a?.kind==='mark';
-      const q=a?.kind==='present'?ease(a.p):1,p=swap||mark?a.p:0,glow=sin(PI*p);
+      const idle=s.axis===null,swap=a?.kind==='consecrate';
+      const q=a?.kind==='present'?ease(a.p):1,p=swap?a.p:0,glow=sin(PI*p);
       // Preview on focus, then sustain the chosen response even after the pointer leaves.
       const answer=idle?(h==='heart'?1:h==='bottle'?-1:0):(s.axis?-1:1);
       Apse.vigil(t,glow,answer,idle,a?.kind==='present'?sin(PI*a.p):0);
@@ -70,13 +124,6 @@
           display(s,s.axis,n,x,y+(s.axis&&n===2?4:0),s.axis?[0,.55,.481][n]*k:.61*k,t,swap&&s.picked===n?PI*2*ease(p):0)
         })
       }
-      if(mark){
-        const y=offers[s.marks[s.axis]];
-        for(let i=0;i<8;i++){
-          const k=ease((p-.02*i)/.81);
-          fade(sin(k*PI),()=>star(1372+51*sin(k*PI),mix(y,offers[1]+offers[2]-y,k)-20,i?.29:.94))
-        }
-      }
       if(swap&&s.picked!==0){
         for(let i=0;i<8;i++){
           const k=ease((p-i*.021)*2.4);
@@ -84,8 +131,8 @@
         }
       }
     }
-    return {buttons,paint}
+    return {buttons,paint,replace,press:handle}
   })();
   if(new URLSearchParams(location.search).get('temple')!=='balance'){
-    return {...Litany,press,gemHeart,heart}
+    return {...Litany,gemHeart,heart}
   }

@@ -115,7 +115,7 @@ lily = (here/'lily.js').read_text(encoding='utf-8-sig')
 lily += (here/'vesper.js').read_text(encoding='utf8')
 part = part[:start] + "\n  let seed=719;const roll=()=>noise(seed++);\n" + plate + lily + part[end:]
 patch("return {paint,handsAt,plate}", "return {paint,plate,vigil}")
-# Only replace the display functions. The original press handler owns all transactions.
+# Preserve the old balance view and its two-step transaction for comparison.
 start = part.index("  const med=", part.index("const Temple=(()=>{"))
 end = part.index("  function star(", start)
 part = part[:start] + (here/'balance.js').read_text(encoding='utf8') + part[end:]
@@ -126,6 +126,9 @@ for first, following in [("sealBowl(s,t,h)", "blessing(s,t,p)"), ("votive(t)", "
 patch("['bonus','temple'].includes(state.screen)?'heart'", "state.screen==='temple'?'bottle':state.screen==='bonus'?'heart'")
 temple_end = "  return {paint,buttons,press,gemHeart,heart}"
 patch(temple_end, (here/'litany.js').read_text(encoding='utf8') + temple_end)
+# Commit a pending transfer at the original replacement boundary, after consecration.
+patch("const ok=plan.keep?run.improve(s.axis):run.replace(s.axis,plan.n);",
+      "const ok=plan.keep?run.improve(s.axis):Temple.replace?Temple.replace(s,run):run.replace(s.axis,plan.n);")
 css = '\n'.join((here/file).read_text(encoding='utf8') for file in ['balance.css', 'litany.css'])
 part = part.replace('</style>', css + '</style>', 1)
 html = part
