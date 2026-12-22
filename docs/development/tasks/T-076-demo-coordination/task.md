@@ -6,11 +6,11 @@ subtype: task
 status: 进行中
 review: 不适用
 owner: Bloodletting 开发总控
-updated: 2026-12-21
+updated: 2026-12-22
 stage: 第一幕 r3 已上线，保留 r2 回滚
-summary: 总控维护第一幕试玩、独立专项与发布交接，本地与腾讯云均为 r3。
-recent_change: 原分享链接与本机转发已切换至 r3，公网下载与本地验收版一致，r2 可回滚。
-change_record: docs/development/tasks/T-076-demo-coordination/records/2026-12-21-act1-r3.md
+summary: 总控维护第一幕 r3、独立快速审阅版、专项协作与发布交接。
+recent_change: 增加本地快速审阅入口，按场景、地图节点、器物或联动重播，线上仍为 r3。
+change_record: docs/development/tasks/T-085-review-switch/task.md
 baseline: 第一幕 r3 · 24883cd、T-079 a6bc1a6 · 有声 c04309234be316fc
 branch: codex/first-playable
 ---
@@ -18,6 +18,8 @@ branch: codex/first-playable
 # T-076 第一幕 Demo 版本与跨任务协作
 
 **[三项分工与共同底版](records/2026-12-21-three-studies.md)**
+
+**[T-085 快速审阅与快捷键](../T-085-review-switch/task.md)**　·　独立打开 `prototypes/first-act/review/dist/index.html`。
 
 **[线上 r3 · 血契奇遇与 73 件器物](records/2026-12-21-act1-r3.md)**　·　有声单页位于 `prototypes/first-act/release-20261221-r3/dist/public/index.html`。
 
