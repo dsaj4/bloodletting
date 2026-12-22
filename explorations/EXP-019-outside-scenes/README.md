@@ -5,14 +5,23 @@ subtype: exploration
 status: 探索中
 review: 待审阅
 updated: 2026-12-22
-summary: 养血亭墨绘回血瓶与新版器物对照、战利品原文、标题及地图回归。
-recent_change: 养血亭沿用 r3 左侧器物图集，以同款墨绘渲染器重做回血瓶，增加独立预览。
+summary: 听潮与器脏圣所分层像素精修、养血亭、战利品、标题和地图回归。
+recent_change: 细化听潮兜帽下的触须、圣所司祭的羽领和双掌，增加两个直达预览与实录。
 change_record: docs/development/tasks/T-082-outside-scenes/task.md
 ---
 
 # EXP-019 战外场景调整
 
 ## 目标与核心假设
+
+### 听潮与器脏圣所
+
+构建后打开 tide.html 或 temple.html，分别直达 5C、4A。两个入口仅用于预览，初始心血设为 31 L，刷新重试。正常路线使用 play.html。
+
+- 听潮 [原画面](evidence/tide-old.png) · [精修](evidence/tide-new.png) · [托起](evidence/raised-new.png) · [实录](evidence/tide.webm)。远岸回廊和塔楼映入水面。试用兜帽下的发光鳃丝与卷曲触腕，末端各自摆动，随叩灯短暂亮起。
+- 圣所 [原画面](evidence/temple-old.png) · [精修](evidence/temple-new.png) · [心脏](evidence/hearts-new.png) · [瓶身](evidence/bottles-new.png) · [实录](evidence/temple.webm)。金面具和指节加镶饰，肩羽随呼吸起伏，彩窗、投光、烛烟分层绘制。
+- [场景增量](rites.js)沿用标题的 800 × 450 分层画法，动态细节叠在原画面坐标上。底版仍为 r1。仅在两处展示时使用 e39d02e 中 release-20261221-r3/legacy-plates.json 的 VSL-0012、RLC-0003 转面与 17 件旧器物的 rack 图集。字号、热区和文字框未变。
+- [复测](check_rites.py)参数同 check.py。种子 24，缩短路线，鼠标与模拟触控各比对 35 个状态的热区、选择与资源。覆盖听潮不足、放回、支付、离开和圣所返回、转印、原装强化、更换及整备回图。录像为正常动效，截图为减弱动效。造型待审阅。
 
 ### 战利品与养血亭
 
@@ -107,7 +116,7 @@ change_record: docs/development/tasks/T-082-outside-scenes/task.md
 | 0.672 至 1.362 秒 | 法阵亮足，保持原节点选择。此时仍在地图，战斗未开始。 |
 | 1.362 至 1.65 秒 | 按原速度淡出。结束时只调用一次原进场逻辑。 |
 
-不动战桌、字体、文字框、热区、掉落、战斗计时与判定。生成页 SHA-256 为 fbafa3d1d6261e138b3ecb62e9dc49d11014796c5baf6a93f0ed15d9d8fc9e03。
+不动战桌、字体、文字框、热区、掉落、战斗计时与判定。生成页 SHA-256 为 da14e503fb29477ddaa620fa485061f27aa2a86348fd908a9dab18bd5924858e。
 
 ### 复测
 

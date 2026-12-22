@@ -79,6 +79,37 @@ patch("vessel('spring',x,y,193+rise*20,.19*sin(.78*t),.15);",
 patch("drop(x,325+67*a*a,3+a*3)", "drop(x,325+(y-407)*a*a,3+a*3)")
 patch("flash(x,y+19,58,'#fb1921',.41+.19*sin(t*3))",
       "flash(x,y+19,75,'#fb1921',.09+.04*sin(t*3))")
+# Paint inside the existing layer stack. Keep the original hand and prize masks.
+rites = (here/'rites.js').read_text(encoding='utf8')
+rites = rites.replace('@@rack@@', (here/'rack-r3.json').read_text(encoding='utf8'))
+for name in ['claw', 'stele']:
+    data = (here/(name+'-r3.webp')).read_bytes()
+    rites = rites.replace('@@'+name+'@@', base64.b64encode(data).decode())
+patch("const Ferry=(()=>{", rites+"\nconst Ferry=(()=>{")
+patch("function crossing(t,red){", "function crossing(t,red,tap){")
+patch("    crossing(t,red);", "    crossing(t,red,tap);")
+patch("layer('shore',Ferry.shore);", "layer('shore',Ferry.shore);Rites.coast(t);")
+patch("layer('keeper',Ferry.keeper,-breath,breath);",
+      "layer('keeper',Ferry.keeper,-breath,breath);at(-breath,breath,()=>Rites.veil(t,tap,red));")
+patch("layer('palm',Ferry.palm,0,0);", "layer('palm',Ferry.palm,0,0);Rites.wrist(t);")
+patch("layer('sill',Ferry.sill,wave,y);", "layer('sill',Ferry.sill,wave,y);at(wave,y,()=>Rites.lantern(t,tap));")
+patch("vessel(id,xx,yy,span,.18*sin(.97*t+(id===claw?2:0))+u*4,.19+.04*sin(.8*t)+u*.42);",
+      "Rites.reward(id===claw,xx,yy,span,.18*sin(.97*t+(id===claw?2:0))+u*4);")
+patch("  function piece(p,x,y,d,active=false,rail=true){",
+      """  function piece(p,x,y,d,active=false,rail=true){
+    if(state.screen==='temple'&&Rites.rack(p,x,y,d))return;""")
+patch("let back,base,tips;", "let back,vestments,base,tips;")
+patch("vault();nimbus();robes();head();",
+      """vault();Rites.windows();nimbus();robes()
+    });
+    vestments=plate(800,450,()=>{
+      head();Rites.mask();""")
+patch("prepare();c.drawImage(back,0,0,1600,900);",
+      """prepare();c.drawImage(back,0,0,1600,900);
+    Rites.breathe(t,glow);
+    c.drawImage(vestments,0,0,1600,900);Rites.incense(t,glow);""")
+patch("finger(m,n,x,y,12);joint(x,y,13,.61);",
+      "finger(m,n,x,y,12);joint(x,y,13,.61);Rites.knuckle(x,y,a,b,i);")
 html = part
 target = here / "play.html"
 output = html.encode()
@@ -104,4 +135,6 @@ window.addEventListener('load',()=>{
 </script>
 """
 body, end = html.rsplit('</body>', 1)
-(here/'court.html').write_bytes((body+preview+'</body>'+end).encode())
+for name, node in [('court','3C'), ('tide','5C'), ('temple','4A')]:
+    shortcut = preview.replace('3C', node)
+    (here/(name+'.html')).write_bytes((body+shortcut+'</body>'+end).encode())
