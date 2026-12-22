@@ -5,8 +5,8 @@ subtype: exploration
 status: 探索中
 review: 待审阅
 updated: 2026-12-22
-summary: 听潮来客构图探索、听潮与圣所像素实机、养血亭、战利品、标题及地图回归。
-recent_change: 新增听潮螺壳、水母、巨鲸三张构图稿，待选定后原生像素重绘。
+summary: 听潮提灯来客造型探索、听潮与圣所像素实机、养血亭、战利品、标题及地图回归。
+recent_change: 沿用 A 的提灯动作，避开工坊触手造型，增加夜鹭、骨甲鱼、角灯鹿三版候选。
 change_record: docs/development/tasks/T-082-outside-scenes/task.md
 ---
 
@@ -14,7 +14,17 @@ change_record: docs/development/tasks/T-082-outside-scenes/task.md
 
 ## 目标与核心假设
 
-### 听潮 · 深渊来客构图候选
+### 听潮 · 提灯来客第二轮
+
+用户喜欢 A 的提灯动作，希望与工坊的触手生物区分。下列生图只作构图参考，尚未接入试玩。选定后按原热区和新版器物重绘。
+
+| 方案 | 提灯与递物 | 原生绘制时需留意 |
+| --- | --- | --- |
+| [D 夜鹭衔灯](evidence/tide-study-d.png) | 喙尖衔灯，暖光沿下喙引向眼睛。 | 蹼足托杯较生硬，可换成半沉石台。 |
+| [E 骨甲鱼](evidence/tide-study-e.png) | 鱼唇咬住短链，胸鳍托杯，深色眼球映出整盏灯。 | 让胸鳍根部沉入水里，保留鳍缘滴水和眼中灯影。 |
+| [F 角灯鹿](evidence/tide-study-f.png) | 角上挂灯，低首靠近石台上的杯子。 | 鹿角给标题留空，口鼻与杯沿拉开距离。 |
+
+### 听潮 · 第一轮构图存档（触手方向已排除）
 
 以[现有实机](evidence/tide-new.png)为参照生成的无界面构图稿，仅供选向。三图均为 1672 × 941，未接入游戏。
 
