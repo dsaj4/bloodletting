@@ -4,9 +4,9 @@ kind: proposal
 subtype: exploration
 status: 探索中
 review: 待审阅
-updated: 2026-12-24
+updated: 2026-12-25
 summary: 工坊和听潮的暗影像素材质、蜡百合与圣所附魔、战利品、养血亭、标题和地图对照。
-recent_change: 提灯内容、局部暖光和水面反光共用底缘锚点，待机与托起画面完成对齐复测。
+recent_change: 提灯退后压暗，骨爪前置放大并遮挡灯体，待机与托起层次完成复测。
 change_record: docs/development/tasks/T-082-outside-scenes/task.md
 ---
 
@@ -143,6 +143,14 @@ change_record: docs/development/tasks/T-082-outside-scenes/task.md
 用户反馈灯中物品、局部光照与水面倒影没有对齐。本轮让提灯以底缘为共同锚点，灯壳、玻璃内器物、灯芯光和局部暖光共享缩放、旋转、摆动与托起位移。器物在玻璃层前绘制并受玻璃裁切，底座可以遮住器物下缘。水面亮环跟随提灯的横向摆动，托起时仍停留在水线，灯体自身的倒影由同一帧源图生成。链端同步落到吊环上方。没有改器物、掉落、热区、支付、领取或文字布局。
 
 Chrome 实机下 1280 与 1024 两档，鼠标和模拟触控各 45 个共享状态通过，旧双盘各 41 个状态通过。`check.py`、`check_etch.py` 通过。`npm run check` 仍为 22/23，唯一失败为仓库既有的 T-024 历史 Markdown 断链，断链清单未因本轮新增文件扩大。
+
+### 听潮 · 提灯与骨爪前后层次
+
+[待机层次](evidence/stag-depth-after.png) · [托起层次](evidence/stag-depth-raised-after.png)
+
+用户要求提灯在后、骨爪在前，增加画面层次。本轮让提灯整体后移并压低透明度，吊链、灯芯暖光、水面亮环和倒影沿同一锚点同步，骨爪保持原热区而放大绘制并在提灯之后绘制，前景边缘覆盖灯体。骨杯、掉落、支付、领取、文字、字体、音频和玩法逻辑保持原样。
+
+两档 Chrome 下鼠标与模拟触控各 45 个共享状态通过，提起、放回、支付、离开、托起截图及资源结算与底版一致。check_rites.py、check.py、check_etch.py 和 git diff --check 通过。npm run check 仍为 22/23，唯一失败为既有 T-024 历史 Markdown 断链。未测实体触屏，未合并或部署。
 
 ### 听潮 · 提灯来客第二轮
 

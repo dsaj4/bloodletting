@@ -377,7 +377,7 @@
           oval(2,3,4.2,6.5,null,'#120e16',2.2);
           oval(2,3,2.4,4.2,null,'#93714d',1.4)
         },1,1,-.42);
-        chain(612,145,600+wave,288+y-dy-45*lift,7,'#71583c')
+        chain(612,145,820+wave,288+y-dy-45*lift,7,'#71583c')
       });
       for(let j=0;j<2;j++)for(let i=0;i<16;i++){
         let x=1204+i*21+j*25,v=286+12*i+31*j+21*sin(i*.38)+dy*.4;
@@ -401,17 +401,20 @@
     function lamp(wave,y,lift,fn){
       // Pivot at the lamp's bottom rim so the smaller lantern still meets
       // the water. Its contents share this exact projection.
-      at(600+wave,618+y-45*lift,()=>{
+      // Keep the lantern in the rear plane. The shared bottom anchor lets its
+      // glass, contents, glow and reflection move as one object while the
+      // foreground claw can overlap it cleanly.
+      at(820+wave,618+y-45*lift,()=>{
         c.rotate(wave*.012);
-        c.scale(.62,.63);
+        c.scale(.66,.67);
         c.translate(-600,-618);
-        c.globalAlpha*=.78;
+        c.globalAlpha*=.68;
         fn()
       })
     }
     function content(wave,y,lift,fn){
-      at(600+wave,618+y-45*lift,()=>{
-        c.rotate(wave*.012);c.scale(.62,.63);c.translate(-600,-618);
+      at(820+wave,618+y-45*lift,()=>{
+        c.rotate(wave*.012);c.scale(.66,.67);c.translate(-600,-618);
         clip([466,256,512,240,688,240,734,256,714,462,688,564,512,564,486,462],fn)
       })
     }
@@ -468,20 +471,21 @@
       // Keep the near-water shimmer on the lamp's horizontal bob. The lift
       // motion raises the lantern for inspection while the waterline stays put.
       const ox=wave,oy=y;
+      const center=820+ox;
       for(let i=0;i<148;i++){
-        const q=n(i),x=600+ox+(n(i+117)-.5)*(342-157*q)+15*sin(t+i);
+        const q=n(i),x=center+(n(i+117)-.5)*(342-157*q)+15*sin(t+i);
         fade((.41+.3*sin(t*2+i))*(1-q*.8),()=>dot(x,618+oy+q*214,
           red>.32?'#ff5220':i%4?'#ff9630':'#ffe183',3+n(i+14)*28,2))
       }
       for(let i=0;i<110;i++){
-        const q=n(i),x=601+ox+(n(i+97)-.5)*(281-164*q);
+        const q=n(i),x=center+1+(n(i+97)-.5)*(281-164*q);
         dot(x+17*sin(t+i),625+oy+q*180,i%3?'#ff812580':'#ffc64c96',3+n(i+3)*18,2)
       }
       for(let i=0;i<5;i++){
         const u=(t*.32+i*.2)%1;
-        fade((1-u)*.57,()=>oval(601+ox,616+oy,126+u*124,9+u*14,null,i%2?gold:'#f9b858',1.8))
+        fade((1-u)*.57,()=>oval(center+1,616+oy,126+u*124,9+u*14,null,i%2?gold:'#f9b858',1.8))
       }
-      flash(600+ox,630+oy,206,'#ff7c1a',.25+tap*.11,.32);
+      flash(center,630+oy,206,'#ff7c1a',.25+tap*.11,.32);
       Ferry.layer('prow',hull)
     }
     return {scene,lamp,content,lampDetail,surface}
