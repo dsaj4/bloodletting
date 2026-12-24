@@ -368,16 +368,16 @@
           chime(x,b,l,k,t+tap);
 
         flash(870,364,139,'#ff961b',.11+.09*tap+.08*lift);
-        // A narrow bronze bridle follows the near tine, then a fine chain
-        // drops diagonally to the smaller lamp's top eye.
-        at(650,146,()=>{
+        // A fine, slightly slanted chain descends from the near antler tine
+        // to the lamp eye. The dark bronze socket is fixed into the branch.
+        at(612,145,()=>{
           stroke([-14,-7,-6,-2,5,2,13,-5],'#11101a',11);
           stroke([-13,-7,-5,-2,6,2,12,-5],'#554635',6);
           stroke([-10,-7,-3,-2,7,1,10,-5],'#97704a',1.8);
           oval(2,3,4.2,6.5,null,'#120e16',2.2);
           oval(2,3,2.4,4.2,null,'#93714d',1.4)
         },1,1,-.42);
-        chain(650,146,680+wave,324+y-dy-45*lift,7,'#71583c')
+        chain(612,145,600+wave,288+y-dy-45*lift,7,'#71583c')
       });
       for(let j=0;j<2;j++)for(let i=0;i<16;i++){
         let x=1204+i*21+j*25,v=286+12*i+31*j+21*sin(i*.38)+dy*.4;
@@ -399,14 +399,20 @@
       flash(865,549,145,'#ffac51',.14+.11*tap,.43)
     }
     function lamp(wave,y,lift,fn){
-      // Pivot the compact lamp at its hanging eye. The upper ring stays under
-      // the antler while the body sits farther back above the waterline.
-      at(680+wave,334+y-45*lift,()=>{
+      // Pivot at the lamp's bottom rim so the smaller lantern still meets
+      // the water. Its contents share this exact projection.
+      at(600+wave,618+y-45*lift,()=>{
         c.rotate(wave*.012);
         c.scale(.62,.63);
-        c.translate(-600,-110);
+        c.translate(-600,-618);
         c.globalAlpha*=.78;
         fn()
+      })
+    }
+    function content(wave,y,lift,fn){
+      at(600+wave,618+y-45*lift,()=>{
+        c.rotate(wave*.012);c.scale(.62,.63);c.translate(-600,-618);
+        clip([466,256,512,240,688,240,734,256,714,462,688,564,512,564,486,462],fn)
       })
     }
     function lampDetail(t,tap){
@@ -458,22 +464,25 @@
         })
       })
     }
-    function surface(t,tap,red){
+    function surface(t,tap,red,wave=0,y=0){
+      // Keep the near-water shimmer on the lamp's horizontal bob. The lift
+      // motion raises the lantern for inspection while the waterline stays put.
+      const ox=wave,oy=y;
       for(let i=0;i<148;i++){
-        const q=n(i),x=600+(n(i+117)-.5)*(342-157*q)+15*sin(t+i);
-        fade((.41+.3*sin(t*2+i))*(1-q*.8),()=>dot(x,618+q*214,
+        const q=n(i),x=600+ox+(n(i+117)-.5)*(342-157*q)+15*sin(t+i);
+        fade((.41+.3*sin(t*2+i))*(1-q*.8),()=>dot(x,618+oy+q*214,
           red>.32?'#ff5220':i%4?'#ff9630':'#ffe183',3+n(i+14)*28,2))
       }
       for(let i=0;i<110;i++){
-        const q=n(i),x=601+(n(i+97)-.5)*(281-164*q);
-        dot(x+17*sin(t+i),625+q*180,i%3?'#ff812580':'#ffc64c96',3+n(i+3)*18,2)
+        const q=n(i),x=601+ox+(n(i+97)-.5)*(281-164*q);
+        dot(x+17*sin(t+i),625+oy+q*180,i%3?'#ff812580':'#ffc64c96',3+n(i+3)*18,2)
       }
       for(let i=0;i<5;i++){
         const u=(t*.32+i*.2)%1;
-        fade((1-u)*.57,()=>oval(601,616,126+u*124,9+u*14,null,i%2?gold:'#f9b858',1.8))
+        fade((1-u)*.57,()=>oval(601+ox,616+oy,126+u*124,9+u*14,null,i%2?gold:'#f9b858',1.8))
       }
-      flash(602,630,222,'#ff7c1a',.27+tap*.12,.32);
+      flash(600+ox,630+oy,206,'#ff7c1a',.25+tap*.11,.32);
       Ferry.layer('prow',hull)
     }
-    return {scene,lamp,lampDetail,surface}
+    return {scene,lamp,content,lampDetail,surface}
   })();

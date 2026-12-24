@@ -94,16 +94,22 @@ part = part[:start] + part[end:]
 patch("    crossing(t,red);", "    Rites.Stag.scene(t,tap,red,lift,wave,y);")
 patch("        chain(77,-455,22,-322,20,'#66503f');", "")
 patch("        chain(151,-445,119,-185,12,'#423234');", "")
+patch("  function sea(t,red,tap){", "  function sea(t,red,tap,wave=0,y=0){")
+patch("    ripples(602,618,(t*.67)%1,154,red>.4?'#b32d2b':'#b07343')",
+      "    ripples(602+wave,618+y,(t*.67)%1,154,red>.4?'#b32d2b':'#b07343')")
 # Leave a lit gap between the pointed stele and the new, narrower arch.
 patch("sy=550+y-133*rise", "sy=550+y-115*rise")
+patch("    light(600,396,387,'#ff8d2e',.23+.08*lift+.1*red+.04*sin(t*4));",
+      "    Rites.Stag.lamp(wave,y,lift,()=>light(600,420,250,'#ff8d2e',.23+.08*lift+.1*red+.04*sin(t*4)));")
 patch("layer('housing',Ferry.housing,wave,y);", "Rites.Stag.lamp(wave,y,lift,()=>layer('housing',Ferry.housing));")
 patch("at(wave,y,()=>knock(cycle,tap,lift));", "Rites.Stag.lamp(wave,y,lift,()=>knock(cycle,tap,lift));")
 patch("at(wave,y,()=>{\n      glass(t,lift,tap,red)", "Rites.Stag.lamp(wave,y,lift,()=>{\n      glass(t,lift,tap,red)")
 patch("layer('fingers',Ferry.fingers);", "")
 patch("layer('sill',Ferry.sill,wave,y);", "Rites.Stag.lamp(wave,y,lift,()=>{layer('sill',Ferry.sill);Rites.lantern(t,tap);Rites.Stag.lampDetail(t,tap)});")
-patch("layer('bow',Ferry.bow);", "Rites.Stag.surface(t,tap,red);")
+patch("layer('bow',Ferry.bow);", "Rites.Stag.surface(t,tap,red,wave,y);")
 patch("    if(p<=.44)drawPrize(stone,sx,sy,208+lift*15,t,0);", "")
-patch("    sea(t,red,tap);", "    if(p<=.44)drawPrize(stone,sx,sy,208+lift*15,t,0);\n    sea(t,red,tap);")
+patch("    Rites.Stag.lamp(wave,y,lift,()=>{\n      glass(t,lift,tap,red)", "    if(p<=.44)Rites.Stag.content(wave,y,lift,()=>drawPrize(stone,600,sy,208+lift*15,t,0));\n\n    Rites.Stag.lamp(wave,y,lift,()=>{\n      glass(t,lift,tap,red)")
+patch("    sea(t,red,tap);", "    sea(t,red,tap,wave,y);")
 patch("vessel(id,xx,yy,span,.18*sin(.97*t+(id===claw?2:0))+u*4,.19+.04*sin(.8*t)+u*.42);",
       "Rites.reward(id===claw,xx,yy,span,.18*sin(.97*t+(id===claw?2:0))+u*4);")
 patch("  function piece(p,x,y,d,active=false,rail=true){",
