@@ -216,7 +216,21 @@ const Foundry=(()=>{
     ctx.restore()
   }
   function crown(ctx,draw){
-    plate(ctx,'crown',-220,0,440,388,()=>draw(g),0)
+    plate(ctx,'crown',-220,0,440,388,()=>{
+      const body=g;
+      draw(body);
+      // Tint the cached paint, keeping the solid silhouette that hides the
+      // roots of the arms. Fire catches the chin and the tips of the fins.
+      body.globalCompositeOperation='source-atop';
+      body.scale(1,1.63);
+      const shadow=body.createRadialGradient(0,9,0,0,9,228);
+      shadow.addColorStop(0,'#08050cfe');
+      shadow.addColorStop(.61,'#08050cf8');
+      shadow.addColorStop(.81,'#08050cef');
+      shadow.addColorStop(.92,'#0a050bcf');
+      shadow.addColorStop(1,'#14060781');
+      body.fillStyle=shadow;body.fillRect(-220,0,440,240)
+    },0)
   }
   // Work in each arm's moving cross section. The same material points stay
   // on the same joints as the existing spline turns and recoils.
@@ -234,7 +248,7 @@ const Foundry=(()=>{
     const low=pts[0][2]<22;
     const dark=gradient([0,140,0,536],['#281325','#1f1322','#170a15','#310d17','#852518']);
     const lit=gradient([0,120,0,536],['#5b3043','#452336','#56212a','#b13720','#fa7830']);
-    const gloss=gradient([0,135,0,503],['#ba7157','#84596a','#a9564a','#eb662f','#ffba65']);
+    const gloss=gradient([0,135,0,503],['#27111b','#34121d','#791912','#dd4113','#ff993c']);
     const band=(a,b,col)=>{
       g.beginPath();
       for(let i=0;i<=end;i++)g.lineTo(...point(i,a+.046*sin(.54*i+seed)));
@@ -242,13 +256,14 @@ const Foundry=(()=>{
       g.fillStyle=col;g.fill()
     };
     g.save();g.clip();
-    g.globalAlpha*=low?.52:.84;
+    // The moving feelers only catch the thinnest edge of furnace light.
+    g.globalAlpha*=low?.09:.16;
     band(-.9,.94,dark);
     band(-.86,-.59,'#54314399');
     band(-.58,-.08,'#0c0812a1');
     band(.22,.86,lit);
     band(.46,.69,'#430c1b8c');
-    band(.84,.97,gloss);
+    band(.86,.98,gradient([0,272,0,508],['#61161900','#bb300e88','#ff8f2f','#ffce73']));
     // Batch the small incisions and glints in each material to avoid hundreds
     // of separate strokes against the same moving clip.
     const slash=new Path2D(),cut=new Path2D(),ridge=new Path2D(),spots=new Path2D();
@@ -280,11 +295,11 @@ const Foundry=(()=>{
     g.strokeStyle='#190912bc';g.lineWidth=2.5;g.stroke(cut);
     g.strokeStyle=gloss;g.lineWidth=1.65;g.stroke(slash);
     g.fillStyle='#190611';g.fill(spots);g.strokeStyle='#8a3328';g.stroke(spots);
-    g.strokeStyle=gradient([0,190,0,427],['#b38b82','#994735','#ff994e']);g.lineWidth=2;g.stroke(ridge);
+    g.strokeStyle=gradient([0,190,0,427],['#361322','#7e2519','#ff994e']);g.lineWidth=2;g.stroke(ridge);
     g.restore()
   }
   function grip(ctx,pts,point,front){
-    g=ctx;g.save();
+    g=ctx;g.save();g.globalAlpha*=.24;
     const end=pts.length-1;
     // The existing grip motion supplies the contour for both sides of the coil.
     // Taper the new material at the same root as the original brush.

@@ -4,9 +4,9 @@ kind: proposal
 subtype: exploration
 status: 探索中
 review: 待审阅
-updated: 2026-12-23
+updated: 2026-12-24
 summary: 调流工坊材质与蜡百合的像素质感对照、圣所附魔、听潮、养血亭、战利品、标题和地图。
-recent_change: 工坊仅补画甲壳、炉架、铜盘与木台质感。鼠标、模拟触控各 18 个状态和 22 个买货锻造时样均对齐 r1。
+recent_change: 工坊收回表面亮纹，保留黑影轮廓与炉火边缘光。交互、时序和结算仍与 r1 对齐。
 change_record: docs/development/tasks/T-082-outside-scenes/task.md
 ---
 
@@ -16,9 +16,9 @@ change_record: docs/development/tasks/T-082-outside-scenes/task.md
 
 ### 调流工坊 · 按蜡百合细化材质
 
-在 1440 × 810 查看原版与细化版的[静帧对照](evidence/workshop-before.png)、[新版待机](evidence/workshop-after.png)、[锻造时的甲纹](evidence/workshop-forge.png)和[购买、锻造全程实录](evidence/workshop.webm)。可直接打开[工坊试玩](workshop.html)，从第五节点进 5A，五件货物和凝血余额 48 可复现。它是本地预览页，正常流程仍使用 play.html。
+在 1440 × 810 查看[原版静帧](evidence/workshop-before.png)、[上一版材质细化](evidence/workshop-detailed.png)、[当前暗影待机](evidence/workshop-after.png)、[当前锻造帧](evidence/workshop-forge.png)和[购买、锻造全程实录](evidence/workshop.webm)。上一版锻造帧与录屏保存在 [workshop-detailed-forge.png](evidence/workshop-detailed-forge.png) 和 [workshop-detailed.webm](evidence/workshop-detailed.webm)。可直接打开[工坊试玩](workshop.html)，从第五节点进 5A，五件货物和凝血余额 48 可复现。它是本地预览页，正常流程仍使用 play.html。
 
-用户希望工坊画面质感跟蜡百合看齐，构图和动效保持原样。仅以 2× 原生像素层补烤蓝甲壳的分片与炉火倒光、尖刺和鳍缘的材质渐变、活动触腕上的鳃纹、炉边铆钉、铜盘拉丝和木台的熏黑木纹。[细化图层](foundry.js)压在 r1 原画之内；铺货、背景层级、物品位置和商品亮度保持不变。
+用户希望工坊画面质感跟蜡百合看齐，构图和动效保持原样。上一版以 2× 原生像素层补画甲壳分片、尖刺、触腕鳃纹、铜盘拉丝和木台熏黑木纹。收到“保留黑影，怪物藏在炉火中”的反馈后，当前版本把新增表面层压回近黑色，只在下缘和活动触腕末端保留极窄的炉火反光。头部剪影仍由原画完整遮住臂根，铺货、背景层级、物品位置和商品亮度保持不变。[暗影图层](foundry.js)仍压在 r1 原画之内。
 
 [对照检查](check_foundry.py)在 Chrome 对比 r1 与专项版本。鼠标、模拟触控各 18 个共享状态完全一致。购买和锻造合计 22 个时间样本，抓取姿态、热区与结算轨迹相同。购买仍为 2.54 秒，锻造仍为 4.18 秒。工坊、地图、转印与心脏附魔回归通过。未改变价格、资金结算、商品、布局或交互。未测实体触屏，未合并或部署。
 
