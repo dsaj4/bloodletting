@@ -210,26 +210,26 @@
         990,151,1003,155,1021,162,1046,132,1055,132,1066,154,1118,121,1142,135,1194,117,1164,167,
         1218,166,1185,197,1196,235,1163,257,1181,265,1130,295,1094,298,1024,326,
         951,367,895,410,853,447,831,459];
-      shape(contour,grad(942,214,1056,346,'#cc8450','#ecc386','#705041','#281e24','#8b5738'),night,6);
+      shape(contour,grad(942,214,1056,346,'#806449','#b38a5e','#59463d','#201b22','#74513a'),night,6);
       clip(contour,()=>{
         fill([810,421,896,367,978,263,1114,141,1222,85,1215,320,912,445,823,469],
           grad(935,277,1011,375,'#493336','#201a21','#6c4f41','#18141d'));
         fill([827,449,876,366,930,302,977,246,1113,129,1011,178,944,244,903,320,851,370],
-          grad(847,390,1060,162,'#fff4ae','#e2a668','#8a634e'));
-        fill([896,315,922,257,938,208,981,155,1009,156,954,220,936,257],'#ffdb87');
-        fill([934,322,989,248,1065,174,1015,250,977,278,958,324],'#89604b');
-        fill([909,388,967,337,1053,292,1146,252,1098,293,1000,331],'#9a7356');
+          grad(847,390,1060,162,'#aaa081','#c1a77a','#8a6d56'));
+        fill([896,315,922,257,938,208,981,155,1009,156,954,220,936,257],'#ae936b');
+        fill([934,322,989,248,1065,174,1015,250,977,278,958,324],'#705548');
+        fill([909,388,967,337,1053,292,1146,252,1098,293,1000,331],'#765c48');
         for(let i=0;i<97;i++){
           const x=841+n(i)*310,y=130+n(i+132)*302;
-          stroke([x,y,x+7,y-6,x+15,y-19],i%3?'#1b162154':'#ffed9978',1+n(i+12)*3)
+          stroke([x,y,x+7,y-6,x+15,y-19],i%3?'#1b16216b':'#c4a77a70',1+n(i+12)*2.2)
         }
         for(let i=0;i<490;i++){
           const x=824+n(i)*371,y=123+n(i+92)*315;
-          dot(x,y,i%4?'#110e1b60':'#ffda998f',2+floor(n(i+9)*4),2+n(i)*3)
+          dot(x,y,i%4?'#110e1b75':'#b8966b75',2+floor(n(i+9)*3),2+n(i)*2)
         }
         for(let i=0;i<17;i++){
           const x=881+i*11,y=371-i*13+5*sin(i*3);
-          oval(x,y,2+n(i)*3,4,'#321e1e');dot(x-3,y+4,'#f6bb7e')
+          oval(x,y,2+n(i)*3,4,'#241920');dot(x-3,y+4,'#bea078')
         }
         for(const p of [[855,354,873,356,882,344,890,344,906,323],[949,182,961,211,955,218,959,229],
           [977,350,994,333,993,321,1013,300],[1081,282,1108,269,1115,250,1133,246,1149,217],
@@ -237,11 +237,40 @@
           stroke(p,'#38222a',3);stroke(p.map((v,i)=>i%2?v+3:v),'#d09561',1.6)
         }
       });
-      stroke(contour.slice(0,20),'#ffb657',5);
-      stroke([828,444,826,404,865,344,919,270],'#fff0a1',3);
-      stroke([835,456,888,412,955,364,1024,326,1097,296],'#dd803b',2.6);
+      clip(contour,()=>{
+        // Keep the skull inside the deep-sea shadow. A small warm plane remains
+        // on the snout while the eye socket, cheek and crown recede in darkness.
+        c.save();c.globalCompositeOperation='multiply';
+        const shadow=c.createLinearGradient(830,375,1196,170);
+        shadow.addColorStop(0,'#f2e5cf');shadow.addColorStop(.28,'#a5a9a7');
+        shadow.addColorStop(.59,'#616b75');shadow.addColorStop(1,'#232b37');
+        c.fillStyle=shadow;c.fillRect(815,115,410,350);c.restore();
+        // Short seams follow the long muzzle and the broken cheek plates.
+        stroke([837,419,858,392,869,372,884,362,895,343,916,326,926,305],night,5);
+        stroke([842,414,861,389,873,370,889,359,900,341,918,323], '#ab8c65a8',1.7);
+        stroke([899,350,922,342,938,328,951,309,967,297],night,5);
+        stroke([902,347,923,339,939,325,952,307,966,296],'#b08a61',1.7);
+        stroke([958,363,980,345,1002,335,1026,316,1041,310],night,5);
+        stroke([961,360,982,342,1005,332,1028,314,1042,308],'#b18b64',1.6);
+        stroke([1005,203,1020,184,1035,177,1047,158],night,4);
+        stroke([1007,200,1022,182,1037,174,1048,158],'#b69a70',1.5);
+        // Pitted pores sit in small clusters along the bone's upper ridge.
+        for(let i=0;i<28;i++){
+          const x=846+n(i+411)*190,y=337+n(i+733)*76,q=1+n(i+122)*2.8;
+          oval(x,y,q*1.3,q,'#15151b','#4b3d38',1.4);
+          dot(x-q*.36,y-q*.72,'#c2a47a75',1.5,1.5)
+        }
+        // The lamplight appears as a few close, beveled pixels at the muzzle.
+        for(let i=0;i<8;i++){
+          const x=846+i*8,y=378-i*6;
+          stroke([x,y,x+3,y-4,x+8,y-5],i%3?'#a78257':'#d8b27b',1.5)
+        }
+      });
+      stroke(contour.slice(0,20),'#c7955e',3.6);
+      stroke([828,444,826,404,865,344,919,270],'#d5b27e',2.2);
+      stroke([835,456,888,412,955,364,1024,326,1097,296],'#a66c43',2.2);
       shape([836,441,833,412,843,389,870,368,879,377,865,406,853,411],night,'#b57848',3);
-      stroke([833,422,835,403,847,386,869,369],'#ffa956',3);
+      stroke([833,422,835,403,847,386,869,369],'#c88c53',2.2);
       // Recessed orbit with a dark iris and a small reflection of the lantern.
       shape([1004,289,1014,234,1049,194,1119,170,1156,178,1133,198,1122,235,1088,268,1044,273],
         grad(1060,179,1082,274,'#221821','#05070d','#16121b'), '#3a292a',5);
@@ -251,14 +280,14 @@
       stroke([1047,251,1066,256,1083,248,1090,237],'#dd8d42',2);
       fill([1007,244,1047,192,1136,160,1150,181,1099,196,1054,211],night);
       stroke([982,248,1028,201,1064,181,1114,165,1135,143],'#bc8652',6);
-      stroke([1003,226,1030,199,1067,181],'#ffe096',3);
+      stroke([1003,226,1030,199,1067,181],'#cfab75',2);
       stroke([1030,278,1094,261,1126,235,1139,203],'#916449',4);
       for(let i=0;i<16;i++){
         const x=1118+i*4,y=266-4*i+6*sin(i);
         oval(x,y,3+i%4,4,night,'#84604e',2);
         dot(x-4,y-4,'#e0aa70')
       }
-      dot(1046,224,cream,6,8);dot(1050,220,'#fff9d4',4,4);dot(1058,226,gold);
+      dot(1046,224,'#d8bd8c',4,6);dot(1050,220,'#f6e1aa',3,3);dot(1058,226,'#b9854d');
       dot(1046,236,'#cc6939',6)
     }
     function dais(){
@@ -361,6 +390,55 @@
     function lamp(wave,y,lift,fn){
       at(132+wave,120+y-45*lift,fn,.78,.80)
     }
+    function lampDetail(t,tap){
+      at(600,420,()=>{
+        const glass=[-134,-164,-88,-180,88,-180,134,-164,114,42,88,144,-88,144,-114,42];
+        // Fluted side ribs carry small chips and hammer marks in the same
+        // two-pixel rhythm as the furnace shell.
+        for(const side of [-1,1]){
+          stroke([side*133,-156,side*123,-91,side*119,-18,side*108,57,side*97,130],'#130f18',7);
+          stroke([side*130,-151,side*120,-91,side*116,-18,side*105,57,side*94,126],'#80563d',2.2);
+          stroke([side*124,-143,side*115,-86,side*111,-19],'#e3ad69a0',1.5);
+          for(let i=0;i<13;i++){
+            const y=-130+i*19+2*sin(i*.8),x=side*(124-i*.18);
+            oval(x,y,2.3,3.2,'#100e18','#6f4b37',1.3);
+            if(i%3===0)dot(x-side*2,y-2,'#d09a5d',2,2)
+          }
+        }
+        clip(glass,()=>{
+          // Smoke the glass at its edges and leave the wick as the warm core.
+          c.save();c.globalAlpha=.16;
+          shape(glass,'#111522',null);
+          c.globalCompositeOperation='multiply';
+          const shade=c.createLinearGradient(-126,0,126,0);
+          shade.addColorStop(0,'#131722');shade.addColorStop(.24,'#68707b');
+          shade.addColorStop(.50,'#e0bc7b');shade.addColorStop(.78,'#53434a');shade.addColorStop(1,'#121520');
+          c.globalAlpha=.38;c.fillStyle=shade;c.fillRect(-138,-184,276,340);c.restore();
+          // Narrow mineral seams break the large pane into hand-cut facets.
+          stroke([-96,-156,-100,-105,-91,-37,-91,34,-79,123],'#0d101a',5);
+          stroke([-95,-153,-98,-102,-89,-36,-89,34,-77,120],'#d59a56a8',1.8);
+          stroke([94,-153,98,-103,88,-35,89,38,76,121],'#10131d',5);
+          stroke([92,-151,96,-102,86,-35,87,38,74,118],'#edbd70a0',1.8);
+          stroke([-69,-131,-72,-80,-64,-27,-66,31,-57,104],'#fff0be36',3);
+          stroke([66,-129,70,-81,62,-32,63,30,55,105],'#080d173f',4);
+          shape([-78,-116,-65,-132,-46,-125,-53,-102,-68,-89], '#ddc28b22','#d6ad7073',1.5);
+          shape([52,-124,70,-136,82,-113,76,-89,61,-97], '#10152124','#d6ad7068',1.4);
+          stroke([-79,109,-56,117,-31,120], '#e9bc7968',1.5);
+          stroke([33,121,58,117,78,107], '#d69d5c62',1.5);
+          // Small bubbles and gold grains gather just above the lamp's rim.
+          for(let i=0;i<20;i++){
+            const x=-54+n(i+953)*108,y=74+n(i+1217)*50,r=1+n(i+142)*2;
+            dot(x,y,i%4?'#c8935260':'#ffe1a16e',r+1,r)
+          }
+          stroke([-25,-149,-12,-154,-2,-150,11,-154,25,-148], '#ffe3a06b',1.5)
+        });
+        // A short wick glints with the idle flame without enlarging its halo.
+        fade(.52+.1*sin(t*1.5)+tap*.12,()=>{
+          stroke([38,84,40,69,37,57], '#ffce75',1.8);
+          dot(39,68,'#fff0b1',3,4);dot(37,57,'#ffd887',2,4)
+        })
+      })
+    }
     function surface(t,tap,red){
       for(let i=0;i<148;i++){
         const q=n(i),x=600+(n(i+117)-.5)*(342-157*q)+15*sin(t+i);
@@ -378,5 +456,5 @@
       flash(602,630,222,'#ff7c1a',.27+tap*.12,.32);
       Ferry.layer('prow',hull)
     }
-    return {scene,lamp,surface}
+    return {scene,lamp,lampDetail,surface}
   })();

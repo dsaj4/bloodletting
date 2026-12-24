@@ -100,7 +100,7 @@ patch("layer('housing',Ferry.housing,wave,y);", "Rites.Stag.lamp(wave,y,lift,()=
 patch("at(wave,y,()=>knock(cycle,tap,lift));", "Rites.Stag.lamp(wave,y,lift,()=>knock(cycle,tap,lift));")
 patch("at(wave,y,()=>{\n      glass(t,lift,tap,red)", "Rites.Stag.lamp(wave,y,lift,()=>{\n      glass(t,lift,tap,red)")
 patch("layer('fingers',Ferry.fingers);", "")
-patch("layer('sill',Ferry.sill,wave,y);", "Rites.Stag.lamp(wave,y,lift,()=>{layer('sill',Ferry.sill);Rites.lantern(t,tap)});")
+patch("layer('sill',Ferry.sill,wave,y);", "Rites.Stag.lamp(wave,y,lift,()=>{layer('sill',Ferry.sill);Rites.lantern(t,tap);Rites.Stag.lampDetail(t,tap)});")
 patch("layer('bow',Ferry.bow);", "Rites.Stag.surface(t,tap,red);")
 patch("vessel(id,xx,yy,span,.18*sin(.97*t+(id===claw?2:0))+u*4,.19+.04*sin(.8*t)+u*.42);",
       "Rites.reward(id===claw,xx,yy,span,.18*sin(.97*t+(id===claw?2:0))+u*4);")

@@ -7,9 +7,9 @@ status: 进行中
 review: 不适用
 owner: 战外场景调整专项对话
 updated: 2026-12-24
-stage: 蜡百合与工坊材质细化待审阅
-summary: 工坊材质与蜡百合平齐、圣所附魔、听潮、养血亭、战利品、标题及地图实机对照。
-recent_change: 收回工坊怪物表面亮纹，保留黑影轮廓与炉火边缘光。专项交互和全仓检查无新增失败。
+stage: 工坊暗影与听潮骨面、提灯材质待审阅
+summary: 工坊暗影、听潮骨面与提灯材质、蜡百合、圣所附魔及战外流程实机对照。
+recent_change: 工坊和听潮统一暗部优先的原生像素细化，未改场景构图、动作或交互判定。
 baseline: act1-20261221-r1 · 87cae61 · 有声 1d76ce4dde04af8f
 branch: codex/outside-scenes
 change_record: docs/development/tasks/T-082-outside-scenes/task.md
@@ -117,6 +117,12 @@ Chrome 对照左侧器物与 r3 静帧一致，独立入口两档动效均从 31
 用户希望保留工坊怪物的黑影质感，让它像藏在炉火之中。上一版甲壳与触腕的材质纹理过于清楚，本轮只改 explorations/EXP-019-outside-scenes/foundry.js 的表面明暗，不动构图、轮廓、商品位置、动作时序或交互。新增层现在接近黑色，头部继续以完整黑色剪影遮住臂根，炉火只勾出下缘、触腕末端和锻造时的局部暖光。
 
 证据更新在 EXP-019。上一版明亮材质另存为 workshop-detailed.png、workshop-detailed-forge.png 和 workshop-detailed.webm，当前暗影版为 workshop-after.png、workshop-forge.png 与 workshop.webm。Chrome 对照通过鼠标与模拟触控各 18 个状态，买货与锻造 22 组姿态仍与 r1 相同。check.py、check_etch.py 和 npm run check 已复跑。全仓检查仍为 22/23，唯一失败是 T-024 历史 Markdown 断链，282 条失效清单与开工前一致。未测实体触屏，未合并或部署。
+
+### 2026-12-24 听潮骨面与提灯
+
+用户要求听潮统一工坊的暗影画法，主要精修骨质面部与提灯。本批只增加原生像素层次，保留 F 构图、深海冷光、角灯鹿轮廓、铜铃与托灯动作。骨面增加遮光、骨脊分层和风化点。灯框补烟色玻璃、分片、暗铜肋和敲痕，灯芯光只在灯内短促起伏。源件与前后证据见 EXP-019。
+
+Chrome check_rites.py 在 1280、1024 两档、鼠标和模拟触控各 45 个共享状态通过。旧双盘对照各 41 个状态通过。覆盖提起、放回、支付、离开及圣所器物选择和结算。check.py、check_etch.py 通过。npm run check 仍为 22/23，唯一失败为开工前 T-024 历史 Markdown 断链，282 条断链清单不变。未测实体触屏，未合并或部署。
 
 ### 2026-12-22 圣所蜡百合施咒
 

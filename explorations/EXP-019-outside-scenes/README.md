@@ -5,8 +5,8 @@ subtype: exploration
 status: 探索中
 review: 待审阅
 updated: 2026-12-24
-summary: 调流工坊材质与蜡百合的像素质感对照、圣所附魔、听潮、养血亭、战利品、标题和地图。
-recent_change: 工坊收回表面亮纹，保留黑影轮廓与炉火边缘光。交互、时序和结算仍与 r1 对齐。
+summary: 工坊和听潮的暗影像素材质、蜡百合与圣所附魔、战利品、养血亭、标题和地图对照。
+recent_change: 听潮骨面与提灯增加暗部优先的原生像素层，构图、动效和交互保持原样。
 change_record: docs/development/tasks/T-082-outside-scenes/task.md
 ---
 
@@ -128,11 +128,11 @@ change_record: docs/development/tasks/T-082-outside-scenes/task.md
 | [B 金面黑鹮](evidence/temple-study-b.png) | 斜光照出弯喙边缘，左侧持烛队列衬出司祭的体量。 | 让喙尖跟随所选一侧，避免始终暗示左侧心脏。 |
 | [C 蜡百合](evidence/temple-study-c.png) | 花瓣像带血脉的蜡，祭盘反光照亮花心和掌纹。 | 花冠抬起，血滴落盘，让中央器物落在暗袍前。 |
 
-### 听潮 · 角灯鹿
+### 听潮 · 角灯鹿骨面与提灯
 
-[此前实机](evidence/tide-new.png) · [F 构图](evidence/tide-study-f.png) · [新版实机](evidence/stag.png) · [托起](evidence/stag-raised.png) · [正常动效实录](evidence/stag.webm)
+[精修前实机](evidence/stag-before.png) · [F 构图](evidence/tide-study-f.png) · [暗影待机](evidence/stag.png) · [托灯取物](evidence/stag-raised.png) · [原版动效实录](evidence/stag-before.webm) · [当前实录](evidence/stag.webm)
 
-用户选定 F 并要求增加深海生物特征。[原生绘制](stag.js)使用 800 × 450 像素层，生图不参与运行。远岸冷光穿过塔楼，珊瑚枝下的提灯映亮骨面。铜铃轻摇，颈侧两列光点沿鳞片起伏。点击任一馈赠，灯随鹿角抬起，骨杯离开石台。再次点击放回，或点击勾印支付。石碑最终位置下移 18 个设计坐标单位，为碑尖留出灯光。文字框、热区和判定不变。
+用户要求听潮也采用工坊的暗影画法，重点精修骨质面部与提灯。面部收进深海暗影，骨脊、眼窝和风化孔洞只保留局部亮面。灯罩玻璃加烟色透光、切面、窄铜肋和敲痕，灯芯保持小范围暖光。新增层沿用 800 × 450 原生像素画布，生图不参与运行。远岸冷光、选定 F 的角灯鹿构图、铜铃起伏、提灯抬起与奖励离台动作保持原样，文字框、热区、路径、支付和领取判定不变。
 
 ### 听潮 · 提灯来客第二轮
 
