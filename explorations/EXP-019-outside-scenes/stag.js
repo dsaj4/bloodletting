@@ -355,7 +355,9 @@
       layer('bank',bank);
       layer('neck',neck,0,dy*.4);
       flash(252,128,153,'#54ceee',.22+.04*sin(t*.7));
-      layer('crown',crown,0,dy);
+      // Push the antlers back into the seawater haze while retaining their
+      // silhouette and the ridged highlights along the branches.
+      fade(.8,()=>layer('crown',crown,0,dy));
       // Pivot at the orbit so the muzzle clears the rising cup.
       at(1032,dy+213,()=>{
         layer('skull',skull,-1049,-228);
@@ -368,12 +370,14 @@
         flash(870,364,139,'#ff961b',.11+.09*tap+.08*lift);
         // A narrow bronze bridle follows the near tine, then a fine chain
         // drops diagonally to the smaller lamp's top eye.
-        at(624,116,()=>{
+        at(650,146,()=>{
           stroke([-14,-7,-6,-2,5,2,13,-5],'#11101a',11);
-          stroke([-13,-7,-5,-2,6,2,12,-5],'#6e5038',6);
-          stroke([-10,-7,-3,-2,7,1,10,-5],'#bd8950',2)
+          stroke([-13,-7,-5,-2,6,2,12,-5],'#554635',6);
+          stroke([-10,-7,-3,-2,7,1,10,-5],'#97704a',1.8);
+          oval(2,3,4.2,6.5,null,'#120e16',2.2);
+          oval(2,3,2.4,4.2,null,'#93714d',1.4)
         },1,1,-.42);
-        chain(624,116,600+wave,166+y-dy-45*lift,8,'#806342')
+        chain(650,146,680+wave,324+y-dy-45*lift,7,'#71583c')
       });
       for(let j=0;j<2;j++)for(let i=0;i<16;i++){
         let x=1204+i*21+j*25,v=286+12*i+31*j+21*sin(i*.38)+dy*.4;
@@ -397,10 +401,11 @@
     function lamp(wave,y,lift,fn){
       // Pivot the compact lamp at its hanging eye. The upper ring stays under
       // the antler while the body sits farther back above the waterline.
-      at(600+wave,176+y-45*lift,()=>{
+      at(680+wave,334+y-45*lift,()=>{
         c.rotate(wave*.012);
         c.scale(.62,.63);
         c.translate(-600,-110);
+        c.globalAlpha*=.78;
         fn()
       })
     }

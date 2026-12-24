@@ -102,6 +102,8 @@ patch("at(wave,y,()=>{\n      glass(t,lift,tap,red)", "Rites.Stag.lamp(wave,y,li
 patch("layer('fingers',Ferry.fingers);", "")
 patch("layer('sill',Ferry.sill,wave,y);", "Rites.Stag.lamp(wave,y,lift,()=>{layer('sill',Ferry.sill);Rites.lantern(t,tap);Rites.Stag.lampDetail(t,tap)});")
 patch("layer('bow',Ferry.bow);", "Rites.Stag.surface(t,tap,red);")
+patch("    if(p<=.44)drawPrize(stone,sx,sy,208+lift*15,t,0);", "")
+patch("    sea(t,red,tap);", "    if(p<=.44)drawPrize(stone,sx,sy,208+lift*15,t,0);\n    sea(t,red,tap);")
 patch("vessel(id,xx,yy,span,.18*sin(.97*t+(id===claw?2:0))+u*4,.19+.04*sin(.8*t)+u*.42);",
       "Rites.reward(id===claw,xx,yy,span,.18*sin(.97*t+(id===claw?2:0))+u*4);")
 patch("  function piece(p,x,y,d,active=false,rail=true){",
