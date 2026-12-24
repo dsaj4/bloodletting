@@ -107,6 +107,59 @@ patch("vessel(id,xx,yy,span,.18*sin(.97*t+(id===claw?2:0))+u*4,.19+.04*sin(.8*t)
 patch("  function piece(p,x,y,d,active=false,rail=true){",
       """  function piece(p,x,y,d,active=false,rail=true){
     if(state.screen==='temple'&&Rites.rack(p,x,y,d))return;""")
+# Paint inside the workshop's original outlines. Keep the fire clock, poses,
+# moving jaw, shader for the forge alphabet and the sales code in r1.
+patch("const Kiln=(()=>{", (here/"foundry.js").read_text(encoding="utf8")+"\nconst Kiln=(()=>{")
+patch("  shade.width=640;shade.height=253;\n  const g=shade.getContext('2d');g.scale(.4,.4);",
+      """  shade.width=Foundry?800:640;shade.height=Foundry?316:253;
+  const g=shade.getContext('2d');
+  g.scale(shade.width/1600,shade.height/632.5);""")
+patch("      limb(g,pts);", "      limb(g,pts);\n      Foundry?.limb(g,pts,phase);")
+patch("    g.bezierCurveTo(-54,374,-114,358,-93,340);\n    g.fill();",
+      """    g.bezierCurveTo(-54,374,-114,358,-93,340);
+    g.fill();
+    Foundry?.coat(g,'shell');""")
+patch("      g.fill();\n      if(dir>0)limb(g,arcPoints(",
+      """      if(Foundry)g.fillStyle=Foundry.root(g,[[72,169],[139,169]]);
+      g.fill();g.fillStyle=black;
+      Foundry?.coat(g,'fin');
+      if(dir>0)limb(g,arcPoints(""")
+
+patch("    ctx.restore();\n    // Foreshorten the suckers",
+      "    Foundry?.grip(ctx,pts,point,front);\n    ctx.restore();\n    // Foreshorten the suckers")
+# Trace the existing spine geometry inside its own clipped path.
+patch("    for(const dir of [-1,1]){\n      g.save();g.scale(dir,1);\n      // The fins",
+      '''    function quill(p){
+      limb(g,p,Foundry?.root(g,p));
+      Foundry?.spine(g,p)
+    }
+    for(const dir of [-1,1]){
+      g.save();g.scale(dir,1);
+      // The fins''')
+for prefix in ("arcPoints([[68,221,31]", "arcPoints([[x-20,150,24]", "[[x,y,10],[x+44,y-33,4]"):
+    patch("limb(g,"+prefix, "quill("+prefix)
+
+# All the ridges above the arms share one translation, including during recoil.
+patch("    g.save();g.translate(0,rise);g.fillStyle=black;g.beginPath();",
+      """    g.save();g.translate(0,rise);
+    function crown(g){
+    g.fillStyle=black;g.beginPath();""")
+patch("    g.restore();g.restore();\n    fade(.82+heat*.14",
+      """    }
+    if(Foundry)Foundry.crown(g,crown);else crown(g);
+    g.restore();g.restore();
+    fade(.82+heat*.14""")
+
+patch("if(!built){masonry();grate();built=true}",
+      "if(!built){masonry();grate();Foundry?.grate(iron.g);built=true}")
+patch("      Keeper.back(t,pose);", "      Foundry?.bench(c);\n      Keeper.back(t,pose);")
+# Both the release painter and its alternate HUD share the same two pans.
+for stroke, call in [("      if(bare)stroke([-23,4,0,-1,28,4]", "Foundry?.dish(c,r,false);"),
+                     ("      oval(0,0,78,9,'#2f1d1f','#794832',1.5);", "Foundry?.dish(c,114,true);")]:
+    if part.count(stroke) != 2:
+        raise ValueError(stroke)
+    insert = "      " + call
+    part = part.replace(stroke, insert+"\n"+stroke if "if(bare)" in stroke else stroke+"\n"+insert)
 # Keep the shared plate rasterizer and Temple's interaction and item layers.
 start = part.index("const Apse=(()=>{") + len("const Apse=(()=>{")
 end = part.index("  return {paint,handsAt,plate}", start)
@@ -160,6 +213,8 @@ window.addEventListener('load',()=>{
 </script>
 """
 body, end = html.rsplit('</body>', 1)
-for name, node in [('court','3C'), ('tide','5C'), ('temple','4A')]:
+for name, node in [('court','3C'), ('tide','5C'), ('temple','4A'), ('workshop','5A')]:
     shortcut = preview.replace('3C', node)
+    if name=='workshop':
+        shortcut = shortcut.replace('r.hero.hp=31;', 'r.hero.hp=31;r.gold=48;')
     (here/(name+'.html')).write_bytes((body+shortcut+'</body>'+end).encode())
