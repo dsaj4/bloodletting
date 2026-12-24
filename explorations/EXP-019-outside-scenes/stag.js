@@ -366,7 +366,14 @@
           chime(x,b,l,k,t+tap);
 
         flash(870,364,139,'#ff961b',.11+.09*tap+.08*lift);
-        chain(600,163,600+wave,184+y-dy-45*lift,11,'#b57333')
+        // A narrow bronze bridle follows the near tine, then a fine chain
+        // drops diagonally to the smaller lamp's top eye.
+        at(624,116,()=>{
+          stroke([-14,-7,-6,-2,5,2,13,-5],'#11101a',11);
+          stroke([-13,-7,-5,-2,6,2,12,-5],'#6e5038',6);
+          stroke([-10,-7,-3,-2,7,1,10,-5],'#bd8950',2)
+        },1,1,-.42);
+        chain(624,116,600+wave,166+y-dy-45*lift,8,'#806342')
       });
       for(let j=0;j<2;j++)for(let i=0;i<16;i++){
         let x=1204+i*21+j*25,v=286+12*i+31*j+21*sin(i*.38)+dy*.4;
@@ -388,7 +395,14 @@
       flash(865,549,145,'#ffac51',.14+.11*tap,.43)
     }
     function lamp(wave,y,lift,fn){
-      at(132+wave,120+y-45*lift,fn,.78,.80)
+      // Pivot the compact lamp at its hanging eye. The upper ring stays under
+      // the antler while the body sits farther back above the waterline.
+      at(600+wave,176+y-45*lift,()=>{
+        c.rotate(wave*.012);
+        c.scale(.62,.63);
+        c.translate(-600,-110);
+        fn()
+      })
     }
     function lampDetail(t,tap){
       at(600,420,()=>{
@@ -407,13 +421,13 @@
         }
         clip(glass,()=>{
           // Smoke the glass at its edges and leave the wick as the warm core.
-          c.save();c.globalAlpha=.16;
+          c.save();c.globalAlpha=.28;
           shape(glass,'#111522',null);
           c.globalCompositeOperation='multiply';
           const shade=c.createLinearGradient(-126,0,126,0);
           shade.addColorStop(0,'#131722');shade.addColorStop(.24,'#68707b');
           shade.addColorStop(.50,'#e0bc7b');shade.addColorStop(.78,'#53434a');shade.addColorStop(1,'#121520');
-          c.globalAlpha=.38;c.fillStyle=shade;c.fillRect(-138,-184,276,340);c.restore();
+          c.globalAlpha=.52;c.fillStyle=shade;c.fillRect(-138,-184,276,340);c.restore();
           // Narrow mineral seams break the large pane into hand-cut facets.
           stroke([-96,-156,-100,-105,-91,-37,-91,34,-79,123],'#0d101a',5);
           stroke([-95,-153,-98,-102,-89,-36,-89,34,-77,120],'#d59a56a8',1.8);

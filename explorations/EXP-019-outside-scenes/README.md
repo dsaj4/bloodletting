@@ -130,9 +130,11 @@ change_record: docs/development/tasks/T-082-outside-scenes/task.md
 
 ### 听潮 · 角灯鹿骨面与提灯
 
-[精修前实机](evidence/stag-before.png) · [F 构图](evidence/tide-study-f.png) · [暗影待机](evidence/stag.png) · [托灯取物](evidence/stag-raised.png) · [原版动效实录](evidence/stag-before.webm) · [当前实录](evidence/stag.webm)
+[精修前实机](evidence/stag-before.png) · [前版托灯](evidence/stag-raised-before.png) · [F 构图](evidence/tide-study-f.png) · [当前待机](evidence/stag.png) · [当前托灯取物](evidence/stag-raised.png) · [原版动效实录](evidence/stag-before.webm) · [上一版实录](evidence/stag-detail-before.webm) · [当前实录](evidence/stag.webm)
 
 用户要求听潮也采用工坊的暗影画法，重点精修骨质面部与提灯。面部收进深海暗影，骨脊、眼窝和风化孔洞只保留局部亮面。灯罩玻璃加烟色透光、切面、窄铜肋和敲痕，灯芯保持小范围暖光。新增层沿用 800 × 450 原生像素画布，生图不参与运行。远岸冷光、选定 F 的角灯鹿构图、铜铃起伏、提灯抬起与奖励离台动作保持原样，文字框、热区、路径、支付和领取判定不变。
+
+用户继续要求提灯比近处骨杯更远、更小、更暗，读出鹿角与提灯的悬挂关系。当前提灯以自身吊环为轴缩至约六成，固定在骨杯后上方。鹿角枝接出贴合弧度的短铜吊架与斜链，提升层级关系。提灯缩放和位置同时用于待机、托灯和支付姿势，原来杯子和手爪的选择热区、动作时序与结算不变。
 
 ### 听潮 · 提灯来客第二轮
 
