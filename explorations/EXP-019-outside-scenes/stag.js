@@ -6,18 +6,18 @@
     function clip(p,fn){
       c.save();shape(p,null,null);c.closePath();c.clip();fn();c.restore()
     }
-    function bank(){
+    function bank(moonX=253,moonY=111){
       rect(0,0,1600,900,grad(0,0,0,650,'#071019','#10202a','#09131e','#070d17'));
       light(246,184,514,'#52b6d2',.72);
-      light(253,110,143,'#b5ffff',.83);
-      oval(253,111,39,39,'#d1e8d9');
+      light(moonX,moonY-1,143,'#b5ffff',.83);
+      oval(moonX,moonY,39,39,'#d1e8d9');
       for(let i=0;i<65;i++){
-        const x=200+n(i)*105,y=80+n(i+15)*68;
-        if(y>109||x<244)rect(x,y,4+n(i)*26,3+n(i+63)*6,'#619da96b')
+        const x=moonX-53+n(i)*105,y=moonY-31+n(i+15)*68;
+        if(y>moonY-2||x<moonX-9)rect(x,y,4+n(i)*26,3+n(i+63)*6,'#619da96b')
       }
       for(let i=0;i<125;i++){
         let x=16+n(i)*555,y=n(i+7)*345;
-        if(Math.abs(y-112)<59&&x<305)continue;
+        if(Math.abs(y-moonY-1)<59&&x<moonX+52)continue;
         for(let j=0;j<7;j++)rect(x+j*8,y-2*j+n(i+j)*10,33,3+n(j+i)*8,'#06162913')
       }
       for(let i=0;i<42;i++){
@@ -350,42 +350,50 @@
         dot(x,y,brass,3)
       }
     }
-    function scene(t,tap,red,lift,wave,y){
+    function keeper(t,tap,red,lift,wave,y,hook){
       const {layer}=Ferry,dy=2*round(2*sin(t*.86)+3*red-17*lift);
-      layer('bank',bank);
-      layer('neck',neck,0,dy*.4);
-      flash(252,128,153,'#54ceee',.22+.04*sin(t*.7));
+      const neckScale=hook?.neckScale??1;
+      at(0,0,()=>layer('neck',neck,0,dy*.4),1,neckScale);
+      if(!hook)flash(252,128,153,'#54ceee',.22+.04*sin(t*.7));
       // Push the antlers back into the seawater haze while retaining their
       // silhouette and the ridged highlights along the branches.
-      fade(.8,()=>layer('crown',crown,0,dy));
+      const span=hook?.span??1, offset=hook?.offset??0;
+      at(offset,0,()=>fade(.8,()=>layer('crown',crown,0,dy)),span,1);
       // Pivot at the orbit so the muzzle clears the rising cup.
-      at(1032,dy+213,()=>{
+      at(hook?1044:1032,dy+(hook?197-14*lift:213),()=>{
         layer('skull',skull,-1049,-228);
         flash(0,0,29,'#ff9b35',.19+.2*tap+.25*red)
-      },1,1,.032+.11*lift+.008*sin(t*.86));
-      at(0,dy,()=>{
+      },1,1,.032+(hook ? .27 : .11)*lift+.008*sin(t*.86));
+      at(offset,dy,()=>{
         for(let [x,b,l,k] of [[863,143,62,.74],[812,151,47,.69],[1314,91,80,1],[1405,69,126,.86]])
-          chime(x,b,l,k,t+tap);
-
+          chime(x*span,b,l,k,t+tap)
+      });
+      at(0,dy,()=>{
         flash(870,364,139,'#ff961b',.11+.09*tap+.08*lift);
         // A fine, slightly slanted chain descends from the near antler tine
         // to the lamp eye. The dark bronze socket is fixed into the branch.
-        at(612,145,()=>{
+        const mount=hook?offset+600*span:612;
+        at(mount,145,()=>{
           stroke([-14,-7,-6,-2,5,2,13,-5],'#11101a',11);
           stroke([-13,-7,-5,-2,6,2,12,-5],'#554635',6);
           stroke([-10,-7,-3,-2,7,1,10,-5],'#97704a',1.8);
           oval(2,3,4.2,6.5,null,'#120e16',2.2);
           oval(2,3,2.4,4.2,null,'#93714d',1.4)
         },1,1,-.42);
-        chain(612,145,600+wave,288+y-dy-45*lift,7,'#71583c')
+        chain(mount,145,hook?.x??600+wave,(hook?.y??288+y-45*lift)-dy,hook?10:7,'#71583c')
       });
       for(let j=0;j<2;j++)for(let i=0;i<16;i++){
-        let x=1204+i*21+j*25,v=286+12*i+31*j+21*sin(i*.38)+dy*.4;
+        let x=1204+i*21+j*25,v=(286+12*i+31*j+21*sin(i*.38)+dy*.4)*neckScale;
         const a=.44+.29*sin(t*1.1-i*.38+j)+tap*.23;
         flash(x,v,17,'#38bacd',a*.49);
         fade(a,()=>dot(x-2,v-2,'#99fcf2',i%3?4:6,4))
       }
       flash(1177,378,174,'#e58434',.085+.025*sin(t*1.6)+.09*tap);
+    }
+    function scene(t,tap,red,lift,wave,y){
+      const {layer}=Ferry;
+      layer('bank',bank);
+      keeper(t,tap,red,lift,wave,y);
       layer('dais',dais);
       for(let i=0;i<90;i++){
         const x=1180+n(i)*423,v=592+n(i+19)*21;
@@ -484,5 +492,7 @@
       flash(600+ox,630+oy,206,'#ff7c1a',.25+tap*.11,.32);
       Ferry.layer('prow',hull)
     }
-    return {scene,lamp,content,lampDetail,surface}
+    // INSERT CAUSEWAY
+    const causeway=new URLSearchParams(location.search).get('tide')==='causeway'?paintCauseway:null;
+    return {scene,lamp,content,lampDetail,surface,causeway}
   })();

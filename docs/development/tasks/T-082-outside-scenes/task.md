@@ -6,10 +6,10 @@ subtype: task
 status: 进行中
 review: 不适用
 owner: 战外场景调整专项对话
-updated: 2026-12-25
-stage: 听潮已按用户要求恢复并列版
-summary: 听潮恢复左右并列并保留提灯对齐修正，维护工坊、圣所、蜡百合及战外流程实机对照。
-recent_change: 以 e0ff932 恢复听潮并列画面，撤下 320b892 与 b1b1c36 空间试稿并补充恢复证据。
+updated: 2026-12-26
+stage: 听潮水下断阶试稿待审阅，默认保留并列版
+summary: 听潮重新构图与原生像素实机对照，保留并列版及工坊、圣所、蜡百合和战外流程成果。
+recent_change: 以并列版为参照先生成构图稿，再分层绘制远灯、半沉断阶和近台，新增独立试玩参数与交互对照。
 baseline: act1-20261221-r1 · 87cae61 · 有声 1d76ce4dde04af8f
 branch: codex/outside-scenes
 change_record: docs/development/tasks/T-082-outside-scenes/task.md
@@ -233,3 +233,19 @@ check_rites.py 两档鼠标和模拟触控各 45 个共享状态通过，check.p
 本轮实际运行 `check_rites.py`，在 1280 × 720 鼠标与 1024 × 576 模拟触控下分别与 r1 对照 45 个共享状态，通过听潮心血不足、离开、提起、放回、支付与领取等路径。`check.py` 战外回归和 `check_etch.py` 圣所附魔检查通过。`npm run check` 改前与改后均为 22/23，文档元数据、结构与脚本语法通过，唯一失败仍为 `docs/development/tasks/T-024-playable-build/records/2026-12-12-validation.md` 指向 `../../T-023-first-playable/task.md` 的既有 Markdown 断链，没有新增失败项。
 
 当前只恢复本专项独立样机，不另设设计目标，不自动授权合版或发布。未测实体触屏，未合并、推送或部署。
+
+### 2026-12-26 听潮水下断阶试稿
+
+用户要求再调整一轮，先用生图模型重新构图再生成。07:08（UTC+8）从 042f 独立树的干净提交 `d8cc5fe` 向 T-076 发送开工通知，返回 `01a2af76-b629-7a42-9cef-7a06455a5933`。范围为 T-082 任务页、EXP-019 及本树临时输出。输入为 r1 有声页 `1d76ce4dde04af8f` 和并列版听潮页 `80667f1026eb98c7`。未改公共 Demo。
+
+先用内置 imagegen 基于并列版实机生成[整幅构图](../../../../explorations/EXP-019-outside-scenes/evidence/stag-causeway-concept.png)，再按图在 EXP-019 原生绘制。AI 试用从船首斜望远岸的机位，左后方的小灯照出长水路，近处骨爪落在右侧拱廊石台，三块半沉的断阶向远处收窄。提灯略向右收以保留原热区。用户尚未确认该构图，默认并列版继续保留，`tide=causeway` 单独启用新稿。
+
+[构图提示词、样机与检查入口](../../../../explorations/EXP-019-outside-scenes/README.md) · [待机](../../../../explorations/EXP-019-outside-scenes/evidence/stag-causeway.png) · [托起](../../../../explorations/EXP-019-outside-scenes/evidence/stag-causeway-raised.png) · [正常动效实录](../../../../explorations/EXP-019-outside-scenes/evidence/stag-causeway.webm)
+
+`causeway.js` 绘制远岸、水面、断阶、石台、接触影和分层倒影。`stag.js` 复用鹿首、角、铜铃、鳞颈和吊链，`build.py` 让两版共用动作时钟、支付与领取路径，`check_rites.py` 增加试稿参数和器物落点检查。概念图未嵌入游戏。实机复查后收紧骨爪底影，修正船首下沿、托起时的鹿吻间距和支付波纹被断阶遮挡的顺序。保留原有文字、字体、音频、热区、器物、掉落、资金与玩法。
+
+本轮同种子 24、减弱动效下两个版本分别执行 1280 × 720 鼠标和 1024 × 576 模拟触控检查，各与 r1 对照 45 个共享状态通过。默认并列版待机与托起截图分别与 `d8cc5fe` 证据逐字节一致。两档正常动效从本地页面点按提灯、骨爪、放回、重新托起和确认，托起 0.73 秒，支付演出 3.42 秒，31 L 扣至 24 L，收到器物 12、17 并回图。核对了支付波纹和领取帧，1280 × 720 无声实录可解码，时长 14.12 秒。
+
+重建后 `play.html` 的 SHA-256 为 `40d9427a23cec9eeea0f44ada9ce6ee2bfdb18c4cf6dcca8ef68426b1fa519be`，`tide.html` 为 `99b86ab1ee502415215959e4d9b950e53d5c52e40d948d737fca88c0291adafb`。本机 4320 预览返回 HTTP 200，内容与生成页逐字节一致。未测实体触屏，未合并、推送或部署。
+
+`check.py` 战外回归、`check_etch.py` 圣所附魔与 `git diff --check` 通过。两档地图战斗节点均在约 1.65 秒交接，首战掉落为 25、38、43。`npm run check` 改前改后均为 22/23，唯一失败仍是历史 Markdown 引用，首条为 T-024 的 2026-12-12-validation.md 指向 T-023 任务页。按工作台规则对照，改前改后均为 282 处失效引用（含重复），清单相同，无新增失败。

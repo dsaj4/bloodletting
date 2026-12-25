@@ -4,6 +4,7 @@ import base64
 import hashlib
 import json
 import sys
+from textwrap import indent
 
 here = Path(__file__).resolve().parent
 release = here.parents[1] / "prototypes/first-act/release-20261221"
@@ -81,7 +82,9 @@ patch("flash(x,y+19,58,'#fb1921',.41+.19*sin(t*3))",
       "flash(x,y+19,75,'#fb1921',.09+.04*sin(t*3))")
 # Paint inside the existing layer stack. Keep the original prize layers and glass mask.
 rites = (here/'rites.js').read_text(encoding='utf8')
-rites = rites.replace('  // INSERT STAG', (here/'stag.js').read_text(encoding='utf-8-sig'))
+stag = (here/'stag.js').read_text(encoding='utf-8-sig')
+stag = stag.replace('    // INSERT CAUSEWAY', (here/'causeway.js').read_text(encoding='utf8'))
+rites = rites.replace('  // INSERT STAG', stag)
 rites = rites.replace('@@rack@@', (here/'rack-r3.json').read_text(encoding='utf8'))
 for name in ['claw', 'stele']:
     data = (here/(name+'-r3.webp')).read_bytes()
@@ -110,6 +113,34 @@ patch("layer('bow',Ferry.bow);", "Rites.Stag.surface(t,tap,red,wave,y);")
 patch("    if(p<=.44)drawPrize(stone,sx,sy,208+lift*15,t,0);", "")
 patch("    Rites.Stag.lamp(wave,y,lift,()=>{\n      glass(t,lift,tap,red)", "    if(p<=.44)Rites.Stag.content(wave,y,lift,()=>drawPrize(stone,600,sy,208+lift*15,t,0));\n\n    Rites.Stag.lamp(wave,y,lift,()=>{\n      glass(t,lift,tap,red)")
 patch("    sea(t,red,tap);", "    sea(t,red,tap,wave,y);")
+# Both views run Tide's original clock, buttons, payment and prize flights.
+# Project the four flight origins from the new drawing only on opt-in.
+start = part.index("    Rites.Stag.scene(t,tap,red,lift,wave,y);")
+end = part.index("    if(paid){", start)
+paint = part[start:end]
+origins = paint[paint.index("    const sx=600+wave"):paint.index("    flash(sx,419")]
+if "const kx=" not in origins or "sea(t,red,tap,wave,y);" not in paint:
+    raise ValueError("Unexpected tide painting order")
+patch(paint, origins.replace("const ", "let ")+"""    const view=Rites.Stag.causeway?.({
+      t,tap,red,lift,wave,y,cycle,near,p,sy,kx,ky,stone,claw,glass,knock,drawPrize,ripples
+    });
+    if(view){
+      ({sx,sy,kx,ky}=view)
+    }else{
+"""+indent(paint.replace(origins, ""), "  ")+"""    }
+""")
+patch("const x=365+j*29,y=622+sin(t*5+j*4)*7;",
+      "const x=(view?view.waterX-239:365)+j*29,y=(view?view.line+4:622)+sin(t*5+j*4)*7;")
+patch("y=mix(792,478,q);", "y=mix(792,view?.paneY??478,q);")
+patch("if(p>.23)ripples(604,618,", "if(!view&&p>.23)ripples(604,618,")
+patch("drawPrize(stone,sx,sy,223,t,clamp((p-.49)/.28))",
+      "drawPrize(stone,sx,sy,view?.stoneSize??223,t,clamp((p-.49)/.28))")
+patch("drawPrize(claw,kx,ky,268,t,clamp((p-.57)/.26))",
+      "drawPrize(claw,kx,ky,view?.clawSize??268,t,clamp((p-.57)/.26))")
+patch("    Rites.Stag.surface(t,tap,red,wave,y);", "    if(!view)Rites.Stag.surface(t,tap,red,wave,y);")
+patch("pointer(sx,sy,155,212);pointer(kx,ky,218,202)",
+      """if(view){pointer(view.waterX,view.paneY-26,184,240);pointer(kx,ky,234,240)}
+      else{pointer(sx,sy,155,212);pointer(kx,ky,218,202)}""")
 patch("vessel(id,xx,yy,span,.18*sin(.97*t+(id===claw?2:0))+u*4,.19+.04*sin(.8*t)+u*.42);",
       "Rites.reward(id===claw,xx,yy,span,.18*sin(.97*t+(id===claw?2:0))+u*4);")
 patch("  function piece(p,x,y,d,active=false,rail=true){",

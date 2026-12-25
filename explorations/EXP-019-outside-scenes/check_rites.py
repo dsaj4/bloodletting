@@ -15,7 +15,11 @@ def check(browser, file, touch, updated, balance=False):
     errors, trace = [], []
     page.on('pageerror',lambda e: errors.append(str(e)))
     page.set_default_timeout(6000)
-    page.goto(file.resolve().as_uri()+'?seed=24'+('&temple=balance' if balance else ''))
+    causeway=updated and '--causeway' in sys.argv
+    page.goto(file.resolve().as_uri()+'?seed=24'+('&temple=balance' if balance else '')+
+              ('&tide=causeway' if causeway else ''))
+    if updated:
+        assert page.evaluate('!!Rites.Stag.causeway') == causeway
     click = page.tap if touch else page.click
     click('#enter')
     wait, ev = page.wait_for_function, page.evaluate
@@ -74,14 +78,24 @@ def check(browser, file, touch, updated, balance=False):
         record()
     def press(*keys,shared=True):
         for key in keys:
-            click('[data-key="'+key+'"]')
+            if causeway and key in ('gift','claw'):
+                # Hit the new painted positions, including the raised claw,
+                # rather than trusting the old bounding-box centers.
+                raised=ev('state.armed')
+                x,y=(542,374 if raised else 419) if key=='gift' else (969,370 if raised else 486)
+                pos=[round(x*width/1600),round(y*width/1600)]
+                assert ev("([x,y])=>document.elementFromPoint(x,y).closest('[data-key]')?.dataset.key",pos)==key
+                (page.touchscreen.tap if touch else page.mouse.click)(*pos)
+            else:
+                click('[data-key="'+key+'"]')
             wait('!anim')
             record(shared)
     def shot(name):
         if not touch and not balance:
             page.mouse.move(1,1)
             page.wait_for_timeout(250)
-            dest=out/(name+('-new' if updated else '-old')+'.png')
+            suffix='-causeway' if causeway else ('-new' if updated else '-old')
+            dest=out/(name+suffix+'.png')
             frame = page.screenshot(path=dest)
             if name in ('tide','temple'):
                 assert frame == page.screenshot()
