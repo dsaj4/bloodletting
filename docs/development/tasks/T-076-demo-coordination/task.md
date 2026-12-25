@@ -7,9 +7,9 @@ status: 进行中
 review: 不适用
 owner: Bloodletting 开发总控
 updated: 2026-12-25
-stage: 第一幕 r4 已本地生成，等待审阅和部署决定
+stage: 第一幕 r4 已部署，保留 r3 回滚
 summary: 总控维护第一幕稳定版、快速审阅版、专项收敛、版本核对与部署交接。
-recent_change: 完成 r3 到 r4 的本地收敛，接入 T-082 战外与圣所施咒，暂缓 T-083 战后演出。
+recent_change: r4 已切换线上并完成公网开局验证，保留 r3 回滚，暂缓 T-083 战后演出。
 change_record: docs/development/tasks/T-076-demo-coordination/records/2026-12-25-act1-r4.md
 baseline: 第一幕 r4 · ece40f0d3a6a9e4、r3 回滚 · c04309234be316fc
 branch: codex/first-playable
@@ -75,9 +75,11 @@ T-078 已完成血流接入，T-075 已登记第三版器物文案采纳。T-079
 
 - [x] 将快速审阅版切换到 r4，完成基础交互与 132 个起点全量复测。
 
+- [x] 交由部署对话发布 r4，核对公网、本机入口、线上摘要、Nginx、容器健康与地图开局。
+
 ## 过程记录
 
-- 2026-12-25 完成第一幕稳定试玩 r4。本地稳定页与快速审阅页已生成，未部署线上。
+- 2026-12-25 完成第一幕稳定试玩 r4，并交由部署对话切换线上。公网和本机入口已验证，r3 回滚目录保留。
 
 - 2026-12-22 总控直接登记 [T-083 血液凝物与战利品交接](records/2026-12-22-loot-motion.md)，专项沿用 r1 独立试做，待验收。
 
