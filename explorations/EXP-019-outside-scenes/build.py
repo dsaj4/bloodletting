@@ -96,7 +96,7 @@ patch("        chain(77,-455,22,-322,20,'#66503f');", "")
 patch("        chain(151,-445,119,-185,12,'#423234');", "")
 patch("  function sea(t,red,tap){", "  function sea(t,red,tap,wave=0,y=0){")
 patch("    ripples(602,618,(t*.67)%1,154,red>.4?'#b32d2b':'#b07343')",
-      "    ripples(822+wave,618+y,(t*.67)%1,154,red>.4?'#b32d2b':'#b07343')")
+      "    ripples(602+wave,618+y,(t*.67)%1,154,red>.4?'#b32d2b':'#b07343')")
 # Leave a lit gap between the pointed stele and the new, narrower arch.
 patch("sy=550+y-133*rise", "sy=550+y-115*rise")
 patch("    light(600,396,387,'#ff8d2e',.23+.08*lift+.1*red+.04*sin(t*4));",
@@ -110,10 +110,6 @@ patch("layer('bow',Ferry.bow);", "Rites.Stag.surface(t,tap,red,wave,y);")
 patch("    if(p<=.44)drawPrize(stone,sx,sy,208+lift*15,t,0);", "")
 patch("    Rites.Stag.lamp(wave,y,lift,()=>{\n      glass(t,lift,tap,red)", "    if(p<=.44)Rites.Stag.content(wave,y,lift,()=>drawPrize(stone,600,sy,208+lift*15,t,0));\n\n    Rites.Stag.lamp(wave,y,lift,()=>{\n      glass(t,lift,tap,red)")
 patch("    sea(t,red,tap);", "    sea(t,red,tap,wave,y);")
-patch("    if(p<.49)drawPrize(claw,kx,ky,238+lift*30,t,0);",
-      "    Rites.Stag.dais();\n    if(p<.49)drawPrize(claw,kx,ky,340+lift*38,t,0);")
-patch("      if(p>=.49)drawPrize(claw,kx,ky,268,t,clamp((p-.57)/.26))",
-      "      if(p>=.49)drawPrize(claw,kx,ky,340,t,clamp((p-.57)/.26))")
 patch("vessel(id,xx,yy,span,.18*sin(.97*t+(id===claw?2:0))+u*4,.19+.04*sin(.8*t)+u*.42);",
       "Rites.reward(id===claw,xx,yy,span,.18*sin(.97*t+(id===claw?2:0))+u*4);")
 patch("  function piece(p,x,y,d,active=false,rail=true){",

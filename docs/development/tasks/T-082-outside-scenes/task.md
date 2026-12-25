@@ -7,9 +7,9 @@ status: 进行中
 review: 不适用
 owner: 战外场景调整专项对话
 updated: 2026-12-25
-stage: 听潮整幅构图修正待审阅
-summary: 工坊暗影、听潮骨面与提灯对齐、蜡百合、圣所附魔及战外流程实机对照。
-recent_change: 按共同承托面重排听潮提灯与骨爪，待机和托起整幅证据已更新。
+stage: 听潮已按用户要求恢复并列版
+summary: 听潮恢复左右并列并保留提灯对齐修正，维护工坊、圣所、蜡百合及战外流程实机对照。
+recent_change: 以 e0ff932 恢复听潮并列画面，撤下 320b892 与 b1b1c36 空间试稿并补充恢复证据。
 baseline: act1-20261221-r1 · 87cae61 · 有声 1d76ce4dde04af8f
 branch: codex/outside-scenes
 change_record: docs/development/tasks/T-082-outside-scenes/task.md
@@ -221,3 +221,15 @@ check_rites.py 两档鼠标和模拟触控各 45 个共享状态通过，check.p
 用户指出上一版仍像分别移动提灯和骨爪，空间关系没有成立。本轮将提灯锚点收回链条终点，使吊链、灯体、灯芯暖光和水面亮环共轴。石台扩展为覆盖左右两件物品的同一承托面，并加入提灯后接触影和骨爪前接触影。骨爪继续使用原操作中心，在右前景遮住提灯右缘，大小和位置形成近大远小的斜向构图。待机与托起时两件物品同步抬起，石台和水面保持在中、远景位置。
 
 本轮只改 `stag.js` 的绘制层、构图变换和共享锚点，以及 `build.py` 生成样机和两张整幅证据。原热区、器物、掉落、动作时序、支付、领取、文字、字体、音频和玩法逻辑保持不变。`check_rites.py` 两档鼠标与模拟触控各 45 个共享状态、`check.py`、`check_etch.py` 和 `git diff --check` 已通过。`npm run check` 仍为 22/23，唯一失败是既有 T-024 历史 Markdown 断链。当前成果仍待审阅，未合并、推送或部署。
+
+### 2026-12-25 按用户要求恢复听潮并列版
+
+用户指出多轮空间关系仍然很差，明确要求先回归之前的并列稳定版本。本轮从 `b1b1c36` 的干净工作区继续，AI 对照历史画面后将 `e0ff932` 对应为回归源。首次写入前已向 T-076 总控对话发送范围通知，返回 turn 为 `01a2ab7b-030a-7173-8128-df2bbaaf11a8`。
+
+只将 `explorations/EXP-019-outside-scenes/stag.js` 和 `build.py` 恢复为 `e0ff932` 的文件内容，未重置分支或回退其他任务成果。当前样机恢复提灯在左、骨爪在右的并列关系、原尺寸及独立承托位置，保留灯壳、玻璃内物品、灯芯光与倒影的对齐修正。`320b892` 与 `b1b1c36` 的空间试稿已撤下，提交与历史证据继续留存。地图法阵、标题、工坊、圣所和其他战外调整保持不变，未改原热区、器物、掉落、动作时序、资金、支付、领取、文字、字体、音频或玩法逻辑。
+
+重新构建后，以种子 24、减弱动效截取 [本轮恢复后待机](../../../../explorations/EXP-019-outside-scenes/evidence/stag-parallel-restored.png) 与 [本轮恢复后托起](../../../../explorations/EXP-019-outside-scenes/evidence/stag-parallel-restored-raised.png)，已查看整幅画面。待机截图与 `e0ff932` 既有待机证据逐字节一致，两个恢复源码文件与该提交均无差异。本地 `4320` 的听潮入口返回 HTTP 200，响应摘要与本树新生成的 `tide.html` 一致。
+
+本轮实际运行 `check_rites.py`，在 1280 × 720 鼠标与 1024 × 576 模拟触控下分别与 r1 对照 45 个共享状态，通过听潮心血不足、离开、提起、放回、支付与领取等路径。`check.py` 战外回归和 `check_etch.py` 圣所附魔检查通过。`npm run check` 改前与改后均为 22/23，文档元数据、结构与脚本语法通过，唯一失败仍为 `docs/development/tasks/T-024-playable-build/records/2026-12-12-validation.md` 指向 `../../T-023-first-playable/task.md` 的既有 Markdown 断链，没有新增失败项。
+
+当前只恢复本专项独立样机，不另设设计目标，不自动授权合版或发布。未测实体触屏，未合并、推送或部署。

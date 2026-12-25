@@ -5,14 +5,24 @@ subtype: exploration
 status: 探索中
 review: 待审阅
 updated: 2026-12-25
-summary: 工坊和听潮的暗影像素材质、蜡百合与圣所附魔、战利品、养血亭、标题和地图对照。
-recent_change: 以共同承托面修正听潮提灯与骨爪构图，待机和托起整幅证据已更新。
+summary: 听潮已恢复左右并列构图，保留提灯对齐修正及工坊、圣所、战利品、养血亭、标题和地图对照。
+recent_change: 按用户要求恢复 e0ff932 并列画面，撤下两轮空间试稿，新增本轮待机与托起证据。
 change_record: docs/development/tasks/T-082-outside-scenes/task.md
 ---
 
 # EXP-019 战外场景调整
 
 ## 目标与核心假设
+
+### 听潮 · 已恢复左右并列
+
+用户要求先回归之前的并列稳定版本。本轮将 `stag.js` 与 `build.py` 恢复为 `e0ff932` 的内容，提灯在左，骨爪在右，恢复各自原有尺寸和独立承托关系。灯壳、玻璃内物品、灯芯光与倒影的对齐修正一并保留，未另加构图目标。
+
+构建后打开 [听潮试玩](tide.html)。本轮种子 24、减弱动效下重新截取 [恢复后待机](evidence/stag-parallel-restored.png) 与 [恢复后托起](evidence/stag-parallel-restored-raised.png)，待机截图与 `e0ff932` 的既有对齐证据逐字节一致。`320b892` 和 `b1b1c36` 的空间试稿已从当前样机撤下，历史截图与提交仍保留供查阅。
+
+本轮 `check_rites.py` 在 1280 × 720 鼠标及 1024 × 576 模拟触控下分别对照 45 个共享状态通过，覆盖听潮提起、放回、离开、支付及领取。`check.py` 战外回归与 `check_etch.py` 圣所附魔检查通过。原热区、器物、掉落、动作时序、资金、支付、领取、文字、字体、音频和玩法逻辑保持不变。未测实体触屏，未合并、推送或部署。
+
+`npm run check` 改前与改后均为 22/23，唯一失败仍是 T-024 历史 Markdown 断链，无新增失败项。本地 `4320` 听潮入口的响应摘要与本树新生成页面一致。
 
 ### 调流工坊 · 按蜡百合细化材质
 
@@ -144,7 +154,9 @@ change_record: docs/development/tasks/T-082-outside-scenes/task.md
 
 Chrome 实机下 1280 与 1024 两档，鼠标和模拟触控各 45 个共享状态通过，旧双盘各 41 个状态通过。`check.py`、`check_etch.py` 通过。`npm run check` 仍为 22/23，唯一失败为仓库既有的 T-024 历史 Markdown 断链，断链清单未因本轮新增文件扩大。
 
-### 听潮 · 提灯与骨爪前后层次
+### 听潮 · 提灯与骨爪前后层次（已撤下）
+
+以下为 `320b892` 试稿记录，当前样机已按用户要求恢复 `e0ff932` 并列版。
 
 [待机层次](evidence/stag-depth-after.png) · [托起层次](evidence/stag-depth-raised-after.png)
 
@@ -307,7 +319,9 @@ python -B "$d/check.py" .tmp/r1
 
 第十版待机节奏与献祭衔接待审阅。1.65 秒是踏入试验建议值，待用户判断法阵亮起后是否停留得当。后续调节只需改变 holdSeconds。未合并或部署。
 
-### 听潮 · 整体空间层次重排
+### 听潮 · 整体空间层次重排（已撤下）
+
+以下为已撤下的空间试验过程记录，当前样机已恢复 `e0ff932` 并列版。
 
 [待机构图](evidence/stag-perspective-after.png) · [托起构图](evidence/stag-perspective-raised-after.png)
 
@@ -315,7 +329,9 @@ python -B "$d/check.py" .tmp/r1
 
 两档 Chrome 下鼠标与模拟触控各 45 个共享状态通过，提起、放回、支付、离开、托起截图及资源结算与底版一致。`check_rites.py`、`check.py`、`check_etch.py` 和 `git diff --check` 通过。`npm run check` 仍为 22/23，唯一失败为既有 T-024 历史 Markdown 断链。未测实体触屏，未合并或部署。
 
-### 听潮 · 整幅构图修正
+### 听潮 · 整幅构图修正（已撤下）
+
+以下为 `b1b1c36` 试稿记录，当前样机已按用户要求恢复 `e0ff932` 并列版。
 
 用户指出上一版仍像分别移动提灯和骨爪，空间关系没有成立。本轮把提灯锚点收回链条终点，使吊链、灯体、灯芯暖光和水面亮环共轴。石台扩展为覆盖左右两件物品的同一承托面，并加入后层提灯与前层骨爪的接触影。骨爪继续使用原操作中心，在右前景遮住提灯右缘，大小和位置形成近大远小的斜向构图。
 
