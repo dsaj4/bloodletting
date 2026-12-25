@@ -4,10 +4,10 @@ kind: proposal
 subtype: exploration
 status: 探索中
 review: 待审阅
-updated: 2026-12-21
-summary: 研究玩家享受成型力量后为何还愿继续成长，分开验证可通关、决策价值和实际体验。
-recent_change: 明确七条研究主线和首幕验证顺序，加入养血亭首例及可复跑脚本。
-change_record: docs/development/tasks/T-084-core-design/records/2026-12-21-rest.md
+updated: 2026-12-26
+summary: 核心设计探索入口。建立 r1 逐路复走、摆位、点击与养血亭分路对照，检验首幕成长是否值得继续。
+recent_change: 复现起手沉底过全图和 26 次相同险胜，记录 48 种子、35 路及两版浏览器回放。
+change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-r1.md
 ---
 
 # EXP-021 游戏核心设计长期探索
@@ -29,6 +29,8 @@ change_record: docs/development/tasks/T-084-core-design/records/2026-12-21-rest.
 | 玩家体验 | 先记录玩家的预测、选择理由和败因，再换局面看能否自行调整。模拟不能证明爽感 |
 
 ## 已知结论与未决问题
+
+[两代尖塔对照](../../docs/development/tasks/T-084-core-design/records/2026-12-26-spire.md)发现同样低血时首领种类与营火动作有关联。[r1 路线、操作与养血亭](../../docs/development/tasks/T-084-core-design/records/2026-12-26-r1.md)列出引擎、样本和复跑方法。首要反例是放弃所有新器物，只用固定三件沉底摆法，300 ms 满炉即点过完 35 路。
 
 [首例与复跑方法](../../docs/development/tasks/T-084-core-design/records/2026-12-21-rest.md)用 [r1 养血亭对照](rest.mjs)发现，提前投资有时能让两种选法都过关。仍需找出后一种选法独自救回的局面。
 
