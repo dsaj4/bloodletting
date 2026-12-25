@@ -6,12 +6,12 @@ subtype: task
 status: 进行中
 review: 不适用
 owner: Bloodletting 开发总控
-updated: 2026-12-22
-stage: 第一幕 r3 已上线，保留 r2 回滚
-summary: 总控维护第一幕 r3、快速审阅版、战利品演出交接与其他专项协作。
-recent_change: 登记 T-083 血液凝物与桌纹试做，复核 r1 至 r3 交接差异，线上和审阅版不变。
-change_record: docs/development/tasks/T-076-demo-coordination/records/2026-12-22-loot-motion.md
-baseline: 第一幕 r3 · 24883cd、T-079 a6bc1a6 · 有声 c04309234be316fc
+updated: 2026-12-25
+stage: 第一幕 r4 已本地生成，等待审阅和部署决定
+summary: 总控维护第一幕稳定版、快速审阅版、专项收敛、版本核对与部署交接。
+recent_change: 完成 r3 到 r4 的本地收敛，接入 T-082 战外与圣所施咒，暂缓 T-083 战后演出。
+change_record: docs/development/tasks/T-076-demo-coordination/records/2026-12-25-act1-r4.md
+baseline: 第一幕 r4 · ece40f0d3a6a9e4、r3 回滚 · c04309234be316fc
 branch: codex/first-playable
 ---
 
@@ -31,6 +31,8 @@ branch: codex/first-playable
 
 **[成长与平衡研究交接](records/2026-12-20-balance-handoff.md)**　·　[器物文案与美术试验](records/2026-12-20-item-handoff.md)　·　[血流接入](records/2026-12-20-flow-handoff.md)　·　[视觉专项初始分工](records/2026-12-19-visual-studies.md)
 
+**[试玩与协作交接](../../../../workspaces/demo-planning/02-demo-delivery.md)**　·　[固定试玩](records/2026-12-19-1234.html)　·　[验证与恢复](records/2026-12-19-validation.md)
+
 ## 目标与范围
 
 用户指定本对话负责 Demo 版本维护、指导 Agent 协作、避免冲突和版本不一致。总控维护本任务、Demo 统筹台账、导航和独立检查工具。场景与内容源件由各自对话负责，不代为决定玩法或发布版本。
@@ -45,6 +47,8 @@ T-078 已完成血流接入，T-075 已登记第三版器物文案采纳。T-079
 
 - [工作区日常流程](../../../governance/workspace-workflow.md)与[版本基准](../../../governance/baseline.md)。本批登记本地试玩情况，不升级正式基准。
 - [T-078](../T-078-flow-3d/task.md) 的第三轮样机为 `codex/flow-3d` 上的 `544a5d9`。专项进度在其独立工作树中维护。主工作树的四个开发文件与已验证的固定试玩分开核验。
+- [T-066 场景](../T-066-scene-art/task.md)、[退潮时分器物版](../T-066-scene-art/records/2026-12-18-ebb-tide-items/README.md)、[T-074 声音](../T-074-first-act-audio/task.md)、[T-075 器物说明](../T-075-item-wording/task.md)。
+- [T-071 首幕原型改动](../T-071-relic-range/task.md)、[T-072 内容库](../T-072-ebb-tide-library/task.md)与[T-073 待决定需求](../T-073-ebb-tide-changes/task.md)。
 
 ## 完成条件与进度
 
@@ -67,7 +71,13 @@ T-078 已完成血流接入，T-075 已登记第三版器物文案采纳。T-079
 
 - [x] 核验 r3 公网发布、缓存更新、开局和回滚路径。
 
+- [x] 按用户决定收敛 T-082 已确认改动，暂缓 T-083 战后演出，生成第一幕 r4 稳定页。
+
+- [x] 将快速审阅版切换到 r4，完成基础交互与 132 个起点全量复测。
+
 ## 过程记录
+
+- 2026-12-25 完成第一幕稳定试玩 r4。本地稳定页与快速审阅页已生成，未部署线上。
 
 - 2026-12-22 总控直接登记 [T-083 血液凝物与战利品交接](records/2026-12-22-loot-motion.md)，专项沿用 r1 独立试做，待验收。
 
@@ -84,3 +94,4 @@ T-078 已完成血流接入，T-075 已登记第三版器物文案采纳。T-079
 - 2026-12-20 19:31 总控直接承接 [T-080 交接登记](records/2026-12-20-balance-handoff.md)。原对话已交出写入权，研究成果由新对话维护。
 - 2026-12-20 14:54 总控直接承接[文案与美术版本核对](records/2026-12-20-item-handoff.md)，T-079 的新旧工作树未出现交叉写入。
 - 2026-12-20 总控直接承接本批协调及只读复测。已收到 T-078 扩大范围补报，按用户授权回执一次。详见[总控交接与复测](records/2026-12-20-flow-handoff.md)。
+- 2026-12-19 初查只有一个工作树。按用户授权向场景与内容两个现有对话各发一次提醒。T-075 已交接，T-066 继续迭代。详见[本次逐文件记录与检查局限](records/2026-12-19-validation.md)。

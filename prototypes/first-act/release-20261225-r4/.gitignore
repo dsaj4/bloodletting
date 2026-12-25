@@ -1,0 +1,8 @@
+dist/
+src/play.html
+src/court.html
+src/tide.html
+src/temple.html
+src/workshop.html
+src/__pycache__/
+__pycache__/

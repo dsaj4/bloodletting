@@ -7,9 +7,9 @@ import sys
 import tempfile
 
 HERE = Path(__file__).resolve().parent
-BASE = HERE.parent / 'release-20261221-r3'
+BASE = HERE.parent / 'release-20261225-r4'
 LOG = HERE.parents[2] / 'docs/development/tasks/T-076-demo-coordination/records/2026-12-21-r3/journey-battle.json'
-SHA = 'c04309234be316fcee1adc7b801998e43ff49edcca9c5337640447037406d4b3'
+SHA = 'ece40f0d3a6a9e4ccb56e40fd65840546f30efc04e9c69c3c3437b42e96e7633'
 
 
 def read(name):
@@ -83,7 +83,7 @@ def build(raw):
     html = once(html, "if(quick){", "if(quick && !reviewStart){")
     html = once(html, 'z.subject=!active&&z.inspected?z.inspected.parts[0]:p;',
                 'z.subject=!active&&z.inspected?.parts?z.inspected.parts[0]:p;')
-    html = once(html, 'act1-20261221-r3', 'act1-20261221-r3-review')
+    html = once(html, 'act1-20261225-r4', 'act1-20261225-r4-review')
     html = html.replace('new URLSearchParams(location.search)', 'new URLSearchParams(reviewStart.query)')
     html = once(html, '@@BATTLE@@', encode(duel))
     html = once(html, '</head>', '<script>\n' + read('clock.js') + '\n</script></head>')
