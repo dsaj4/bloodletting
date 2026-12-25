@@ -6,13 +6,13 @@ subtype: task
 status: 进行中
 review: 不适用
 owner: 游戏核心设计长期探索对话
-updated: 2026-12-21
+updated: 2026-12-26
 stage: 第一阶段 · 首幕成长与战斗判断
-summary: 用户确认构筑主导、判断补救和自主研究，首阶段验证第一幕的成长能否改变后续选择。
-recent_change: 登记长期使命和自主边界，复现 r1 首领前养血亭的回血、扩心与淬炼分歧。
+summary: 首阶段用两代尖塔与 r1 对照成长、敌人和玩家判断，验证不同准备能否改变后续选择。
+recent_change: 完成两代首幕对照，核验 384 局公开战报及二代安装包，区分机制、玩家说法和迁移假设。
 baseline: T-080 1feb5a5 · 第一幕 act1-20261221-r1
 branch: codex/core-design
-change_record: docs/development/tasks/T-084-core-design/records/2026-12-21-rest.md
+change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-spire.md
 ---
 
 # T-084 游戏核心设计长期探索与自主迭代
@@ -33,11 +33,13 @@ change_record: docs/development/tasks/T-084-core-design/records/2026-12-21-rest.
 
 - [x] 用户确认长期使命、第一阶段计划、证据标准、停止条件及自主边界。
 - [x] 核对 r1 输入，完成[首例对照](records/2026-12-21-rest.md)，指出可通关与有取舍的区别。
-- [ ] 深入比较两代尖塔首幕的敌人分工、奖励与玩家评价，记录可迁移原理和限制。
+- [x] [比较两代尖塔首幕的敌人分工、奖励与玩家评价](records/2026-12-26-spire.md)，记录可迁移原理和限制。
 - [ ] 按路线诊断首幕成长、压力、操作和反馈。建立可复用的构筑与操作分层方法。
 - [ ] 排序问题并形成候选，记录独立复测、否决理由、未解风险及真人验证需求。必要时保留基线。
 - [ ] 汇总第一幕结论，再研究三幕连续成长。设计建议、采纳、实施与验证分别登记。
 
 ## 过程记录
+
+2026-12-26 用户要求持续推进第一阶段，直至确需真人参与。自 284947a 在已通知范围内继续。完成[首幕参照](records/2026-12-26-spire.md)，下一步按路线和可见信息检查投资的价值。
 
 2026-12-21 19:03 +08 已向 T-076 总控 01a28c88-12d8-7501-8ca5-556f9ea4dc5a 发送开工通知，回执 turnId 01a29844-003d-7db1-81d9-608a54a88951。5980 工作树自干净同头 bcccf01 挂接 codex/core-design。仅写本任务目录、EXP-021 和 .tmp/，无共享产物。
