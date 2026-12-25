@@ -5,9 +5,9 @@ subtype: exploration
 status: 探索中
 review: 待审阅
 updated: 2026-12-26
-summary: 核心设计探索入口。建立 r1 逐路复走、摆位、点击与养血亭分路对照，检验首幕成长是否值得继续。
-recent_change: 复现起手沉底过全图和 26 次相同险胜，记录 48 种子、35 路及两版浏览器回放。
-change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-r1.md
+summary: 核心设计探索入口。检验双预设下持续成长的价值，区分可通关的组合、稳定的判断和未验证的真人感受。
+recent_change: 复测两套独立起手、35 路和 32 种子，保留预约与准备期对照，追查木盾和精英。
+change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-tide.md
 ---
 
 # EXP-021 游戏核心设计长期探索
@@ -29,6 +29,8 @@ change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-r1.md
 | 玩家体验 | 先记录玩家的预测、选择理由和败因，再换局面看能否自行调整。模拟不能证明爽感 |
 
 ## 已知结论与未决问题
+
+[起手、继续成长与单次预约](../../docs/development/tasks/T-084-core-design/records/2026-12-26-tide.md)保留一组能缩小快慢差的输入对照。固定木盾直供显著提高胜局，不能用两套起手的平均成绩代替搭档测试。
 
 [两代尖塔对照](../../docs/development/tasks/T-084-core-design/records/2026-12-26-spire.md)发现同样低血时首领种类与营火动作有关联。[r1 路线、操作与养血亭](../../docs/development/tasks/T-084-core-design/records/2026-12-26-r1.md)列出引擎、样本和复跑方法。首要反例是放弃所有新器物，只用固定三件沉底摆法，300 ms 满炉即点过完 35 路。
 

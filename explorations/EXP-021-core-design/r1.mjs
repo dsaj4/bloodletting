@@ -55,14 +55,19 @@ export function place(run, layout, recycle = []) {
 
 export const position = hero => hero.items.filter(p => p.x).map(p => [p.uid, p.x, p.y, p.r]);
 export const planKey = hero => JSON.stringify([hero.heart, hero.bottle, hero.extra || 0,
-  hero.max, hero.hp, hero.items.filter(p => p.x).map(p => [p.n,p.uid,p.x,p.y,p.r,p.hit||0,p.shield||0,p.spout||0,p.pierce||0])]);
+  hero.max, hero.hp, hero.items.filter(p => p.x).map(p => [p.n,p.uid,p.x,p.y,p.r,p.hit||0,p.shield||0,p.spout||0,p.pierce||0,p.cap||0])]);
 
 // Reaction begins on the first tick where the cue is visible. Single input queue.
 // "miss" is a lost input, followed by a fresh reaction, not an instantaneous retry.
-export function operate(game, {lag=300, gap=250, method='tap', miss=0, jitter=0, rng=0}={}) {
+export function operate(game, {lag=300, gap=250, method='tap', miss=0, jitter=0, rng=0, cue=1, wind=0}={}) {
   const hz = B.HZ, interval = Math.ceil(gap * hz / 1000);
   const timers = new Map();
   const {me, foe} = game;
+  const armed = new Set();
+  const fullAt = new Map();
+  const waitTicks = Math.ceil(wind * hz / 1000);
+  game.manual=[];
+  assert(cue>0 && cue<=1);
   let last = -Infinity, attempts = 0, released = false;
   const lamp = me.groups.find(g => g.parts.some(p => p.n === 18));
   const tooth = me.groups.find(g => g.parts.some(p => p.n === 19));
@@ -76,11 +81,27 @@ export function operate(game, {lag=300, gap=250, method='tap', miss=0, jitter=0,
   for (let tick = 1; tick <= limit && !game.done; tick++) {
     game.advance(tick / hz);
     if (game.done) break;
+    if (waitTicks) for (const g of me.groups) {
+      if (!B.full(g)) fullAt.delete(g);
+      else if (!fullAt.has(g)) fullAt.set(g,tick);
+    }
+    const ready=g=>B.full(g)&&(!waitTicks||tick-fullAt.get(g)>=waitTicks);
+    // Exploratory one-shot reservation. A prior tap commits to the next full vessel.
+    // Only the scheduler changes. All discharges still call the native click on a full group.
+    for (const g of armed) if (ready(g)) {
+      armed.delete(g);
+      assert(game.click(g.id));
+      if (game.done) break;
+    }
+    if (game.done) break;
     const warning = method === 'warn' && foe.groups.some(g => g.at > game.t);
     if (connected && !released && method === 'half' && tooth.v >= tooth.cap / 2 - 1e-8) released = true;
     let next = null, earliest = Infinity;
     for (const g of me.groups) {
-      let act = B.full(g);
+      if (armed.has(g)) continue;
+      let act = cue===1 ? B.full(g) : g.v>=cue*g.cap-1e-8;
+      const held = method==='wait' || (method==='lower'&&g.bottom===0);
+      if (held && foe.shield>0 && g.hit>0 && !g.pierce) act=false;
       if (act && connected) {
         if (method === 'half' && g === lamp && !released) act = false;
         if (method === 'pass' && g === lamp && !B.full(tooth) && !tooth.sub) act = false;
@@ -101,7 +122,11 @@ export function operate(game, {lag=300, gap=250, method='tap', miss=0, jitter=0,
     if (next && tick - last >= interval) {
       timers.delete(next.id);
       last = tick;
-      if (++attempts !== miss) assert(game.click(next.id));
+      game.manual.push({t:game.t,uid:next.id,miss:++attempts===miss,ready:B.full(next)});
+      if (attempts!==miss) {
+        if (ready(next)) assert(game.click(next.id));
+        else armed.add(next);
+      }
     }
   }
   assert(game.done, 'combat did not finish in 120 seconds');
@@ -111,12 +136,12 @@ export function operate(game, {lag=300, gap=250, method='tap', miss=0, jitter=0,
 export function describe(game) {
   const {me, foe, events, inputs} = game;
   const first = (type, side) => events.find(e => e.type === type && e.side === side)?.t ?? null;
-  const timestamps = inputs.map(i => i.t);
+  const timestamps = (game.manual||inputs).map(i => i.t);
   const peak = Math.max(0, ...timestamps.map(t => timestamps.filter(w => w > t-1+1e-8 && w <= t).length));
   const fired = me.groups.filter(g => g.stat.used > 0);
   return {
     win: game.win, time: fmt(game.t), hp: fmt(me.hp), enemy: fmt(foe.hp),
-    reason: game.reason, actions: inputs.length, peak,
+    reason: game.reason, actions: inputs.length, attempts: timestamps.length, peak,
     ready: first('ready',0), hit: first('fire',0), threat: first('fire',1), warning: first('warn',1),
     firstDamage: events.find(e => e.type === 'fire' && e.side === 1 && e.damage > 0)?.t ?? null,
     used: fired.flatMap(g => g.parts.map(p => p.uid)), nFired: fired.length,
