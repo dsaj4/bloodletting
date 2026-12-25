@@ -62,26 +62,24 @@
         if(n(j+88)>.74)dot(x,y+4+n(j+58)*6,'#000916',3+n(j+88)*6,3)
       }
     }
-    function step(x,y,w,h,seed){
-      const top=[x,y,x+.4*w,y-8,x+.94*w,y-10,x+w,y-4,x+.7*w,y+4,x+.16*w,y+5];
-      fill([x,y,x+w,y-4,x+w-2,y+h-6,x+.74*w,y+h,x-4,y+h],
-        grad(x,y,x+w*.53,y+h,'#534037','#14202b','#050910','#0a131d'));
-      for(let j=0;j<w/4;j++){
-        const i=seed+j;
-        rect(x+n(i)*w,y+4,1+4*n(i+17),n(i+1)*(h-5),j%4?'#020917a0':'#35677859')
+    function lowStep(){
+      // The broken tread is part of the pier. Match the slope of its coping.
+      const lip=[693,617,723,623,732,630,753,630,797,642];
+      shape([...lip,802,665,749,655,730,650,718,651,693,644],
+        grad(691,619,776,647,'#584033','#161c25','#070e1a'),night,3);
+      shape([...lip,859,608,800,596,758,601,746,607,725,607],
+        grad(699,622,796,607,'#845638','#3d3632','#16202b'),night,3);
+      for(let i=0;i<49;i++){
+        const x=695+94*n(i+97),y=616+(x-693)*.24;
+        dot(x,y+6,i%4?'#020917ab':'#35677880',2+2*n(i),16*n(i+15));
+        dot(x,y-n(i+13)*13,i%4?'#18182399':'#ba8851',3+6*n(i+177),2)
       }
-      shape(top,grad(x,y,x+w,y,'#a37348','#443934','#1a222b','#102234'),night,3);
-      rim([x,y],[x+w*.65,y+3],'#efae5b',seed);
-      rim([x+.25*w,y-6],[x+w*.9,y-9],'#6198ae',seed+33);
-      stroke([x,y,x-2,y+h-3],'#cc8843',3);
-      for(let j=0;j<52;j++){
-        const i=j+seed;
-        dot(x+n(i)*w-8,y+h-4+n(i+2)*7,j%4?'#081320':'#709eae',n(i+4)*14+3,2);
-        if(j%4===0)dot(x+n(i)*w*.56,y+h+2+n(i+6)*12,j%3?'#131d29':'#a26937',n(i+4)*11+3,2)
-      }
+      for(let i=0;i<lip.length-2;i+=2)
+        rim(lip.slice(i,i+2),lip.slice(i+2,i+4),'#da9853',223+i);
+      rim([693,617],[732,606],'#6994a4',258);
+      stroke([694,617,695,642],'#c48045',3)
     }
-    // A continuous pointed arcade. Its stone courses and jambs converge
-    // towards the same upper-left vanishing point as the flooded steps.
+    // A continuous pointed arcade. Both faces meet at the near corner.
     function arcade(a,b,ha,hb,count,lit){
       const point=(u,v)=>[a[0]+u*(b[0]-a[0]),a[1]+u*(b[1]-a[1])+v*(ha+(hb-ha)*u)];
       const face=[...a,...b,...point(1,1),...point(0,1)];
@@ -121,11 +119,19 @@
       rim(a,b,trim,897,3);
       stroke([...a,...point(0,1)],trim,3)
     }
+    // Keep a single low tread against the front pier. Project its stonework,
+    // foam and reflected edges about the contact point of the claw.
+    const clawX=990,contact=591,pierScale=.79;
+    const left=[793,581],corner=[1199,687],right=[1530,563];
+    const pierPoint=(x,y)=>[clawX+(x-1030)*pierScale,contact+(y-contact)*pierScale];
+    const wetEdge=([x,y],height)=>pierPoint(x,y+height);
+    const nearLeft=wetEdge(left,84),nearCorner=wetEdge(corner,99),nearRight=wetEdge(right,82);
+    const stepFoot=pierPoint(693,644);
     function causewayStone(){
-      step(587,535,114,23,131);
-      step(632,562,150,37,178);
-      step(688,598,178,50,227);
-      const left=[793,581],corner=[1199,687],right=[1530,563];
+      at(...pierPoint(0,0),stonework,pierScale)
+    }
+    function stonework(){
+      lowStep();
       arcade(corner,right,99,82,3,false);
       arcade(left,corner,84,99,5,true);
       const top=[...left,900,553,991,548,1023,556,1181,544,1203,532,1345,540,1397,550,
@@ -184,16 +190,6 @@
           dot(x+n(i+9)*31,y+n(i+15)*12,j%4?'#2d3429':'#665936',3+n(i)*4,2+n(i+16)*15)
         }
       }
-      // Fallen voussoir, half submerged, continuing past the right cut.
-      shape([1341,740,1390,681,1456,661,1495,628,1574,603,1615,593,1615,782,1399,788],
-        grad(1435,631,1530,739,'#25303a','#0b1721','#060914'),night,6);
-      fill([1341,740,1390,681,1456,661,1495,628,1515,632,1417,738],'#23313b');
-      rim([1350,733],[1396,680],'#527486',370);
-      rim([1495,628],[1593,602],'#5f899a',172);
-      for(let i=0;i<170;i++){
-        const x=1394+n(i)*216,y=Math.max(634,729-(x-1417)*.72);
-        dot(x,y+n(i+197)*(780-y),i%5?'#04051094':'#203543',3,4+n(i+29)*14)
-      }
     }
     // Copy the current frame before each reflection. Draw horizontal slices
     // below the corresponding waterline, delaying the highlights with lift.
@@ -232,7 +228,7 @@
         fade((1-u)*.83,()=>oval(x,waterline+1,52+u*114,4+12*u,null,i%2?amber:'#ffcb6a',1.8))
       }
       ripples(x,waterline,(t*.67)%1,120,red>.4?'#b32d2b':'#b07343');
-      // The offering's expanding ring passes behind the steps and platform.
+      // The offering's expanding ring passes behind the low tread and pier.
       if(p>.23)ripples(x,waterline,(p-.23)*1.4,622,'#c73928')
     }
     function edgeFoam(t,a,b,lightColor,seed){
@@ -292,12 +288,12 @@
       water(t,red,tap,waterX,ripples,p);
       layer('causeway-stone',causewayStone);
 
-      // The shadow rests on the slab as the cup rises. Its base sits at
-      // y=591 at rest. The sloping rim and broken steps cover the far water.
-      kx+=8;ky+=16-6*lift;
-      const clawSize=270;
-      const contact=591;
-      flash(937,601,182,'#ffbc6d',.30+.07*tap+.06*sin(t*1.31),.21);
+      // Keep the right tine inside the original hit area as the cup sways.
+      // The foot of the existing 116-unit stamp sits 45 units below center.
+      const clawSize=250;
+      kx=clawX+(kx-961);
+      ky=contact-45*clawSize/116+(ky-470)-6*lift;
+      flash(clawX-32,contact+10,158,'#ffbc6d',.30+.07*tap+.06*sin(t*1.31),.21);
       for(let i=0;i<78;i++){
         const x=kx-90+150*n(i+672),v=contact+6+n(i+497)*(24+(x-kx)*.16);
         fade((.61+.24*sin(i+t*1.1))*(1-.64*lift),()=>dot(x,v,
@@ -314,16 +310,18 @@
       }
       // Mirror the actual arcades and the exposed part of the bone separately
       // from the glow behind them. Limit the near reflection to open water.
-      clip([780,664,1199,784,1440,783,1600,778,1600,900,779,900],()=>{
-        reflect(t,792,663,632,306,237,.58,32);
+      const [x0,y0]=nearLeft,x1=nearRight[0];
+      clip([...nearLeft,...nearCorner,...nearRight,x1+28,900,x0-28,900],()=>{
+        reflect(t,x0,y0,x1-x0,306,900-y0,.58,32);
         for(let i=0;i<92;i++){
           const q=n(i+147),x=kx+(n(i+317)-.5)*189;
-          fade((1-lift*.85)*(.25+.13*sin(t*1.7+i)),()=>dot(x,742+q*126,
+          fade((1-lift*.85)*(.25+.13*sin(t*1.7+i)),()=>dot(x,y0+68+q*126,
             i%3?'#e5b885':'#91c3dd',4+20*n(i),2))
         }
       });
-      edgeFoam(t,[782,666],[1196,784],'#ccad7e',83);
-      edgeFoam(t,[1192,784],[1600,781],'#7297ad',57);
+      edgeFoam(t,stepFoot,nearLeft,'#8f8878',227);
+      edgeFoam(t,nearLeft,nearCorner,'#ccad7e',83);
+      edgeFoam(t,nearCorner,nearRight,'#7297ad',57);
       at(108,282,()=>layer('prow',hull),.66,.69);
       return {sx,sy:prizeY,kx,ky,paneY,waterX,line:waterline,clawSize,
         stoneSize:223*(k+(1-k)*ease((p-.44)/.10))}

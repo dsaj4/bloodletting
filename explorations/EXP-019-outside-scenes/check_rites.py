@@ -82,7 +82,7 @@ def check(browser, file, touch, updated, balance=False):
                 # Hit the new painted positions, including the raised claw,
                 # rather than trusting the old bounding-box centers.
                 raised=ev('state.armed')
-                x,y=(542,374 if raised else 419) if key=='gift' else (969,370 if raised else 486)
+                x,y=(542,374 if raised else 419) if key=='gift' else (990,378 if raised else 494)
                 pos=[round(x*width/1600),round(y*width/1600)]
                 assert ev("([x,y])=>document.elementFromPoint(x,y).closest('[data-key]')?.dataset.key",pos)==key
                 (page.touchscreen.tap if touch else page.mouse.click)(*pos)

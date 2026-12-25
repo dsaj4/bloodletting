@@ -5,8 +5,8 @@ subtype: exploration
 status: 探索中
 review: 待审阅
 updated: 2026-12-26
-summary: 听潮并列版与水下断阶构图对照，以及工坊、圣所、战利品、养血亭、标题和地图实机探索。
-recent_change: 先用生图模型重构听潮，再原生绘制远灯、断阶和近台，独立参数试玩，默认保留并列版。
+summary: 听潮远灯与近爪两层构图、并列版对照，以及工坊、圣所、战利品、养血亭、标题和地图实机探索。
+recent_change: 骨爪略向右，收小近台并把三块断阶收成一级，保留远灯和近爪两层，默认并列版不变。
 change_record: docs/development/tasks/T-082-outside-scenes/task.md
 ---
 
@@ -14,9 +14,17 @@ change_record: docs/development/tasks/T-082-outside-scenes/task.md
 
 ## 目标与核心假设
 
-### 听潮 · 水下断阶（独立试稿）
+### 听潮 · 远灯与近爪（两层试稿）
 
-[断阶版试玩](tide.html?seed=24&tide=causeway) · [并列版试玩](tide.html?seed=24) · [构图原图](evidence/stag-causeway-concept.png)
+[两层版试玩](tide.html?seed=24&tide=causeway) · [并列版试玩](tide.html?seed=24) · [待机](evidence/stag-two-planes.png) · [托起](evidence/stag-two-planes-raised.png) · [正常动效无声实录](evidence/stag-two-planes.webm)
+
+用户要求骨爪适当靠右，石阶适当缩小，画面保留两层。沿用上一轮的[构图原图](evidence/stag-causeway-concept.png)。提灯和远岸留在后景，前景由骨爪、拱廊石台和贴台的一级低阶组成。撤去两件器物之间的独立断阶和右侧的碎石，露出连续的水面。
+
+在 1600 × 900 画面中，骨爪的待机中心从横坐标 969 调至 990，随台面将绘制尺寸从 270 收至 250，给摆动时的右爪尖留出点击余量。主石台按原宽高的 79% 绘制。台边水花、倒影遮挡、底座接触影和领取起点随之调整。两层版沿用 `tide=causeway` 入口，默认显示并列版。
+
+[专项复测](check_rites.py)追加 `--causeway`，检查两层版骨爪中心的实际点按与原热区归属。1280 × 720 鼠标、1024 × 576 模拟触控各 45 个共享状态通过。正常动效另测右爪尖放回、底座再托起、支付与领取。默认并列版同样通过，待机和托起证据与恢复版本一致。
+
+### 听潮 · 水下断阶（050a64f 历史试稿）
 
 [实机待机](evidence/stag-causeway.png) · [托起](evidence/stag-causeway-raised.png) · [正常动效无声实录](evidence/stag-causeway.webm) · [并列待机](evidence/stag-parallel-restored.png) · [并列托起](evidence/stag-parallel-restored-raised.png)
 
@@ -25,7 +33,7 @@ change_record: docs/development/tasks/T-082-outside-scenes/task.md
 - 船头偏左，视线沿右前方的半沉拱廊和三块逐级缩小的断阶，越过水隙抵达左侧悬灯。抬高远岸水线，退远桥塔，鹿吻朝向两件器物之间。角上吊环、垂链和灯壳相接。
 - 在 1600 × 900 画面中，远岸、水灯和近台迎水面分别落在纵坐标 451、506 和 665 至 786。提灯倒影沿水面向船首延伸，断阶挡住部分金色反光和支付波纹。骨爪的接触影、潮湿石面和近水倒影分开绘制。
 - 为保留原点击范围，实机将构图稿中偏左的提灯向右收至横坐标约 542，骨爪落在约 969 的石台上。提灯玻璃内的血祭碑、吊环、灯芯光与领取起点共用一套坐标。托起时鹿首上抬，灯下亮环留在水面，骨爪脚下的影子变淡。
-- [原生绘制](causeway.js)沿用[角灯鹿与灯罩细节](stag.js)和原有两件器物图集。构建后在 `tide.html` 或正常流程 `play.html` 的地址中加入 `?seed=24&tide=causeway` 试用。移除 `tide=causeway` 即回到并列版。试稿未改原热区、文案、字体、音频、动作时序、掉落或支付与领取规则。
+- [原生绘制](causeway.js)沿用[角灯鹿与灯罩细节](stag.js)和原有两件器物图集。该轮的三层构图保留截图与录像。当前 `tide.html` 或正常流程 `play.html` 的 `?seed=24&tide=causeway` 参数进入两层版。移除 `tide=causeway` 即回到并列版。试稿未改原热区、文案、字体、音频、动作时序、掉落或支付与领取规则。
 
 构建后执行 `python -B explorations/EXP-019-outside-scenes/check_rites.py .tmp/r1 --causeway` 复测新稿，去掉末项复测并列版。种子 24，减弱动效，1280 × 720 鼠标、1024 × 576 模拟触控各比对 45 个共享状态。新稿按器物的实机位置点击，另查热区归属。两版均通过，默认并列版的待机和托起截图与 `d8cc5fe` 两份证据分别逐字节一致。另用正常动效在这两档操作新稿，实测托起、放回、再次托起、支付和回图，心血 31 L 至 24 L，领取两件。未测实体触屏。
 

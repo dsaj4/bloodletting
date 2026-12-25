@@ -7,9 +7,9 @@ status: 进行中
 review: 不适用
 owner: 战外场景调整专项对话
 updated: 2026-12-26
-stage: 听潮水下断阶试稿待审阅，默认保留并列版
-summary: 听潮重新构图与原生像素实机对照，保留并列版及工坊、圣所、蜡百合和战外流程成果。
-recent_change: 以并列版为参照先生成构图稿，再分层绘制远灯、半沉断阶和近台，新增独立试玩参数与交互对照。
+stage: 听潮远灯与近爪两层试稿待审阅，默认保留并列版
+summary: 听潮两层构图与并列版的实机对照，保留工坊、圣所、蜡百合和战外流程成果。
+recent_change: 骨爪右移，缩小石台并收为贴台一级低阶，实测中心、爪尖和底座点按，附两层版实录。
 baseline: act1-20261221-r1 · 87cae61 · 有声 1d76ce4dde04af8f
 branch: codex/outside-scenes
 change_record: docs/development/tasks/T-082-outside-scenes/task.md
@@ -249,3 +249,17 @@ check_rites.py 两档鼠标和模拟触控各 45 个共享状态通过，check.p
 重建后 `play.html` 的 SHA-256 为 `40d9427a23cec9eeea0f44ada9ce6ee2bfdb18c4cf6dcca8ef68426b1fa519be`，`tide.html` 为 `99b86ab1ee502415215959e4d9b950e53d5c52e40d948d737fca88c0291adafb`。本机 4320 预览返回 HTTP 200，内容与生成页逐字节一致。未测实体触屏，未合并、推送或部署。
 
 `check.py` 战外回归、`check_etch.py` 圣所附魔与 `git diff --check` 通过。两档地图战斗节点均在约 1.65 秒交接，首战掉落为 25、38、43。`npm run check` 改前改后均为 22/23，唯一失败仍是历史 Markdown 引用，首条为 T-024 的 2026-12-12-validation.md 指向 T-023 任务页。按工作台规则对照，改前改后均为 282 处失效引用（含重复），清单相同，无新增失败。
+
+### 2026-12-26 听潮远灯与近爪两层试稿
+
+用户要求骨爪适当靠右、石阶适当缩小，只留两层景。07:27（UTC+8）从 042f 独立树的干净提交 `050a64f` 向 T-076 发送开工通知，返回 `01a2af87-d543-7c32-ae36-86153ca89f58`。输入为 r1 有声页 `1d76ce4dde04af8f` 和听潮试稿页 `99b86ab1ee502415`，只调整 EXP-019 的 `tide=causeway` 试稿，默认并列画面不变。
+
+沿用上轮构图原图。[两层版说明](../../../../explorations/EXP-019-outside-scenes/README.md) · [实机待机](../../../../explorations/EXP-019-outside-scenes/evidence/stag-two-planes.png) · [托起](../../../../explorations/EXP-019-outside-scenes/evidence/stag-two-planes-raised.png) · [正常动效无声实录](../../../../explorations/EXP-019-outside-scenes/evidence/stag-two-planes.webm)
+
+在 `causeway.js` 中将原三块独立断阶收为贴近拱廊的一级低阶，去掉右侧碎石，前景石台宽高缩至上版的 79%。初试横坐标 1007 时，骨爪右缘会超出原热区。最终以 1600 × 900 逻辑画面为准，将待机中心从 969 右移至 990，绘制尺寸从 270 收至 250。底座接触影、近台水线、泡沫、倒影遮挡和领取起点同步对齐。远灯与近爪之间保留连续的水面。原点击范围、文字、字体、音频、物品、动作时序、掉落、支付和领取逻辑不变。
+
+`check_rites.py` 同步了骨爪采样坐标。两层版和并列版分别在 1280 × 720 鼠标及 1024 × 576 模拟触控下与 r1 对照 45 个共享状态，均通过。并列版待机与托起截图分别与 `d8cc5fe` 一致。种子 24、减弱动效下，两层版与 `050a64f` 的提灯和灯下倒影中心区域同帧一致。正常动效另测两档点按提灯、托起后的右爪尖与放回后的底座，经过 0.73 秒托起和 3.42 秒支付演出，心血 31 L 至 24 L，收到器物 12、17 并回图。
+
+重建后 `play.html` 的 SHA-256 为 `6510d7f879a1bec39a092dd051b3390bc6da95c324f30bc8f35b5265c55d168a`，`tide.html` 为 `c5094878a94d3852a03297a51689576e02ae8b190945bb8e80083547c33166b4`。4320 本地入口返回 HTTP 200，内容与生成页一致。`check.py` 和 `check_etch.py` 通过。未测实体触屏，未合并、推送或部署。
+
+`git diff --check` 通过。`npm run check` 改前改后均为 22/23，唯一失败为 T-024 历史 Markdown 断链。前后失效引用清单均为 282 处（含重复），无新增失败。
