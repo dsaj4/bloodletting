@@ -111,9 +111,9 @@ patch("    if(p<=.44)drawPrize(stone,sx,sy,208+lift*15,t,0);", "")
 patch("    Rites.Stag.lamp(wave,y,lift,()=>{\n      glass(t,lift,tap,red)", "    if(p<=.44)Rites.Stag.content(wave,y,lift,()=>drawPrize(stone,600,sy,208+lift*15,t,0));\n\n    Rites.Stag.lamp(wave,y,lift,()=>{\n      glass(t,lift,tap,red)")
 patch("    sea(t,red,tap);", "    sea(t,red,tap,wave,y);")
 patch("    if(p<.49)drawPrize(claw,kx,ky,238+lift*30,t,0);",
-      "    if(p<.49)drawPrize(claw,kx,ky,286+lift*34,t,0);")
+      "    Rites.Stag.dais();\n    if(p<.49)drawPrize(claw,kx,ky,340+lift*38,t,0);")
 patch("      if(p>=.49)drawPrize(claw,kx,ky,268,t,clamp((p-.57)/.26))",
-      "      if(p>=.49)drawPrize(claw,kx,ky,304,t,clamp((p-.57)/.26))")
+      "      if(p>=.49)drawPrize(claw,kx,ky,340,t,clamp((p-.57)/.26))")
 patch("vessel(id,xx,yy,span,.18*sin(.97*t+(id===claw?2:0))+u*4,.19+.04*sin(.8*t)+u*.42);",
       "Rites.reward(id===claw,xx,yy,span,.18*sin(.97*t+(id===claw?2:0))+u*4);")
 patch("  function piece(p,x,y,d,active=false,rail=true){",

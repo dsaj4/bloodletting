@@ -291,30 +291,42 @@
       dot(1046,236,'#cc6939',6)
     }
     function dais(){
-      const p=[819,615,826,578,851,570,860,552,1046,545,1095,568,1109,618];
-      shape(p,grad(820,566,1070,608,'#90603c','#352731','#110e19'),night,5);
-      for(let j=0;j<4;j++){
-        const x=874+j*58;
-        stroke([x-22,614,x-18,598,x,581,x+19,598,x+21,614],'#130e19',12);
-        stroke([x-23,614,x-18,596,x,581,x+22,601],j<3?'#ae7343':'#503b37',3);
-        fill([x-18,616,x-11,599,x,589,x+14,604,x+16,616],night)
-      }
-      shape([840,555,909,538,1030,540,1083,553,1080,569,988,581,847,574],'#463032',night,5);
-      fill([841,555,917,536,1030,539,1089,553,978,564],grad(841,555,1060,556,'#ffbd68','#ac6938','#30232a'));
-      stroke([827,603,829,578,853,573,842,557,913,541],'#ffbf60',4);
-      stroke([845,557,978,565,1034,560],'#e5994c',2);
-      oval(959,552,72,8,'#150f19');
-      for(let i=0;i<160;i++){
-        const x=833+n(i)*255,y=551+n(i+38)*29;
-        dot(x,y,i%4?'#160f1c88':'#e0a551',2+n(i)*7)
-      }
-      for(let j=0;j<3;j++){
-        const x=[854,1001,1081][j];
-        for(let i=0;i<22;i++){
-          const u=x+30*n(i+j)-20,v=570+12*n(i+j+10);
-          dot(u,v,i%3?'#4e4927':'#91713c',4,4+10*n(i))
+      // One broad altar plane carries both objects. Its wider left rear edge
+      // receives the distant lantern, while the near rim remains visible in
+      // front of the claw. This makes the scale change read as depth instead
+      // of two unrelated translations.
+      at(930,0,()=>{
+        c.save();c.scale(1.35,1);c.translate(-960,0);
+        const p=[819,615,826,578,851,570,860,552,1046,545,1095,568,1109,618];
+        shape(p,grad(820,566,1070,608,'#90603c','#352731','#110e19'),night,5);
+        for(let j=0;j<4;j++){
+          const x=874+j*58;
+          stroke([x-22,614,x-18,598,x,581,x+19,598,x+21,614],'#130e19',12);
+          stroke([x-23,614,x-18,596,x,581,x+22,601],j<3?'#ae7343':'#503b37',3);
+          fill([x-18,616,x-11,599,x,589,x+14,604,x+16,616],night)
         }
-      }
+        shape([840,555,909,538,1030,540,1083,553,1080,569,988,581,847,574],'#463032',night,5);
+        fill([841,555,917,536,1030,539,1089,553,978,564],grad(841,555,1060,556,'#ffbd68','#ac6938','#30232a'));
+        stroke([827,603,829,578,853,573,842,557,913,541],'#ffbf60',4);
+        stroke([845,557,978,565,1034,560],'#e5994c',2);
+        // Contact shadows establish where the rear lamp and near claw meet
+        // the same plane, including the visible overlap zone.
+        oval(820,565,63,10,'#120e18b8','#a46b3d',1.5);
+        oval(966,579,112,13,'#100d16c4','#8f5a39',1.5);
+        oval(959,552,72,8,'#150f19');
+        for(let i=0;i<160;i++){
+          const x=833+n(i)*255,y=551+n(i+38)*29;
+          dot(x,y,i%4?'#160f1c88':'#e0a551',2+n(i)*7)
+        }
+        for(let j=0;j<3;j++){
+          const x=[854,1001,1081][j];
+          for(let i=0;i<22;i++){
+            const u=x+30*n(i+j)-20,v=570+12*n(i+j+10);
+            dot(u,v,i%3?'#4e4927':'#91713c',4,4+10*n(i))
+          }
+        }
+        c.restore()
+      })
     }
     function chime(x,y,len,s,t){
       at(x,y,()=>{
@@ -386,7 +398,6 @@
         fade(a,()=>dot(x-2,v-2,'#99fcf2',i%3?4:6,4))
       }
       flash(1177,378,174,'#e58434',.085+.025*sin(t*1.6)+.09*tap);
-      layer('dais',dais);
       for(let i=0;i<90;i++){
         const x=1180+n(i)*423,v=592+n(i+19)*21;
         dot(x+5*sin(t+i),v,i%4?'#06101b':'#436d7a83',6+24*n(i),2)
@@ -404,17 +415,20 @@
       // Keep the lantern in the rear plane. The shared bottom anchor lets its
       // glass, contents, glow and reflection move as one object while the
       // foreground claw can overlap it cleanly.
-      at(820+wave,618+y-45*lift,()=>{
+      // The lantern is a distant plane. Its smaller scale, higher waterline
+      // and softer contrast leave the stone dais and claw in the foreground.
+      // Keep this anchor aligned with the chain endpoint and the cast glow.
+      at(820+wave*.45,590+y*.45-28*lift,()=>{
         c.rotate(wave*.012);
-        c.scale(.66,.67);
+        c.scale(.50,.51);
         c.translate(-600,-618);
-        c.globalAlpha*=.68;
+        c.globalAlpha*=.62;
         fn()
       })
     }
     function content(wave,y,lift,fn){
-      at(820+wave,618+y-45*lift,()=>{
-        c.rotate(wave*.012);c.scale(.66,.67);c.translate(-600,-618);
+      at(820+wave*.45,590+y*.45-28*lift,()=>{
+        c.rotate(wave*.012);c.scale(.50,.51);c.translate(-600,-618);
         clip([466,256,512,240,688,240,734,256,714,462,688,564,512,564,486,462],fn)
       })
     }
@@ -471,22 +485,22 @@
       // Keep the near-water shimmer on the lamp's horizontal bob. The lift
       // motion raises the lantern for inspection while the waterline stays put.
       const ox=wave,oy=y;
-      const center=820+ox;
+      const center=820+ox*.45;
       for(let i=0;i<148;i++){
-        const q=n(i),x=center+(n(i+117)-.5)*(342-157*q)+15*sin(t+i);
-        fade((.41+.3*sin(t*2+i))*(1-q*.8),()=>dot(x,618+oy+q*214,
+        const q=n(i),x=center+(n(i+117)-.5)*(260-120*q)+11*sin(t+i);
+        fade((.26+.2*sin(t*2+i))*(1-q*.8),()=>dot(x,618+oy+q*184,
           red>.32?'#ff5220':i%4?'#ff9630':'#ffe183',3+n(i+14)*28,2))
       }
       for(let i=0;i<110;i++){
-        const q=n(i),x=center+1+(n(i+97)-.5)*(281-164*q);
-        dot(x+17*sin(t+i),625+oy+q*180,i%3?'#ff812580':'#ffc64c96',3+n(i+3)*18,2)
+        const q=n(i),x=center+1+(n(i+97)-.5)*(210-118*q);
+        dot(x+11*sin(t+i),625+oy+q*150,i%3?'#ff812540':'#ffc64c6e',3+n(i+3)*18,2)
       }
       for(let i=0;i<5;i++){
         const u=(t*.32+i*.2)%1;
-        fade((1-u)*.57,()=>oval(center+1,616+oy,126+u*124,9+u*14,null,i%2?gold:'#f9b858',1.8))
+        fade((1-u)*.34,()=>oval(center+1,616+oy,88+u*96,7+u*11,null,i%2?gold:'#f9b858',1.5))
       }
-      flash(center,630+oy,206,'#ff7c1a',.25+tap*.11,.32);
+      flash(center,626+oy,148,'#ff7c1a',.13+tap*.07,.27);
       Ferry.layer('prow',hull)
     }
-    return {scene,lamp,content,lampDetail,surface}
+    return {scene,dais,lamp,content,lampDetail,surface}
   })();

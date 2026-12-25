@@ -7,9 +7,9 @@ status: 进行中
 review: 不适用
 owner: 战外场景调整专项对话
 updated: 2026-12-25
-stage: 工坊暗影与听潮提灯对齐待审阅
+stage: 听潮整幅构图修正待审阅
 summary: 工坊暗影、听潮骨面与提灯对齐、蜡百合、圣所附魔及战外流程实机对照。
-recent_change: 提灯退后压暗，骨爪前置放大并遮挡灯体，待机与托起层次复测完成。
+recent_change: 按共同承托面重排听潮提灯与骨爪，待机和托起整幅证据已更新。
 baseline: act1-20261221-r1 · 87cae61 · 有声 1d76ce4dde04af8f
 branch: codex/outside-scenes
 change_record: docs/development/tasks/T-082-outside-scenes/task.md
@@ -209,3 +209,15 @@ Chrome 离线鼠标、模拟触控各比对 35 个状态，通过双分支转印
 用户要求提灯置后、骨爪置前以增加画面层次。本轮只调整 stag.js 与 build.py 的绘制层和位置，不改原热区、器物、动作时序、支付、领取、文字、字体、音频或玩法逻辑。提灯整体后移至骨爪后方并压低透明度，链端、局部暖光和水面反光沿新锚点同步。骨爪保持原操作中心并放大绘制，在提灯之后绘制，形成明显遮挡。新增待机与托起证据见 [待机](../../../../explorations/EXP-019-outside-scenes/evidence/stag-depth-after.png) 和 [托起](../../../../explorations/EXP-019-outside-scenes/evidence/stag-depth-raised-after.png)。
 
 check_rites.py 两档鼠标和模拟触控各 45 个共享状态通过，check.py 与 check_etch.py 通过。npm run check 仍为 22/23，唯一失败为开工前已存在的 T-024 历史 Markdown 断链。未测实体触屏，未合并、推送或部署。
+
+### 2026-12-25 听潮整体空间层次重排
+
+用户指出上一版主要靠平移和放大两个物体，空间位置表达失衡。本轮保留 320b892 作为未采纳比较基线，重新按绘画的近大远小与整体构图处理。提灯缩小并抬高到后景，石台从背景绘制中拆出并压住提灯底部形成中景承托，骨爪放大并落到石台前缘成为近景。灯体、接水位置、灯芯暖光、水面亮环与倒影继续使用同一运动锚点，鹿首、远岸和标题空间不改。
+
+待机与托起整幅证据见 [待机构图](../../../../explorations/EXP-019-outside-scenes/evidence/stag-perspective-after.png) 和 [托起构图](../../../../explorations/EXP-019-outside-scenes/evidence/stag-perspective-raised-after.png)。`check_rites.py` 两档鼠标与模拟触控各 45 个共享状态通过，`check.py` 与 `check_etch.py` 通过。`npm run check` 的 22/23 结果及 T-024 历史 Markdown 断链保持不变。未测实体触屏，未合并、推送或部署。
+
+### 2026-12-25 听潮整幅构图修正
+
+用户指出上一版仍像分别移动提灯和骨爪，空间关系没有成立。本轮将提灯锚点收回链条终点，使吊链、灯体、灯芯暖光和水面亮环共轴。石台扩展为覆盖左右两件物品的同一承托面，并加入提灯后接触影和骨爪前接触影。骨爪继续使用原操作中心，在右前景遮住提灯右缘，大小和位置形成近大远小的斜向构图。待机与托起时两件物品同步抬起，石台和水面保持在中、远景位置。
+
+本轮只改 `stag.js` 的绘制层、构图变换和共享锚点，以及 `build.py` 生成样机和两张整幅证据。原热区、器物、掉落、动作时序、支付、领取、文字、字体、音频和玩法逻辑保持不变。`check_rites.py` 两档鼠标与模拟触控各 45 个共享状态、`check.py`、`check_etch.py` 和 `git diff --check` 已通过。`npm run check` 仍为 22/23，唯一失败是既有 T-024 历史 Markdown 断链。当前成果仍待审阅，未合并、推送或部署。
