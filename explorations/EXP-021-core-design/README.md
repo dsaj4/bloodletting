@@ -5,9 +5,9 @@ subtype: exploration
 status: 探索中
 review: 待审阅
 updated: 2026-12-26
-summary: 核心设计探索入口。检查成长能否改变下一站选项、低血与强化联动，再比较早期精英的教学职责和成型后的余量。
-recent_change: 提前摆好首领阵容后，最后一件让 262 次必补血转为可投资。独立复核低血与淬炼的交互。
-change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-late.md
+summary: 核心设计探索入口。同路复测两次精英、额外战斗和抵达状态，继续查奖励提前、成型收益和漏点容错。
+recent_change: 首个精英延后戒律盘保留立盾次数。经额外战斗的刃铃主要受入场血量约束。
+change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-ascent.md
 ---
 
 # EXP-021 游戏核心设计长期探索
@@ -31,6 +31,8 @@ change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-late.
 | 玩家体验 | 先记录玩家的预测、选择理由和败因，再换局面看能否自行调整。模拟不能证明爽感 |
 
 ## 已知结论与未决问题
+
+[精英与前一战](../../docs/development/tasks/T-084-core-design/records/2026-12-26-ascent.md)拆分两次精英的职责。入场剩余血量可能比额外选一件更重要。
 
 [最后一件与养血亭](../../docs/development/tasks/T-084-core-design/records/2026-12-26-late.md)拆开提前换位和新件收益。相同位置与容量也能改变后续可选行动，低血加攻偶尔胜过多回一口。
 

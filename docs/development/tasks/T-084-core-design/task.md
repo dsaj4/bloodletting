@@ -7,12 +7,12 @@ status: 进行中
 review: 不适用
 owner: 游戏核心设计长期探索对话
 updated: 2026-12-26
-stage: 第一阶段 · 复测首个精英与逐战压力
-summary: 检查成长能否改变下一站选项、低血与强化联动，再比较早期精英的教学职责和成型后的余量。
-recent_change: 提前摆好首领阵容后，最后一件让 262 次必补血转为可投资。独立复核低血与淬炼的交互。
+stage: 第一阶段 · 区分供给时机与成型后的操作负担
+summary: 同路复测两次精英、额外战斗和抵达状态，继续查奖励提前、成型收益和漏点容错。
+recent_change: 首个精英延后戒律盘保留立盾次数。经额外战斗的刃铃主要受入场血量约束。
 baseline: T-080 1feb5a5 · 第一幕 act1-20261221-r1
 branch: codex/core-design
-change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-late.md
+change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-ascent.md
 ---
 
 # T-084 游戏核心设计长期探索与自主迭代
@@ -39,6 +39,8 @@ change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-late.
 - [ ] 汇总第一幕结论，再研究三幕连续成长。设计建议、采纳、实施与验证分别登记。
 
 ## 过程记录
+
+2026-12-26 接续 7dae050，完成[两次精英和上一战](records/2026-12-26-ascent.md)。保留首战撤盘作对照，复核从额外战斗抵达 3B 的代价。
 
 2026-12-26 接续 ed3471b，完成[最后一件与养血亭](records/2026-12-26-late.md)。固定入亭摆法后 262 次由必须补血转为可以投资，179 次反向。低血优势有反例但较少。
 
