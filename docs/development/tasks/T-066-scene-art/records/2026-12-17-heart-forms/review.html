@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bloodletting　·　悬心　/　三种心脏与玻璃试作</title>
+<style>
+:root{color-scheme:dark;--ink:#09070a;--paper:#e6c698;--faint:#ab8660;--line:#694333;--serif:KaiTi,STKaiti,SimSun,serif}
+*{box-sizing:border-box}
+body{margin:0;background:#060507;color:var(--paper);font:14px/1.4 "Microsoft YaHei",system-ui,sans-serif;display:flex;flex-direction:column;height:100dvh}
+button,select{font:inherit;border:1px solid #483027;background:#130e11;color:#d2b491;padding:.39em .95em;cursor:pointer;letter-spacing:.035em}
+button:hover,button[aria-pressed=true],select:hover{background:#281817;color:#ffe1ad;border-color:#a2764d}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #d9a962;outline-offset:2px}
+nav,footer{display:flex;align-items:center;gap:7px 9px;justify-content:center;flex-wrap:wrap;background:#0f0b0e;padding:9px 12px;border-bottom:1px solid #38241d}
+nav strong{font:700 18px var(--serif);letter-spacing:.18em;color:#e6c189;padding-right:1.2em}
+footer{border-bottom:0;border-top:1px solid #38241d;min-height:54px}
+input{width:min(35vw,500px);accent-color:#b66040;cursor:ew-resize}
+#time{width:5em;text-align:center;font:17px Georgia}
+#hint{font-size:13px;color:#ab9278;padding:0 8px}
+main{position:relative;min-height:0;flex:1;overflow:hidden;display:grid;place-items:center}
+main.gray{filter:grayscale(1)}
+iframe{visibility:hidden;border:0;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+main.table iframe{visibility:visible;pointer-events:auto}
+main.table #folio,[hidden]{display:none!important}
+#folio{container-type:inline-size;display:grid;grid-template-columns:repeat(3,1fr);background:#0a070b;width:100%;text-align:center;font-family:var(--serif);user-select:none}
+#folio button{position:relative;border:0;background:none;padding:0;margin:0;display:block;overflow:hidden;width:100%;font:inherit;color:inherit}
+#folio .bust{cursor:grab;touch-action:none}
+#folio .bust:active{cursor:grabbing}
+#folio .bust:before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 56%,#37131a70,transparent 63%);pointer-events:none}
+#folio .bust:hover:before{background:radial-gradient(ellipse at 50% 56%,#4b1b1faa,transparent 72%)}
+#folio .neck{cursor:zoom-in}
+#folio .neck:hover{box-shadow:inset 0 -2px #b08555}
+#folio .neck:after,#folio .bust:after{content:'';position:absolute;pointer-events:none;inset:0;box-shadow:inset 0 0 3cqw #03030665;border-inline:1px solid #57362935}
+#folio button:focus-visible{outline-offset:-2px}
+#folio canvas{position:relative;display:block;width:100%;image-rendering:pixelated}
+#folio h2{color:#ead1ab;font:700 2.02cqw/4.65cqw var(--serif);letter-spacing:.38cqw;margin:0;background:linear-gradient(0deg,#0e090c,#150e11)}
+#folio h2 em{font:normal 1.24cqw Georgia;color:#ba8c60;letter-spacing:.08em;margin-right:1.2cqw}
+.band{display:flex;align-items:center;justify-content:center;grid-column:1/-1;gap:1.4cqw;font-size:1.50cqw;line-height:3.75cqw;letter-spacing:.19cqw;color:#c29a74;background:#120d0e}
+.band:before,.band:after{content:'';width:28%;height:1px;background:linear-gradient(90deg,transparent,#744935)}
+.band:after{transform:rotate(180deg)}
+#instant{font:1.52cqw Georgia;color:#edd5ae;letter-spacing:.05em}
+output{height:3.7cqw;font:1.68cqw/3.7cqw Georgia;color:#e3c89f;letter-spacing:.06em}
+output small{font-size:1.15cqw;line-height:1;color:#b9956d}
+.blind :is(h2,output){visibility:hidden}
+#folio .bust{background:radial-gradient(ellipse at 51% 55%,#1b1114c9,transparent 66%),
+ repeating-linear-gradient(134deg,#140c1182 0 2px,#09070c70 2px 5px,#0b080b70 5px 12px)}
+#folio .bust:after{background:linear-gradient(to top,#070508bb,transparent 8%,transparent 91%,#0a070b70)}
+@media(max-width:1200px){nav strong,#hint{display:none}nav,footer{gap:5px}button,select{padding:.37em .65em}}
+@media(max-width:860px),(max-height:555px){body{font-size:12px}nav,footer{gap:4px;padding:5px}input{width:22vw}footer{min-height:0}#time{font-size:14px}button,select{padding:.33em .46em}}
+</style>
+<body>
+<nav aria-label="审阅方式"><strong>悬 心</strong>
+<button id="gallery" aria-pressed="true">三心并看</button>
+<select id="choice" aria-label="实战配置"></select><button id="table">看整桌</button>
+<button id="glass" aria-pressed="false">玻璃裂心</button>
+<button id="old" aria-pressed="false">对照原版</button>
+<button id="gray" aria-pressed="false">灰度</button>
+<button id="blind" aria-pressed="false">隐藏标注</button>
+<button id="reset">正面</button>
+<button id="try">自己出手</button>
+<button id="back" hidden>退出试打</button>
+<button id="full">全屏</button>
+</nav>
+<main id="room">
+<iframe id="desk" title="双瓶实战"></iframe>
+<section id="folio" aria-label="三种心脏与对应的战斗画面">
+<div class="band" id="divide"><span id="version">双瓶实战　·　己方瓶口</span><span id="instant"></span></div>
+</section>
+</main>
+<footer>
+<button id="play">播放</button><input id="seek" type="range" min="0" max="10.8" value="4.4" step=".01" aria-label="战斗时间">
+<span id="time"></span>
+<button data-t="0">开闸</button><button data-t="2.5">平时</button><button data-t="4.35">蓄力</button><button data-t="4.76">洪峰</button><button data-t="6.08">回落</button><button data-t="9.75">受击</button>
+<span id="hint"></span>
+</footer>
+<!--GAME-->
+<!--REVIEW-->
+</body>
+</html>

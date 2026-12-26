@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bloodletting　·　战中 UI 确认稿与现行对照</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bar:96px;--ink:#dec8a5;--width:min(100vw,calc((100vh - var(--bar))*16/9))}
+body{margin:0;background:#070608;color:#bda994;font:14px/1.4 system-ui,'Microsoft YaHei',sans-serif;min-height:100vh;display:grid;place-content:center;justify-items:center}
+iframe{display:block;border:0;width:var(--width);aspect-ratio:16/9;background:#070608}
+iframe.mono{filter:grayscale(1)}
+section{width:min(96vw,max(890px,var(--width)));height:var(--bar);border-top:1px solid #382a26;padding:7px 6px}
+nav,aside,#marks{display:flex;align-items:center;gap:6px}
+nav,aside{min-height:39px}
+h1{font:600 15px SimSun,serif;letter-spacing:.14em;margin:0 10px 0 0;color:var(--ink)}
+button,select{font:inherit;cursor:pointer;background:transparent;border:1px solid transparent;color:#c9b39a;min-height:32px;padding:3px 10px}
+select,button:hover,button:focus-visible{background:#211a18;color:#fae0b1}
+button[aria-pressed=true]{color:#ffdaa0;background:#2e2119;border-color:#59412a}
+#marks button{padding-inline:7px}#marks button[aria-pressed=true]{background:none;border:0;border-bottom:1px solid #b88c52}
+i{flex:1}span{font-variant-numeric:tabular-nums;color:#cab595}
+input{cursor:pointer;min-width:54px;width:15%;flex:1;accent-color:#c9915b;height:14px}
+small{color:#a59484;font-size:13px}
+[hidden]{display:none!important}
+#play{color:#edcc99;width:72px;text-align:left}
+#time{min-width:102px}
+#result{color:#edcc99}
+:fullscreen{--bar:0px}
+:fullscreen section{display:none}
+@media(max-width:920px),(max-height:470px){h1,small{display:none}body{font-size:12px}button,select,#marks button{padding-inline:4px}#time{min-width:79px}}
+@media(max-width:620px){:root{--bar:150px}#marks{order:9;width:100%;justify-content:center}nav,aside{flex-wrap:wrap}i{display:none}nav{justify-content:space-evenly}}
+</style>
+<iframe id="desk" title="仪式桌战斗"></iframe>
+<section aria-label="战中 UI 确认稿与现行对照控制">
+<nav>
+<h1>双瓶实战</h1>
+<select id="record" aria-label="选择战例"></select>
+<div id="marks"></div>
+<i></i>
+<button id="gray" aria-pressed="false">灰度</button><button id="old" title="完整 Demo 现行 UI">现行</button><button id="new" title="2026-12-17 已确认的战中 UI">确认稿</button>
+<button id="try">自己出手</button><button id="back" hidden>返回回放</button>
+</nav>
+<aside>
+<button id="play">播放</button>
+<input type="range" min="0" max="20" step="any" id="seek" aria-label="拖动回放时间">
+<span id="time"></span><span id="result"></span><i id="gap" hidden></i>
+<small id="help"></small>
+</aside>
+</section>
+<!--SOURCES-->
+</html>

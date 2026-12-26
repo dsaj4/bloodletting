@@ -1,0 +1,5 @@
+#tools{display:none!important}
+#duel{position:fixed;inset:0;width:100vw;height:100dvh;border:0;background:#070509}
+.hit.harbor{border:0;color:#b99a70;filter:drop-shadow(0 3px 3px black)}
+.hit.harbor svg{pointer-events:none;width:52px;fill:#100912b2;stroke:currentColor;stroke-width:2.7;stroke-linejoin:round}
+.hit.harbor:hover,.hit.harbor:focus-visible{color:#ffeab6}

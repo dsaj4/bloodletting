@@ -1,0 +1,58 @@
+{
+  "passed": [
+    "clean start",
+    "moving reflections",
+    "opt in",
+    "mute",
+    "reduce",
+    "still water in reduced motion",
+    "leaf 1",
+    "leaf 2",
+    "leaf 3",
+    "back to first",
+    "close",
+    "pull down",
+    "dimming windows",
+    "pendants fade under curtain",
+    "gate closed before crossing",
+    "first fork",
+    "trade survives",
+    "continue caption",
+    "same scroll and inventory",
+    "keyboard home",
+    "keyboard resume",
+    "heart shortcut on elite route",
+    "legacy map",
+    "skip transition",
+    "1366 reduced title",
+    "1366 instant map",
+    "844 reduced title",
+    "844 instant map",
+    "390 reduced title",
+    "390 instant map",
+    "320 reduced title",
+    "320 instant map",
+    "fullscreen round trip",
+    "live gate"
+  ],
+  "errors": [],
+  "views": [
+    [
+      1366,
+      768
+    ],
+    [
+      844,
+      390
+    ],
+    [
+      390,
+      844
+    ],
+    [
+      320,
+      640
+    ]
+  ],
+  "browser": "159.0.4402.55"
+}

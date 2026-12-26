@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Bloodletting · 第一幕美术基准</title>
+<style>
+:root{--ivory:#f0dec1;--light:#dfbc81;--gold:#b08858;--muted:#a39788;--ink:#d2c7b8;--rule:#43352c;--line:#312826;--serif:"Songti SC","Noto Serif CJK SC","SimSun","STSong",serif}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 70% -35%,#291a17 0,transparent 67%),linear-gradient(135deg,#120f10,#0c0b0d 70%);color:var(--ink);font:15px/1.7 "Microsoft YaHei","PingFang SC",sans-serif}
+body:has(dialog[open]){overflow:hidden}
+a,button{color:inherit;text-decoration:none;font:inherit;cursor:pointer;background:transparent;border:0;padding:0}
+button{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+a:hover,button:hover{color:#ffe0aa}
+:focus-visible{outline:2px solid var(--light);outline-offset:4px}
+svg{width:17px;height:17px;stroke:currentColor;stroke-width:1.55;fill:none;stroke-linecap:round;stroke-linejoin:round;flex:none}
+img{display:block;user-select:none}
+h1,h2,figure,p,dl,dd,blockquote{margin:0}
+.shell{width:92%;max-width:1680px;margin:auto}
+header,header .identity,.actions,.tools,.toolbar,.ribbon,.eyebrow,footer,.popbar,.captionTop{display:flex;align-items:center}
+header,.ribbon,.toolbar,footer,.popbar,.captionTop{justify-content:space-between}
+header{height:clamp(70px,9.4vh,92px);border-bottom:1px solid var(--rule)}
+.identity{gap:17px;color:var(--light)}
+.sigil{width:32px;height:54px;stroke-width:1.25}
+.wordmark{font:normal 19px Georgia,"Times New Roman",serif;letter-spacing:.21em;line-height:1}
+.sub{font:bold 17px var(--serif);letter-spacing:.16em;color:var(--ivory);border-left:1px solid #634a35;padding-left:21px}
+.actions{font-size:14px;color:#c1b199;gap:28px}
+.actions a,.sources a,.exit{display:inline-flex;align-items:center;gap:5px}
+.actions a,.sources a{color:var(--light)}
+.actions a:hover,.sources a:hover{color:#ffe8bd}
+.actions a svg,.sources a svg{width:14px;height:14px}
+nav{display:flex;justify-content:space-between;border-bottom:1px solid var(--rule);gap:5px}
+nav a{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;padding:13px 3px;color:#b5a794;letter-spacing:.07em;white-space:nowrap;font-size:clamp(14px,1.1vw,17px)}
+nav a span{font:14px Georgia,serif;color:#978065;letter-spacing:.04em}
+nav a[aria-current]{color:#f4ce91}
+nav a[aria-current] span{color:#edb46a}
+nav a[aria-current]:after{content:"";position:absolute;inset:auto 0 -1px;height:2px;background:#d2a766}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(345px,30.8%);gap:clamp(28px,3.35vw,63px);margin:clamp(24px,3.9vh,54px) 0 clamp(20px,3.5vh,50px)}
+#gallery{min-width:0}
+.frame{position:relative;width:100%;aspect-ratio:16/9;display:block;background:#060507;box-shadow:0 12px 38px #0006;outline:1px solid #56402d;outline-offset:2px;cursor:zoom-in}
+.frame:before,.frame:after{position:absolute;pointer-events:none;z-index:1;inset:-3px;content:"";background:linear-gradient(var(--gold) 0 0) left top / 18px 1px,linear-gradient(var(--gold) 0 0) left top / 1px 18px,linear-gradient(var(--gold) 0 0) right top / 18px 1px,linear-gradient(var(--gold) 0 0) right top / 1px 18px;background-repeat:no-repeat}
+.frame:after{transform:rotate(180deg)}
+.frame:hover{outline-color:#987143}
+.frame:focus-visible{outline:2px solid var(--light)}
+.frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+body.small .frame img{max-width:min(45%,384px);max-height:45%;margin:auto}
+body.gray .art{filter:grayscale(1)}
+.toolbar{gap:10px;color:#b6a993;font-size:13px;min-height:50px;border-bottom:1px solid var(--line)}
+.tools{gap:clamp(12px,1.5vw,26px)}
+.tools button,.tools label{min-height:34px;white-space:nowrap}
+.tools [aria-pressed=true],#compare.active,.popbar [aria-pressed=true]{color:#ffd798;text-shadow:0 0 10px #b6724877}
+#prev,#next{min-width:24px}
+.count{font:15px Georgia,serif;letter-spacing:.08em;color:#c6b195;font-variant-numeric:tabular-nums}
+.count b{font-weight:400;color:var(--ivory)}
+#remove{color:var(--muted);margin-left:-12px}
+[hidden]{display:none!important}
+.ribbon{margin-top:17px;align-items:flex-start;gap:clamp(13px,1.4vw,26px)}
+#thumbs{display:flex;flex:0 0 38%;gap:9px;flex-wrap:wrap}
+#thumbs button{position:relative;border:1px solid #483931;background:#09080b;padding:2px;width:calc((100% - 18px)/3);aspect-ratio:16/9;opacity:.66}
+#thumbs button[aria-current],#thumbs button:hover{border-color:#d5ac76;opacity:1}
+#thumbs button[aria-current]:after{content:"";position:absolute;bottom:-4px;left:calc(50% - 3px);width:6px;height:6px;transform:rotate(45deg);background:var(--light);border:1px solid #1b0f09}
+#thumbs img{width:100%;height:100%;position:absolute;inset:0;object-fit:contain}
+figcaption{flex:1;min-width:0}
+.captionTop{gap:12px}
+#label{font:600 clamp(16px,1.2vw,20px)/1.35 var(--serif);color:#e7c89c;letter-spacing:.06em;overflow-wrap:anywhere}
+#size{font:12px Georgia,serif;letter-spacing:.06em;color:var(--muted);white-space:nowrap}
+#caption{font-size:clamp(13px,1vw,16px);line-height:1.7;color:#bfb1a2;margin-top:6px}
+#notes{padding-top:3px;min-width:0}
+.eyebrow{font-size:13px;color:#c8a978;letter-spacing:.09em;gap:12px}
+.eyebrow .facet{display:inline-block;transform:rotate(45deg);width:6px;height:6px;background:#b45642;box-shadow:0 0 0 2px #211514,0 0 0 3px #8a482d;margin:0 4px}
+#chapter{font:16px Georgia,var(--serif);letter-spacing:.09em}
+#flag{letter-spacing:.04em;color:#b4a18e}
+h1{font:bold clamp(24px,2.02vw,36px)/1.4 var(--serif);letter-spacing:.026em;text-wrap:balance;color:var(--ivory);margin:14px 0 20px}
+.divide{display:flex;align-items:center;gap:8px;margin:0 0 20px;color:#97703e}
+.divide:before,.divide:after{content:"";height:1px;background:linear-gradient(90deg,#695038,#342724);flex:1}
+.divide:before{transform:scaleX(-1)}
+.divide svg{width:40px;height:10px}
+.notes{font-size:clamp(14px,1.095vw,18px);line-height:1.84;letter-spacing:.02em}
+.notes p+p{margin-top:clamp(11px,1.7vh,21px)}
+.notes strong{font-weight:600;color:var(--light);letter-spacing:.07em;margin-right:.7em}
+blockquote{margin:clamp(19px,2.85vh,35px) 0 0;padding:2px 0 2px 17px;border-left:2px solid #97533d;color:#e1cdb5;font:600 clamp(15px,1.15vw,19px)/1.75 var(--serif)}
+.sources{display:flex;gap:6px 18px;flex-wrap:wrap;border-top:1px solid var(--rule);margin-top:clamp(18px,2.7vh,31px);padding-top:15px;font-size:clamp(13px,1vw,16px)}
+footer{color:var(--muted);gap:15px;font-size:12px;border-top:1px solid var(--rule);padding:16px 0 22px;letter-spacing:.04em}
+footer a{white-space:nowrap}
+footer .dot{padding:0 .9em;color:#816a55}
+dialog{border:1px solid #76583b;padding:0;color:var(--ink);background:#151112;overscroll-behavior:contain}
+dialog::backdrop{background:#050406ed}
+#help{max-width:min(630px,91vw);padding:26px 32px 32px}
+#help h2{font:600 22px var(--serif);color:var(--ivory)}
+#help p{margin-top:15px;font-size:14px;line-height:1.8}
+#help .tip{color:var(--light);padding-top:15px;border-top:1px solid var(--rule)}
+#help a{color:var(--light);text-decoration:underline;text-underline-offset:5px}
+#full{width:100%;height:100%;max-width:none;max-height:none;border:none;background:#060508}
+#full[open]{display:flex;flex-direction:column}
+#pan{flex:1;overflow:auto;display:flex;align-items:safe center;justify-content:safe center;cursor:zoom-in}
+#large{height:100%;width:100%;object-fit:contain}
+#pan.actual{cursor:zoom-out}
+#pan.actual img{height:auto;width:auto;max-width:none;flex:none}
+.popbar{flex:none;gap:20px;font-size:14px}
+#full .popbar{padding:10px 3vw;border-bottom:1px solid var(--rule);background:#151112}
+#fullTitle{font:600 18px var(--serif);color:var(--ivory);max-width:80%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.exit{min-height:32px}
+#msg{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#241b17;color:#efdabb;border:1px solid #73573e;padding:10px 20px;z-index:5;text-align:center;font-size:14px;max-width:92vw;pointer-events:none}
+.notes p,blockquote,#caption{text-wrap:pretty}
+@media(min-width:1161px){
+ #thumbs:has(:nth-child(4)){flex:0 0 46%;gap:7px;flex-wrap:nowrap}
+ #thumbs:has(:nth-child(4)) button{flex:1;width:auto}
+ #thumbs:has(:nth-child(6)){flex-basis:49%}
+}
+@media(min-width:1051px) and (max-height:820px){
+ header{height:65px}nav a{padding-block:11px}main{margin:24px 0}
+ h1{margin:9px 0 14px}.divide{margin-bottom:13px}.notes p+p{margin-top:11px}
+ .sources,blockquote{margin-top:16px}.sources{padding-top:12px}
+ .toolbar{min-height:47px}.ribbon{margin-top:14px}
+}
+@media(max-width:1160px){
+ .shell{width:94%}main{gap:26px}nav a{gap:6px;letter-spacing:.02em}.ribbon{display:block}
+ #thumbs{margin-top:13px;flex-wrap:nowrap}#thumbs button{width:min(16%,95px)}
+ .tools{gap:13px}.toolbar{font-size:13px}
+ footer{font-size:12px}footer .dot{padding:0 .5em}
+}
+@media(max-width:1050px){
+ .shell{width:91%;max-width:850px}
+ main{grid-template-columns:100%;margin:24px 0;gap:26px}
+ nav{display:grid;grid-template-columns:repeat(4,1fr);gap:2px 8px}
+ nav a{padding:9px 0;gap:9px}nav a[aria-current]:after{left:12%;right:12%}
+ .notes{font-size:15px}#notes{border-top:1px solid var(--rule);padding-top:20px}
+ .ribbon{display:flex}#thumbs{margin:0;flex-wrap:wrap}.actions{gap:18px}
+ #thumbs button{width:calc((100% - 18px)/3)}
+ .keyhint{display:none}#caption{font-size:14px}
+}
+@media(max-width:740px){
+ .wordmark{font-size:15px;letter-spacing:.14em}.identity{gap:10px}
+ .sub{font-size:14px;letter-spacing:.06em;padding-left:10px}.actions{gap:12px;font-size:13px}
+ .sigil{width:25px;height:46px}header{height:64px}
+ .ribbon{display:block}#thumbs{margin-top:15px;flex-wrap:nowrap;gap:6px}
+ #thumbs button{width:min(16%,96px)}.tools{gap:12px}
+ .captionTop{gap:5px}#fullTitle{font-size:15px}
+ .popbar{flex-wrap:wrap;gap:6px}
+ footer{flex-wrap:wrap;justify-content:flex-start;gap:6px 18px}
+}
+@media(max-width:590px){
+ .shell{width:92%}.identity{display:grid!important;grid-template-columns:auto auto;gap:5px 8px}
+ .sigil{grid-row:span 2;height:40px;width:22px}.sub{font:600 13px var(--serif);border:0;padding:0;letter-spacing:.15em}
+ .wordmark{font-size:13px;letter-spacing:.13em}.actions{gap:11px}.actions button span{display:none}
+ nav{gap:0 4px}nav a{font-size:13px;padding:10px 0;gap:0}nav a span{display:none}
+ main{margin:19px 0}.toolbar{font-size:13px;flex-wrap:wrap;padding:5px 0;gap:0 10px}
+ .tools{gap:10px}.tools button{gap:4px}.tools svg{width:15px;height:15px}
+ .count{font-size:13px}#prev,#next{min-width:20px}
+ .tools #remove{margin-left:0}#zoom .expandText{display:none}
+ #full .popbar{padding:9px 3vw}#full .tools{gap:13px}#help{padding:20px}
+ .sources{gap:5px 15px}.eyebrow{font-size:12px}#chapter{font-size:14px}
+ .notes{font-size:14px}h1{font-size:22px}.ribbon{margin-top:13px}
+}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 18 6M7 6h11v11"/></symbol>
+  <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M11 11h1v6m-2 0h4"/><circle cx="12" cy="7.5" r=".5" fill="currentColor"/></symbol>
+  <symbol id="half" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path fill="currentColor" d="M12 3a9 9 0 0 0 0 18Z"/></symbol>
+  <symbol id="shrink" viewBox="0 0 24 24"><rect width="20" height="16" x="2" y="4"/><path d="M8 9h8v6H8z" fill="currentColor"/></symbol>
+  <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V4h6m6 0h6v5M3 15v5h6m6 0h6v-5"/></symbol>
+  <symbol id="left" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+  <symbol id="right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><rect x="3" y="4" width="17" height="16"/><path d="M7 12h9m-4.5-4.5v9"/></symbol>
+  <symbol id="cross" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+</svg>
+<div class="shell">
+<header>
+  <div class="identity">
+    <svg viewBox="0 0 40 66" aria-hidden="true" class="sigil">
+      <path d="M20 2v9m0 43v10M9 13l11 7 11-7M4 23l10 3M36 23l-10 3M20 8c-3 12-14 18-14 29a14 15 0 0 0 28 0c0-11-11-17-14-29ZM4 38l16 21 16-21"/>
+      <path fill="#781f22" stroke="#d3a461" d="M20 18C19 25 11 32 11 38a9 10 0 0 0 18 0c0-6-8-13-9-20Z"/>
+      <path d="m20 29 3 9-3 5-3-5Z" fill="currentColor"/>
+    </svg>
+    <span class="wordmark" lang="en">BLOODLETTING</span><span class="sub">第一幕美术基准</span>
+  </div>
+  <div class="actions">
+    <button id="how" aria-label="图册用法"><svg><use href="#info"/></svg><span>图册用法</span></button>
+    <a id="demo" target="_blank" rel="noopener">整局试玩<svg><use href="#external"/></svg></a>
+  </div>
+</header>
+<nav id="nav" aria-label="美术基准章节"></nav>
+<main>
+  <figure id="gallery">
+    <button class="frame" id="frame" aria-label="放大图版"><img id="mainImage" class="art" alt=""></button>
+    <div class="toolbar">
+      <div class="tools">
+        <button id="gray" aria-pressed="false" title="查看明暗层次（G）"><svg><use href="#half"/></svg>灰度</button>
+        <button id="small" aria-pressed="false" title="缩小检查第一眼（S）"><svg><use href="#shrink"/></svg>缩略</button>
+        <button id="zoom" title="放大查看（F）" aria-label="全屏看图"><svg><use href="#expand"/></svg><span class="expandText">放大</span></button>
+        <input id="local" type="file" hidden accept="image/png,image/jpeg,image/webp">
+        <button id="compare" title="选择 PNG、JPEG 或 WebP，仅在本页临时对照"><svg><use href="#plus"/></svg><span id="compareText">对照新稿</span></button>
+        <button id="remove" aria-label="移除新稿" title="移除新稿" hidden><svg><use href="#cross"/></svg></button>
+      </div>
+      <div class="tools">
+        <button id="prev" aria-label="上一图"><svg><use href="#left"/></svg></button>
+        <span class="count"><b id="current"></b> / <span id="total"></span></span>
+        <button id="next" aria-label="下一图"><svg><use href="#right"/></svg></button>
+      </div>
+    </div>
+    <div class="ribbon">
+      <figcaption aria-live="polite">
+        <div class="captionTop"><span id="label"></span><span id="size"></span></div>
+        <p id="caption"></p>
+      </figcaption>
+      <div id="thumbs" aria-label="本章图版"></div>
+    </div>
+  </figure>
+  <article id="notes">
+    <div class="eyebrow"><span id="chapter"></span><span class="facet"></span><span id="flag"></span></div>
+    <h1 id="title"></h1>
+    <div class="divide" aria-hidden="true"><svg viewBox="0 0 40 10"><path d="m0 5 9-2 7 2-7 2ZM40 5l-9-2-7 2 7 2ZM20 1l4 4-4 4-4-4Z"/></svg></div>
+    <div id="points" class="notes"></div>
+    <blockquote id="question"></blockquote>
+    <div id="links" class="sources"></div>
+  </article>
+</main>
+<footer>
+  <span><span id="date"></span><span class="dot">·</span><span id="stats"></span></span>
+  <span class="keyhint">1 – 8　切章<span class="dot">·</span>← →　换图<span class="dot">·</span>G　灰度<span class="dot">·</span>F　放大</span>
+  <span><a href="README.md" target="_blank" rel="noopener">文字基准 ↗</a><span class="dot">·</span><a id="handoff" target="_blank" rel="noopener">迭代交接 ↗</a></span>
+</footer>
+</div>
+<dialog id="help" aria-labelledby="helpHeading">
+ <div class="popbar"><h2 id="helpHeading">如何使用这本图册</h2><button class="exit" aria-label="关闭用法"><svg><use href="#cross"/></svg></button></div>
+ <div id="intro"></div>
+ <p class="tip">用数字键 1 至 8 切章，方向键换图。G 看灰度，S 看缩略图，F 放大，Esc 返回。放大后点击图像切换原始尺寸。复制地址可以定位到当前图版。</p>
+ <p>点「对照新稿」选择本地静帧。点按钮或按空格切换基准和新稿，新稿只在本页临时读取。图版全部内嵌，试玩、实录和源文件需保留仓库目录。</p>
+</dialog>
+<dialog id="full" aria-labelledby="fullTitle">
+ <div class="popbar">
+   <span id="fullTitle"></span>
+   <div class="tools">
+    <button id="flip" hidden>看新稿</button>
+    <button id="fullGray" aria-pressed="false">灰度</button>
+    <button id="native" aria-pressed="false">原大 1:1</button>
+    <button id="back" aria-label="上一张"><svg><use href="#left"/></svg></button>
+    <button id="forward" aria-label="下一张"><svg><use href="#right"/></svg></button>
+    <button class="exit" aria-label="关闭放大"><svg><use href="#cross"/></svg></button>
+   </div>
+ </div>
+ <div id="pan"><img id="large" class="art" alt=""></div>
+</dialog>
+<div id="msg" role="status" hidden></div>
+<script>
+'use strict';
+const book=/*BOOK*/null;
+const $=id=>document.getElementById(id);
+const make=(tag,value)=>{const el=document.createElement(tag);if(value)el.textContent=value;return el};
+const count=n=>String(n).padStart(2,'0');
+const full=$('full'), help=$('help'), main=$('mainImage');
+let chapter=-1, photo=0, draft=null, comparing=false, timer;
+const currentChapter=()=>book.chapters[chapter];
+const plate=()=>currentChapter().images[photo];
+function pressed(el,yes){el.setAttribute('aria-pressed',String(yes))}
+function select(list,n){
+  Array.from(list.children).forEach((el,index)=>{
+    if(index===n)el.setAttribute('aria-current','true');
+    else el.removeAttribute('aria-current');
+  });
+}
+function showChapter(n){
+  chapter=n;
+  const c=currentChapter();
+  $('chapter').textContent=c.no+'　'+c.name;
+  $('flag').textContent=c.status;
+  $('title').textContent=c.title;
+  $('question').textContent=c.question;
+  $('total').textContent=count(c.images.length);
+  select($('nav'),n);
+  $('points').replaceChildren(...c.notes.map(([label,body])=>{
+    const p=make('p');
+    p.append(make('strong',label),body);
+    return p;
+  }));
+  $('links').replaceChildren(...c.links.map(([name,url])=>{
+    const a=make('a',name);
+    a.href=url;a.target='_blank';a.rel='noopener';
+    a.append($('demo').lastElementChild.cloneNode(true));
+    return a;
+  }));
+  $('thumbs').replaceChildren(...c.images.map((pic,j)=>{
+    const b=make('button'),img=make('img');
+    img.src=book.plates[pic.id];img.alt=pic.label;img.className='art';
+    b.title=pic.label;b.append(img);b.onclick=()=>gotoPhoto(j);
+    return b;
+  }));
+}
+function showImage(){
+  const img=plate();
+  const caption=comparing?'本地新稿，当前对照「'+img.label+'」。点「看基准」或按空格返回。':img.caption;
+  const name=comparing?'新稿 · '+draft.name:img.label;
+  $('label').textContent=name;$('size').textContent='';
+  $('caption').textContent=caption;
+  $('current').textContent=count(photo+1);
+  $('fullTitle').textContent=name;
+  $('compareText').textContent=draft?(comparing?'看基准':'看新稿'):'对照新稿';
+  $('flip').textContent=$('compareText').textContent;
+  $('flip').hidden=$('remove').hidden=!draft;
+  $('compare').classList.toggle('active',comparing);
+  select($('thumbs'),comparing?-1:photo);
+  main.alt=name;
+  main.src=comparing?draft.url:book.plates[img.id];
+  if(full.open)showLarge();
+  document.title=currentChapter().name+' · '+img.label+' | Bloodletting 第一幕美术基准';
+}
+function gotoPhoto(n){
+  photo=(n+currentChapter().images.length)%currentChapter().images.length;
+  comparing=false;
+  history.replaceState(null,'','#'+currentChapter().no+'-'+(photo+1));
+  showImage();
+}
+function readHash(){
+  const parts=location.hash.match(/^#(\d+)(?:-(\d+))?$/);
+  const i=Number(parts?.[1])-1,j=Number(parts?.[2])-1;
+  const chosen=book.chapters[i]?i:0;
+  if(chapter!==chosen)showChapter(chosen);
+  photo=currentChapter().images[j]?j:0;
+  comparing=false;showImage();
+}
+function toggleGray(){
+  const on=document.body.classList.toggle('gray');
+  pressed($('gray'),on);pressed($('fullGray'),on);
+}
+function setNative(on){
+  $('pan').classList.toggle('actual',on);
+  $('native').textContent=on?'适合窗口':'原大 1:1';
+  pressed($('native'),on);
+}
+function showLarge(){
+  $('large').src=main.src;$('large').alt=main.alt;
+}
+function enlarge(){
+  if(full.open)return full.close();
+  setNative(false);
+  full.showModal();showLarge();
+}
+function flip(){
+  if(!draft)return $('local').click();
+  comparing=!comparing;showImage();
+}
+function removeDraft(){
+  if(draft)URL.revokeObjectURL(draft.url);
+  draft=null;comparing=false;
+}
+function note(text){
+  clearTimeout(timer);$('msg').textContent=text;$('msg').hidden=false;
+  timer=setTimeout(()=>{$('msg').hidden=true},3500);
+}
+$('local').onchange=async e=>{
+  const file=e.target.files[0];
+  if(!file)return;
+  e.target.value='';
+  if(!['image/png','image/jpeg','image/webp'].includes(file.type))return note('请选择 PNG、JPEG 或 WebP 静帧');
+  const test=new Image(),url=URL.createObjectURL(file);
+  test.src=url;
+  try{await test.decode()}catch{URL.revokeObjectURL(url);return note('这张图片无法读取，请换一张静帧')}
+  removeDraft();draft={name:file.name,url};flip();
+};
+$('remove').onclick=()=>{removeDraft();showImage()};
+$('compare').onclick=$('flip').onclick=flip;
+main.onload=()=>{$('size').textContent=main.naturalWidth+' × '+main.naturalHeight};
+$('gray').onclick=$('fullGray').onclick=toggleGray;
+$('small').onclick=()=>pressed($('small'),document.body.classList.toggle('small'));
+$('how').onclick=()=>help.showModal();
+$('frame').onclick=$('zoom').onclick=enlarge;
+$('native').onclick=$('pan').onclick=()=>setNative(!$('pan').classList.contains('actual'));
+$('prev').onclick=$('back').onclick=()=>gotoPhoto(photo-1);
+$('next').onclick=$('forward').onclick=()=>gotoPhoto(photo+1);
+document.querySelectorAll('.exit').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+window.addEventListener('hashchange',readHash);
+window.addEventListener('keydown',e=>{
+  if(help.open||e.altKey||e.metaKey||e.ctrlKey)return;
+  const k=e.key.toLowerCase();
+  if(k==='arrowleft'||k==='arrowright')gotoPhoto(photo+(k==='arrowleft'?-1:1));
+  else if(k==='g')toggleGray();
+  else if(k==='s'&&!full.open)$('small').click();
+  else if(k==='f')enlarge();
+  else if(k===' '&&draft)flip();
+  else if(/^[1-8]$/.test(k))location.hash=book.chapters[Number(k)-1].no;
+  else return;
+  e.preventDefault();
+});
+book.chapters.forEach(c=>{
+  const a=make('a');a.href='#'+c.no;
+  a.append(make('span',c.no),c.name);
+  $('nav').append(a);
+});
+$('intro').append(...book.intro.map(text=>make('p',text)));
+$('demo').href=book.demo;
+$('handoff').href=book.handoff;
+$('date').textContent=book.date;
+$('stats').textContent=book.chapters.length+' 章　'+book.plates.length+' 图';
+readHash();
+</script>
+</body>
+</html>

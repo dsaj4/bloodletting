@@ -1,0 +1,44 @@
+<style>
+body.gallery #desk{position:fixed;visibility:hidden;inset:0;pointer-events:none}
+body.gallery section,body:not(.gallery) #folio{display:none}
+#folio{width:var(--width);max-width:100vw;display:grid;grid-template-rows:calc(var(--width)*9/16) auto;align-items:center}
+#sheet{width:100%;display:block;touch-action:none;cursor:zoom-in;outline-offset:-3px}
+#folio footer{border-top:1px solid #453028;padding:7px 4px;height:var(--bar);box-sizing:border-box}
+#folio nav{gap:4px}
+#folio aside{color:#aa9482}
+#folio .key{color:#e7bf7c}
+#folio output{display:inline-block;font-variant-numeric:tabular-nums;min-width:47px;color:#d9b78c}
+#folio label{margin-left:10px}
+#folio input{min-width:58px;max-width:245px}
+#folio .active{border-color:#af8051}
+body:fullscreen footer{display:none}
+@media(max-width:1100px){#folio h1{display:none}#folio button{font-size:13px;padding-inline:7px}}
+@media(max-width:840px){#folio button{font-size:12px;padding-inline:4px}#folio label{margin-left:1px}#folio .aux{display:none}#folio nav{flex-wrap:wrap}}
+@media(max-width:620px){#folio footer{height:auto}#folio nav,#folio aside{gap:1px}#folio output{min-width:32px}}
+</style>
+<body class="gallery">
+<main id="folio">
+<canvas id="sheet" tabindex="0" width="1600" height="900" aria-label="八件器物的造型与剪影，点击单件可旋看"></canvas>
+<footer>
+<nav>
+<h1>器形八件</h1>
+<button id="museum">陈列</button>
+<button id="compare">同件对照</button>
+<button id="inked">剪影</button>
+<button id="zoom">近看</button>
+<select id="which" aria-label="单件选择" hidden></select>
+<i></i>
+<button id="mono">灰度</button>
+<button id="original">原器</button>
+<button id="remade">新形</button>
+<button id="combat" class="key">入瓶试打 ›</button>
+</nav>
+<aside>
+<label for="fill">蓄量</label>
+<input id="fill" type="range" min="0" max="100" value="66">
+<output id="quantity">66%</output>
+<button id="fillTest">注血</button><button id="rotate" hidden>旋转</button><button id="swap" hidden>换向</button><button id="motion" hidden>摇铃</button>
+<i></i>
+<small id="hints">点器物近看　·　按住空格看原器　·　F 全屏</small>
+</aside>
+</footer></main>

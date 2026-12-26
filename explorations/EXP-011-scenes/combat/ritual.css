@@ -1,0 +1,53 @@
+/* Only controls are in CSS. The 3D table, film grain, ink and lit runes
+   are rendered using the original pixel palette on the desk canvas. */
+#scene{width:1600px;height:900px;image-rendering:pixelated}
+#stage{background:#050407;--paper:#dcba88;--faint:#a28367;--ritual:KaiTi,STKaiti,SimSun,serif}
+#stage.placing #page,#stage.placing #tools,#passage[hidden]{display:none}
+#passage{position:absolute;bottom:22px;right:30px;z-index:8;background:#10090ab8;border:1px solid #674530;font:19px var(--ritual);color:#c29a69;min-height:36px}
+#tools{right:16px;top:14px;gap:8px}
+#tools .tool{padding:5px 8px;min-width:36px;height:33px;border:0;color:#ae926e;background:none;box-shadow:none;font:17px var(--ritual)}
+#tools .tool:hover{color:#f9dcaa}
+#tools .tool svg{width:21px;height:21px}
+#page{text-shadow:0 2px 4px black;color:var(--paper);font-family:var(--ritual)}
+.opponent,.hour{position:absolute;top:54px;left:625px;text-align:center;width:350px;display:grid;justify-items:center;gap:4px}
+.opponent button.plain{color:var(--paper);font:bold 29px var(--ritual);padding:0 9px;min-height:45px;letter-spacing:4px}
+.opponent button.plain:hover{color:#ffe8bb;background:none}
+.opponent:before,.hour:before{content:"";position:absolute;top:-16px;width:188px;height:1px;background:linear-gradient(90deg,transparent,#ac7854,transparent)}
+.opponent:after,.hour:after{content:"◆";position:absolute;top:-29px;color:#9f4837;font:19px/26px Georgia}
+#page small{display:block;font:18px/1.42 var(--ritual);color:#b99978;letter-spacing:1.6px}
+.hour #time{font:34px/44px Georgia;letter-spacing:2px;color:#e6c99b}
+.hour #heat{color:#ee6846}
+.tray,.release,.guidance,.pulseCue,.basin{position:absolute;bottom:14px;height:79px;text-align:center}
+.tray{display:flex;left:133px;align-items:center;gap:16px}
+.clasp{font:20px/28px Georgia;min-width:69px;color:#dcc8a9}
+.clasp span{display:block;color:#c5894a;font-size:17px}
+.stash{gap:11px;height:76px}
+.stash button.small{border:none;box-shadow:none;background:none;font:34px Georgia;padding:0 4px}
+.tray .slot{height:68px;width:69px;background:radial-gradient(#100b10 20%,#140d11 60%,#29180f);border:1px solid #75462e;box-shadow:0 0 0 2px #090409,inset 0 0 0 3px #100911,inset 0 0 0 4px #503324}
+.tray .slot.filled{border-color:#bb8857}
+.tray .slot.selected,.tray .slot.filled:hover{border-color:#ffeda0;box-shadow:0 0 17px #ffad5163}
+.tray .slot.empty:after{color:#735139;font-size:16px}
+.tray .slot .art{margin:0;image-rendering:pixelated}
+.tray .reclaim,.tray .backstep{min-width:60px;min-height:48px;border:none;background:none;box-shadow:none;padding:0;font:bold 20px var(--ritual);color:#e6b468}
+.tray .backstep{font:37px Georgia}
+.tray .backstep:disabled{color:#6e5142}
+.tray .reclaim:hover,.tray .backstep:hover:not(:disabled){color:#ffe4bb}
+.release{left:655px;width:290px;display:grid;place-items:center}
+.sluice{height:69px;width:244px;font:bold 32px var(--ritual);background:linear-gradient(#4a181a,#721923 42%,#3c101c);color:#ffdf98;text-shadow:1px 2px 2px #13060b;border:2px solid #daa866;box-shadow:0 0 0 4px #120a08,inset 0 0 0 3px #150603,inset 0 0 0 4px #925330,inset 0 0 22px #160708;clip-path:polygon(0 50%,8% 0,92% 0,100% 50%,92% 100%,8% 100%)}
+.sluice:before,.sluice:after{position:absolute;content:"◆";color:#efb061;font:22px Georgia;left:23px}
+.sluice:after{left:auto;right:23px}
+.guidance,.pulseCue,.basin{display:flex;flex-direction:column;justify-content:center;gap:7px;font:bold 23px var(--ritual)}
+.guidance{right:115px;width:475px}
+.guidance small{font-size:17px}
+#hint{position:absolute;top:168px;left:636px;width:328px;text-align:center;font:bold 19px var(--ritual);color:#f9cb90}
+#hint:not(:empty){padding:8px 3px;background:linear-gradient(90deg,transparent,#140912bb,transparent)}
+#readout{left:181px;width:500px}
+#answer{right:181px;width:500px}
+#page .basin{display:block;padding-top:10px;font:21px/31px var(--ritual)}
+#page .basin small{font-size:17px;color:#f4b576}
+.pulseCue{left:583px;width:434px}
+#page .pulseCue b{color:#edca92;letter-spacing:1px;font-size:22px}
+#tip{background:linear-gradient(110deg,#1f1113f9,#0b080ef5);border:1px solid #866045;box-shadow:0 3px 25px black,inset 0 0 0 3px #0c0809,inset 0 0 0 4px #503626;color:#ddc198}
+#tip h3{font-family:var(--ritual)}
+#tip p{font-size:15px}
+#stage[data-place=fight] #tip{top:292px!important}

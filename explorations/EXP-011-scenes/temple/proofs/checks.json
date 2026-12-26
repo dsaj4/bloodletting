@@ -1,0 +1,1359 @@
+{
+  "states": [
+    {
+      "case": "no-skip",
+      "at": "1A",
+      "screen": "map",
+      "next": [
+        "2A",
+        "2B"
+      ],
+      "heartL": 51.33,
+      "gold": 12,
+      "stash": [
+        "VSL-0003"
+      ],
+      "max": 60,
+      "bottle": null,
+      "extra": null,
+      "heart": null,
+      "marks": null,
+      "units": null,
+      "temper": null
+    },
+    {
+      "case": "from-garden",
+      "at": "3C",
+      "screen": "map",
+      "next": [
+        "4B"
+      ],
+      "heartL": 45.33,
+      "gold": 12,
+      "stash": [
+        "VSL-0003",
+        "VSL-0009"
+      ],
+      "max": 60,
+      "bottle": null,
+      "extra": null,
+      "heart": null,
+      "marks": null,
+      "units": null,
+      "temper": "VSL-0002"
+    },
+    {
+      "case": "4B",
+      "at": "4B",
+      "screen": "temple",
+      "next": [
+        "5B",
+        "5C"
+      ],
+      "heartL": 45.33,
+      "gold": 12,
+      "stash": [
+        "VSL-0003",
+        "VSL-0009"
+      ],
+      "max": 60,
+      "bottle": 0,
+      "extra": 0,
+      "heart": 0,
+      "marks": [
+        1,
+        2
+      ],
+      "units": [
+        [
+          "VSL-0001",
+          1,
+          1,
+          0
+        ],
+        [
+          "VSL-0005",
+          2,
+          3,
+          0
+        ],
+        [
+          "VSL-0002",
+          4,
+          2,
+          0
+        ],
+        [
+          "VSL-0003",
+          0,
+          0,
+          0
+        ],
+        [
+          "VSL-0009",
+          0,
+          0,
+          0
+        ]
+      ],
+      "temper": "VSL-0002"
+    },
+    {
+      "case": "unmarked",
+      "at": "4B",
+      "screen": "temple",
+      "next": [
+        "5B",
+        "5C"
+      ],
+      "heartL": 45.33,
+      "gold": 12,
+      "stash": [
+        "VSL-0003",
+        "VSL-0009"
+      ],
+      "max": 60,
+      "bottle": 0,
+      "extra": 0,
+      "heart": 0,
+      "marks": [
+        1,
+        2
+      ],
+      "units": [
+        [
+          "VSL-0001",
+          1,
+          1,
+          0
+        ],
+        [
+          "VSL-0005",
+          2,
+          3,
+          0
+        ],
+        [
+          "VSL-0002",
+          4,
+          2,
+          0
+        ],
+        [
+          "VSL-0003",
+          0,
+          0,
+          0
+        ],
+        [
+          "VSL-0009",
+          0,
+          0,
+          0
+        ]
+      ],
+      "temper": "VSL-0002"
+    },
+    {
+      "case": "cancel",
+      "at": "4B",
+      "screen": "temple",
+      "next": [
+        "5B",
+        "5C"
+      ],
+      "heartL": 45.33,
+      "gold": 12,
+      "stash": [
+        "VSL-0003",
+        "VSL-0009"
+      ],
+      "max": 60,
+      "bottle": 0,
+      "extra": 0,
+      "heart": 0,
+      "marks": [
+        1,
+        2
+      ],
+      "units": [
+        [
+          "VSL-0001",
+          1,
+          1,
+          0
+        ],
+        [
+          "VSL-0005",
+          2,
+          3,
+          0
+        ],
+        [
+          "VSL-0002",
+          4,
+          2,
+          0
+        ],
+        [
+          "VSL-0003",
+          0,
+          0,
+          0
+        ],
+        [
+          "VSL-0009",
+          0,
+          0,
+          0
+        ]
+      ],
+      "temper": "VSL-0002"
+    },
+    {
+      "case": "stamp-once",
+      "at": "4B",
+      "screen": "temple",
+      "next": [
+        "5B",
+        "5C"
+      ],
+      "heartL": 40.33,
+      "gold": 12,
+      "stash": [
+        "VSL-0003",
+        "VSL-0009"
+      ],
+      "max": 60,
+      "bottle": 0,
+      "extra": 0,
+      "heart": 0,
+      "marks": [
+        2,
+        2
+      ],
+      "units": [
+        [
+          "VSL-0001",
+          1,
+          1,
+          0
+        ],
+        [
+          "VSL-0005",
+          2,
+          3,
+          0
+        ],
+        [
+          "VSL-0002",
+          4,
+          2,
+          0
+        ],
+        [
+          "VSL-0003",
+          0,
+          0,
+          0
+        ],
+        [
+          "VSL-0009",
+          0,
+          0,
+          0
+        ]
+      ],
+      "temper": "VSL-0002"
+    },
+    {
+      "case": "bell-refit",
+      "at": "4B",
+      "screen": "arrange",
+      "next": [
+        "5B",
+        "5C"
+      ],
+      "heartL": 52,
+      "gold": 20,
+      "stash": [
+        "VSL-0003",
+        "VSL-0009"
+      ],
+      "max": 78,
+      "bottle": 0,
+      "extra": 0,
+      "heart": 2,
+      "marks": [
+        2,
+        2
+      ],
+      "units": [
+        [
+          "VSL-0001",
+          1,
+          1,
+          0
+        ],
+        [
+          "VSL-0005",
+          2,
+          3,
+          0
+        ],
+        [
+          "VSL-0002",
+          4,
+          2,
+          0
+        ],
+        [
+          "VSL-0003",
+          0,
+          0,
+          0
+        ],
+        [
+          "VSL-0009",
+          0,
+          0,
+          0
+        ]
+      ],
+      "temper": "VSL-0002"
+    },
+    {
+      "case": "bell-return",
+      "at": "4B",
+      "screen": "map",
+      "next": [
+        "5B",
+        "5C"
+      ],
+      "heartL": 52,
+      "gold": 20,
+      "stash": [
+        "VSL-0003",
+        "VSL-0009"
+      ],
+      "max": 78,
+      "bottle": 0,
+      "extra": 0,
+      "heart": 2,
+      "marks": [
+        2,
+        2
+      ],
+      "units": [
+        [
+          "VSL-0001",
+          1,
+          1,
+          0
+        ],
+        [
+          "VSL-0005",
+          2,
+          3,
+          0
+        ],
+        [
+          "VSL-0002",
+          4,
+          2,
+          0
+        ],
+        [
+          "VSL-0003",
+          0,
+          0,
+          0
+        ],
+        [
+          "VSL-0009",
+          0,
+          0,
+          0
+        ]
+      ],
+      "temper": "VSL-0002"
+    },
+    {
+      "case": "no-repeat",
+      "at": "4B",
+      "screen": "map",
+      "next": [
+        "5B",
+        "5C"
+      ],
+      "heartL": 52,
+      "gold": 20,
+      "stash": [
+        "VSL-0003",
+        "VSL-0009"
+      ],
+      "max": 78,
+      "bottle": 0,
+      "extra": 0,
+      "heart": 2,
+      "marks": [
+        2,
+        2
+      ],
+      "units": [
+        [
+          "VSL-0001",
+          1,
+          1,
+          0
+        ],
+        [
+          "VSL-0005",
+          2,
+          3,
+          0
+        ],
+        [
+          "VSL-0002",
+          4,
+          2,
+          0
+        ],
+        [
+          "VSL-0003",
+          0,
+          0,
+          0
+        ],
+        [
+          "VSL-0009",
+          0,
+          0,
+          0
+        ]
+      ],
+      "temper": "VSL-0002"
+    },
+    {
+      "case": "narrow-refit",
+      "at": "4B",
+      "screen": "arrange",
+      "next": [
+        "5B",
+        "5C"
+      ],
+      "heartL": 45.33,
+      "gold": 20,
+      "stash": [
+        "VSL-0002",
+        "VSL-0003",
+        "VSL-0009"
+      ],
+      "max": 60,
+      "bottle": 2,
+      "extra": 1,
+      "heart": 0,
+      "marks": [
+        1,
+        2
+      ],
+      "units": [
+        [
+          "VSL-0001",
+          1,
+          1,
+          0
+        ],
+        [
+          "VSL-0005",
+          2,
+          3,
+          0
+        ],
+        [
+          "VSL-0002",
+          0,
+          0,
+          0
+        ],
+        [
+          "VSL-0003",
+          0,
+          0,
+          0
+        ],
+        [
+          "VSL-0009",
+          0,
+          0,
+          0
+        ]
+      ],
+      "temper": "VSL-0002"
+    },
+    {
+      "case": "drag-shield",
+      "at": "4B",
+      "screen": "arrange",
+      "next": [
+        "5B",
+        "5C"
+      ],
+      "heartL": 45.33,
+      "gold": 20,
+      "stash": [
+        "VSL-0003",
+        "VSL-0009"
+      ],
+      "max": 60,
+      "bottle": 2,
+      "extra": 1,
+      "heart": 0,
+      "marks": [
+        1,
+        2
+      ],
+      "units": [
+        [
+          "VSL-0001",
+          1,
+          1,
+          0
+        ],
+        [
+          "VSL-0005",
+          2,
+          3,
+          0
+        ],
+        [
+          "VSL-0002",
+          2,
+          5,
+          0
+        ],
+        [
+          "VSL-0003",
+          0,
+          0,
+          0
+        ],
+        [
+          "VSL-0009",
+          0,
+          0,
+          0
+        ]
+      ],
+      "temper": "VSL-0002"
+    },
+    {
+      "case": "undo",
+      "at": "4B",
+      "screen": "arrange",
+      "next": [
+        "5B",
+        "5C"
+      ],
+      "heartL": 45.33,
+      "gold": 20,
+      "stash": [
+        "VSL-0002",
+        "VSL-0003",
+        "VSL-0009"
+      ],
+      "max": 60,
+      "bottle": 2,
+      "extra": 1,
+      "heart": 0,
+      "marks": [
+        1,
+        2
+      ],
+      "units": [
+        [
+          "VSL-0001",
+          1,
+          1,
+          0
+        ],
+        [
+          "VSL-0005",
+          2,
+          3,
+          0
+        ],
+        [
+          "VSL-0002",
+          0,
+          0,
+          0
+        ],
+        [
+          "VSL-0003",
+          0,
+          0,
+          0
+        ],
+        [
+          "VSL-0009",
+          0,
+          0,
+          0
+        ]
+      ],
+      "temper": "VSL-0002"
+    },
+    {
+      "case": "turn",
+      "at": "4B",
+      "screen": "arrange",
+      "next": [
+        "5B",
+        "5C"
+      ],
+      "heartL": 45.33,
+      "gold": 20,
+      "stash": [
+        "VSL-0003",
+        "VSL-0009"
+      ],
+      "max": 60,
+      "bottle": 2,
+      "extra": 1,
+      "heart": 0,
+      "marks": [
+        1,
+        2
+      ],
+      "units": [
+        [
+          "VSL-0001",
+          1,
+          1,
+          0
+        ],
+        [
+          "VSL-0005",
+          2,
+          3,
+          1
+        ],
+        [
+          "VSL-0002",
+          2,
+          5,
+          0
+        ],
+        [
+          "VSL-0003",
+          0,
+          0,
+          0
+        ],
+        [
+          "VSL-0009",
+          0,
+          0,
+          0
+        ]
+      ],
+      "temper": "VSL-0002"
+    },
+    {
+      "case": "overflow",
+      "at": "4B",
+      "screen": "arrange",
+      "next": [
+        "5B",
+        "5C"
+      ],
+      "heartL": 45.33,
+      "gold": 20,
+      "stash": [
+        "VSL-0001",
+        "VSL-0005",
+        "VSL-0002",
+        "VSL-0003",
+        "VSL-0009"
+      ],
+      "max": 60,
+      "bottle": 2,
+      "extra": 1,
+      "heart": 0,
+      "marks": [
+        1,
+        2
+      ],
+      "units": [
+        [
+          "VSL-0001",
+          0,
+          0,
+          0
+        ],
+        [
+          "VSL-0005",
+          0,
+          0,
+          0
+        ],
+        [
+          "VSL-0002",
+          0,
+          0,
+          0
+        ],
+        [
+          "VSL-0003",
+          0,
+          0,
+          0
+        ],
+        [
+          "VSL-0009",
+          0,
+          0,
+          0
+        ]
+      ],
+      "temper": "VSL-0002"
+    },
+    {
+      "case": "melt",
+      "at": "4B",
+      "screen": "arrange",
+      "next": [
+        "5B",
+        "5C"
+      ],
+      "heartL": 45.33,
+      "gold": 26,
+      "stash": [
+        "VSL-0001",
+        "VSL-0005",
+        "VSL-0002",
+        "VSL-0003"
+      ],
+      "max": 60,
+      "bottle": 2,
+      "extra": 1,
+      "heart": 0,
+      "marks": [
+        1,
+        2
+      ],
+      "units": [
+        [
+          "VSL-0001",
+          0,
+          0,
+          0
+        ],
+        [
+          "VSL-0005",
+          0,
+          0,
+          0
+        ],
+        [
+          "VSL-0002",
+          0,
+          0,
+          0
+        ],
+        [
+          "VSL-0003",
+          0,
+          0,
+          0
+        ]
+      ],
+      "temper": "VSL-0002"
+    },
+    {
+      "case": "bottle-return",
+      "at": "4B",
+      "screen": "map",
+      "next": [
+        "5B",
+        "5C"
+      ],
+      "heartL": 45.33,
+      "gold": 26,
+      "stash": [
+        "VSL-0001",
+        "VSL-0005",
+        "VSL-0003"
+      ],
+      "max": 60,
+      "bottle": 2,
+      "extra": 1,
+      "heart": 0,
+      "marks": [
+        1,
+        2
+      ],
+      "units": [
+        [
+          "VSL-0001",
+          0,
+          0,
+          0
+        ],
+        [
+          "VSL-0005",
+          0,
+          0,
+          0
+        ],
+        [
+          "VSL-0002",
+          1,
+          2,
+          0
+        ],
+        [
+          "VSL-0003",
+          0,
+          0,
+          0
+        ]
+      ],
+      "temper": "VSL-0002"
+    },
+    {
+      "case": "split",
+      "at": "4B",
+      "screen": "arrange",
+      "next": [
+        "5B",
+        "5C"
+      ],
+      "heartL": 45,
+      "gold": 20,
+      "stash": [
+        "VSL-0003",
+        "VSL-0009"
+      ],
+      "max": 60,
+      "bottle": 0,
+      "extra": 0,
+      "heart": 1,
+      "marks": [
+        1,
+        2
+      ],
+      "units": [
+        [
+          "VSL-0001",
+          1,
+          1,
+          0
+        ],
+        [
+          "VSL-0005",
+          2,
+          3,
+          0
+        ],
+        [
+          "VSL-0002",
+          4,
+          2,
+          0
+        ],
+        [
+          "VSL-0003",
+          0,
+          0,
+          0
+        ],
+        [
+          "VSL-0009",
+          0,
+          0,
+          0
+        ]
+      ],
+      "temper": "VSL-0002"
+    },
+    {
+      "case": "keep-heart",
+      "at": "4B",
+      "screen": "map",
+      "next": [
+        "5B",
+        "5C"
+      ],
+      "heartL": 45.33,
+      "gold": 12,
+      "stash": [
+        "VSL-0003",
+        "VSL-0009"
+      ],
+      "max": 66,
+      "bottle": 0,
+      "extra": 0,
+      "heart": 0,
+      "marks": [
+        1,
+        2
+      ],
+      "units": [
+        [
+          "VSL-0001",
+          1,
+          1,
+          0
+        ],
+        [
+          "VSL-0005",
+          2,
+          3,
+          0
+        ],
+        [
+          "VSL-0002",
+          4,
+          2,
+          0
+        ],
+        [
+          "VSL-0003",
+          0,
+          0,
+          0
+        ],
+        [
+          "VSL-0009",
+          0,
+          0,
+          0
+        ]
+      ],
+      "temper": "VSL-0002"
+    },
+    {
+      "case": "keep-glass",
+      "at": "4B",
+      "screen": "map",
+      "next": [
+        "5B",
+        "5C"
+      ],
+      "heartL": 45.33,
+      "gold": 12,
+      "stash": [
+        "VSL-0003",
+        "VSL-0009"
+      ],
+      "max": 60,
+      "bottle": 0,
+      "extra": 1,
+      "heart": 0,
+      "marks": [
+        1,
+        2
+      ],
+      "units": [
+        [
+          "VSL-0001",
+          1,
+          1,
+          0
+        ],
+        [
+          "VSL-0005",
+          2,
+          3,
+          0
+        ],
+        [
+          "VSL-0002",
+          4,
+          2,
+          0
+        ],
+        [
+          "VSL-0003",
+          0,
+          0,
+          0
+        ],
+        [
+          "VSL-0009",
+          0,
+          0,
+          0
+        ]
+      ],
+      "temper": "VSL-0002"
+    },
+    {
+      "case": "floor",
+      "at": "4B",
+      "screen": "temple",
+      "next": [
+        "5B",
+        "5C"
+      ],
+      "heartL": 5.33,
+      "gold": 12,
+      "stash": [
+        "VSL-0003",
+        "VSL-0009"
+      ],
+      "max": 60,
+      "bottle": 0,
+      "extra": 0,
+      "heart": 0,
+      "marks": [
+        1,
+        2
+      ],
+      "units": [
+        [
+          "VSL-0001",
+          1,
+          1,
+          0
+        ],
+        [
+          "VSL-0005",
+          2,
+          3,
+          0
+        ],
+        [
+          "VSL-0002",
+          4,
+          2,
+          0
+        ],
+        [
+          "VSL-0003",
+          0,
+          0,
+          0
+        ],
+        [
+          "VSL-0009",
+          0,
+          0,
+          0
+        ]
+      ],
+      "temper": "VSL-0002"
+    },
+    {
+      "case": "leave",
+      "at": "4B",
+      "screen": "map",
+      "next": [
+        "5B",
+        "5C"
+      ],
+      "heartL": 5.33,
+      "gold": 12,
+      "stash": [
+        "VSL-0003",
+        "VSL-0009"
+      ],
+      "max": 60,
+      "bottle": 0,
+      "extra": 0,
+      "heart": 0,
+      "marks": [
+        1,
+        2
+      ],
+      "units": [
+        [
+          "VSL-0001",
+          1,
+          1,
+          0
+        ],
+        [
+          "VSL-0005",
+          2,
+          3,
+          0
+        ],
+        [
+          "VSL-0002",
+          4,
+          2,
+          0
+        ],
+        [
+          "VSL-0003",
+          0,
+          0,
+          0
+        ],
+        [
+          "VSL-0009",
+          0,
+          0,
+          0
+        ]
+      ],
+      "temper": "VSL-0002"
+    },
+    {
+      "case": "decline-grow-keyboard",
+      "at": "4B",
+      "screen": "arrange",
+      "next": [
+        "5B",
+        "5C"
+      ],
+      "heartL": 46,
+      "gold": 20,
+      "stash": [
+        "VSL-0003"
+      ],
+      "max": 60,
+      "bottle": 0,
+      "extra": 0,
+      "heart": 1,
+      "marks": [
+        1,
+        2
+      ],
+      "units": [
+        [
+          "VSL-0001",
+          1,
+          1,
+          0
+        ],
+        [
+          "VSL-0005",
+          2,
+          3,
+          0
+        ],
+        [
+          "VSL-0002",
+          4,
+          2,
+          0
+        ],
+        [
+          "VSL-0003",
+          0,
+          0,
+          0
+        ]
+      ],
+      "temper": null
+    },
+    {
+      "case": "wide-1280",
+      "at": "4B",
+      "screen": "map",
+      "next": [
+        "5B",
+        "5C"
+      ],
+      "heartL": 45.33,
+      "gold": 20,
+      "stash": [
+        "VSL-0003",
+        "VSL-0009"
+      ],
+      "max": 60,
+      "bottle": 1,
+      "extra": 0,
+      "heart": 0,
+      "marks": [
+        1,
+        2
+      ],
+      "units": [
+        [
+          "VSL-0001",
+          1,
+          1,
+          0
+        ],
+        [
+          "VSL-0005",
+          2,
+          3,
+          0
+        ],
+        [
+          "VSL-0002",
+          4,
+          2,
+          0
+        ],
+        [
+          "VSL-0003",
+          0,
+          0,
+          0
+        ],
+        [
+          "VSL-0009",
+          0,
+          0,
+          0
+        ]
+      ],
+      "temper": "VSL-0002"
+    },
+    {
+      "case": "wide-1024",
+      "at": "4B",
+      "screen": "map",
+      "next": [
+        "5B",
+        "5C"
+      ],
+      "heartL": 45.33,
+      "gold": 20,
+      "stash": [
+        "VSL-0003",
+        "VSL-0009"
+      ],
+      "max": 60,
+      "bottle": 1,
+      "extra": 0,
+      "heart": 0,
+      "marks": [
+        1,
+        2
+      ],
+      "units": [
+        [
+          "VSL-0001",
+          1,
+          1,
+          0
+        ],
+        [
+          "VSL-0005",
+          2,
+          3,
+          0
+        ],
+        [
+          "VSL-0002",
+          4,
+          2,
+          0
+        ],
+        [
+          "VSL-0003",
+          0,
+          0,
+          0
+        ],
+        [
+          "VSL-0009",
+          0,
+          0,
+          0
+        ]
+      ],
+      "temper": "VSL-0002"
+    },
+    {
+      "case": "wide-844",
+      "at": "4B",
+      "screen": "map",
+      "next": [
+        "5B",
+        "5C"
+      ],
+      "heartL": 45.33,
+      "gold": 20,
+      "stash": [
+        "VSL-0003",
+        "VSL-0009"
+      ],
+      "max": 60,
+      "bottle": 1,
+      "extra": 0,
+      "heart": 0,
+      "marks": [
+        1,
+        2
+      ],
+      "units": [
+        [
+          "VSL-0001",
+          1,
+          1,
+          0
+        ],
+        [
+          "VSL-0005",
+          2,
+          3,
+          0
+        ],
+        [
+          "VSL-0002",
+          4,
+          2,
+          0
+        ],
+        [
+          "VSL-0003",
+          0,
+          0,
+          0
+        ],
+        [
+          "VSL-0009",
+          0,
+          0,
+          0
+        ]
+      ],
+      "temper": "VSL-0002"
+    }
+  ],
+  "frames": [
+    "garden-map",
+    "sail",
+    "entry",
+    "temple",
+    "temple-gray",
+    "unveil",
+    "hearts",
+    "bell",
+    "transfer",
+    "shift",
+    "stamped",
+    "lift",
+    "light",
+    "bell-fit",
+    "map",
+    "loadout",
+    "bottles",
+    "wide",
+    "narrow",
+    "narrow-gray",
+    "exchange",
+    "rack",
+    "place",
+    "routed",
+    "vertical",
+    "overflow",
+    "dual",
+    "keep",
+    "strengthen",
+    "locked"
+  ],
+  "engine": "159.0.4402.55",
+  "touch": true,
+  "offline": true,
+  "errors": []
+}

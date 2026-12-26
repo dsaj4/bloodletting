@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bloodletting　·　三颗心脏　·　圣所与实战现状</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;background:#060507;color:#d5b493;font:15px/1.4 system-ui,"Microsoft YaHei",sans-serif}
+body{margin:0;display:flex;flex-direction:column;min-height:100dvh}
+iframe{position:fixed;visibility:hidden;pointer-events:none;width:1600px;height:900px;border:0}
+main{display:grid;flex:1;place-items:center;padding:14px 0}
+#folio{width:min(100%,1440px,calc((100dvh - 126px)*1.875));display:grid;grid-template-columns:repeat(3,1fr);
+ container-type:inline-size;text-align:center;background:#0d090c;font-family:KaiTi,STKaiti,SimSun,serif}
+.band{grid-column:1/-1;display:flex;gap:1.4cqw;align-items:center;justify-content:center;
+ font-size:1.52cqw;letter-spacing:.22cqw;color:#c09a75;height:4.05cqw;background:#0e0a0d}
+.band:before,.band:after{content:'';width:29%;height:1px;background:linear-gradient(90deg,transparent,#604030)}
+.band:after{transform:rotate(180deg)}
+#moment{font:1.42cqw Georgia;letter-spacing:.01em;color:#e0c5a2}
+h2{font-size:2cqw;font-weight:bold;letter-spacing:.38cqw;color:#efdbb7;margin:0;height:3.6cqw;line-height:3.6cqw}
+.cast{background:radial-gradient(ellipse closest-side at 50% 60%,#2c1014,#160c10 64%,#0e0a0d)}
+.cast canvas{width:17.35cqw;height:17.35cqw;display:block;margin:0 auto}
+.duel{position:relative;overflow:hidden}
+.duel+ .duel:after{content:'';position:absolute;inset:0 auto 0 0;width:1px;background:#50352a70}
+canvas{image-rendering:pixelated}
+.duel canvas{display:block;width:100%;height:auto}
+output{display:block;font:1.68cqw/3.9cqw Georgia;color:#e7c39e;letter-spacing:.04em}
+output small{font-size:1.22cqw;color:#b48b6e}
+.blind :is(h2,output){visibility:hidden}
+.matched .cast,.matched .band:first-child{display:none}
+.matched .duel:before{display:block;content:attr(data-label);font:bold 1.8cqw/4cqw KaiTi,STKaiti,SimSun,serif;letter-spacing:.08em;color:#ead2ad}
+.blind.matched .duel:before{visibility:hidden}
+.gray{filter:grayscale(1)}
+footer{padding:10px 14px 13px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;background:#0e0a0d;border-top:1px solid #39231e}
+button{font:inherit;letter-spacing:.04em;border:1px solid #51342b;padding:6px 13px;background:#130d10;color:#d8b999;cursor:pointer}
+button:hover,button[aria-pressed=true]{border-color:#ac7956;background:#281819;color:#ffe1b4}
+button:focus-visible,input:focus-visible{outline:2px solid #d9ac71}
+input{width:min(36vw,460px);accent-color:#b96442;cursor:ew-resize}
+#time{font:17px Georgia;min-width:65px;text-align:center;font-variant-numeric:tabular-nums}
+@media(max-width:1000px){footer{font-size:13px;padding:8px;gap:6px}button{padding:5px 8px}input{width:24vw}}
+@media(max-width:690px),(max-height:490px){#folio{width:100%}input{width:48vw}main{padding:0}}
+</style>
+<body>
+<iframe id="desk" tabindex="-1" title="原战斗画布" aria-hidden="true"></iframe>
+<main>
+<section id="folio" aria-label="三颗心脏的现行画面">
+  <div class="band">器脏圣所　·　同角度静置</div>
+  <div class="band" id="divider"><span id="focus">双瓶实战　·　己方瓶口</span><span id="moment"></span></div>
+</section>
+</main>
+<footer>
+  <button id="play">播放</button>
+  <input aria-label="实战时间，秒" id="seek" type="range" min="0" max="10.8" step=".05" value="4.8">
+  <span id="time"></span>
+  <button data-t="2.5">平时</button><button data-t="4.25">峰前</button>
+  <button data-t="4.8">洪峰</button><button data-t="6">回落</button><button data-t="9.75">受击</button>
+  <button id="bell" aria-pressed="false">沉钟对照</button>
+  <button id="blind" aria-pressed="false">隐藏标注</button><button id="gray" aria-pressed="false">灰度</button>
+</footer>
+<!--desk-->
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+let game,frame,source,playing=false,stamp=0,at=4.8,matched=false;
+const cases=[],buttons=[...document.querySelectorAll('[data-t]')];
+function connect(api){
+  game=api;
+  for(const [n,h] of BL.hearts.entries()){
+    const cast=document.createElement('div'),duel=document.createElement('div');
+    cast.className='cast';duel.className='duel';
+    const title=document.createElement('h2');title.textContent=h.name;
+    cast.append(title,Cabinet.get(n?h.id:'heart',-.11,.16));
+    $('divider').before(cast);
+    const screen=document.createElement('canvas'),rate=document.createElement('output');
+    screen.width=240;screen.height=158;
+    duel.append(screen,rate);$('folio').append(duel);
+    const spec=BL.loadout(n,0,[[1,3,3],[5,2,2],[2,4,2]]);
+    cases.push({duel,ctx:screen.getContext('2d'),rate,spec})
+  }
+  show(at);document.body.dataset.ready='ok'
+}
+// Retain the actual pixels for a second pass. Quantize only review time, never the engine.
+const frames=new Map();
+const samples=[[4.25,'峰前'],[5.45,'洪峰'],[6.70,'回落']];
+function show(seconds,compare=false){
+  matched=compare;
+  $('folio').classList.toggle('matched',matched);
+  $('bell').setAttribute('aria-pressed',matched);
+  $('bell').textContent=matched?'看三颗心':'沉钟对照';
+  $('focus').textContent=matched?'沉钟慢心　·　同一收缩姿势':'双瓶实战　·　己方瓶口';
+  $('moment').hidden=matched;
+  at=Math.round(seconds*20)/20;
+  $('seek').value=at;
+  $('moment').textContent=$('time').textContent=at.toFixed(2)+' s';
+  if(matched)$('time').textContent='三帧';
+  for(const b of buttons)b.setAttribute('aria-pressed',!matched&&+b.dataset.t===at);
+  for(const [i,c] of cases.entries()){
+    const n=matched?2:i,t=matched?samples[i][0]:at;
+    c.duel.dataset.label=samples[i][1]+'　'+t.toFixed(2)+' s';
+    const key=n+'/'+t;
+    if(!frames.has(key)){
+      game.select({spec:cases[n].spec,node:'8A',inputs:[],at:t});
+      if(frame.me.heart!==n||Math.abs(frame.t-t)>1e-5)throw Error('Review clock mismatch');
+      const {width:w,height:h}=c.ctx.canvas;
+      const pixels=source.getContext('2d').getImageData(156,0,w,h);
+      if(frames.size>=120)frames.delete(frames.keys().next().value);
+      frames.set(key,{pixels,q:frame.me.flow.q})
+    }
+    const current=frames.get(key);
+    c.ctx.putImageData(current.pixels,0,0);
+    c.rate.innerHTML=current.q.toFixed(1)+' <small>L/s</small>'
+  }
+}
+function pause(){playing=false;$('play').textContent='播放'}
+function tick(t){
+  if(!playing)return;
+  const next=Math.min(10.8,Math.max(0,Math.floor((t-stamp)/50)/20));
+  if(at!==next)show(next);
+  if(next>=10.8)pause();else requestAnimationFrame(tick)
+}
+$('play').onclick=()=>{
+  if(playing)return pause();
+  if(at>=10.8||matched)show(0);
+  playing=true;$('play').textContent='暂停';
+  stamp=performance.now()-1000*at;requestAnimationFrame(tick)
+};
+$('seek').oninput=e=>{pause();show(+e.target.value)};
+$('bell').onclick=()=>{pause();show(at,!matched)};
+for(const b of buttons)b.onclick=()=>{pause();show(+b.dataset.t)};
+for(const id of ['blind','gray'])$(id).onclick=()=>{
+  const state=$('folio').classList.toggle(id);
+  $(id).setAttribute('aria-pressed',state);
+  $(id).textContent=id==='blind'?(state?'显示标注':'隐藏标注'):(state?'彩色':'灰度')
+};
+window.Voyage={BL,forms:{has:Forms.has,render:(...args)=>Forms.render(...args,1)},finish:1,
+  equipment:true,cast:(id,yaw,pitch)=>Cabinet.get(id,yaw,pitch),quiet:false,slice:0,reuse:false,
+  connect,update(f){frame=f},exhibit(canvas,ink,paint){paint();source=canvas},
+  keydown(){},keyup(){},fullscreen(){}};
+$('desk').srcdoc=Sheet;
+</script>
+</body>
+</html>

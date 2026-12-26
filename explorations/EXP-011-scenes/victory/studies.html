@@ -1,0 +1,66 @@
+<!doctype html><meta charset="utf-8"><title>尾声 · 明度构图</title>
+<style>body{margin:14px;background:#0c0a10;font:17px SimSun,serif;color:#ceb99a}main{display:grid;grid-template-columns:repeat(2,560px);gap:10px 14px}figure{margin:0}canvas{display:block;width:560px;filter:grayscale(1);image-rendering:pixelated}figcaption{padding:10px 15px}#paint{display:none}</style>
+<canvas id="paint"></canvas><main></main>
+<script src="../src/cast.js"></script><script src="../src/ink.js"></script><script src="../title/reliquary.js"></script>
+<script>
+const b='#07060b',g='#21222c',s='#5c5966',m='#a09b95',w='#f4ddc5';
+function sketch(label,fn){
+ const f=document.createElement('figure'),z=document.createElement('canvas');
+ z.width=640;z.height=360;f.append(z);document.querySelector('main').append(f);
+ f.insertAdjacentHTML('beforeend','<figcaption>'+label+'</figcaption>');
+ c=z.getContext('2d');c.scale(.4,.4);c.fillStyle=b;c.fillRect(0,0,1600,900);fn()
+}
+function type(x,y,win){
+ c.textAlign='center';c.fillStyle=w;c.font='bold 89px KaiTi';c.fillText(win?'潮 落 无 声':'心 跳 止 息',x,y);
+ c.font='35px KaiTi';c.fillText(win?'胜 利':'败 北',x,y-114);
+ for(const i of [-1,1])stroke([x+67*i,y-125,x+190*i,y-125],m,3);
+ for(let i=-1;i<2;i++){oval(x+i*164,y+138,43,43,g,s,3);jewel(x+i*164,y+138,i===0?26:12,m)}
+}
+function skyline(x,y,sz){
+ at(x,y,()=>{
+  for(let j=-11;j<12;j++){
+   let a=26*j,h=noise(9+j)*209+106+192*exp(-abs(j)/2);
+   shape([a-39,0,a-16,45-h,a,-h-42,a+14,44-h,a+39,0],g,b,3);stroke([a,70-h,a,120-h],m,4)
+  }
+ },sz)
+}
+function heart(x,y,angle){
+ at(x,y,()=>{oval(0,0,203,203,g,m,12);for(let i=0;i<36;i++)at(0,0,()=>stroke([0,191,0,i%4?226:272],s,7),1,1,i*PI/18);at(-800,-193,()=>Reliquary.draw(0,.7,0))},1.24,1.24,angle)
+}
+function bell(x,y,sz){
+ at(x,y,()=>{
+  shape([-178,122,-108,62,-85,-114,0,-166,85,-114,110,69,181,122],g,s,9);
+  oval(0,122,180,32,b,m,8);oval(0,142,18,23,m)
+ },sz)
+}
+sketch('胜 Ⅰ　钟楼远眺　／　退潮露出长堤',()=>{
+ light(1088,334,1114,m,.95);oval(1088,338,244,244,w);skyline(1088,578,.84);
+ shape([0,568,1600,568,1600,900,0,900],g);
+ for(let i=0;i<183;i++){let x=noise(i)*1600,y=noise(i+2)*350+569;stroke([x,y,x+noise(i+6)*155,y],abs(x-1084)<167?m:s,4)}
+ shape([1096,561,1124,561,997,900,712,900],b);
+ shape([0,0,1081,0,677,169,437,517,821,721,1033,900,0,900],b);
+ stroke([393,0,393,187],m,24);bell(393,178,1.16);type(404,551,true)
+});
+sketch('胜 Ⅱ　俯视祭坛　／　钟和血滴同心',()=>{
+ for(let i=0;i<11;i++)oval(800,290,200+i*68,175+i*54,null,i%4?s:g,23);
+ for(let i=0;i<34;i++)at(800,290,()=>stroke([0,260,0,1050],g,12),1,1,i*PI/17);
+ light(800,264,438,w,.72);bell(800,239,1.13);blot(800,641,716,391,1);type(800,631,true)
+});
+sketch('败 Ⅰ　深水断链　／　悬心下沉',()=>{
+ light(468,31,657,m,.88);light(467,20,437,w,.82,.13);
+ for(let i=0;i<37;i++){let x=noise(i)*965;shape([x,25,x+26,35,(x-416)*1.87+432,800],'#dddde611',null)}
+ for(let j of [-1,1])stroke([480+j*422,0,480+j*167,244],g,42);
+ heart(451,462,.43);
+ for(let i=0;i<38;i++)at(454,494,()=>{let a=312+noise(i)*311;shape([0,a,23,a+44,14,a+88],g,s,3)},1,1,i*2.41);
+ type(1164,427,false)
+});
+sketch('败 Ⅱ　熄灯后的桌面　／　破碎空瓶',()=>{
+ light(1144,674,600,s,.84);
+ shape([0,562,1600,389,1600,900,0,900],g);
+ at(1168,454,()=>{
+  shape([-214,228,-207,-159,-122,-198,-116,-278,119,-278,112,-196,189,-131,183,46,132,98,204,213],b,m,9);
+  stroke([184,-96,92,-16,140,96,16,173],s,10)
+ },1,1,-1.8);
+ oval(936,687,405,76,b,s,4);blot(456,512,590,421,.95);type(438,413,false)
+});
+</script>

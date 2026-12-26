@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bloodletting · 悬心与魔瓶　/　尺度审阅</title>
+<style>
+/*INK*/
+*{box-sizing:border-box}
+:root{color-scheme:dark;--paper:#ddc4a3;--gold:#d7a665;--line:#4e342b;--red:#bc583f;--serif:KaiTi,STKaiti,SimSun,serif}
+body{margin:0;background:#050406;color:var(--paper);font:14px/1.3 system-ui,"Microsoft YaHei",sans-serif;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+nav,footer{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;background:#100b0e;padding:9px 7px;border-bottom:1px solid #40291e}
+footer{border-top:1px solid #40291e;border-bottom:none}
+nav strong{font:bold 20px var(--serif);color:#c49a6c;letter-spacing:4px;margin-right:12px}
+button,select{font:inherit;letter-spacing:.03em;border:1px solid var(--line);background:#160f11;color:#d7bc9a;padding:6px 12px;cursor:pointer}
+button:hover,select:hover,button[aria-pressed=true]{background:#2d1918;border-color:#ad734c;color:#ffe0ac}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #cd975c;outline-offset:1px}
+button:disabled{opacity:.45;cursor:default}
+input{accent-color:var(--red);cursor:ew-resize}
+#size{width:min(10vw,161px)}
+#seek{width:min(29vw,430px)}
+#time,#value{display:inline-block;font:16px Georgia,serif;font-variant-numeric:tabular-nums;text-align:center;width:65px;color:#efc995}
+#value{width:48px}
+#guide{color:#b69b7f;font-size:13px;margin-left:6px}
+[hidden],main:not(.four) #plate{display:none!important}
+main{flex:1;min-height:0;position:relative;overflow:hidden;display:grid;place-items:center}
+main.gray{filter:grayscale(1)}
+#desk{position:absolute;border:0;top:50%;left:50%;transform:translate(-50%,-50%)}
+.four #desk{visibility:hidden;pointer-events:none}
+#plate{display:grid;grid-template-columns:1fr 1fr;width:100%;container-type:inline-size;user-select:none}
+#plate button{position:relative;display:block;border:0;padding:0;width:100%;margin:0;aspect-ratio:1600/980;cursor:zoom-in;overflow:hidden;background:#100b0e;letter-spacing:0}
+#plate button:hover{background:#211413}
+#plate button:focus-visible{outline-offset:-3px}
+#plate button:after{content:'';pointer-events:none;position:absolute;inset:0;box-shadow:inset 0 0 0 1px #97694842}
+#plate .title{font:700 1.56cqw/2.5cqw var(--serif);letter-spacing:.24cqw;height:2.5cqw;color:#ebd1ac;display:flex;align-items:center;justify-content:center;gap:.9cqw}
+.title span{font:1.22cqw Georgia,serif;color:#cc9c62;letter-spacing:.04em}
+.title em{color:#bd966d;font:1.12cqw Georgia,serif;letter-spacing:.06em}
+.inside{width:1600px;height:900px;position:relative;transform-origin:top left;text-align:left}
+.inside canvas{image-rendering:pixelated;display:block;width:1600px;height:900px}
+@media(max-width:1240px){nav strong,#guide{display:none}button,select{padding:5px 8px}nav,footer{gap:6px}#size{width:80px}}
+@media(max-width:970px),(max-height:650px){body{font-size:12px}nav,footer{gap:4px;padding:4px 6px}button,select{padding:4px 6px}#size{width:64px}#seek{width:19vw}#time,#value{font-size:14px}}
+</style>
+</head>
+<body>
+<nav aria-label="悬心尺度">
+<strong>心与瓶</strong>
+<button id="all">四幅同看</button>
+<button data-p="100">原尺寸</button><button data-p="120">A　+20%</button><button data-p="140">B　+40%</button><button data-p="160">C　+60%</button>
+<input id="size" type="range" min="100" max="160" step="1" value="140" aria-label="悬心相对尺寸"><output id="value">140%</output>
+<select id="record" aria-label="战斗取景"></select>
+<button id="gray" aria-pressed="false">灰度</button><button id="try">自己出手</button><button id="full">全屏</button>
+</nav>
+<main id="room">
+<iframe id="desk" title="双瓶实战"></iframe>
+<section id="plate" aria-label="四种悬心尺寸同帧对照"></section>
+</main>
+<footer>
+<button id="play">播放</button><input id="seek" type="range" min="0" step=".01" value="0" aria-label="战斗时间"><span id="time"></span>
+<span id="marks"></span><span id="guide"></span>
+</footer>
+<!--GAME-->
+<!--REVIEW-->
+</body>
+</html>

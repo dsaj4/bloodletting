@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bloodletting · 重炭笔场景试画</title>
+<style>
+*{box-sizing:border-box}
+html{color-scheme:dark;background:#09080b;color:#e1cfb6;font:15px/1.6 "Microsoft YaHei",sans-serif}
+body{margin:0 auto;width:min(97vw,1900px);padding:14px 0 32px}
+header,nav,.row,footer,form{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap}
+header,.row,footer{justify-content:space-between}
+h1{font:bold 21px Georgia,"SimSun",serif;margin:0;letter-spacing:1px}h1 span{color:#c49368;font-size:14px;letter-spacing:.21em;margin-right:20px}
+button,select{background:none;border:1px solid #554032;border-radius:2px;font:inherit;color:inherit;padding:4px 12px;cursor:pointer}select,option{background:#100e10}
+button[aria-pressed=true]{color:#ffdd9b;border-color:#ce955d;background:#36211b}
+button:hover,select:hover,a:hover{color:#fff3cc;border-color:#af835b}
+button:focus-visible,select:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid #fab866}
+nav,form{gap:6px}.row{border-top:1px solid #392824;margin:12px 0 10px;padding-top:10px}
+a{color:#deaf7c;text-underline-offset:4px}
+main{display:flex;justify-content:center;align-items:start;margin:0 auto;gap:12px}
+figure{flex:1;min-width:0;max-width:min(100%,calc((100vh - 232px) * 16 / 9));margin:0}
+img{display:block;width:100%;aspect-ratio:16/9;user-select:none;-webkit-user-drag:none}
+figure[hidden],select[hidden]{display:none}
+.gray img{filter:grayscale(1)}
+.small figure{max-width:480px}
+figcaption{padding:5px 0;color:#c39e7c;text-align:center;font-size:14px}
+#trial{cursor:zoom-in;touch-action:pan-y}
+#trial:active{cursor:crosshair}
+small,details,footer{font-size:13px;color:#ac9888}
+footer{border-top:1px solid #392824;padding-top:8px}
+#look{font-size:15px;color:#e4cda9}
+details{margin:13px 0}details details{margin:8px 0 12px 18px}
+summary{cursor:pointer;width:fit-content}pre{white-space:pre-wrap;color:#c7b9ab;line-height:1.7;max-width:110ch}
+@media(max-width:960px),(max-height:560px){figure{max-width:100%}button,select{font-size:13px;padding:5px 8px}h1{font-size:17px}.row{gap:8px}body{padding:10px 0}}
+@media(max-width:660px){main{flex-direction:column;align-items:center;gap:0}figure{width:100%}h1 span{font-size:11px}footer{gap:3px}}
+</style>
+<header>
+<h1><span>BLOODLETTING</span>重炭笔场景试画</h1>
+<nav aria-label="选择场景">
+<button type="button">调流工坊</button><button type="button">战利品</button><button type="button">双瓶实战</button><button type="button">标题主界面</button>
+</nav>
+</header>
+<div class="row">
+<form onsubmit="return false">
+<select id="pair" aria-label="选取对照画面">
+<option value="ab">工坊 A 与工坊 B</option>
+<option value="ob">现行与工坊 B</option>
+<option value="oa">现行与工坊 A</option>
+</select>
+<button type="button" id="compare" aria-pressed="false">并排看</button>
+<button type="button" id="gray" aria-pressed="false">灰度</button>
+<button type="button" id="small" aria-pressed="false">缩略图</button>
+</form>
+<small id="tip"></small>
+</div>
+<main>
+<figure id="prev" hidden><img id="before" alt=""><figcaption></figcaption></figure>
+<figure><img id="trial" alt="" draggable="false"><figcaption></figcaption></figure>
+</main>
+<footer>
+<span id="look"></span>
+<small>静态画法试稿 · 未接入 Demo · 点击图下名称看原尺寸</small>
+</footer>
+<details><summary>试画来源、检查结果与生成提示词</summary>
+<p>2026-12-16 · T-066。现行画面直接引用 EXP-011 的页面截图。五张试稿使用内置图像生成工具绘制，用来讨论落笔和明暗。字形、图标、器物比例、局部位置与底水形状有偏差，交互和数值请以 Demo 为准。</p>
+<p>工坊 A、战利品、实战和标题以各自的现行画面为图一，以上轮左侧手托斜嘴导流皿的重炭笔试稿为图二。工坊 B 以工坊 A 为图一、现行交付截图为图二。试稿只作画法参考。</p>
+<p>2026-12-17 · 用户确认重炭笔、粗像素与木刻质感的整体方向，画面密度偏好工坊 B。各页仍为试稿，未改 Demo 或正式基准。</p>
+<p>Chrome 离线检查覆盖四个场景、三组工坊对照、按住切换、并排、灰度与缩略图。仓库根目录以 Node.js 24.13.1 运行 npm run check，规则 02 的已有审阅状态问题仍导致并行工具测试失败。本轮未变更该规则。</p>
+<details><summary>workshop-a.png</summary><pre>Use case: style-transfer. A complete wide 16:9 playable indie game screenshot paintover for Bloodletting. Image 1 is the strict edit target. Trace the original screen composition, view, crop, UI, placement, visual scale, silhouettes and negative spaces faithfully across the full canvas, edge to edge. Image 2 is ONLY the chosen visual style specimen for the paint: transfer its forceful hand-cut CHARCOAL WOODCUT with bold jagged black marks carved into illuminated facets, visible chunky stair-stepped pixel-art shapes, purposeful dry broken hatching turning WITH the volume, deep ink shadows in large linked shapes and small chipped cuts of light. Draw in opaque pixel clusters, as if hand-pixelled at 640x360 then enlarged nearest-neighbour. Broad planes WITH fierce, gestural brush and rough black carved lines at full game size. Deep warm black, oxblood, weathered metal, a few sharp colored highlights. Worn and strange. Keep source colors, depths and the physical objects' thickness. No smooth vector contours, no tiny allover noise or filter, no soft airbrush, no bright cinematic bloom or photorealism. Never add a human hand, wrist, or any extra props from the style specimen. No outer border, illustration layout, title, labels or explanatory text. One single full-screen frame.
+Scene: the living furnace is handing over the tiny slant-lip alchemical pouring cup. Use the exact view in image 1 as a locked layout. The asymmetrical cup in the specimen is the one being delivered here, EMPTY, with black interior, a bronze sloping spout pointing right and a pinpoint turquoise rivet. It is small (about 10% screen width), centered at (48%,53%), foot above the counter, firmly supported and wrapped in front by ONE single tapering strong tentacle. Preserve the original crossing order of rim/tentacle and the visible foot. The curved tentacle loops from the nearly invisible furnace dweller to the right and back down-left through the center. Give the tentacle a tactile dark aubergine, fleshy volume with short broken hot-red underside cuts and a few rim-lit suckers, curling hatch marks. Very dark at root. A triangular black mass almost melts into the chimney above orange-red flame, a few twisting curled tendrils in silhouette, no eyes, face, mouths or explicit monster. Carved negative flame shapes rise around the roots. Fire is low, scalloped brick-red and vermilion with sparse apricot cores. Let the hottest gold highlight land on the tiny cup. No brighter areas elsewhere.
+Keep all FIVE background suspension pans, two on left and three on right, on thin double chains at exactly their locations in image 1, same FIVE wares, distinct silhouettes, dimly lit in quiet reflected russet. Retain the foreground dark wood counter spanning the entire lower third at y70%, dry horizontal dragged grain cut into the wood, two EMPTY flat circular receiving scales at x14% and x50%, the center one a little brighter. Preserve original HUD on original dark grounds verbatim: upper left heart and "51.33", crystal "6", bag "1 / 4", lower left hammer plus crystal and "6", lower right open door arrow icon only. No other controls. High craft, strong hierarchy, mysterious depth. Preserve everything within frame.</pre></details>
+<details><summary>workshop-b.png</summary><pre>Use case: style-transfer. Make a very controlled lighting and texture revision of image 1, a 16:9 full-screen Bloodletting game frame. Image 1 is the exact paint-over target and style to KEEP; image 2 is its original pre-paint source, used ONLY for the subdued peripheral values, a little transmitted furnace light and depth. Return one single identical full-bleed composition. No new words. Preserve every position, camera, scale, silhouette, foreground UI, chain, each vessel, and icon exactly. Do NOT invent anything. 
+The center of image 1 is perfect. KEEP the fierce chunky black-on-crimson woodblock cuts in the center on the muscular curling tentacle, its red-lined suckers, the distinctive empty sloping spout of the cup with the single turquoise pin, the sharp segmented golden rim, and the pedestal showing below the coil above the fire. Maintain nearly black faceless silhouette of the dweller as part of the furnace. Keep hand-carved scratchy inky black chisel lines and visible unfiltered pixel clusters. Keep FIVE suspended trays, their dim wares.
+Change only hierarchy through local contrast. At the back, let the five sets of suspension chains fade out of blackness, with only a few dim copper glints. Dramatically quiet the deep burgundy wall slashes and arches in the sides, subordinate all background wares to the central glowing handoff, in the restrained cool purple near-black tone of image 2. Bring back some warm vermilion backlight and reflected fire from BEHIND the coil, some of the volume in the brick furnace as in image 2, a few solitary flecks of ember. NO flare, no fire in front of cup. Keep the gold on the spouted cup the hottest point of the image. In the foreground wood counter reduce contrast of ALL wood grain by two thirds, broad quiet near-black and burnt umber masses with a few thin dragged horizontal gouges and a single pool of weak warm reflected amber light directly below the central cup on the counter behind the central receiving pan. Make its rim catch broken gold highlights. Keep the smaller left empty scale in shadow. Make the ornamental carvings under the counter disappear into the dark. Preserve graphic bold strokes and sharp stair steps, never blur. Preserve top-left UI exactly as "51.33", "6", "1 / 4", bottom hammer icon with crystal and "6", door exit icon at bottom right. No characters, no modified object designs, no new inventory, no title, no indication of comparison.</pre></details>
+<details><summary>loot.png</summary><pre>Use case: style-transfer. A complete wide 16:9 playable indie game screenshot paintover for Bloodletting. Image 1 is the strict edit target. Trace the original screen composition, view, crop, UI, placement, visual scale, silhouettes and negative spaces faithfully across the full canvas, edge to edge. Image 2 is ONLY the chosen visual style specimen for the paint: transfer its forceful hand-cut CHARCOAL WOODCUT with bold jagged black marks carved into illuminated facets, visible chunky stair-stepped pixel-art shapes, purposeful dry broken hatching turning WITH the volume, deep ink shadows in large linked shapes and small chipped cuts of light. Draw in opaque pixel clusters, as if hand-pixelled at 640x360 then enlarged nearest-neighbour. Broad planes WITH fierce, gestural brush and rough black carved lines at full game size. Deep warm black, oxblood, weathered metal, a few sharp colored highlights. Worn and strange. Keep source colors, depths and the physical objects' thickness. No smooth vector contours, no tiny allover noise or filter, no soft airbrush, no bright cinematic bloom or photorealism. Never add a human hand, wrist, or any extra props from the style specimen. No outer border, illustration layout, title, labels or explanatory text. One single full-screen frame.
+Scene and original game function: a reward choice, a high three-quarter view down at a large weathered circular alchemist's table, half in pure blackness. A dark heavy square glass jar has tipped on its side and broken at upper left, its cold iron hoop is foreshortened almost vertically at x28% y23%, oriented down toward the blood at center. A shallow pool of deep dark wine-colored blood in the center on the table covers most of the play area. Shards of real transparent glass along its edge, thin chain and cracked engraving all half lost in shadow, exactly as image 1. Carve the dry edges of iron, brass and ancient timber with bold irregular black cuts, use broad sharp tapered brushes aligned to planes, deep charred umber. The shallow horizontal liquid plane is calm by comparison: cohesive near-black cherry and claret masses, sparse short horizontal red-gold reflected glints plus small local wet ripples and a few tiny bubbles where each foot is emerging. NO hatching across the liquid, avoid filling empty space with scratches, sparks, or thick outlines.
+Preserve EXACTLY three separate enticing selectable vessels at image 1 scale and locations in a shallow triangle. A small, empty black and bronze asymmetrical spouted cup with a sharp upward spur on its left and a long slanted spout pointing right, with a single tiny turquoise rivet, at x26% foot at y60%, SAME profile as the cup in Image 2 but NO blood in it. In the center, further away, the open cylindrical short bronze-gold mug with the glowing raised rhombus reliefs at x50%, base y47%, its dark elliptical rim clearly visible. On right the low wide heavily banded silver / dark pewter oval bowl with blue lozenges and single short pedestal at x72%, base y61%. Distinctive individual silhouettes, colors and metallic highlights. Show the thickness of each lip, clean dark inside. Short wet reflections directly below them. The three are equally selectable, similarly lit, NO selected item or extra cup. The foot of each vessel touches the surface without floating. At bottom center keep original open burgundy traveling chest, brass trim, small gold downward chevron, dark hollow interior at y80% and gold bag pictogram on its clasp; single small saucer with faceted amber shards bottom right. Both must remain in the picture and less dominant. Top left the three unlettered tiny heart/crystal/bag icons as in target. No numbers, no text, no human being. Absolute fidelity to the source camera.</pre></details>
+<details><summary>combat.png</summary><pre>Use case: style-transfer. A complete wide 16:9 playable indie game screenshot paintover for Bloodletting. Image 1 is the strict edit target. Trace the original screen composition, view, crop, UI, placement, visual scale, silhouettes and negative spaces faithfully across the full canvas, edge to edge. Image 2 is ONLY the chosen visual style specimen for the paint: transfer its forceful hand-cut CHARCOAL WOODCUT with bold jagged black marks carved into illuminated facets, visible chunky stair-stepped pixel-art shapes, purposeful dry broken hatching turning WITH the volume, deep ink shadows in large linked shapes and small chipped cuts of light. Draw in opaque pixel clusters, as if hand-pixelled at 640x360 then enlarged nearest-neighbour. Broad planes WITH fierce, gestural brush and rough black carved lines at full game size. Deep warm black, oxblood, weathered metal, a few sharp colored highlights. Worn and strange. Keep source colors, depths and the physical objects' thickness. No smooth vector contours, no tiny allover noise or filter, no soft airbrush, no bright cinematic bloom or photorealism. Never add a human hand, wrist, or any extra props from the style specimen. No outer border, illustration layout, title, labels or explanatory text. One single full-screen frame.
+Only change the rendering strokes on the physical surfaces of image 1. Preserve the ACTUAL double-jar ritual game screen and every game element. The hand and spouted cup in image 2 are not present here. Preserve original near-black empty background, dimensional perspective, two full heavy TRANSPARENT cold smoked GLASS rectangular bottles with rounded shoulders set on dark incised wooden table, large gently foreshortened elliptical open iron necks, iron ribs, spikes, bright cold gray broken reflections, hairline scratches only on outside edges of glass, faint handprint on inner left of right jar, shadowed fingers barely visible in bottom corners. Keep dark interiors calm, empty and TRANSPARENT with very subtle square grids behind, no front hatching or opaque gray noise. An imposing organic faceted crimson anatomical heart in a chain cradle hangs above each mouth, dark red mass, sculpted with directional chipped garnet highlights, deep black strokes that follow its anatomical folds. Draw forceful dry black woodcut marks and bold pixel chisel strokes like image 2 on hearts, metal, wood grain, shadowed corners. Preserve COLD neutral steel, deep purplish clear glass, crimson, near-black empty middle, no bronze tint on the bottles. 
+PRECISION: faithfully retain all gameplay. Small GOLDEN ready frame ONLY at x24%, y56% with gold triangle over it. Clear unbroken narrow red stream from left heart, passes BEHIND the near lip, down into the wide red-filled gold-rim bowl in that frame. Preserve two curved red drips from its sides. One small triangular footed bowl at lower left and shield cup lower right inside left jar. Very shallow red level on left floor. On right the stream splits above the jar; preserve exactly three small pedestalled bowls at upper left, upper right and below center plus tiny falling drops, one red pool a little deeper at bottom as in image 1. Keep vessels small. Strong, defined saturated red streams visible against dark low contrast grid. Sharp hierarchies. 
+LOCK entire on-screen typography and HUD pixel faithful, place exactly as source, no new UI. Top left "46.7 / 60 L" and "2 L/s", small "-5" by left heart. Center "4.2 s". Top right "44 / 54 L" and "2.4 L/s", "静音". Across bottom "己方底水 0.2 / 50 L", "1 座已满 · 随时可释放", "敌方底水 4.5 / 50 L". Smaller bottom type preserve from source. Preserve original wide framing, nothing cropped.</pre></details>
+<details><summary>title.png</summary><pre>Use case: style-transfer. A complete wide 16:9 playable indie game screenshot paintover for Bloodletting. Image 1 is the strict edit target. Trace the original screen composition, view, crop, UI, placement, visual scale, silhouettes and negative spaces faithfully across the full canvas, edge to edge. Image 2 is ONLY the chosen visual style specimen for the paint: transfer its forceful hand-cut CHARCOAL WOODCUT with bold jagged black marks carved into illuminated facets, visible chunky stair-stepped pixel-art shapes, purposeful dry broken hatching turning WITH the volume, deep ink shadows in large linked shapes and small chipped cuts of light. Draw in opaque pixel clusters, as if hand-pixelled at 640x360 then enlarged nearest-neighbour. Broad planes WITH fierce, gestural brush and rough black carved lines at full game size. Deep warm black, oxblood, weathered metal, a few sharp colored highlights. Worn and strange. Keep source colors, depths and the physical objects' thickness. No smooth vector contours, no tiny allover noise or filter, no soft airbrush, no bright cinematic bloom or photorealism. Never add a human hand, wrist, or any extra props from the style specimen. No outer border, illustration layout, new titles, new labels or commentary. One single full-screen frame.
+Scene: exact title menu of the original game shown in Image 1. No figures, portraits, people, tentacles or hands. No cup. Preserve the letterforms, Chinese, existing button, icons, altar and the complete camera framing. The image should be almost an exact handmade woodblock rendition of image 1. IMPORTANT: preserve original title "BLOODLETTING" in large aged ivory/gold high contrast gothic capitals across the middle with tall first and last letters. Preserve Chinese subtitle "放 血 仪 式" beneath. Preserve center raised red and antique gold physical switch labelled "开始游戏" and right embossed burgundy book labelled "仪式手册" in exact legible gold brush script. NO additional text. Match original sizes.
+Above the title is a faceted living crimson anatomical heart cradled by gold chains and suspended in a fine halo of concentric etched brass rings, exact scale and location as source. Carve its shadows with sweeping thick broken tapered black strokes that TURN around its muscles. Clear red fleshy planes with a few bright, wet chisel marks. Architecture beyond is a near-black gothic flooded cathedral. Show the deep high pointed windows with distant cold desaturated slate-blue silhouettes of roofs across dark still water. Receding low contrast, a few tiny glints, strong dark pillars cut against the cold haze; use broad shapes in the far distance. The upper right two original little suspended diamond settings signs remain in place. The two groups of staggered candles at the edges use localized flame light, thick ivory chipped wax, dark orange and dirty highlights. Concentric ritual mechanism engraved in dark dense old wood with shadowed chains in the very foreground, a small tipped weathered brass bell lower left and a leather prayer book with blood-red hanging ribbon to right. Fewer, broader dry horizontal strokes follow dark table, dense fierce hatches on bell and candle shadow sides, do not compete with switch and book. Deep quiet black behind title. Use strong woodcut chiaroscuro from the reference specimen, real pixel clusters at screen scale even on the foreground props. Retain strong blue versus warm separation of source. No fog glow, no new UI forms, no new symbols, no changes in composition.</pre></details>
+</details>
+<script>
+const $=s=>document.querySelector(s), buttons=[...document.querySelectorAll('nav button')];
+const base='../../../../../../explorations/EXP-011-scenes/';
+const scenes=[
+ ['workshop/proofs/catch','workshop-b','观察卷须托住杯腹的地方，再找杯子将要落下的秤盘。'],
+ ['loot/proofs/choice','loot','三件器物的边缘、血面倒影和倒瓶口，哪一处最先吸引视线？'],
+ ['combat/proofs/loaded','combat','沿左心找金框，再顺右侧分流看底水，注意玻璃和液面是否仍有不同的质感。'],
+ ['title/proofs/cover','title','从悬心看到开关，再看烛台和窗外，留意远近层次。']
+];
+const pair=$('#pair'),prev=$('#prev'),before=$('#before'),trial=$('#trial'),compare=$('#compare');
+const on=el=>el.getAttribute('aria-pressed')==='true';
+let at=0, left, right;
+function show(img,info){
+ if(img.getAttribute('src')===info[0])return;
+ img.src=info[0];img.alt=info[1];
+ const a=document.createElement('a');a.href=info[0];a.textContent=info[1];a.target='_blank';a.rel='noopener';
+ img.nextElementSibling.replaceChildren(a);
+}
+function render(){
+ const [file,name,note]=scenes[at],title=buttons[at].textContent;
+ buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===at));
+ pair.hidden=at!==0;
+ const a=['workshop-a.png','工坊 A · 全景重刻线'];
+ left=(!at && pair.value==='ab')?a:[base+file+'.png',title+' · 现行画面'];
+ right=(!at && pair.value==='oa')?a:[name+'.png',at?title+' · 重炭笔试稿':'工坊 B · 重笔集中在交付处'];
+ prev.hidden=!on(compare);
+ show(before,left);show(trial,right);
+ $('#look').textContent=note;
+ $('#tip').textContent=prev.hidden?'按住画面或空格键看'+left[1]+'，松开恢复　·　数字 1–4 切换场景':left[1]+'　／　'+right[1]+'　·　数字 1–4 切换场景';
+}
+function scene(i){at=i;render()}
+buttons.forEach((b,i)=>b.onclick=()=>scene(i));pair.onchange=()=>{render();pair.blur()};
+[compare,$('#gray'),$('#small')].forEach(b=>b.onclick=()=>{
+ b.setAttribute('aria-pressed',!on(b));
+ if(b!==compare)$('main').classList.toggle(b.id,on(b));
+ render();
+});
+function peek(){if(prev.hidden)show(trial,left)}
+function release(){show(trial,right)}
+trial.onpointerdown=e=>{if(e.button===0){trial.setPointerCapture(e.pointerId);peek()}};
+trial.onpointerup=trial.onpointercancel=trial.onlostpointercapture=release;
+window.onblur=release;
+window.onkeydown=e=>{
+ if(e.ctrlKey||e.altKey||e.metaKey||e.target===pair)return;
+ if(e.code==='Space'&&e.target.tagName!=='SUMMARY'){e.preventDefault();peek()}
+ if(/^[1-4]$/.test(e.key))scene(Number(e.key)-1)
+};
+window.onkeyup=e=>{if(e.code==='Space')release()};
+render();
+</script>
+</html>

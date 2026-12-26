@@ -1,0 +1,60 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>战利品 · 四幅灰稿</title>
+<style>
+body{margin:0;background:#0b080d;color:#d6b38e;font:19px KaiTi,serif;text-align:center}h1{margin:18px;font:24px KaiTi,serif;letter-spacing:6px}
+main{display:grid;grid-template-columns:1fr 1fr;gap:18px 22px;margin:0 26px}canvas{width:100%;image-rendering:pixelated;display:block;margin-bottom:8px}small{color:#b19a83}
+</style><h1>战利品　·　视点与取物距离</h1><main></main>
+<script>
+const names=['近看倾倒的敌瓶　<small>错落的三道水纹</small>','仰看吊笼　<small>由断链悬在血池上方</small>','俯看井口　<small>三只手围着一枚凝血</small>','从桌缘平视　<small>沿着掌骨选取器物</small>'];
+names.forEach((name,i)=>{
+ const el=document.createElement('div'),v=document.createElement('canvas');el.innerHTML=name;el.prepend(v);document.querySelector('main').appendChild(el);
+ v.width=320;v.height=180;const c=v.getContext('2d');
+ const g=n=>'rgb('+[n,n,n]+')';
+ const poly=(n,...a)=>{c.fillStyle=g(n);c.beginPath();for(let j=0;j<a.length;j+=2)c.lineTo(a[j],a[j+1]);c.fill()};
+ const oval=(n,x,y,w,h=w)=>{c.beginPath();c.ellipse(x,y,w,h,0,0,7);c.fillStyle=g(n);c.fill()};
+ const glow=(n,x,y,w,h)=>{for(let j=32;j;j--)oval(8+(1-j/34)*n,x,y,w*j/32,h*j/32)};
+ const at=(x,y,a,f)=>{c.save();c.translate(x,y);c.rotate(a);f();c.restore()};
+ const prize=(x,y,k,n)=>{
+   c.save();c.translate(x,y);c.scale(k,k);oval(13,0,19,23,5);oval(94,0,18,15,3);
+   poly(16,-11,16,-19,-9,18,-9,11,16);poly(99,-9,14,-18,-9,16,-9,8,14);
+   poly(53,1,12,2,-10,15,-9,8,12);oval(242,0,-10,19,6);oval(14,0,-9,17,4.8);
+   if(n===1){oval(178,0,3,9,10);oval(228,-3,1,5,7)}
+   else if(n===2)for(let j=-1;j<2;j++)poly(205,j*11-4,-1,j*11,-15,j*11+5,0,j*11,9);
+   else poly(199,-17,-10,32,-24,17,-4,7,-4);
+   poly(243,-17,-8,-12,-6,-11,4);c.restore()
+ };
+ const hand=(x,y,a)=>at(x,y,a,()=>{poly(14,-24,176,-18,25,-23,-9,-8,-3,-4,3,7,-2,25,-18,18,18,13,31,24,183);
+ for(let j=0;j<4;j++)poly(66,-26+j*11,-21-j*4,-21+j*11,-14-j*4,-9+j*8,16,-11+j*8,19)});
+ poly(9,0,0,320,0,320,180,0,180);
+ if(i===0){
+   glow(95,163,61,225,111);
+   for(let j=0;j<16;j++)oval(38+2*j,159,102-j,136-j*4,59-j*2);
+   at(103,42,.42,()=>{poly(15,0,-23,-21,-24,-32,-53,-150,-45,-154,32,-31,41,-21,24,2,24);
+    for(let x of [-135,-32,-5]){oval(100,x,-3,18,36);oval(25,x+2,-2,15,31)}
+    poly(32,1,2,72,24,49,44,-6,8);poly(107,0,4,21,12,39,27,0,9)});
+   for(let j=0;j<30;j++){let x=160+Math.cos(j*4)*138,y=93+Math.sin(j*4)*68;poly(78,x,y,x+j%8,y-9,x-14,y+4)}
+   for(let [j,x,y] of [[0,87,104],[1,158,65],[2,229,99]]){
+     oval(107,x,y+18,32,8);oval(37,x,y+18,29,7);prize(x,y,1.13,j)}
+ }
+ if(i===1){
+   glow(123,160,63,150,104);
+   for(let x of [0,38,60,220,267,305])poly(13,x,0,x+12,0,x+31,149,x,153);
+   for(let j=0;j<3;j++)at(80+80*j,j===1?101:70,0,()=>{
+     poly(11,-3,-120,2,-120,0,-50,33,-15,35,24,-35,24,-33,-15,0,-50);oval(92,0,24,36,3);prize(0,3,1,j)
+   })
+ }
+ if(i===2){
+   for(let k=0;k<11;k++){oval(k%2?62:25,160,90,100-3*k,91-3*k)}
+   for(let j=0;j<3;j++){let a=j*2.094+1.61,x=160+50*Math.sin(a),y=90+52*Math.cos(a);hand(x,y,-a);prize(x,y,.84,j)}
+   oval(167,160,90,7)
+ }
+ if(i===3){
+   glow(86,210,65,181,116);
+   poly(6,0,0,134,0,47,36,69,69,134,79,99,124,275,110,320,126,320,180,0,180);
+   for(let j=0;j<4;j++)poly(20,0,90+j*11,124,101+j*8,250,98+j*5,279,64+j*10,265,106+j*5,128,122+j*8,0,153+j*8);
+   for(let j=0;j<3;j++)prize(92+68*j,87-j*4,1.27-j*.12,j)
+ }
+ for(let k=0;k<3400;k++){c.fillStyle=k%2?'#dedede19':'#0505055a';c.fillRect(k*k*19.81%320,k*82.26%180,2,1)}
+ oval(16,160,162,26,11);poly(197,139,164,151,150,169,150,182,164,174,167,146,167);oval(25,160,161,15,5);
+ for(let j=0;j<3;j++)poly(183,270+j*8,150,275+j*9,136+j*5,281+j*6,152)
+});
+</script></html>

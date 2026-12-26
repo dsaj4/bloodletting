@@ -1,0 +1,41 @@
+/* 只在右侧试稿接管信息。原稿保留本身的字号、坐标、呼吸和指向。 */
+#stage.spare #page,#stage.spare #tip,#stage:not(.spare) #ink{display:none!important}
+#stage.spare #tools .tool{font-size:0;gap:0;padding:0;justify-content:center;color:#998272}
+#stage.spare #tools .tool:hover{color:#ffdaad}
+#ink{position:absolute;inset:0;pointer-events:none;font:bold 25px/1 Cambria,Georgia,SimSun,serif;color:#eed9b9;font-variant-numeric:tabular-nums;white-space:nowrap}
+#ink *{box-sizing:border-box}
+#ink svg{display:block;flex:none}
+#ink .at{position:absolute;display:flex;justify-content:center;align-items:center;gap:7px;transform:translate(-50%,-50%);text-shadow:0 2px 2px #080306,0 0 6px #070409}
+#ink .heart{width:172px;flex-direction:column;gap:9px}
+#ink .rowline{display:flex;align-items:baseline;justify-content:center;gap:9px}
+#ink .heart .rowline{font-size:35px;letter-spacing:.25px}
+#ink small{color:#ad9381;font:normal 23px/1 Cambria,Georgia,serif}
+#ink .hp{width:134px;height:5px;background:#44242b;position:relative}
+#ink .hp em{display:block;height:100%;background:linear-gradient(#e9604c 0 31%,#b53034 31%)}
+#ink .hp.rev{transform:scaleX(-1)}
+#ink .low,#ink .low small{color:#ff775d}
+#ink .low .hp em{background:#ff6348}
+#ink .rates{font-size:21px;gap:16px;color:#c5a58d}
+#ink .rate,#ink .pair{display:inline-flex;align-items:center;gap:6px}
+#ink .rate small{font-size:18px;color:inherit;margin-left:-5px}
+#ink .cyan{color:#abe6db}
+#ink .clock{font-weight:normal;font-size:24px;color:#a58f78;gap:9px}
+#ink .pool{font-size:23px;gap:7px;color:#d5b594}
+#ink .pool small{font-size:19px}
+#ink .pool.low{color:#ff9175}
+#ink .pool,#ink .focusStrip,#ink .danger,#ink .interrupt,#ink .damage{filter:drop-shadow(0 1px 2px #050207)}
+#ink .at.shade:before{content:'';position:absolute;inset:-14px -28px;z-index:-1;background:radial-gradient(ellipse closest-side,#080409ef 27%,#08040978 64%,transparent)}
+#ink .plates{position:absolute;inset:0;overflow:visible}
+#ink .danger{font-size:31px;color:#fff0ce;gap:4px;line-height:32px}
+#ink .danger.shade:before{inset:-15px -23px;background:radial-gradient(ellipse closest-side,#18060a 10%,#190308f5 57%,transparent)}
+#ink .damage{font-size:34px;color:#ff7960}
+#ink .damage.heal{color:#9aefd4}
+#ink .damage.guard{font-size:24px;color:#abe6db}
+#ink .interrupt{color:#e0b9f7;font-size:25px}
+#ink .focusStrip{position:absolute;left:0;bottom:0;height:92px;width:100%;display:flex;align-items:center;justify-content:center;gap:31px;background:linear-gradient(transparent,rgba(7,4,9,.78) 37%,rgba(7,4,9,.91) 100%);color:#edd5ad;font-size:26px}
+#ink .focusStrip .name{font:700 25px/1 KaiTi,STKaiti,SimSun,serif;letter-spacing:1px;color:#f5deb3}
+#ink .focusStrip .txt{font:21px/1.2 KaiTi,STKaiti,SimSun,serif;color:#c4ac95}
+#ink .focusStrip small{font-size:22px}
+#ink .focusStrip .separator{width:1px;height:19px;background:#655044}
+#ink .low .txt{color:#ff775d}
+#ink .focusStrip.tight{gap:17px}

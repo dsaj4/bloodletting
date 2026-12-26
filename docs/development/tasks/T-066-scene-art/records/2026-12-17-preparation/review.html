@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bloodletting · 开闸之前</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#d3a868;--line:#50352b;--paper:#d7b999}
+body{height:100dvh;margin:0;background:#040305;color:var(--paper);font:14px/1.45 "Microsoft YaHei",system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
+nav{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;background:#110b0e;border-bottom:1px solid #402920;padding:9px 6px}
+strong{font:bold 20px KaiTi,STKaiti,SimSun,serif;color:#eac597;letter-spacing:4px;margin-right:12px}
+i{width:1px;height:16px;background:#54352b;margin:0 9px}
+button{font:inherit;border:1px solid var(--line);padding:5px 11px;background:#190f12;color:var(--paper);cursor:pointer}
+button:hover,button[aria-pressed=true]{background:#321d19;color:#ffe6ba;border-color:#af7954}
+button:focus-visible{outline:2px solid var(--gold)}
+button:disabled{cursor:default;opacity:.35}
+#state{color:#ba997b;text-align:center;font-size:13px;padding:0 6px}
+main{position:relative;flex:1;min-height:0}
+iframe{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border:0}
+.gray{filter:grayscale(1)}
+@media(max-width:1320px){#state{display:none}button{padding:4px 9px}nav{gap:5px}i{margin:0 3px}}
+@media(max-width:980px){strong{display:none}button{padding:4px 7px;font-size:12px}nav{padding:5px}}
+</style></head>
+<body>
+<nav aria-label="整备对照">
+<strong>开闸之前</strong>
+<button data-test="0">初始</button><button data-test="1">单锤</button><button data-test="2">合炉</button>
+<button data-test="3">窄瓶与圣物</button><button data-test="4">关底</button><i></i>
+<button data-style="0">A　完整流路</button><button data-style="1">B　首个落点</button><i></i>
+<button id="restore">重置</button><button id="gray" aria-pressed="false">灰度</button><button id="full">全屏</button>
+<span id="state" role="status">左键拖放　右键旋转　Z 撤回</span>
+</nav>
+<main id="room"><iframe title="双瓶战前整备与实战" id="desk"></iframe></main>
+<!--GAME-->
+<script>
+/*REVIEW*/
+</script>
+</body></html>

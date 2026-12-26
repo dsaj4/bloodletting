@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>赤潮圣堂 · Bloodletting</title>
+<link rel="stylesheet" href="src/scene.css">
+<link rel="stylesheet" href="src/item-text.css">
+<link rel="stylesheet" href="title/front.css">
+<link rel="stylesheet" href="src/ending.css">
+</head>
+<body>
+<main id="viewer">
+  <section id="frame" aria-label="赤潮圣堂">
+    <div id="stage">
+      <canvas id="paint" width="1200" height="675" aria-hidden="true"></canvas>
+      <div id="ui"></div><div id="place" aria-hidden="true"></div><div id="curtain"></div>
+    </div>
+    <section id="ending" hidden aria-label="旅程终章">
+      <canvas id="finale" width="960" height="540" aria-hidden="true"></canvas>
+      <div id="epitaph">
+        <h1 id="lastName" class="sr"></h1>
+        <button id="toTitle">回到标题</button>
+        <button id="again">重新开始</button>
+        <button id="ledger">旅程记录</button>
+      </div>
+      <button id="reprise" title="重播演出 (R)" aria-label="重播演出"></button>
+      <section id="chronicle" hidden aria-label="旅程记录">
+        <h2>赤潮圣堂</h2>
+        <div id="trail"></div>
+        <div id="battles"></div>
+        <div id="seed"></div>
+        <button id="fold">合上</button>
+        <a id="writeLog" download>导出记录</a>
+      </section>
+    </section>
+    <section id="front" hidden aria-label="Bloodletting 主界面">
+      <canvas id="chapel" width="960" height="540" aria-hidden="true"></canvas>
+      <div id="cover">
+        <h1><span class="sr">Bloodletting</span>放血仪式</h1>
+        <button id="enter" type="button">开始游戏</button>
+        <button id="seal" type="button" tabindex="-1" aria-hidden="true"></button>
+        <button id="manual" type="button">仪式手册</button>
+        <button id="bell" type="button" aria-pressed="false" aria-label="声音" title="声音 (S)"><span>声音</span></button>
+        <button id="motion" class="pendant" type="button" aria-label="减弱动效" title="减弱动效 (M)">
+          <svg viewBox="0 0 24 24"><path d="M2 7h9c4 0 4-5 0-5M2 12h16c5 0 5-6 0-6M2 17h12c4 0 4 5 0 5"/><path class="strike" d="M3 22 21 2"/></svg>
+        </button>
+        <button id="expand" class="pendant" type="button" title="全屏 (F)" aria-label="全屏">
+          <svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/><path d="m12 8 3 4-3 4-3-4z"/></svg>
+        </button>
+      </div>
+      <section id="codex" hidden aria-label="仪式手册">
+        <div id="leaf" aria-live="polite"></div>
+        <button id="prev" aria-label="上一页" type="button">‹</button>
+        <button id="next" aria-label="下一页" type="button">›</button>
+        <button id="shut" type="button">合上</button>
+      </section>
+      <div id="blackout"></div>
+    </section>
+  </section>
+  <div id="speak" class="sr" aria-live="polite"></div>
+  <nav id="tools" aria-label="画外审阅工具">
+    <button id="home" title="回到标题 (Esc)" aria-label="回到标题"><svg viewBox="0 0 24 24"><path d="M2 11 12 2l10 9M5 9v12h14V9M9 21v-6q0-3 3-5 3 2 3 5v6"/></svg></button>
+    <button id="reset" title="重置分岔 (R)" aria-label="重置分岔"><svg viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg></button>
+    <button id="low" title="6 L 试刃 · 人工边界样本" aria-label="6 L 试刃"><svg viewBox="0 0 24 24"><path d="M12 2C11 6 5 10 5 15a7 7 0 1 0 14 0c0-5-6-9-7-13Z"/></svg>6</button>
+    <button id="loot" title="重放首战胜利与战利品" aria-label="直达常规战利品"><svg viewBox="0 0 24 24"><path d="M3 11V7l3-3h12l3 3v4H3v9h18v-9M7 4v16M17 4v16M11 11v3h2v-3"/></svg></button>
+    <button id="elite" title="重放精英胜利与战利品" aria-label="直达精英战利品"><svg viewBox="0 0 24 24"><path d="M2 6l6 5 4-8 4 8 6-5-3 11H5zM5 20h14M12 11v2"/></svg></button>
+    <button id="garden" title="养血庭 · 立契后" aria-label="直达养血庭"><svg viewBox="0 0 24 24"><path d="M12 19C9 11 11 8 12 4c2 4 4 8 0 15ZM11 19Q2 19 2 8q6 2 8 6M13 19q9 0 9-11-6 2-8 6M5 21h14"/></svg></button>
+    <button id="temple" title="器脏圣所 · 养血庭淬炼后" aria-label="直达器脏圣所"><svg viewBox="0 0 24 24"><path d="M3 3l3 9 6 9 6-9 3-9-5 5-4-6-4 6zM6 12l6-4 6 4m-6-4v13"/></svg></button>
+    <button id="tide" title="听潮 · 圣所后" aria-label="直达听潮"><svg viewBox="0 0 24 24"><path d="M2 16c4 4 6-4 10 0s6-4 10 0M2 20c4 4 6-4 10 0s6-4 10 0M8 13 6 6l6-4 6 4-2 7M6 6h12m-6 3v2"/></svg></button>
+    <button id="luggage" title="背包 · 工坊购入两件后" aria-label="直达背包"><svg viewBox="0 0 24 24"><path d="M9 6V3h6v3M5 6h14l2 5v10H3V11zM3 11l9 3 9-3m-9 1v5M7 7v14m10-14v14"/></svg></button>
+    <b></b>
+    <button id="gray" aria-pressed="false" title="灰度 (G)" aria-label="灰度"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path fill="currentColor" d="M12 4a8 8 0 0 0 0 16Z"/></svg></button>
+    <button id="still" aria-pressed="false" title="减弱动效 (M)" aria-label="减弱动效"><svg viewBox="0 0 24 24"><path d="M3 8h7M3 12h5m-4 4h6m4-10v12m6-12v12"/></svg></button>
+    <button id="book" title="图例、画稿与实录" aria-label="画稿对照"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg></button>
+    <button id="full" title="全屏 (F)" aria-label="全屏"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
+  </nav>
+</main>
+<dialog id="drawer"><button class="close" aria-label="合上" autofocus>×</button><div id="sheets"></div></dialog>
+<script src="src/sample.js"></script>
+<script src="src/rest-sample.js"></script>
+<script src="src/temple-sample.js"></script>
+<script src="src/pack-sample.js"></script>
+<script src="src/loot-sample.js"></script>
+<script src="src/bloodlines.js"></script>
+<script src="src/rite.js"></script>
+<script src="src/journey.js"></script>
+<script src="src/cast.js"></script>
+<script src="src/objects.js"></script>
+<script src="src/ink.js"></script>
+<script src="src/foley.js"></script>
+<script src="src/item-text.js"></script>
+<script src="forge/kiln.js"></script>
+<script src="forge/maw.js"></script>
+<script src="forge/inscriptions.js"></script>
+<script src="forge/keeper.js"></script><script src="src/night.js"></script>
+<script src="src/pixels.js"></script>
+<script src="map/marks.js"></script>
+<script src="map/harbor.js"></script>
+<script src="src/signs.js"></script>
+<script src="map/estuary.js"></script>
+<script src="workshop/atelier.js"></script>
+<script src="blade/umbra.js"></script>
+<script src="blade/oath.js"></script>
+<script src="tide/ferry.js"></script>
+<script src="tide/tide.js"></script>
+<script src="court/garden.js"></script>
+<script src="court/court.js"></script>
+<script src="temple/apse.js"></script>
+<script src="temple/glass.js"></script>
+<script src="temple/temple.js"></script>
+<script src="pack/trunk.js"></script>
+<script src="pack/handling.js"></script>
+<script src="pack/refit.js"></script>
+<script src="loot/spill.js"></script>
+<script src="loot/combat-body.js"></script>
+<script src="loot/mesh-shot.js"></script>
+<script src="loot/fracture.js"></script>
+<script src="loot/fall.js"></script>
+<script src="loot/upwell.js"></script>
+<script src="loot/loot.js"></script>
+<script src="title/front-type.js"></script>
+<script src="title/reliquary.js"></script>
+<script src="title/front-art.js"></script>
+<script src="manual/folio.js"></script>
+<script src="title/front.js"></script>
+<script src="src/ending-sample.js"></script>
+<script src="victory/ebb.js"></script>
+<script src="defeat/hush.js"></script>
+<script src="src/ending.js"></script>
+<link rel="stylesheet" href="src/review.css">
+<script src="src/page-index.js"></script>
+<script src="src/review.js"></script>
+<script src="src/app.js"></script>
+</body>
+</html>

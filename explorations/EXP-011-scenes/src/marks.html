@@ -1,0 +1,20 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>血色航标 · 逐格原件</title>
+<style>
+body{margin:0;background:#08060d}canvas{display:block;width:100%;image-rendering:pixelated}
+#paint{display:none}
+</style>
+<canvas id="paint" width="1200" height="675"></canvas><canvas id="chart" width="400" height="203"></canvas>
+<script src="ink.js"></script><script src="pixels.js"></script><script src="../map/marks.js"></script>
+<script>
+const board=document.getElementById('chart'),ctx=board.getContext('2d');
+ctx.imageSmoothingEnabled=false;
+ctx.fillStyle='#110c1a';ctx.fillRect(0,0,400,203);
+for(const [i,key] of Marks.kinds.entries()){
+  let x=(i%3)*132+1,y=2+Math.floor(i/3)*67;
+  ctx.fillStyle='#191326';ctx.fillRect(x,y,131,64);
+  const tile=Marks.get(key);
+  ctx.drawImage(tile,x+1,y+1,62,62);
+  ctx.drawImage(tile,x+59,y+12);
+  ctx.drawImage(tile,x+101,y+19,27,27)
+}
+</script></html>

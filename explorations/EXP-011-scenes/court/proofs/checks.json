@@ -1,0 +1,909 @@
+{
+  "engine": "Edge 159.0.4402.55",
+  "offline": true,
+  "eclipse": [
+    {
+      "frame": "rise",
+      "lift": 0.8258732493027104,
+      "light": 0.12443244154482405,
+      "clock": 0.44799999999995066,
+      "p": 0,
+      "hp": 51.33
+    },
+    {
+      "frame": "rim",
+      "lift": 1,
+      "light": 0.5728456649638918,
+      "clock": 0.8319999999999084,
+      "p": 0,
+      "hp": 51.33
+    },
+    {
+      "frame": "heart",
+      "lift": 1,
+      "light": 1,
+      "clock": 1.5839999999998255,
+      "p": 0,
+      "hp": 51.33
+    },
+    {
+      "frame": "depth",
+      "lift": 1,
+      "light": 1,
+      "clock": 3.3119999999996352,
+      "p": 0,
+      "hp": 51.33
+    },
+    {
+      "frame": "lower",
+      "lift": 1,
+      "light": 0.42055690962559367,
+      "clock": 3.695999999999593,
+      "p": 0,
+      "hp": 51.33
+    },
+    {
+      "frame": "restored",
+      "lift": 0,
+      "light": 0,
+      "clock": 0,
+      "p": 0,
+      "hp": 51.33
+    },
+    {
+      "frame": "bead",
+      "lift": 1,
+      "light": 1,
+      "clock": 2.81599999999969,
+      "p": 0.27076923076920095,
+      "hp": 51.33
+    },
+    {
+      "frame": "stream",
+      "lift": 1,
+      "light": 0.7970584649470045,
+      "clock": 3.1839999999996493,
+      "p": 0.4594871794871289,
+      "hp": 51.33
+    },
+    {
+      "frame": "seal",
+      "lift": 1,
+      "light": 0,
+      "clock": 3.551999999999609,
+      "p": 0.6482051282050568,
+      "hp": 51.33
+    },
+    {
+      "frame": "closing",
+      "lift": 1,
+      "light": 0,
+      "clock": 3.7919999999995824,
+      "p": 0.7712820512819664,
+      "hp": 51.33
+    },
+    {
+      "frame": "fast",
+      "lift": 1,
+      "light": 0.8910298555267938,
+      "clock": 1.1199999999998766,
+      "p": 0.29999999999993676,
+      "hp": 51.33
+    }
+  ],
+  "field": {
+    "inside": 110884,
+    "outside": 0,
+    "changed": 85959,
+    "drift": 39255,
+    "meanDelta": 4.900289681109155,
+    "peak": 73.9562
+  },
+  "forge": [
+    {
+      "frame": "draw",
+      "p": 0.25263157894736865,
+      "show": true,
+      "dip": 0,
+      "mouth": 0.845551328495537,
+      "heat": 0,
+      "marks": 0
+    },
+    {
+      "frame": "bite",
+      "p": 0.2909090909090912,
+      "show": true,
+      "dip": 0,
+      "mouth": 1,
+      "heat": 0,
+      "marks": 0
+    },
+    {
+      "frame": "sink",
+      "p": 0.31770334928229693,
+      "show": true,
+      "dip": 0.18367787608044867,
+      "mouth": 1,
+      "heat": 0,
+      "marks": 0
+    },
+    {
+      "frame": "ember",
+      "p": 0.409569377990431,
+      "show": false,
+      "dip": 1,
+      "mouth": 0,
+      "heat": 0.7767722342698381,
+      "marks": 309
+    },
+    {
+      "frame": "strike",
+      "p": 0.5320574162679431,
+      "show": false,
+      "dip": 1,
+      "mouth": 0,
+      "heat": 1,
+      "marks": 471
+    },
+    {
+      "frame": "open",
+      "p": 0.6162679425837326,
+      "show": false,
+      "dip": 1,
+      "mouth": 0.519519553773627,
+      "heat": 0.9342506758046006,
+      "marks": 462
+    },
+    {
+      "frame": "spit",
+      "p": 0.6928229665071777,
+      "show": true,
+      "dip": 0.025376390490111755,
+      "mouth": 0.9982092972305281,
+      "heat": 0.03216773790711147,
+      "marks": 0
+    }
+  ],
+  "projection": {
+    "frames": 41,
+    "pins": 301,
+    "seen": [
+      "1A",
+      "1B",
+      "2A",
+      "2B",
+      "2C",
+      "3A",
+      "3B",
+      "3C",
+      "4A",
+      "4B",
+      "5A",
+      "5B",
+      "5C",
+      "6A",
+      "6B",
+      "6C",
+      "7A",
+      "8A"
+    ],
+    "misplaced": []
+  },
+  "states": [
+    {
+      "case": "start",
+      "at": "1A",
+      "screen": "map",
+      "next": [
+        "2A",
+        "2B"
+      ],
+      "heartL": 51.33,
+      "gold": 12,
+      "stash": [
+        "VSL-0003"
+      ]
+    },
+    {
+      "case": "off-path",
+      "at": "1A",
+      "screen": "map",
+      "next": [
+        "2A",
+        "2B"
+      ],
+      "heartL": 51.33,
+      "gold": 12,
+      "stash": [
+        "VSL-0003"
+      ]
+    },
+    {
+      "case": "shop",
+      "at": "2A",
+      "screen": "shop",
+      "next": [
+        "3A",
+        "3B"
+      ],
+      "heartL": 51.33,
+      "gold": 12,
+      "stash": [
+        "VSL-0003"
+      ]
+    },
+    {
+      "case": "hammer-refused",
+      "at": "2A",
+      "screen": "shop",
+      "next": [
+        "3A",
+        "3B"
+      ],
+      "heartL": 51.33,
+      "gold": 12,
+      "stash": [
+        "VSL-0003"
+      ]
+    },
+    {
+      "case": "on-pan",
+      "at": "2A",
+      "screen": "shop",
+      "next": [
+        "3A",
+        "3B"
+      ],
+      "heartL": 51.33,
+      "gold": 12,
+      "stash": [
+        "VSL-0003"
+      ]
+    },
+    {
+      "case": "bell-bought",
+      "at": "2A",
+      "screen": "shop",
+      "next": [
+        "3A",
+        "3B"
+      ],
+      "heartL": 51.33,
+      "gold": 4,
+      "stash": [
+        "VSL-0003",
+        "VSL-0004"
+      ]
+    },
+    {
+      "case": "empty-hook",
+      "at": "2A",
+      "screen": "shop",
+      "next": [
+        "3A",
+        "3B"
+      ],
+      "heartL": 51.33,
+      "gold": 4,
+      "stash": [
+        "VSL-0003",
+        "VSL-0004"
+      ]
+    },
+    {
+      "case": "shop-return",
+      "at": "2A",
+      "screen": "map",
+      "next": [
+        "3A",
+        "3B"
+      ],
+      "heartL": 51.33,
+      "gold": 4,
+      "stash": [
+        "VSL-0003",
+        "VSL-0004"
+      ]
+    },
+    {
+      "case": "no-rewind",
+      "at": "2A",
+      "screen": "map",
+      "next": [
+        "3A",
+        "3B"
+      ],
+      "heartL": 51.33,
+      "gold": 4,
+      "stash": [
+        "VSL-0003",
+        "VSL-0004"
+      ]
+    },
+    {
+      "case": "trial",
+      "at": "2B",
+      "screen": "blade",
+      "next": [
+        "3A",
+        "3C"
+      ],
+      "heartL": 51.33,
+      "gold": 12,
+      "stash": [
+        "VSL-0003"
+      ]
+    },
+    {
+      "case": "put-down",
+      "at": "2B",
+      "screen": "blade",
+      "next": [
+        "3A",
+        "3C"
+      ],
+      "heartL": 51.33,
+      "gold": 12,
+      "stash": [
+        "VSL-0003"
+      ]
+    },
+    {
+      "case": "escape-lift",
+      "at": "2B",
+      "screen": "blade",
+      "next": [
+        "3A",
+        "3C"
+      ],
+      "heartL": 51.33,
+      "gold": 12,
+      "stash": [
+        "VSL-0003"
+      ]
+    },
+    {
+      "case": "paid",
+      "at": "2B",
+      "screen": "map",
+      "next": [
+        "3A",
+        "3C"
+      ],
+      "heartL": 45.33,
+      "gold": 12,
+      "stash": [
+        "VSL-0003",
+        "VSL-0009"
+      ]
+    },
+    {
+      "case": "3C-paid",
+      "maxL": 60,
+      "temper": null,
+      "at": "3C",
+      "screen": "rest",
+      "next": [
+        "4B"
+      ],
+      "heartL": 45.33,
+      "gold": 12,
+      "stash": [
+        "VSL-0003",
+        "VSL-0009"
+      ]
+    },
+    {
+      "case": "cancel-by-object",
+      "maxL": 60,
+      "temper": null,
+      "at": "3C",
+      "screen": "rest",
+      "next": [
+        "4B"
+      ],
+      "heartL": 45.33,
+      "gold": 12,
+      "stash": [
+        "VSL-0003",
+        "VSL-0009"
+      ]
+    },
+    {
+      "case": "cancel-by-escape",
+      "maxL": 60,
+      "temper": null,
+      "at": "3C",
+      "screen": "rest",
+      "next": [
+        "4B"
+      ],
+      "heartL": 45.33,
+      "gold": 12,
+      "stash": [
+        "VSL-0003",
+        "VSL-0009"
+      ]
+    },
+    {
+      "case": "hone-once",
+      "maxL": 60,
+      "temper": "VSL-0002",
+      "at": "3C",
+      "screen": "map",
+      "next": [
+        "4B"
+      ],
+      "heartL": 45.33,
+      "gold": 12,
+      "stash": [
+        "VSL-0003",
+        "VSL-0009"
+      ]
+    },
+    {
+      "case": "revisit-heal",
+      "maxL": 60,
+      "temper": null,
+      "at": "3C",
+      "screen": "rest",
+      "next": [
+        "4B"
+      ],
+      "heartL": 45.33,
+      "gold": 12,
+      "stash": [
+        "VSL-0003",
+        "VSL-0009"
+      ]
+    },
+    {
+      "case": "back-heal",
+      "maxL": 60,
+      "temper": null,
+      "at": "3C",
+      "screen": "map",
+      "next": [
+        "4B"
+      ],
+      "heartL": 60,
+      "gold": 12,
+      "stash": [
+        "VSL-0003",
+        "VSL-0009"
+      ]
+    },
+    {
+      "case": "revisit-grow",
+      "maxL": 60,
+      "temper": null,
+      "at": "3C",
+      "screen": "rest",
+      "next": [
+        "4B"
+      ],
+      "heartL": 45.33,
+      "gold": 12,
+      "stash": [
+        "VSL-0003",
+        "VSL-0009"
+      ]
+    },
+    {
+      "case": "back-grow",
+      "maxL": 66,
+      "temper": null,
+      "at": "3C",
+      "screen": "map",
+      "next": [
+        "4B"
+      ],
+      "heartL": 45.33,
+      "gold": 12,
+      "stash": [
+        "VSL-0003",
+        "VSL-0009"
+      ]
+    },
+    {
+      "case": "3C-unused",
+      "maxL": 60,
+      "temper": null,
+      "at": "3C",
+      "screen": "map",
+      "next": [
+        "4B"
+      ],
+      "heartL": 45.33,
+      "gold": 12,
+      "stash": [
+        "VSL-0003",
+        "VSL-0009"
+      ]
+    },
+    {
+      "case": "fast-seal-once",
+      "at": "2B",
+      "screen": "map",
+      "next": [
+        "3A",
+        "3C"
+      ],
+      "heartL": 45.33,
+      "gold": 12,
+      "stash": [
+        "VSL-0003",
+        "VSL-0009"
+      ]
+    },
+    {
+      "case": "decline",
+      "at": "2B",
+      "screen": "map",
+      "next": [
+        "3A",
+        "3C"
+      ],
+      "heartL": 51.33,
+      "gold": 12,
+      "stash": [
+        "VSL-0003"
+      ]
+    },
+    {
+      "case": "3C-declined-skip",
+      "maxL": 60,
+      "temper": "VSL-0003",
+      "at": "3C",
+      "screen": "map",
+      "next": [
+        "4B"
+      ],
+      "heartL": 51.33,
+      "gold": 12,
+      "stash": [
+        "VSL-0003"
+      ]
+    },
+    {
+      "case": "7A-full",
+      "maxL": 60,
+      "temper": null,
+      "at": "7A",
+      "screen": "rest",
+      "next": [
+        "8A"
+      ],
+      "heartL": 60,
+      "gold": 0,
+      "stash": []
+    },
+    {
+      "case": "7A-out",
+      "maxL": 66,
+      "temper": null,
+      "at": "7A",
+      "screen": "map",
+      "next": [
+        "8A"
+      ],
+      "heartL": 60,
+      "gold": 0,
+      "stash": []
+    },
+    {
+      "case": "synthetic-6",
+      "at": "2B",
+      "screen": "blade",
+      "next": [
+        "3A",
+        "3C"
+      ],
+      "heartL": 6,
+      "gold": 12,
+      "stash": [
+        "VSL-0003"
+      ]
+    },
+    {
+      "case": "low-refused",
+      "at": "2B",
+      "screen": "blade",
+      "next": [
+        "3A",
+        "3C"
+      ],
+      "heartL": 6,
+      "gold": 12,
+      "stash": [
+        "VSL-0003"
+      ]
+    },
+    {
+      "case": "low-decline",
+      "at": "2B",
+      "screen": "map",
+      "next": [
+        "3A",
+        "3C"
+      ],
+      "heartL": 6,
+      "gold": 12,
+      "stash": [
+        "VSL-0003"
+      ]
+    },
+    {
+      "case": "hit-3",
+      "at": "2A",
+      "screen": "shop",
+      "next": [
+        "3A",
+        "3B"
+      ],
+      "heartL": 51.33,
+      "gold": 6,
+      "stash": [
+        "VSL-0003"
+      ]
+    },
+    {
+      "case": "hit-4",
+      "at": "2A",
+      "screen": "shop",
+      "next": [
+        "3A",
+        "3B"
+      ],
+      "heartL": 51.33,
+      "gold": 0,
+      "stash": [
+        "VSL-0003"
+      ]
+    },
+    {
+      "case": "upgrade-refused",
+      "at": "2A",
+      "screen": "shop",
+      "next": [
+        "3A",
+        "3B"
+      ],
+      "heartL": 51.33,
+      "gold": 0,
+      "stash": [
+        "VSL-0003"
+      ]
+    },
+    {
+      "case": "skip-amber",
+      "at": "2A",
+      "screen": "shop",
+      "next": [
+        "3A",
+        "3B"
+      ],
+      "heartL": 51.33,
+      "gold": 0,
+      "stash": [
+        "VSL-0003",
+        "VSL-0011"
+      ]
+    },
+    {
+      "case": "amber",
+      "at": "2A",
+      "screen": "shop",
+      "next": [
+        "3A",
+        "3B"
+      ],
+      "heartL": 51.33,
+      "gold": 0,
+      "stash": [
+        "VSL-0003",
+        "VSL-0011"
+      ]
+    },
+    {
+      "case": "fang",
+      "at": "2A",
+      "screen": "shop",
+      "next": [
+        "3A",
+        "3B"
+      ],
+      "heartL": 44.33,
+      "gold": 0,
+      "stash": [
+        "VSL-0003",
+        "VSL-0011",
+        "VSL-0008"
+      ]
+    },
+    {
+      "case": "keyboard-reduced",
+      "at": "2B",
+      "screen": "map",
+      "next": [
+        "3A",
+        "3C"
+      ],
+      "heartL": 45.33,
+      "gold": 12,
+      "stash": [
+        "VSL-0003",
+        "VSL-0009"
+      ]
+    },
+    {
+      "case": "3C-keyboard",
+      "maxL": 60,
+      "temper": null,
+      "at": "3C",
+      "screen": "map",
+      "next": [
+        "4B"
+      ],
+      "heartL": 60,
+      "gold": 12,
+      "stash": [
+        "VSL-0003",
+        "VSL-0009"
+      ]
+    },
+    {
+      "case": "layout-1280",
+      "at": "2A",
+      "screen": "map",
+      "next": [
+        "3A",
+        "3B"
+      ],
+      "heartL": 51.33,
+      "gold": 4,
+      "stash": [
+        "VSL-0003",
+        "VSL-0004"
+      ]
+    },
+    {
+      "case": "layout-1024",
+      "at": "2A",
+      "screen": "map",
+      "next": [
+        "3A",
+        "3B"
+      ],
+      "heartL": 51.33,
+      "gold": 4,
+      "stash": [
+        "VSL-0003",
+        "VSL-0004"
+      ]
+    },
+    {
+      "case": "layout-844",
+      "at": "2A",
+      "screen": "map",
+      "next": [
+        "3A",
+        "3B"
+      ],
+      "heartL": 51.33,
+      "gold": 4,
+      "stash": [
+        "VSL-0003",
+        "VSL-0004"
+      ]
+    },
+    {
+      "case": "touch-2B",
+      "at": "2B",
+      "screen": "map",
+      "next": [
+        "3A",
+        "3C"
+      ],
+      "heartL": 45.33,
+      "gold": 12,
+      "stash": [
+        "VSL-0003",
+        "VSL-0009"
+      ]
+    },
+    {
+      "case": "touch-2A",
+      "at": "2A",
+      "screen": "map",
+      "next": [
+        "3A",
+        "3B"
+      ],
+      "heartL": 51.33,
+      "gold": 4,
+      "stash": [
+        "VSL-0003",
+        "VSL-0004"
+      ]
+    },
+    {
+      "case": "touch-3C",
+      "at": "3C",
+      "screen": "map",
+      "next": [
+        "4B"
+      ],
+      "heartL": 45.33,
+      "gold": 12,
+      "stash": [
+        "VSL-0003",
+        "VSL-0009"
+      ]
+    }
+  ],
+  "noWords": [
+    "map",
+    "inspect-1A",
+    "inspect-1B",
+    "inspect-2C",
+    "inspect-3A",
+    "summit",
+    "shop",
+    "denied",
+    "bell",
+    "delivery",
+    "stash",
+    "oath",
+    "armed",
+    "court",
+    "court-hone",
+    "low",
+    "upgrade",
+    "inscribed",
+    "fang"
+  ],
+  "book": true,
+  "camera": [
+    "wheel",
+    "water drag",
+    "Home",
+    "cord",
+    "End",
+    "drag from lit node",
+    "return 226"
+  ],
+  "frames": [
+    "map",
+    "map-gray",
+    "shop",
+    "shop-gray",
+    "heart",
+    "heart-gray",
+    "map-pact",
+    "entry",
+    "court",
+    "court-gray",
+    "heal",
+    "emerge",
+    "vessels",
+    "awl",
+    "shield",
+    "shield-gray",
+    "turn",
+    "edge",
+    "anneal",
+    "inventory",
+    "heal-choice",
+    "heal-act",
+    "heal-end",
+    "heal-map",
+    "grow-choice",
+    "grow-act",
+    "grow-end",
+    "grow-map",
+    "four-items",
+    "full"
+  ],
+  "errors": []
+}

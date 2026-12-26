@@ -1,0 +1,327 @@
+{
+  "paths": [
+    {
+      "reward": "pick0",
+      "bonus": null,
+      "title": "心血回充+33 L",
+      "spoken": "斜嘴导流皿已入仓。心血回充 33 L，现有 51.33 L",
+      "screen": "map",
+      "heartL": 51.33,
+      "maxL": 60,
+      "gold": 12,
+      "count": 1,
+      "extra": 0,
+      "at": "1A",
+      "visible": "1",
+      "passThrough": true,
+      "next": [
+        "2A",
+        "2B"
+      ]
+    },
+    {
+      "reward": "pick1",
+      "bonus": null,
+      "title": "心血回充+33 L",
+      "spoken": "血壁琥珀杯已入仓。心血回充 33 L，现有 51.33 L",
+      "screen": "map",
+      "heartL": 51.33,
+      "maxL": 60,
+      "gold": 12,
+      "count": 1,
+      "extra": 0,
+      "at": "1A",
+      "visible": "1",
+      "passThrough": true,
+      "next": [
+        "2A",
+        "2B"
+      ]
+    },
+    {
+      "reward": "pick2",
+      "bonus": null,
+      "title": "心血回充+33 L",
+      "spoken": "圣坝壁垒缸已入仓。心血回充 33 L，现有 51.33 L",
+      "screen": "map",
+      "heartL": 51.33,
+      "maxL": 60,
+      "gold": 12,
+      "count": 1,
+      "extra": 0,
+      "at": "1A",
+      "visible": "1",
+      "passThrough": true,
+      "next": [
+        "2A",
+        "2B"
+      ]
+    },
+    {
+      "reward": "coins",
+      "bonus": null,
+      "title": "心血回充+33 L",
+      "spoken": "放弃器物，凝血 +5。心血回充 33 L，现有 51.33 L",
+      "screen": "map",
+      "heartL": 51.33,
+      "maxL": 60,
+      "gold": 17,
+      "count": 0,
+      "extra": 0,
+      "at": "1A",
+      "visible": "1",
+      "passThrough": true,
+      "next": [
+        "2A",
+        "2B"
+      ]
+    },
+    {
+      "reward": "pick0",
+      "bonus": "heart",
+      "title": "心血回充+33 L",
+      "spoken": "心血上限 60 → 66。心血回充 33 L，现有 45.33 L",
+      "screen": "map",
+      "heartL": 45.33,
+      "maxL": 66,
+      "gold": 26,
+      "count": 3,
+      "extra": 0,
+      "at": "3B",
+      "visible": "1",
+      "passThrough": true,
+      "next": [
+        "4A",
+        "4B"
+      ]
+    },
+    {
+      "reward": "pick0",
+      "bonus": "bottle",
+      "title": "心血回充+33 L",
+      "spoken": "每行容量 10 → 11。心血回充 33 L，现有 45.33 L",
+      "screen": "map",
+      "heartL": 45.33,
+      "maxL": 60,
+      "gold": 26,
+      "count": 3,
+      "extra": 1,
+      "at": "3B",
+      "visible": "1",
+      "passThrough": true,
+      "next": [
+        "4A",
+        "4B"
+      ]
+    },
+    {
+      "reward": "pick0",
+      "bonus": "leave",
+      "title": "心血回充+33 L",
+      "spoken": "未强化，保留战利品。心血回充 33 L，现有 45.33 L",
+      "screen": "map",
+      "heartL": 45.33,
+      "maxL": 60,
+      "gold": 26,
+      "count": 3,
+      "extra": 0,
+      "at": "3B",
+      "visible": "1",
+      "passThrough": true,
+      "next": [
+        "4A",
+        "4B"
+      ]
+    },
+    {
+      "reward": "pick1",
+      "bonus": "heart",
+      "title": "心血回充+33 L",
+      "spoken": "心血上限 60 → 66。心血回充 33 L，现有 45.33 L",
+      "screen": "map",
+      "heartL": 45.33,
+      "maxL": 66,
+      "gold": 26,
+      "count": 3,
+      "extra": 0,
+      "at": "3B",
+      "visible": "1",
+      "passThrough": true,
+      "next": [
+        "4A",
+        "4B"
+      ]
+    },
+    {
+      "reward": "pick1",
+      "bonus": "bottle",
+      "title": "心血回充+33 L",
+      "spoken": "每行容量 10 → 11。心血回充 33 L，现有 45.33 L",
+      "screen": "map",
+      "heartL": 45.33,
+      "maxL": 60,
+      "gold": 26,
+      "count": 3,
+      "extra": 1,
+      "at": "3B",
+      "visible": "1",
+      "passThrough": true,
+      "next": [
+        "4A",
+        "4B"
+      ]
+    },
+    {
+      "reward": "pick1",
+      "bonus": "leave",
+      "title": "心血回充+33 L",
+      "spoken": "未强化，保留战利品。心血回充 33 L，现有 45.33 L",
+      "screen": "map",
+      "heartL": 45.33,
+      "maxL": 60,
+      "gold": 26,
+      "count": 3,
+      "extra": 0,
+      "at": "3B",
+      "visible": "1",
+      "passThrough": true,
+      "next": [
+        "4A",
+        "4B"
+      ]
+    },
+    {
+      "reward": "pick2",
+      "bonus": "heart",
+      "title": "心血回充+33 L",
+      "spoken": "心血上限 60 → 66。心血回充 33 L，现有 45.33 L",
+      "screen": "map",
+      "heartL": 45.33,
+      "maxL": 66,
+      "gold": 26,
+      "count": 3,
+      "extra": 0,
+      "at": "3B",
+      "visible": "1",
+      "passThrough": true,
+      "next": [
+        "4A",
+        "4B"
+      ]
+    },
+    {
+      "reward": "pick2",
+      "bonus": "bottle",
+      "title": "心血回充+33 L",
+      "spoken": "每行容量 10 → 11。心血回充 33 L，现有 45.33 L",
+      "screen": "map",
+      "heartL": 45.33,
+      "maxL": 60,
+      "gold": 26,
+      "count": 3,
+      "extra": 1,
+      "at": "3B",
+      "visible": "1",
+      "passThrough": true,
+      "next": [
+        "4A",
+        "4B"
+      ]
+    },
+    {
+      "reward": "pick2",
+      "bonus": "leave",
+      "title": "心血回充+33 L",
+      "spoken": "未强化，保留战利品。心血回充 33 L，现有 45.33 L",
+      "screen": "map",
+      "heartL": 45.33,
+      "maxL": 60,
+      "gold": 26,
+      "count": 3,
+      "extra": 0,
+      "at": "3B",
+      "visible": "1",
+      "passThrough": true,
+      "next": [
+        "4A",
+        "4B"
+      ]
+    },
+    {
+      "reward": "coins",
+      "bonus": "heart",
+      "title": "心血回充+33 L",
+      "spoken": "心血上限 60 → 66。心血回充 33 L，现有 45.33 L",
+      "screen": "map",
+      "heartL": 45.33,
+      "maxL": 66,
+      "gold": 31,
+      "count": 2,
+      "extra": 0,
+      "at": "3B",
+      "visible": "1",
+      "passThrough": true,
+      "next": [
+        "4A",
+        "4B"
+      ]
+    },
+    {
+      "reward": "coins",
+      "bonus": "bottle",
+      "title": "心血回充+33 L",
+      "spoken": "每行容量 10 → 11。心血回充 33 L，现有 45.33 L",
+      "screen": "map",
+      "heartL": 45.33,
+      "maxL": 60,
+      "gold": 31,
+      "count": 2,
+      "extra": 1,
+      "at": "3B",
+      "visible": "1",
+      "passThrough": true,
+      "next": [
+        "4A",
+        "4B"
+      ]
+    },
+    {
+      "reward": "coins",
+      "bonus": "leave",
+      "title": "心血回充+33 L",
+      "spoken": "未强化，保留战利品。心血回充 33 L，现有 45.33 L",
+      "screen": "map",
+      "heartL": 45.33,
+      "maxL": 60,
+      "gold": 31,
+      "count": 2,
+      "extra": 0,
+      "at": "3B",
+      "visible": "1",
+      "passThrough": true,
+      "next": [
+        "4A",
+        "4B"
+      ]
+    }
+  ],
+  "boundary": [
+    {
+      "synthetic": true,
+      "restored": 8.67,
+      "title": "心血回充+8.67 L"
+    },
+    {
+      "synthetic": true,
+      "restored": 0,
+      "title": "赤潮圣堂"
+    }
+  ],
+  "errors": [],
+  "touch": true,
+  "pack": true,
+  "repeat": false,
+  "skipAndSelect": true,
+  "keyboard": true,
+  "engine": "159.0.4402.55"
+}

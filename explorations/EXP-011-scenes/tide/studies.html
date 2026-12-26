@@ -1,0 +1,27 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<title>听潮 · 水线和灯位</title><style>
+body{margin:0;background:#0b090e;color:#e9c590;font:20px SimSun;text-align:center}h1{font:23px SimSun;letter-spacing:.28em;margin:18px}
+section{display:grid;grid-template-columns:1fr 1fr;gap:18px 24px;margin:0 28px}canvas{width:100%;image-rendering:pixelated;margin-bottom:6px}small{font-size:16px;color:#b89981}</style>
+<h1>听潮　·　水线和灯位</h1><section></section>
+<script>
+const captions=['俯视沉井　<small>潮眼中央取双器</small>','隔舟递灯　<small>侧光照出掌缘</small>','仰视舷窗　<small>链条悬两器</small>','水下阶梯　<small>从群碑中辨认灯火</small>'];
+captions.forEach((caption,i)=>{
+ const el=document.createElement('div'),v=document.createElement('canvas');el.innerHTML=caption;el.prepend(v);document.querySelector('section').appendChild(el);
+ v.width=288;v.height=162;
+ const c=v.getContext('2d'),gray=k=>'rgb('+[k,k,k].join(',')+')',p=(k,...a)=>{c.fillStyle=gray(k);c.beginPath();for(let j=0;j<a.length;j+=2)c.lineTo(a[j],a[j+1]);c.fill()},e=(k,x,y,r,h=r)=>{c.fillStyle=gray(k);c.beginPath();c.ellipse(x,y,r,h,0,0,7);c.fill()},l=(x,y,r,k)=>{for(let n=32;n;n--)e(k*(1-n/38),x,y,r*n/32)},pair=(x,y,r)=>{e(200,x+31*r,y+5*r,12*r,10*r);e(37,x+31*r,y+2*r,9*r,6*r);p(17,x-r*7,y+r*13,x-r*6,y-r*10,x,y-r*16,x+r*6,y-r*10,x+r*7,y+r*13);e(179,x,y,2*r,4*r)};
+ p(12,0,0,288,0,288,162,0,162);
+ if(!i){l(144,80,124,94);for(let j=0;j<17;j++){e(26,144,80,123-j*5,90-j*4);e(64+j*5,144,80,121-j*5,87-j*4)}
+ for(let j=0;j<15;j++){let x=144+91*Math.cos(j*.42),y=80+66*Math.sin(j*.42);p(10,x-10,y,x+10,y,x+6,y-30,x,y-36,x-6,y-31)}pair(126,84,1.42)}
+ if(i===1){l(111,65,130,99);p(32,0,5,18,0,24,64,51,105,47,55,53,22,61,98,92,101,0,123);
+ p(9,144,120,164,71,181,65,178,34,194,11,218,5,238,19,249,56,288,82,288,128);
+ p(49,202,66,185,43,189,30,203,19,193,36,189,48);p(66,220,92,186,109,153,104,146,91,170,97);
+ p(12,0,109,70,110,157,107,288,113,288,162,0,162);
+ l(109,72,52,180);p(6,75,47,99,33,108,0,110,0,114,33,146,47,132,100,95,100);p(221,84,49,137,49,127,94,94,94);pair(110,73,1.8);
+ for(let j=0;j<16;j++)e(120-j*6,108+5*Math.sin(j),109+3*j,25-j,1)}
+ if(i===2){l(144,50,107,189);for(let a of [30,241])p(10,a,0,a+20,0,a+28,160,a-14,160);p(11,0,105,64,114,94,112,144,127,201,114,288,110,288,162,0,162);for(let x of [105,182]){p(15,x,0,x-34,83,x+34,83,x,0,x+31,81,x-31,81);e(22,x,84,34,4)}pair(105,58,2.5)}
+ if(i===3){l(95,45,128,110);for(let j=0;j<17;j++){let x=250-j*8,y=11+j*10;p(22,x-8,y,x,y-15,x+12,y,x+18,y+23,x-5,y+20);p(38,0,85+j*5,125+j*5,85+j*5,162+j*5,90+j*5,0,90+j*5);e(76,75+j*4,87+j*5,65+j*5,.6)}
+ l(90,60,23,255);pair(88,62,1);e(14,2,114,39,120);e(6,268,134,68,63)}
+ for(let j=0;j<2800;j++){c.fillStyle=j%3?'#06060633':'#bbb2';c.fillRect((j*11.31)%288,(j*j*13.07)%162,1,1)}
+ e(4,144,140,12);p(198,137,140,143,144,151,134,143,147);
+});
+</script></html>

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bloodletting · 第一幕场景对照</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0d0b0e;color:#e4d4b9;font:15px/1.6 "Microsoft YaHei",sans-serif}
+header,main{width:min(95%,1440px);margin:auto}
+header,nav{display:flex;align-items:center;gap:clamp(12px,2vw,30px);flex-wrap:wrap}
+header{justify-content:space-between;padding:20px 0 16px;border-bottom:1px solid #42302a}
+h1{margin:0;font:600 21px KaiTi,serif;letter-spacing:.09em}
+strong{color:#ba8d65;font:600 12px Georgia,serif;letter-spacing:.21em;margin-right:18px}
+a,button{color:#baab99;font:inherit;background:none;border:0;text-decoration:none;cursor:pointer;padding:0}
+button[aria-pressed=true],a:hover,button:hover{color:#ffe0a0}
+button{border-bottom:2px solid transparent}button[aria-pressed=true]{border-color:#be804f}
+:focus-visible{outline:2px solid #ffcd83;outline-offset:3px}
+main{padding:14px 0 30px}
+#plates{display:grid;gap:16px 12px;grid-template-columns:1fr 1fr}
+#plates.all{grid-template-columns:repeat(3,1fr)}
+#plates a{display:block;min-width:0}
+img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#090709}
+.gray img{filter:grayscale(1)}
+span{display:block;line-height:1.6;margin-top:6px;text-align:center;font-size:14px;letter-spacing:.05em}
+small{display:block;text-align:center;color:#988476;font-size:13px;margin-top:12px}
+@media(max-width:1000px){#plates.all{grid-template-columns:repeat(2,1fr)}header{gap:12px}nav{font-size:14px}}
+@media(max-width:680px){#plates,#plates.all{grid-template-columns:1fr}strong{font-size:10px}nav{gap:14px;font-size:13px}h1{font-size:18px}}
+</style>
+<header>
+  <h1><strong>BLOODLETTING</strong>第一幕场景对照</h1>
+  <nav aria-label="画面选择">
+    <button id="pairs" aria-pressed="true">两组对照</button>
+    <button id="all" aria-pressed="false">全部场景</button>
+    <button id="gray" aria-pressed="false">灰度</button>
+    <a href="../2026-12-16-charcoal/workshop-b.png">画法参照 · 工坊 B</a>
+  </nav>
+</header>
+<main>
+  <div id="plates"></div>
+  <small>点击画面查看原图　·　取自 EXP-011 分景画册，仅供对照</small>
+</main>
+<script src="../../../../../../explorations/EXP-011-scenes/src/page-index.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const pages=editions.filter(p=>!['demo','prepare','combat','pack'].includes(p.id));
+const pair=['blade','tide','victory','defeat'].map(id=>pages.find(page=>page.id===id));
+const wall=$('plates');
+$('all').textContent='全部 '+pages.length+' 景';
+function show(all){
+  $('pairs').setAttribute('aria-pressed',!all);
+  $('all').setAttribute('aria-pressed',all);
+  wall.classList.toggle('all',all);
+  wall.replaceChildren(...(all?pages:pair).map(({id,title,shot})=>{
+    const link=document.createElement('a'),img=new Image(),label=document.createElement('span');
+    // Both blood pacts are shown after selection and before committing.
+    const frame=!all&&id==='tide'?'held.png':shot;
+    img.src=link.href='../../../../../../explorations/EXP-011-scenes/'+id+'/proofs/'+frame;
+    img.alt=title;label.textContent=title;link.append(img,label);return link
+  }))
+}
+$('gray').onclick=()=> $('gray').setAttribute('aria-pressed',wall.classList.toggle('gray'));
+$('pairs').onclick=()=>show(false);
+$('all').onclick=()=>show(true);
+show(false);
+</script>
+</html>

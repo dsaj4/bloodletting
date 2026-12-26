@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bloodletting　·　瓶中器物基准 · A 骨白木刻</title>
+<style>
+/*INK*/
+*{box-sizing:border-box}
+:root{color-scheme:dark;--base:#0a070b;--fg:#d0b697;--rule:#5c3d30;--serif:KaiTi,STKaiti,SimSun,serif}
+body{height:100dvh;margin:0;background:#070609;color:var(--fg);font:14px/1.4 system-ui,"Microsoft YaHei",sans-serif;display:flex;flex-direction:column;overflow:hidden}
+main{position:relative;flex:1;min-height:0;display:grid;place-content:center;overflow:hidden;background:#060508}
+#desk{display:block;border:0;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);visibility:hidden}
+main.live #desk{visibility:visible}
+main.live #compare{display:none}
+.mono{filter:grayscale(1)}
+#compare{position:absolute;left:50%;top:50%;transform-origin:0 0;display:grid;grid-template-columns:repeat(var(--cols),640px)}
+.slice{position:relative;display:flex;flex-direction:column;align-items:center;background:#09070a;cursor:zoom-in;padding:0;border:none;overflow:hidden;color:inherit}
+.slice:hover{background:#09070a}
+.slice:focus-visible{outline:3px solid #dbb582;outline-offset:-3px}
+.slice h2{display:flex;align-items:center;gap:18px;font:bold 31px/1 var(--serif);letter-spacing:7px;height:77px;margin:0;color:#efd6ad;width:100%;justify-content:center;background:linear-gradient(to right,#100b0f,#1e1313 50%,#100b0f)}
+.slice h2:before,.slice h2:after{content:"";width:94px;height:1px;background:linear-gradient(90deg,transparent,var(--rule))}
+.slice h2:after{transform:rotate(180deg)}
+.slice h2 b{font:30px Georgia;letter-spacing:1px;color:#c59460}
+.slice:hover h2{color:#fff2d5}
+.view,.lens{overflow:hidden;position:relative;pointer-events:none;width:640px;background:#080609}
+.view{height:633px}
+#compare.wide .view{height:808px}
+.lens{height:274px;display:none;border-top:1px solid #563729}
+#compare.wide .lens{display:block}
+.inside{position:absolute;top:0;left:0;transform-origin:0 0;width:1600px;height:900px}
+.inside canvas{display:block;width:1600px;height:900px;image-rendering:pixelated}
+.inside .stageInk{display:block;margin:0;text-align:left}
+/* The off-bottle total sits outside the comparison crop. Full desk retains it. */
+.inside .stageInk .pool,.inside .stageInk .clock,.inside .stageInk .focusStrip{display:none}
+.slice .view:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#070509d9,transparent 4%,transparent 96%,#070509d9),linear-gradient(0deg,#07050970,transparent 4%);}
+.slice:after{position:absolute;content:"";inset:0;box-shadow:inset 1px 0 #64473070,inset -1px 0 #24161560;pointer-events:none}
+footer{padding:5px 15px 9px;width:min(100%,1650px);margin:0 auto;border-top:1px solid #4a332b;background:#0a080a}
+nav,aside,#marks,#styles,#choose{display:flex;gap:5px;align-items:center;justify-content:center}
+nav,aside{min-height:40px;flex-wrap:wrap}
+h1{font:bold 16px var(--serif);letter-spacing:3px;color:#ecd0a5;margin:0 8px 0 0}
+button,select{font:inherit;white-space:nowrap;border:1px solid transparent;cursor:pointer;color:#ccb397;padding:5px 9px;background:none;line-height:1.4}
+button[aria-pressed=true]{color:#ffdda6;background:#291d18;border-color:#6b4a32}
+select,button:hover,button:focus-visible{background:#201916;color:#ffe0b2}
+button:disabled{cursor:auto;opacity:.5}
+i{flex:1}
+input{min-width:70px;flex:1;accent-color:#c49662}
+#time,#result,small{color:#c6ac90;white-space:nowrap;font-variant-numeric:tabular-nums}
+small{font-size:13px;color:#a58d7c}
+#marks button{background:none;border:0;color:#af947b;padding:4px 6px}
+#marks button[aria-pressed=true],#marks button:hover{color:#ffe1a8;border-bottom:1px solid #cf9050}
+#play{width:74px;text-align:left;color:#ffdc9a}
+#original,#try{color:#efd198}
+#styles .role{font-size:.88em;margin-left:.4em;color:#bc956b}
+[hidden],:fullscreen footer{display:none!important}
+@media(max-width:1320px){h1{display:none}button,select{padding:4px 6px}nav,aside,#styles,#choose,#marks{gap:3px}#help{font-size:12px}}
+@media(max-width:1100px){body{font-size:13px}#help,#styles .role{display:none}#marks button{padding-inline:4px}button,select{padding:5px}footer{padding:6px}}
+@media(max-width:900px){#marks{order:9;width:100%}i{display:none}nav{margin-bottom:3px}}
+@media(max-width:520px){body{font-size:12px}button,select{padding-inline:3px}#styles{width:100%;order:8}nav,aside{min-height:32px}}
+</style>
+<body>
+<main id="room">
+  <iframe id="desk" title="双瓶实战 · 器物画法"></iframe>
+  <div id="compare" aria-label="同一只瓶在四种画法下的表现"></div>
+</main>
+<footer>
+<nav>
+<h1>瓶中器物</h1>
+<select id="record" aria-label="战例"></select>
+<div id="marks"></div>
+<i></i>
+<button id="four">四稿</button><button id="pair">两稿</button><button id="table">整桌</button>
+<div id="choose" hidden><select id="left" aria-label="左稿"></select><select id="right" aria-label="右稿"></select></div>
+<div id="styles" hidden></div>
+<button id="side">看敌瓶</button>
+<button id="gray" aria-pressed="false">灰度</button>
+<button id="try">自己出手</button><button id="back" hidden>返回回放</button>
+</nav>
+<aside>
+<button id="play">▶ 播放</button>
+<input id="seek" type="range" min="0" step="any" aria-label="战斗时刻">
+<span id="time"></span><span id="result"></span><i id="gap" hidden></i>
+<small id="help"></small>
+</aside>
+</footer>
+<!--GAME-->
+</body>
+</html>

@@ -1,0 +1,82 @@
+<!doctype html><meta charset="utf-8"><title>同幅审画</title>
+<style>
+*{box-sizing:border-box}body{background:#09070b;margin:0;color:#d2b793;font:21px/1.4 "STKaiti","KaiTi",serif}
+main{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:18px 16px;padding:20px}
+figure{margin:0;position:relative}img{display:block;width:100%;height:auto}
+figcaption{text-align:center;padding-top:9px;letter-spacing:2px}
+header{display:flex;align-items:center;justify-content:space-between;letter-spacing:4px;font-size:28px;padding:22px 26px 0}
+small{font:16px Georgia;letter-spacing:4px;color:#ae7957}
+</style>
+<header><span></span><small>B L O O D L E T T I N G</small></header><main></main>
+<script src="../src/page-index.js"></script>
+<script>
+const sets={
+  spill:['战利品　·　从双瓶到第一件浮出',3,
+    ['duel','交锋结束　·　左己右敌'],['focus','转向敌瓶　·　裂纹延伸'],['heel','瓶底吃重　·　液面偏移'],
+    ['impact','瓶肩撞上桌面'],['breach','血流越过瓶口'],['flood','血泊沿木纹铺开'],
+    ['pressure','第一处气泡'],['boil','左侧露出杯沿　·　右侧鼓起'],['rise','第二件破开水面'],
+    ['last','第三件露出轮廓'],['case','收取箱升起'],['loot','落定　·　可取器']],
+  pourtone:['胜利演出　·　镜头重心与明度',4,
+    ['duel','并排的双瓶'],['heel','倾倒的轮廓'],['flood','血流与桌面'],['boil','三处水纹'],
+    ['duel-gray','右心最后一搏'],['heel-gray','瓶底支点'],['flood-gray','裂口与液柱'],['boil-gray','器物和气泡']],
+  tracking:['战后跟镜　·　普通与精英',2,
+    ['duel','常规瓶身'],['elite-duel','宽腹瓶身'],
+    ['heel','触桌支点'],['elite-heel','宽瓶翻倒'],
+    ['flood','血泊接入'],['elite-flood','精英战血泊'],
+    ['loot','器物落定'],['elite','精英战利品']],
+  widefall:['圣坛巨坝　·　宽瓶倒下之后',3,
+    ['elite-duel','宽腹瓶与沉钟慢心'],['elite-heel','跟住瓶肩'],['elite-hit','触桌　·　回弹'],
+    ['elite-flood','断冠下的血泊'],['elite-boil','三处气泡先后鼓起'],['elite-end','精英战利品']],
+
+  harvest:['战利品　·　从血面到箱底',3,
+    ['flood','敌瓶流出的血'],['rise','破开气泡'],['loot','三件器物浮起'],
+    ['choose','托起斜嘴导流皿'],['inspect','主动验器'],['bulwark','换选圣坝壁垒缸'],
+    ['sink','余下两件沉回去'],['stow','缸身转入箱口'],['shut','关箱　·　收进暂存仓'],
+    ['after','回图　·　去工坊或试刃'],['packed','开包确认占格'],['coins','另一种选择　·　取五枚凝血']],
+  gifts:['精英战利品　·　锁链与断冠',3,
+    ['elite','三件不同的器物'],['drag','将沉渊血锚拖进箱口'],['bonus','悬心与瓶身下方的双环'],
+    ['heart','悬心　·　提高上限'],['bottle','瓶身　·　每行增容'],['bind','铜环箍入瓶身']],
+  surface:['战利品　·　血面与验器',2,
+    ['boil','血面翻涌'],['loot','压暗周边　·　给血面留出倒影'],
+    ['choose','选中器物'],['inspect','缩短铭牌　·　让出验器镜'],
+    ['elite','精英　·　断冠'],['pump','验器　·　回心血泵']],
+  step:['战利品　·　缩略与灰度',3,
+    ['loot','普通战　·　收取'],['elite','精英战　·　收取'],['bonus','第二次选择　·　赠礼'],
+    ['gray','瓶口与三点'],['elite-gray','链下的暗冠'],['bonus-gray','环中的悬心与瓶身']],
+  crossing:['听潮　·　隔舟递灯',3,
+    ['route','从圣所回图　·　右侧血滴'],['knock','灯内的指节'],['wake','祭碑浮出水面'],
+    ['tide','深渊骨爪与沉底血祭碑'],['lift','托起两件　·　还可放回'],['bead','确认后　·　血珠入灯'],
+    ['red','灯内潮水淹顶'],['release','祭碑穿过灯壁'],['fly','两件先后入仓'],
+    ['after','回图　·　心血余 38.33 L'],['claw','骨爪入袋　·　验器'],['joined','装瓶　·　血祭碑照到同炉器物']],
+  balance:['听潮　·　取舍与明度',2,
+    ['tide','待选'],['lift','托起'],
+    ['wake','水面亮起'],['knock','指节从水下探出，敲击灯壁'],
+    ['gray','灰度　·　灯照出器物与掌缘'],['lift-gray','抬起两件　·　核对心血']],
+  size:['主袋与暂存袋　·　同件同尺',2,
+    ['pack','主袋与收纳'],['inspect','右侧验器'],
+    ['twins','同款骨锤　·　瓶内与袋内'],['six','超限时展开袋身　·　六件暂存'],
+    ['wide','宽腹瓶　·　每格 100'],['narrow-set','细颈瓶　·　每格 84']],
+  bench:['背包　·　从试摆到合炉',3,
+    ['pack','工坊购入两件后'],['pick','斜嘴皿　·　右出口'],['inspect','翻看铭牌'],
+    ['merge','悬停　·　合炉 12 L'],['flip','拖动中调转出口'],['collision','相撞　·　退回原位'],
+    ['flight','獠牙杯移入'],['linked','四件同炉　·　20 L'],['rays','祭碑　·　两处照射']],
+  loads:['换装　·　验器与退仓',3,
+    ['core','核对心血与流量'],['glass','核对格数与行容量'],['locked','试刃　·　只读'],
+    ['narrow','换窄瓶　·　原件退仓'],['narrow-set','护盾杯回瓶　·　骨锤竖置'],['split','双瓣裂心　·　两路'],
+    ['excess','第五件　·　扣锁'],['melt','熔解前的红印'],['pair','两把骨锤各自转向']],
+  tones:['背包　·　缩小与去色',3,
+    ['pack','瓶身与四个袋口'],['linked','四件同炉'],['narrow','细颈瓶'],
+    ['pack-gray','入场明度'],['linked-gray','连通外沿'],['narrow-gray','空隙与轮廓']],
+
+  overview:['赤潮圣堂 · 当前页面',3,...editions.slice(1).map(({id,title,shot})=>[id+'/proofs/'+shot,title])]
+};
+const key=location.hash.slice(1)||'overview';
+const [title,n,...shots]=sets[key];
+const folder=['crossing','balance'].includes(key)?'tide':['bench','loads','tones','size'].includes(key)?'pack':'loot';
+document.querySelector('header span').textContent=title;
+document.querySelector('main').style.setProperty('--n',n);
+document.querySelector('main').innerHTML=shots.map(([id,desc])=>{
+  const path=key==='overview'?id:folder+'/proofs/frames/'+id+'.png';
+  return '<figure><img src="../'+path+'" alt=""><figcaption>'+desc+'</figcaption></figure>'
+}).join('')
+</script>

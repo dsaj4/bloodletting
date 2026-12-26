@@ -1,0 +1,48 @@
+#ending,#finale,#epitaph,#ending button,#chronicle{position:absolute}
+#ending[hidden],#ending [hidden]{display:none}
+#ending{inset:0;transform-origin:0 0;touch-action:manipulation;isolation:isolate;user-select:none;background:#06060d;color:#c7d2ce;font-family:var(--serif)}
+#ending.won{color:#e2bd88}
+.gray #ending{filter:grayscale(1)}
+#finale{width:100%;height:100%;image-rendering:pixelated}
+#epitaph{width:1px;height:1px}
+#epitaph button{width:198px;top:129px;height:198px;display:flex;align-items:flex-end;justify-content:center;padding:0 0 19px 3px;font-size:29px;letter-spacing:3px;font-weight:bold;white-space:nowrap;text-shadow:0 3px 5px #000}
+#epitaph button:is(:hover,:focus-visible){color:#ffedd2}
+#toTitle{left:-311px}#again{left:-99px;color:#ffe0ab}#ledger{left:113px}
+#reprise:disabled{cursor:default}
+#reprise{left:244px;top:261px;width:373px;height:405px;border-radius:50%}
+.won #reprise{left:214px;top:37px;width:340px;height:319px}
+.tall #reprise{left:186px;top:170px;width:444px;height:477px}
+#chronicle{left:50%;top:50%;transform:translate(-50%,-50%);width:950px;height:640px;color:#3b1514;
+  padding:62px 79px;text-align:center;font-size:31px;font-weight:bold}
+#chronicle h2{letter-spacing:10px;font:bold 48px/1.15 var(--serif);color:#6c1714;margin:0;text-align:left}
+#seed{position:absolute;top:78px;right:161px;font-size:25px}
+#trail{margin-top:12px;border-block:3px double #8035137d;padding:7px 0 10px}
+#trail>div{display:flex;justify-content:center}
+#ending #trail button{position:relative;flex:0 1 101px;min-width:0;height:95px;color:#532419;
+  font:bold 23px/1 Georgia,serif;letter-spacing:1px}
+#trail button+button:before{content:'';position:absolute;left:-13px;top:35px;width:26px;height:7px;
+  background:#8d4c2b;clip-path:polygon(0 42%,39% 24%,50% 0,61% 24%,100% 42%,61% 65%,50% 100%,39% 65%)}
+#trail canvas{width:62px;display:block;margin:0 auto 2px;image-rendering:pixelated;mix-blend-mode:multiply;
+  filter:sepia(.63) contrast(1.12);opacity:.78}
+#trail .reading canvas{opacity:1;filter:sepia(.19) brightness(1.26);mix-blend-mode:normal;transform:translateY(-3px)}
+#trail .reading:after{content:'';position:absolute;bottom:-2px;left:calc(50% - 16px);width:32px;height:3px;background:#872217}
+#ending #trail .reading{color:#941c10;background:radial-gradient(closest-side,#fff3b595,transparent)}
+#ending #trail button:focus-visible{outline:2px dashed #81341c;outline-offset:-2px}
+#trail p{font-size:26px;line-height:1.35;margin:6px 0 0;font-variant-numeric:tabular-nums;color:#6c2118;white-space:nowrap}
+#battles{height:192px;margin:12px auto;display:flex;flex-direction:column;justify-content:center}
+#battles div{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #7d462e87;
+  height:61px;min-height:0;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+#battles div.reading{color:#86190e;background:linear-gradient(90deg,#ac4b191f,transparent 85%)}
+#battles:has(div:nth-child(5)) div{font-size:25px}
+#battles span:first-child{width:45%;text-align:left}
+#battles span:last-child{width:29%;text-align:right}
+#chronicle #fold,#writeLog{position:absolute;bottom:51px;text-decoration:none;border-block:3px double #77402699;height:72px;width:250px;line-height:67px;font-size:32px;color:#661712}
+#chronicle #fold{left:20%}#writeLog{right:20%}
+#chronicle :is(button,a):hover{background-color:#77201620}
+#ending.tall #chronicle{width:94%;height:723px;padding:84px 40px;font-size:28px}
+.tall #seed{right:150px;top:101px;font-size:23px}
+.tall #trail{margin-top:22px}
+.tall #trail p{font-size:28px}
+.tall #battles{height:219px}
+.tall #chronicle #fold{left:14%}.tall #writeLog{right:14%}
+.tall #epitaph button{font-size:36px}

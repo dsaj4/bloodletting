@@ -1,0 +1,43 @@
+<!doctype html><meta charset="utf-8"><title>背包 · 主次试画</title>
+<style>body{margin:0;background:#110f13}canvas{width:100%;display:block;image-rendering:pixelated}</style><canvas width="1120" height="700"></canvas>
+<script>
+const c=document.querySelector('canvas').getContext('2d');
+function box(x,y,w,h,v){c.fillStyle='rgb('+[v,v,v]+')';c.fillRect(x-w/2,y-h/2,w,h)}
+function pin(x,y,r,v){c.fillStyle='rgb('+[v,v,v]+')';c.beginPath();c.arc(x,y,r,0,7);c.fill()}
+function path(p,v,d){c.strokeStyle='rgb('+[v,v,v]+')';c.lineWidth=d;c.beginPath();for(let i=0;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);c.stroke()}
+function cup(x,y,m){
+ pin(x,y,m,26);path([x-m*.75,y-m*.5,x,y+m*.4,x+m*.75,y-m*.5,x-m*.75,y-m*.5],193,m*.155);
+ path([x,y,x,y+m*.64,x-m*.5,y+m*.64,x+m*.5,y+m*.64],143,m*.14);
+}
+function pack(x,y,d,n,k){
+ box(x,y,n*d+17,k*d+24,93);box(x,y,n*d+13,k*d+19,45);box(x,y-k*d/2-7,n*d*.3,13,147)
+ for(let i=0;i<n*k;i++){let a=x+(i%n-(n-1)/2)*d,b=y+(Math.floor(i/n)-(k-1)/2)*d;box(a,b,d-4,d-4,13);if(i<3)cup(a,b,Math.min(18,.38*d))}
+}
+function jar(x,y,d){
+ let a=d*2.5;box(x,y,a*2+14,a*2+14,110);box(x,y,a*2+9,a*2+9,27);
+ for(let i=-1.5;i<2;i++){box(x+d*i,y,1,5*d,72);box(x,y+i*d,5*d,1,72)}
+ box(x,y-a-14,d*2.2,10,155);pin(x,y-a-33,15,142);
+ path([x,y-a-24,x,y,x-d*2,y+3,x-d*2,y+d*2],223,2)
+ for(const [u,v] of [[0,0],[-2,2],[1,1]])cup(x+u*d,y+v*d,.5*d)
+}
+function lens(x,y,r){
+ pin(x,y,r,97);pin(x,y,r-5,32);pin(x,y,r*.78,67);cup(x,y,r*.68);box(x,y+r+18,r*1.6,3,96)
+ for(let i=-1;i<2;i++)pin(x+i*r*.57,y+r+33,6,185)
+}
+
+function plates(x,y,d,k=0){
+    for(let j=0;j<4;j++)pin(x+d*j*(1-k),y+d*j*k,12,87)
+}
+function stitch(x,y,w,h){
+    box(x,y,w,h,68);box(x,y,w-6,h-6,39);
+    for(let k of [-1,1]){box(x+k*(w/2-21),y,15,h+9,25);box(x+k*(w/2-21),y-61,24,16,97)}
+}
+;['A   三件并立   ·   早期布局','B   沿袋口一排暂存   ·   镜架悬于右上','C   两列细长带   ·   物品详情置顶','D   大袋托瓶   ·   右上暂存，右下验器'].forEach((name,i)=>{
+ c.save();c.translate(14+i%2*553,11+Math.floor(i/2)*347);box(269,150,538,300,6);box(269,263,538,74,20);
+ if(!i){jar(253,144,31);lens(76,120,57);pack(429,149,80,2,2);plates(189,273,42);pin(475,272,12,219)}
+ if(i===1){stitch(165,165,260,228);jar(165,161,37);pack(412,203,49,4,1);lens(413,73,49);plates(348,267,34)}
+ if(i===2){stitch(190,161,286,258);jar(190,161,41);pack(471,174,54,1,4);plates(396,113,47,1);cup(370,44,29);box(434,33,47,3,143);box(426,48,35,3,122)}
+ if(i===3){stitch(196,158,281,261);jar(196,161,40);pack(434,99,55,2,2);pin(392,217,32,95);cup(392,217,27);for(let y of [204,227]){box(467,y,69,3,114);pin(467,y,4,151)}plates(31,73,40,1);pin(445,276,14,203)}
+ c.fillStyle='#dac6ad';c.font='15px Microsoft YaHei';c.fillText(name,4,324);c.restore()
+})
+</script>

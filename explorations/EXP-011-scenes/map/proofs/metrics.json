@@ -1,0 +1,164 @@
+{
+  "fourth": {
+    "sample": [
+      {
+        "q": 0,
+        "full": {
+          "means": [
+            32.103,
+            20.038,
+            13.676,
+            12.615,
+            9.992
+          ],
+          "spread": 22.111
+        },
+        "centre": {
+          "means": [
+            39.032,
+            23.147,
+            13.705,
+            12.458,
+            9.836
+          ],
+          "spread": 29.196
+        }
+      },
+      {
+        "q": 0.5,
+        "full": {
+          "means": [
+            31.689,
+            20.489,
+            13.707,
+            12.631,
+            10.261
+          ],
+          "spread": 21.428
+        },
+        "centre": {
+          "means": [
+            38.698,
+            23.715,
+            13.82,
+            12.458,
+            9.923
+          ],
+          "spread": 28.775
+        }
+      },
+      {
+        "q": 1,
+        "full": {
+          "means": [
+            31.212,
+            20.935,
+            13.711,
+            12.715,
+            10.426
+          ],
+          "spread": 20.786
+        },
+        "centre": {
+          "means": [
+            38.294,
+            24.329,
+            13.885,
+            12.5,
+            9.982
+          ],
+          "spread": 28.312
+        }
+      }
+    ],
+    "largestSpread": {
+      "full": 22.112,
+      "centre": 29.197
+    }
+  },
+  "fifth": {
+    "sample": [
+      {
+        "q": 0,
+        "full": {
+          "means": [
+            15.123,
+            15.195,
+            15.045,
+            15.216,
+            15.146
+          ],
+          "spread": 0.171
+        },
+        "centre": {
+          "means": [
+            15.678,
+            15.104,
+            15.01,
+            15.622,
+            15.397
+          ],
+          "spread": 0.668
+        }
+      },
+      {
+        "q": 0.5,
+        "full": {
+          "means": [
+            14.99,
+            14.972,
+            15.197,
+            15.135,
+            15.219
+          ],
+          "spread": 0.247
+        },
+        "centre": {
+          "means": [
+            15.391,
+            15.65,
+            15.061,
+            15.106,
+            15.65
+          ],
+          "spread": 0.589
+        }
+      },
+      {
+        "q": 1,
+        "full": {
+          "means": [
+            15.304,
+            14.968,
+            15.045,
+            14.868,
+            15.403
+          ],
+          "spread": 0.535
+        },
+        "centre": {
+          "means": [
+            15.241,
+            15.556,
+            15.561,
+            15.082,
+            15.206
+          ],
+          "spread": 0.479
+        }
+      }
+    ],
+    "largestSpread": {
+      "full": 0.728,
+      "centre": 0.709
+    }
+  },
+  "identicalStillCanvases": [
+    "2A",
+    "pick2",
+    "2B",
+    "gift"
+  ],
+  "identicalTargets": 301,
+  "method": "41 evenly spaced scroll offsets. Pins at 1600x900 measured to 0.001 px. Background only, time=0. Five horizontal bands of 45 rows, full 400 px width and centre x=90..309. Mean of 0.2126 R + 0.7152 G + 0.0722 B on encoded RGB (0..255). Spread is max minus min."
+}

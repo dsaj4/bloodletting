@@ -1,0 +1,2104 @@
+{
+  "relicRange": "first",
+  "seed": 24,
+  "path": [
+    "1A",
+    "2A",
+    "3B",
+    "4A",
+    "5A",
+    "6B",
+    "7A",
+    "8A"
+  ],
+  "visits": [
+    {
+      "id": "1A",
+      "hp": 60,
+      "gold": 0
+    },
+    {
+      "id": "2A",
+      "hp": 51.33333333333543,
+      "gold": 17
+    },
+    {
+      "id": "3B",
+      "hp": 51.33333333333543,
+      "gold": 1
+    },
+    {
+      "id": "4A",
+      "hp": 46.68333333333645,
+      "gold": 23
+    },
+    {
+      "id": "5A",
+      "hp": 46.68333333333645,
+      "gold": 31
+    },
+    {
+      "id": "6B",
+      "hp": 46.68333333333645,
+      "gold": 1
+    },
+    {
+      "id": "7A",
+      "hp": 51.183333333337366,
+      "gold": 28
+    },
+    {
+      "id": "8A",
+      "hp": 66,
+      "gold": 28
+    }
+  ],
+  "battles": [
+    {
+      "node": "1A",
+      "win": true,
+      "t": 10.833333333333334,
+      "reason": "自流耗尽",
+      "start": 60,
+      "left": 18.333333333335432,
+      "restore": 33,
+      "cash": 12,
+      "spec": {
+        "heart": 0,
+        "bottle": 0,
+        "max": 60,
+        "hp": 60,
+        "extra": 0,
+        "items": [
+          {
+            "uid": 1,
+            "n": 1,
+            "x": 1,
+            "y": 1,
+            "r": 0,
+            "ai": "",
+            "spout": 0
+          },
+          {
+            "uid": 2,
+            "n": 5,
+            "x": 2,
+            "y": 3,
+            "r": 0,
+            "ai": "",
+            "spout": 0
+          },
+          {
+            "uid": 3,
+            "n": 2,
+            "x": 5,
+            "y": 1,
+            "r": 0,
+            "ai": "",
+            "spout": 0
+          }
+        ]
+      },
+      "inputs": [
+        {
+          "t": 4.166666666666667,
+          "uid": 2
+        },
+        {
+          "t": 8.25,
+          "uid": 2
+        }
+      ],
+      "events": [
+        {
+          "t": 0,
+          "side": 0,
+          "type": "flow",
+          "q": 2,
+          "rates": {
+            "2": 2
+          },
+          "floor": 0
+        },
+        {
+          "t": 0,
+          "side": 1,
+          "type": "flow",
+          "q": 2.4,
+          "rates": {
+            "1": 1.2,
+            "2": 1.2
+          },
+          "floor": 0
+        },
+        {
+          "t": 3.3333333333333335,
+          "side": 1,
+          "type": "ready",
+          "uid": 1,
+          "sub": false
+        },
+        {
+          "t": 3.3333333333333335,
+          "side": 1,
+          "type": "ready",
+          "uid": 2,
+          "sub": false
+        },
+        {
+          "t": 3.3333333333333335,
+          "side": 1,
+          "type": "flow",
+          "q": 2.4,
+          "rates": {
+            "3": 1.2
+          },
+          "floor": 1.2
+        },
+        {
+          "t": 3.3333333333333335,
+          "side": 1,
+          "type": "fire",
+          "uid": 1,
+          "wet": false,
+          "hit": 5,
+          "blocked": 0,
+          "damage": 5,
+          "flood": 0,
+          "shield": 0,
+          "heal": 0,
+          "drain": 0,
+          "quake": 0,
+          "flow": 0,
+          "healed": 0,
+          "pool": 4,
+          "enemy": 48.33333333333371
+        },
+        {
+          "t": 3.3333333333333335,
+          "side": 1,
+          "type": "flow",
+          "q": 2.4,
+          "rates": {
+            "1": 1.2,
+            "3": 0.6
+          },
+          "floor": 0.6
+        },
+        {
+          "t": 4,
+          "side": 0,
+          "type": "ready",
+          "uid": 2,
+          "sub": false
+        },
+        {
+          "t": 4,
+          "side": 0,
+          "type": "flow",
+          "q": 2,
+          "rates": {
+            "1": 1
+          },
+          "floor": 1
+        },
+        {
+          "t": 4.166666666666667,
+          "side": 0,
+          "type": "fire",
+          "uid": 2,
+          "wet": false,
+          "hit": 14,
+          "blocked": 0,
+          "damage": 14,
+          "flood": 0,
+          "shield": 0,
+          "heal": 0,
+          "drain": 0,
+          "quake": 0,
+          "flow": 0,
+          "healed": 0,
+          "pool": 8.166666666666668,
+          "enemy": 29.9999999999985
+        },
+        {
+          "t": 4.166666666666667,
+          "side": 0,
+          "type": "flow",
+          "q": 2,
+          "rates": {
+            "2": 2
+          },
+          "floor": 0
+        },
+        {
+          "t": 6.666666666666667,
+          "side": 1,
+          "type": "ready",
+          "uid": 1,
+          "sub": false
+        },
+        {
+          "t": 6.666666666666667,
+          "side": 1,
+          "type": "flow",
+          "q": 2.4,
+          "rates": {
+            "3": 1.2
+          },
+          "floor": 1.2
+        },
+        {
+          "t": 6.666666666666667,
+          "side": 1,
+          "type": "fire",
+          "uid": 1,
+          "wet": false,
+          "hit": 5,
+          "blocked": 0,
+          "damage": 5,
+          "flood": 0,
+          "shield": 0,
+          "heal": 0,
+          "drain": 0,
+          "quake": 0,
+          "flow": 0,
+          "healed": 0,
+          "pool": 9.999999999999956,
+          "enemy": 36.66666666666743
+        },
+        {
+          "t": 6.666666666666667,
+          "side": 1,
+          "type": "flow",
+          "q": 2.4,
+          "rates": {
+            "1": 1.2,
+            "3": 0.6
+          },
+          "floor": 0.6
+        },
+        {
+          "t": 8.166666666666666,
+          "side": 0,
+          "type": "ready",
+          "uid": 2,
+          "sub": false
+        },
+        {
+          "t": 8.166666666666666,
+          "side": 0,
+          "type": "flow",
+          "q": 2,
+          "rates": {
+            "1": 1
+          },
+          "floor": 1
+        },
+        {
+          "t": 8.25,
+          "side": 0,
+          "type": "fire",
+          "uid": 2,
+          "wet": false,
+          "hit": 14,
+          "blocked": 0,
+          "damage": 14,
+          "flood": 0,
+          "shield": 0,
+          "heal": 0,
+          "drain": 0,
+          "quake": 0,
+          "flow": 0,
+          "healed": 0,
+          "pool": 16.25,
+          "enemy": 6.199999999998688
+        },
+        {
+          "t": 8.25,
+          "side": 0,
+          "type": "sub",
+          "uid": 1,
+          "on": true,
+          "v": 0.2500000000000009,
+          "pool": 16.25
+        },
+        {
+          "t": 8.25,
+          "side": 0,
+          "type": "sub",
+          "uid": 3,
+          "on": true,
+          "v": 0,
+          "pool": 16.25
+        },
+        {
+          "t": 8.25,
+          "side": 0,
+          "type": "flow",
+          "q": 2,
+          "rates": {
+            "2": 2
+          },
+          "floor": 0
+        },
+        {
+          "t": 10,
+          "side": 1,
+          "type": "ready",
+          "uid": 1,
+          "sub": false
+        },
+        {
+          "t": 10,
+          "side": 1,
+          "type": "ready",
+          "uid": 3,
+          "sub": false
+        },
+        {
+          "t": 10,
+          "side": 1,
+          "type": "flow",
+          "q": 2.4,
+          "rates": {},
+          "floor": 2.4
+        },
+        {
+          "t": 10,
+          "side": 1,
+          "type": "fire",
+          "uid": 1,
+          "wet": false,
+          "hit": 5,
+          "blocked": 0,
+          "damage": 5,
+          "flood": 0,
+          "shield": 0,
+          "heal": 0,
+          "drain": 0,
+          "quake": 0,
+          "flow": 0,
+          "healed": 0,
+          "pool": 15.99999999999977,
+          "enemy": 25.000000000001197
+        },
+        {
+          "t": 10,
+          "side": 1,
+          "type": "flow",
+          "q": 2.4,
+          "rates": {
+            "1": 1.2
+          },
+          "floor": 1.2
+        },
+        {
+          "t": 10,
+          "side": 1,
+          "type": "fire",
+          "uid": 3,
+          "wet": false,
+          "hit": 5,
+          "blocked": 0,
+          "damage": 5,
+          "flood": 0,
+          "shield": 0,
+          "heal": 0,
+          "drain": 0,
+          "quake": 0,
+          "flow": 0,
+          "healed": 0,
+          "pool": 19.999999999999773,
+          "enemy": 20.000000000001197
+        },
+        {
+          "t": 10,
+          "side": 1,
+          "type": "flow",
+          "q": 2.4,
+          "rates": {
+            "1": 1.2,
+            "3": 0.6
+          },
+          "floor": 0.6
+        },
+        {
+          "t": 10.833333333333334,
+          "side": 0,
+          "type": "end",
+          "win": true,
+          "reason": "自流耗尽"
+        }
+      ],
+      "me": {
+        "heart": 21.666666666665584,
+        "land": 0.2500000000000009,
+        "charge": 21.41666666666557,
+        "release": 16,
+        "pump": 6.88888888888748,
+        "spent": 0,
+        "drain": 0,
+        "spill": 0,
+        "injected": 0,
+        "shaken": 0,
+        "damage": 20,
+        "absorbed": 0,
+        "heal": 0,
+        "overflow": 0
+      },
+      "enemy": {
+        "heart": 25.999999999998902,
+        "land": 4.499999999999743,
+        "charge": 21.49999999999839,
+        "release": 16,
+        "pump": 0,
+        "spent": 0,
+        "drain": 0,
+        "spill": 0,
+        "injected": 0,
+        "shaken": 0,
+        "damage": 28,
+        "absorbed": 0,
+        "heal": 0,
+        "overflow": 0
+      }
+    },
+    {
+      "node": "3B",
+      "win": true,
+      "t": 15.325,
+      "reason": "攻心击杀",
+      "start": 51.33333333333543,
+      "left": 13.683333333336446,
+      "restore": 33,
+      "cash": 22,
+      "spec": {
+        "heart": 0,
+        "bottle": 0,
+        "max": 60,
+        "hp": 51.33333333333543,
+        "extra": 0,
+        "items": [
+          {
+            "uid": 1,
+            "n": 1,
+            "x": 1,
+            "y": 1,
+            "r": 0,
+            "ai": "",
+            "spout": 0
+          },
+          {
+            "uid": 2,
+            "n": 5,
+            "x": 2,
+            "y": 3,
+            "r": 0,
+            "ai": "",
+            "spout": 0,
+            "pierce": 1
+          },
+          {
+            "uid": 3,
+            "n": 2,
+            "x": 5,
+            "y": 1,
+            "r": 0,
+            "ai": "",
+            "spout": 0
+          }
+        ]
+      },
+      "inputs": [
+        {
+          "t": 4.133333333333334,
+          "uid": 2
+        },
+        {
+          "t": 8.216666666666667,
+          "uid": 2
+        },
+        {
+          "t": 11.175,
+          "uid": 1
+        },
+        {
+          "t": 11.316666666666666,
+          "uid": 3
+        },
+        {
+          "t": 12.341666666666667,
+          "uid": 2
+        },
+        {
+          "t": 15.325,
+          "uid": 1
+        }
+      ],
+      "events": [
+        {
+          "t": 0,
+          "side": 0,
+          "type": "flow",
+          "q": 2,
+          "rates": {
+            "2": 2
+          },
+          "floor": 0
+        },
+        {
+          "t": 0,
+          "side": 1,
+          "type": "flow",
+          "q": 1.6,
+          "rates": {
+            "3": 1.6
+          },
+          "floor": 0
+        },
+        {
+          "t": 0,
+          "side": 1,
+          "type": "relic",
+          "uid": 1,
+          "on": true
+        },
+        {
+          "t": 0,
+          "side": 1,
+          "type": "relic",
+          "uid": 2,
+          "on": true
+        },
+        {
+          "t": 2.5,
+          "side": 1,
+          "type": "ready",
+          "uid": 3,
+          "sub": false
+        },
+        {
+          "t": 2.5,
+          "side": 1,
+          "type": "flow",
+          "q": 1.6,
+          "rates": {
+            "4": 1.6
+          },
+          "floor": 0
+        },
+        {
+          "t": 4,
+          "side": 0,
+          "type": "ready",
+          "uid": 2,
+          "sub": false
+        },
+        {
+          "t": 4,
+          "side": 0,
+          "type": "flow",
+          "q": 2,
+          "rates": {
+            "1": 1
+          },
+          "floor": 1
+        },
+        {
+          "t": 4.133333333333334,
+          "side": 0,
+          "type": "fire",
+          "uid": 2,
+          "wet": false,
+          "hit": 14,
+          "blocked": 0,
+          "damage": 14,
+          "flood": 0,
+          "shield": 0,
+          "heal": 0,
+          "drain": 0,
+          "quake": 0,
+          "flow": 0,
+          "healed": 0,
+          "pool": 8.133333333333333,
+          "enemy": 51.38666666666563
+        },
+        {
+          "t": 4.133333333333334,
+          "side": 0,
+          "type": "flow",
+          "q": 2,
+          "rates": {
+            "2": 2
+          },
+          "floor": 0
+        },
+        {
+          "t": 4.5,
+          "side": 1,
+          "type": "flow",
+          "q": 2.8,
+          "rates": {
+            "4": 2.8
+          },
+          "floor": 0
+        },
+        {
+          "t": 6,
+          "side": 1,
+          "type": "flow",
+          "q": 1.6,
+          "rates": {
+            "4": 1.6
+          },
+          "floor": 0
+        },
+        {
+          "t": 8.133333333333333,
+          "side": 0,
+          "type": "ready",
+          "uid": 2,
+          "sub": false
+        },
+        {
+          "t": 8.133333333333333,
+          "side": 0,
+          "type": "flow",
+          "q": 2,
+          "rates": {
+            "1": 1
+          },
+          "floor": 1
+        },
+        {
+          "t": 8.216666666666667,
+          "side": 0,
+          "type": "fire",
+          "uid": 2,
+          "wet": false,
+          "hit": 14,
+          "blocked": 0,
+          "damage": 14,
+          "flood": 0,
+          "shield": 0,
+          "heal": 0,
+          "drain": 0,
+          "quake": 0,
+          "flow": 0,
+          "healed": 0,
+          "pool": 16.21666666666667,
+          "enemy": 29.053333333331636
+        },
+        {
+          "t": 8.216666666666667,
+          "side": 0,
+          "type": "sub",
+          "uid": 1,
+          "on": true,
+          "v": 0.21666666666666767,
+          "pool": 16.21666666666667
+        },
+        {
+          "t": 8.216666666666667,
+          "side": 0,
+          "type": "sub",
+          "uid": 3,
+          "on": true,
+          "v": 0,
+          "pool": 16.21666666666667
+        },
+        {
+          "t": 8.216666666666667,
+          "side": 0,
+          "type": "flow",
+          "q": 2,
+          "rates": {
+            "2": 2
+          },
+          "floor": 0
+        },
+        {
+          "t": 8.875,
+          "side": 1,
+          "type": "ready",
+          "uid": 4,
+          "sub": false
+        },
+        {
+          "t": 8.875,
+          "side": 1,
+          "type": "flow",
+          "q": 1.6,
+          "rates": {
+            "6": 0.8,
+            "7": 0.8
+          },
+          "floor": 0
+        },
+        {
+          "t": 8.875,
+          "side": 1,
+          "type": "fire",
+          "uid": 3,
+          "wet": false,
+          "hit": 7,
+          "blocked": 0,
+          "damage": 7,
+          "flood": 0,
+          "shield": 0,
+          "heal": 0,
+          "drain": 0,
+          "quake": 0,
+          "flow": 0,
+          "healed": 0,
+          "pool": 4,
+          "enemy": 26.58333333333644
+        },
+        {
+          "t": 8.875,
+          "side": 1,
+          "type": "flow",
+          "q": 1.6,
+          "rates": {
+            "3": 1.6
+          },
+          "floor": 0
+        },
+        {
+          "t": 8.875,
+          "side": 1,
+          "type": "warn",
+          "uid": 4,
+          "at": 10.375
+        },
+        {
+          "t": 10.375,
+          "side": 1,
+          "type": "fire",
+          "uid": 4,
+          "wet": false,
+          "hit": 0,
+          "blocked": 0,
+          "damage": 0,
+          "flood": 0,
+          "shield": 31,
+          "heal": 0,
+          "drain": 4,
+          "quake": 0,
+          "flow": 0,
+          "healed": 0,
+          "pool": 12,
+          "enemy": 23.58333333333644
+        },
+        {
+          "t": 10.375,
+          "side": 1,
+          "type": "flow",
+          "q": 1.6,
+          "rates": {
+            "3": 1.6
+          },
+          "floor": 0
+        },
+        {
+          "t": 10.5,
+          "side": 1,
+          "type": "flow",
+          "q": 2.8,
+          "rates": {
+            "3": 2.8
+          },
+          "floor": 0
+        },
+        {
+          "t": 11,
+          "side": 1,
+          "type": "ready",
+          "uid": 3,
+          "sub": false
+        },
+        {
+          "t": 11,
+          "side": 1,
+          "type": "flow",
+          "q": 2.8,
+          "rates": {
+            "4": 2.8
+          },
+          "floor": 0
+        },
+        {
+          "t": 11.058333333333334,
+          "side": 0,
+          "type": "ready",
+          "uid": 1,
+          "sub": true
+        },
+        {
+          "t": 11.058333333333334,
+          "side": 0,
+          "type": "flow",
+          "q": 2,
+          "rates": {
+            "2": 2
+          },
+          "floor": 0
+        },
+        {
+          "t": 11.175,
+          "side": 0,
+          "type": "fire",
+          "uid": 1,
+          "wet": true,
+          "hit": 5,
+          "blocked": 5,
+          "damage": 0,
+          "flood": 0,
+          "shield": 0,
+          "heal": 0,
+          "drain": 0,
+          "quake": 0,
+          "flow": 0,
+          "healed": 0,
+          "pool": 8.488888888889038,
+          "enemy": 23.509999999998367
+        },
+        {
+          "t": 11.175,
+          "side": 0,
+          "type": "flow",
+          "q": 2,
+          "rates": {
+            "2": 2
+          },
+          "floor": 0
+        },
+        {
+          "t": 11.216666666666667,
+          "side": 0,
+          "type": "ready",
+          "uid": 3,
+          "sub": true
+        },
+        {
+          "t": 11.216666666666667,
+          "side": 0,
+          "type": "flow",
+          "q": 2,
+          "rates": {
+            "2": 2
+          },
+          "floor": 0
+        },
+        {
+          "t": 11.316666666666666,
+          "side": 0,
+          "type": "fire",
+          "uid": 3,
+          "wet": true,
+          "hit": 0,
+          "blocked": 0,
+          "damage": 0,
+          "flood": 0,
+          "shield": 7,
+          "heal": 0,
+          "drain": 0,
+          "quake": 0,
+          "flow": 0,
+          "healed": 0,
+          "pool": 8.433333333333493,
+          "enemy": 23.113333333331685
+        },
+        {
+          "t": 11.316666666666666,
+          "side": 0,
+          "type": "flow",
+          "q": 2,
+          "rates": {
+            "2": 2
+          },
+          "floor": 0
+        },
+        {
+          "t": 12,
+          "side": 1,
+          "type": "flow",
+          "q": 1.6,
+          "rates": {
+            "4": 1.6
+          },
+          "floor": 0
+        },
+        {
+          "t": 12.216666666666667,
+          "side": 0,
+          "type": "ready",
+          "uid": 2,
+          "sub": false
+        },
+        {
+          "t": 12.216666666666667,
+          "side": 0,
+          "type": "flow",
+          "q": 2,
+          "rates": {
+            "1": 1
+          },
+          "floor": 1
+        },
+        {
+          "t": 12.341666666666667,
+          "side": 0,
+          "type": "fire",
+          "uid": 2,
+          "wet": false,
+          "hit": 14,
+          "blocked": 0,
+          "damage": 14,
+          "flood": 0,
+          "shield": 0,
+          "heal": 0,
+          "drain": 0,
+          "quake": 0,
+          "flow": 0,
+          "healed": 0,
+          "pool": 16.558333333333493,
+          "enemy": 6.65333333333162
+        },
+        {
+          "t": 12.341666666666667,
+          "side": 0,
+          "type": "sub",
+          "uid": 1,
+          "on": true,
+          "v": 0.125,
+          "pool": 16.558333333333493
+        },
+        {
+          "t": 12.341666666666667,
+          "side": 0,
+          "type": "sub",
+          "uid": 3,
+          "on": true,
+          "v": 0,
+          "pool": 16.558333333333493
+        },
+        {
+          "t": 12.341666666666667,
+          "side": 0,
+          "type": "flow",
+          "q": 2,
+          "rates": {
+            "2": 2
+          },
+          "floor": 0
+        },
+        {
+          "t": 13.375,
+          "side": 1,
+          "type": "unshield"
+        },
+        {
+          "t": 14.316666666666666,
+          "side": 0,
+          "type": "unshield"
+        },
+        {
+          "t": 15.25,
+          "side": 0,
+          "type": "ready",
+          "uid": 1,
+          "sub": true
+        },
+        {
+          "t": 15.25,
+          "side": 0,
+          "type": "flow",
+          "q": 2,
+          "rates": {
+            "2": 2
+          },
+          "floor": 0
+        },
+        {
+          "t": 15.325,
+          "side": 0,
+          "type": "fire",
+          "uid": 1,
+          "wet": true,
+          "hit": 5,
+          "blocked": 0,
+          "damage": 1.879999999998243,
+          "flood": 0,
+          "shield": 0,
+          "heal": 0,
+          "drain": 0,
+          "quake": 0,
+          "flow": 0,
+          "healed": 0,
+          "pool": 8.705555555555847,
+          "enemy": 0
+        },
+        {
+          "t": 15.325,
+          "side": 0,
+          "type": "flow",
+          "q": 2,
+          "rates": {
+            "2": 2
+          },
+          "floor": 0
+        },
+        {
+          "t": 15.325,
+          "side": 0,
+          "type": "end",
+          "win": true,
+          "reason": "攻心击杀"
+        }
+      ],
+      "me": {
+        "heart": 30.649999999999995,
+        "land": 0.3416666666666677,
+        "charge": 30.308333333333312,
+        "release": 24,
+        "pump": 15.636111111110944,
+        "spent": 12,
+        "drain": 0,
+        "spill": 0,
+        "injected": 0,
+        "shaken": 0,
+        "damage": 7,
+        "absorbed": 0,
+        "heal": 0,
+        "overflow": 0
+      },
+      "enemy": {
+        "heart": 28.119999999999745,
+        "land": 0,
+        "charge": 28.119999999999745,
+        "release": 16,
+        "pump": 0,
+        "spent": 0,
+        "drain": 4,
+        "spill": 0,
+        "injected": 0,
+        "shaken": 0,
+        "damage": 43.87999999999824,
+        "absorbed": 5,
+        "heal": 0,
+        "overflow": 0
+      }
+    },
+    {
+      "node": "6B",
+      "win": true,
+      "t": 12.4,
+      "reason": "攻心击杀",
+      "start": 46.68333333333645,
+      "left": 14.883333333337362,
+      "restore": 36.300000000000004,
+      "cash": 22,
+      "spec": {
+        "heart": 0,
+        "bottle": 2,
+        "max": 66,
+        "hp": 46.68333333333645,
+        "extra": 1,
+        "items": [
+          {
+            "uid": 1,
+            "n": 1,
+            "x": 1,
+            "y": 1,
+            "r": 0,
+            "ai": "",
+            "spout": 0
+          },
+          {
+            "uid": 2,
+            "n": 5,
+            "x": 2,
+            "y": 3,
+            "r": 0,
+            "ai": "",
+            "spout": 0,
+            "pierce": 1,
+            "hit": 5
+          },
+          {
+            "uid": 3,
+            "n": 2,
+            "x": 0,
+            "y": 0,
+            "r": 0,
+            "ai": "",
+            "spout": 0
+          },
+          {
+            "uid": 4,
+            "n": 15,
+            "x": 0,
+            "y": 0,
+            "r": 0,
+            "ai": "",
+            "spout": 0
+          }
+        ]
+      },
+      "inputs": [
+        {
+          "t": 4.125,
+          "uid": 2
+        },
+        {
+          "t": 7.208333333333333,
+          "uid": 1
+        },
+        {
+          "t": 8.283333333333333,
+          "uid": 2
+        },
+        {
+          "t": 11.333333333333334,
+          "uid": 1
+        },
+        {
+          "t": 12.4,
+          "uid": 2
+        }
+      ],
+      "events": [
+        {
+          "t": 0,
+          "side": 0,
+          "type": "flow",
+          "q": 2,
+          "rates": {
+            "2": 2
+          },
+          "floor": 0
+        },
+        {
+          "t": 0,
+          "side": 1,
+          "type": "flow",
+          "q": 1.6,
+          "rates": {
+            "3": 1.6
+          },
+          "floor": 0
+        },
+        {
+          "t": 0,
+          "side": 1,
+          "type": "relic",
+          "uid": 1,
+          "on": true
+        },
+        {
+          "t": 0,
+          "side": 1,
+          "type": "relic",
+          "uid": 2,
+          "on": true
+        },
+        {
+          "t": 2.5,
+          "side": 1,
+          "type": "ready",
+          "uid": 3,
+          "sub": false
+        },
+        {
+          "t": 2.5,
+          "side": 1,
+          "type": "flow",
+          "q": 1.6,
+          "rates": {
+            "4": 1.6
+          },
+          "floor": 0
+        },
+        {
+          "t": 4,
+          "side": 0,
+          "type": "ready",
+          "uid": 2,
+          "sub": false
+        },
+        {
+          "t": 4,
+          "side": 0,
+          "type": "flow",
+          "q": 2,
+          "rates": {
+            "1": 1
+          },
+          "floor": 1
+        },
+        {
+          "t": 4.125,
+          "side": 0,
+          "type": "fire",
+          "uid": 2,
+          "wet": false,
+          "hit": 19,
+          "blocked": 0,
+          "damage": 19,
+          "flood": 0,
+          "shield": 0,
+          "heal": 0,
+          "drain": 0,
+          "quake": 0,
+          "flow": 0,
+          "healed": 0,
+          "pool": 8.125,
+          "enemy": 46.39999999999897
+        },
+        {
+          "t": 4.125,
+          "side": 0,
+          "type": "sub",
+          "uid": 1,
+          "on": true,
+          "v": 0.125,
+          "pool": 8.125
+        },
+        {
+          "t": 4.125,
+          "side": 0,
+          "type": "flow",
+          "q": 2,
+          "rates": {
+            "2": 2
+          },
+          "floor": 0
+        },
+        {
+          "t": 4.5,
+          "side": 1,
+          "type": "flow",
+          "q": 2.8,
+          "rates": {
+            "4": 2.8
+          },
+          "floor": 0
+        },
+        {
+          "t": 6,
+          "side": 1,
+          "type": "flow",
+          "q": 1.6,
+          "rates": {
+            "4": 1.6
+          },
+          "floor": 0
+        },
+        {
+          "t": 7.033333333333333,
+          "side": 0,
+          "type": "ready",
+          "uid": 1,
+          "sub": true
+        },
+        {
+          "t": 7.033333333333333,
+          "side": 0,
+          "type": "flow",
+          "q": 2,
+          "rates": {
+            "2": 2
+          },
+          "floor": 0
+        },
+        {
+          "t": 7.208333333333333,
+          "side": 0,
+          "type": "fire",
+          "uid": 1,
+          "wet": true,
+          "hit": 5,
+          "blocked": 0,
+          "damage": 5,
+          "flood": 0,
+          "shield": 0,
+          "heal": 0,
+          "drain": 0,
+          "quake": 0,
+          "flow": 0,
+          "healed": 0,
+          "pool": 4.249999999999993,
+          "enemy": 34.66666666666522
+        },
+        {
+          "t": 7.208333333333333,
+          "side": 0,
+          "type": "flow",
+          "q": 2,
+          "rates": {
+            "2": 2
+          },
+          "floor": 0
+        },
+        {
+          "t": 8.125,
+          "side": 0,
+          "type": "ready",
+          "uid": 2,
+          "sub": false
+        },
+        {
+          "t": 8.125,
+          "side": 0,
+          "type": "flow",
+          "q": 2,
+          "rates": {
+            "1": 1
+          },
+          "floor": 1
+        },
+        {
+          "t": 8.283333333333333,
+          "side": 0,
+          "type": "fire",
+          "uid": 2,
+          "wet": false,
+          "hit": 19,
+          "blocked": 0,
+          "damage": 19,
+          "flood": 0,
+          "shield": 0,
+          "heal": 0,
+          "drain": 0,
+          "quake": 0,
+          "flow": 0,
+          "healed": 0,
+          "pool": 12.408333333333326,
+          "enemy": 13.946666666664953
+        },
+        {
+          "t": 8.283333333333333,
+          "side": 0,
+          "type": "sub",
+          "uid": 1,
+          "on": true,
+          "v": 0.15833333333333321,
+          "pool": 12.408333333333326
+        },
+        {
+          "t": 8.283333333333333,
+          "side": 0,
+          "type": "flow",
+          "q": 2,
+          "rates": {
+            "2": 2
+          },
+          "floor": 0
+        },
+        {
+          "t": 8.875,
+          "side": 1,
+          "type": "ready",
+          "uid": 4,
+          "sub": false
+        },
+        {
+          "t": 8.875,
+          "side": 1,
+          "type": "flow",
+          "q": 1.6,
+          "rates": {
+            "6": 0.8,
+            "7": 0.8
+          },
+          "floor": 0
+        },
+        {
+          "t": 8.875,
+          "side": 1,
+          "type": "fire",
+          "uid": 3,
+          "wet": false,
+          "hit": 7,
+          "blocked": 0,
+          "damage": 7,
+          "flood": 0,
+          "shield": 0,
+          "heal": 0,
+          "drain": 0,
+          "quake": 0,
+          "flow": 0,
+          "healed": 0,
+          "pool": 4,
+          "enemy": 21.93333333333736
+        },
+        {
+          "t": 8.875,
+          "side": 1,
+          "type": "flow",
+          "q": 1.6,
+          "rates": {
+            "3": 1.6
+          },
+          "floor": 0
+        },
+        {
+          "t": 8.875,
+          "side": 1,
+          "type": "warn",
+          "uid": 4,
+          "at": 10.375
+        },
+        {
+          "t": 10.375,
+          "side": 1,
+          "type": "fire",
+          "uid": 4,
+          "wet": false,
+          "hit": 0,
+          "blocked": 0,
+          "damage": 0,
+          "flood": 0,
+          "shield": 31,
+          "heal": 0,
+          "drain": 4,
+          "quake": 0,
+          "flow": 0,
+          "healed": 0,
+          "pool": 12,
+          "enemy": 18.93333333333736
+        },
+        {
+          "t": 10.375,
+          "side": 1,
+          "type": "flow",
+          "q": 1.6,
+          "rates": {
+            "3": 1.6
+          },
+          "floor": 0
+        },
+        {
+          "t": 10.5,
+          "side": 1,
+          "type": "flow",
+          "q": 2.8,
+          "rates": {
+            "3": 2.8
+          },
+          "floor": 0
+        },
+        {
+          "t": 11,
+          "side": 1,
+          "type": "ready",
+          "uid": 3,
+          "sub": false
+        },
+        {
+          "t": 11,
+          "side": 1,
+          "type": "flow",
+          "q": 2.8,
+          "rates": {
+            "4": 2.8
+          },
+          "floor": 0
+        },
+        {
+          "t": 11.166666666666666,
+          "side": 0,
+          "type": "ready",
+          "uid": 1,
+          "sub": true
+        },
+        {
+          "t": 11.166666666666666,
+          "side": 0,
+          "type": "flow",
+          "q": 2,
+          "rates": {
+            "2": 2
+          },
+          "floor": 0
+        },
+        {
+          "t": 11.333333333333334,
+          "side": 0,
+          "type": "fire",
+          "uid": 1,
+          "wet": true,
+          "hit": 5,
+          "blocked": 5,
+          "damage": 0,
+          "flood": 0,
+          "shield": 0,
+          "heal": 0,
+          "drain": 0,
+          "quake": 0,
+          "flow": 0,
+          "healed": 0,
+          "pool": 8.566666666666526,
+          "enemy": 8.066666666665121
+        },
+        {
+          "t": 11.333333333333334,
+          "side": 0,
+          "type": "sub",
+          "uid": 1,
+          "on": true,
+          "v": 0,
+          "pool": 8.566666666666526
+        },
+        {
+          "t": 11.333333333333334,
+          "side": 0,
+          "type": "flow",
+          "q": 2,
+          "rates": {
+            "2": 2
+          },
+          "floor": 0
+        },
+        {
+          "t": 12,
+          "side": 1,
+          "type": "flow",
+          "q": 1.6,
+          "rates": {
+            "4": 1.6
+          },
+          "floor": 0
+        },
+        {
+          "t": 12.283333333333333,
+          "side": 0,
+          "type": "ready",
+          "uid": 2,
+          "sub": false
+        },
+        {
+          "t": 12.283333333333333,
+          "side": 0,
+          "type": "flow",
+          "q": 2,
+          "rates": {},
+          "floor": 2
+        },
+        {
+          "t": 12.4,
+          "side": 0,
+          "type": "fire",
+          "uid": 2,
+          "wet": false,
+          "hit": 19,
+          "blocked": 0,
+          "damage": 5.55999999999847,
+          "flood": 0,
+          "shield": 0,
+          "heal": 0,
+          "drain": 0,
+          "quake": 0,
+          "flow": 0,
+          "healed": 0,
+          "pool": 15.377777777777634,
+          "enemy": 0
+        },
+        {
+          "t": 12.4,
+          "side": 0,
+          "type": "flow",
+          "q": 2,
+          "rates": {
+            "2": 2
+          },
+          "floor": 0
+        },
+        {
+          "t": 12.4,
+          "side": 0,
+          "type": "end",
+          "win": true,
+          "reason": "攻心击杀"
+        }
+      ],
+      "me": {
+        "heart": 24.799999999999997,
+        "land": 0.5166666666666675,
+        "charge": 24.283333333333314,
+        "release": 24,
+        "pump": 9.138888888888841,
+        "spent": 8,
+        "drain": 0,
+        "spill": 0,
+        "injected": 0,
+        "shaken": 0,
+        "damage": 7,
+        "absorbed": 0,
+        "heal": 0,
+        "overflow": 0
+      },
+      "enemy": {
+        "heart": 23.43999999999993,
+        "land": 0,
+        "charge": 23.43999999999993,
+        "release": 16,
+        "pump": 0,
+        "spent": 0,
+        "drain": 4,
+        "spill": 0,
+        "injected": 0,
+        "shaken": 0,
+        "damage": 48.55999999999847,
+        "absorbed": 5,
+        "heal": 0,
+        "overflow": 0
+      }
+    },
+    {
+      "node": "8A",
+      "win": true,
+      "t": 11.258333333333333,
+      "reason": "攻心击杀",
+      "start": 66,
+      "left": 26.483333333334414,
+      "restore": 36.300000000000004,
+      "cash": 0,
+      "spec": {
+        "heart": 0,
+        "bottle": 2,
+        "max": 66,
+        "hp": 66,
+        "extra": 2,
+        "items": [
+          {
+            "uid": 1,
+            "n": 1,
+            "x": 1,
+            "y": 1,
+            "r": 0,
+            "ai": "",
+            "spout": 0
+          },
+          {
+            "uid": 2,
+            "n": 5,
+            "x": 2,
+            "y": 3,
+            "r": 0,
+            "ai": "",
+            "spout": 0,
+            "pierce": 1,
+            "hit": 5
+          },
+          {
+            "uid": 3,
+            "n": 2,
+            "x": 0,
+            "y": 0,
+            "r": 0,
+            "ai": "",
+            "spout": 0
+          },
+          {
+            "uid": 4,
+            "n": 15,
+            "x": 0,
+            "y": 0,
+            "r": 0,
+            "ai": "",
+            "spout": 0
+          }
+        ]
+      },
+      "inputs": [
+        {
+          "t": 4.083333333333333,
+          "uid": 2
+        },
+        {
+          "t": 7.075,
+          "uid": 1
+        },
+        {
+          "t": 8.15,
+          "uid": 2
+        },
+        {
+          "t": 11.258333333333333,
+          "uid": 1
+        }
+      ],
+      "events": [
+        {
+          "t": 0,
+          "side": 0,
+          "type": "flow",
+          "q": 2,
+          "rates": {
+            "2": 2
+          },
+          "floor": 0
+        },
+        {
+          "t": 0,
+          "side": 1,
+          "type": "flow",
+          "q": 2,
+          "rates": {
+            "1": 2
+          },
+          "floor": 0
+        },
+        {
+          "t": 2,
+          "side": 1,
+          "type": "ready",
+          "uid": 1,
+          "sub": false
+        },
+        {
+          "t": 2,
+          "side": 1,
+          "type": "flow",
+          "q": 2,
+          "rates": {
+            "2": 2
+          },
+          "floor": 0
+        },
+        {
+          "t": 4,
+          "side": 0,
+          "type": "ready",
+          "uid": 2,
+          "sub": false
+        },
+        {
+          "t": 4,
+          "side": 0,
+          "type": "flow",
+          "q": 2,
+          "rates": {
+            "1": 1
+          },
+          "floor": 1
+        },
+        {
+          "t": 4.083333333333333,
+          "side": 0,
+          "type": "fire",
+          "uid": 2,
+          "wet": false,
+          "hit": 19,
+          "blocked": 0,
+          "damage": 19,
+          "flood": 0,
+          "shield": 0,
+          "heal": 0,
+          "drain": 0,
+          "quake": 0,
+          "flow": 0,
+          "healed": 0,
+          "pool": 8.083333333333332,
+          "enemy": 38.8333333333338
+        },
+        {
+          "t": 4.083333333333333,
+          "side": 0,
+          "type": "sub",
+          "uid": 1,
+          "on": true,
+          "v": 0.08333333333333304,
+          "pool": 8.083333333333332
+        },
+        {
+          "t": 4.083333333333333,
+          "side": 0,
+          "type": "flow",
+          "q": 2,
+          "rates": {
+            "2": 2
+          },
+          "floor": 0
+        },
+        {
+          "t": 7.025,
+          "side": 0,
+          "type": "ready",
+          "uid": 1,
+          "sub": true
+        },
+        {
+          "t": 7.025,
+          "side": 0,
+          "type": "flow",
+          "q": 2,
+          "rates": {
+            "2": 2
+          },
+          "floor": 0
+        },
+        {
+          "t": 7.075,
+          "side": 0,
+          "type": "fire",
+          "uid": 1,
+          "wet": true,
+          "hit": 5,
+          "blocked": 0,
+          "damage": 5,
+          "flood": 0,
+          "shield": 0,
+          "heal": 0,
+          "drain": 0,
+          "quake": 0,
+          "flow": 0,
+          "healed": 0,
+          "pool": 4.166666666666657,
+          "enemy": 27.850000000000804
+        },
+        {
+          "t": 7.075,
+          "side": 0,
+          "type": "flow",
+          "q": 2,
+          "rates": {
+            "2": 2
+          },
+          "floor": 0
+        },
+        {
+          "t": 8,
+          "side": 1,
+          "type": "ready",
+          "uid": 2,
+          "sub": false
+        },
+        {
+          "t": 8,
+          "side": 1,
+          "type": "flow",
+          "q": 2,
+          "rates": {
+            "4": 1,
+            "6": 1
+          },
+          "floor": 0
+        },
+        {
+          "t": 8,
+          "side": 1,
+          "type": "warn",
+          "uid": 2,
+          "at": 9.5
+        },
+        {
+          "t": 8.083333333333334,
+          "side": 0,
+          "type": "ready",
+          "uid": 2,
+          "sub": false
+        },
+        {
+          "t": 8.083333333333334,
+          "side": 0,
+          "type": "flow",
+          "q": 2,
+          "rates": {
+            "1": 1
+          },
+          "floor": 1
+        },
+        {
+          "t": 8.15,
+          "side": 0,
+          "type": "fire",
+          "uid": 2,
+          "wet": false,
+          "hit": 19,
+          "blocked": 0,
+          "damage": 19,
+          "flood": 0,
+          "shield": 0,
+          "heal": 0,
+          "drain": 0,
+          "quake": 0,
+          "flow": 0,
+          "healed": 0,
+          "pool": 12.233333333333324,
+          "enemy": 6.700000000000912
+        },
+        {
+          "t": 8.15,
+          "side": 0,
+          "type": "sub",
+          "uid": 1,
+          "on": true,
+          "v": 0.06666666666666643,
+          "pool": 12.233333333333324
+        },
+        {
+          "t": 8.15,
+          "side": 0,
+          "type": "flow",
+          "q": 2,
+          "rates": {
+            "2": 2
+          },
+          "floor": 0
+        },
+        {
+          "t": 9.5,
+          "side": 1,
+          "type": "fire",
+          "uid": 2,
+          "wet": false,
+          "hit": 17,
+          "blocked": 0,
+          "damage": 17,
+          "flood": 10,
+          "shield": 0,
+          "heal": 0,
+          "drain": 0,
+          "quake": 0,
+          "flow": 0,
+          "healed": 0,
+          "pool": 12,
+          "enemy": 30.00000000000108
+        },
+        {
+          "t": 9.5,
+          "side": 1,
+          "type": "sub",
+          "uid": 4,
+          "on": true,
+          "v": 1.4999999999999991,
+          "pool": 12
+        },
+        {
+          "t": 9.5,
+          "side": 1,
+          "type": "sub",
+          "uid": 6,
+          "on": true,
+          "v": 1.4999999999999991,
+          "pool": 12
+        },
+        {
+          "t": 9.5,
+          "side": 1,
+          "type": "flow",
+          "q": 2,
+          "rates": {
+            "2": 2
+          },
+          "floor": 0
+        },
+        {
+          "t": 9.5,
+          "side": 1,
+          "type": "relic",
+          "uid": 5,
+          "on": true
+        },
+        {
+          "t": 11.1,
+          "side": 0,
+          "type": "ready",
+          "uid": 1,
+          "sub": true
+        },
+        {
+          "t": 11.1,
+          "side": 0,
+          "type": "flow",
+          "q": 2,
+          "rates": {
+            "2": 2
+          },
+          "floor": 0
+        },
+        {
+          "t": 11.258333333333333,
+          "side": 0,
+          "type": "fire",
+          "uid": 1,
+          "wet": true,
+          "hit": 5,
+          "blocked": 0,
+          "damage": 0.48333333333424733,
+          "flood": 0,
+          "shield": 0,
+          "heal": 0,
+          "drain": 0,
+          "quake": 0,
+          "flow": 0,
+          "healed": 0,
+          "pool": 18.3000000000001,
+          "enemy": 0
+        },
+        {
+          "t": 11.258333333333333,
+          "side": 0,
+          "type": "sub",
+          "uid": 1,
+          "on": true,
+          "v": 0,
+          "pool": 18.3000000000001
+        },
+        {
+          "t": 11.258333333333333,
+          "side": 0,
+          "type": "flow",
+          "q": 2,
+          "rates": {
+            "2": 2
+          },
+          "floor": 0
+        },
+        {
+          "t": 11.258333333333333,
+          "side": 0,
+          "type": "end",
+          "win": true,
+          "reason": "攻心击杀"
+        }
+      ],
+      "me": {
+        "heart": 22.516666666666662,
+        "land": 0.14999999999999947,
+        "charge": 22.366666666666656,
+        "release": 16,
+        "pump": 7.849999999999911,
+        "spent": 8,
+        "drain": 0,
+        "spill": 0,
+        "injected": 10,
+        "shaken": 0,
+        "damage": 17,
+        "absorbed": 0,
+        "heal": 0,
+        "overflow": 0
+      },
+      "enemy": {
+        "heart": 22.516666666666662,
+        "land": 0,
+        "charge": 22.516666666666495,
+        "release": 12,
+        "pump": 4.688888888888886,
+        "spent": 0,
+        "drain": 0,
+        "spill": 0,
+        "injected": 0,
+        "shaken": 0,
+        "damage": 43.483333333334244,
+        "absorbed": 0,
+        "heal": 0,
+        "overflow": 0
+      }
+    }
+  ]
+}

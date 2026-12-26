@@ -1,0 +1,19 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>五景背景 · 无物件</title>
+<style>body{margin:0;background:#080710}main{display:grid;grid-template-columns:1fr 1fr;gap:8px}canvas{width:100%;display:block;image-rendering:pixelated}#paint{display:none}main canvas:nth-child(even){filter:grayscale(1)}</style>
+<canvas id="paint" width="1200" height="675"></canvas><main></main>
+<script src="ink.js"></script><script src="../forge/kiln.js"></script>
+<script src="../forge/maw.js"></script>
+<script src="../forge/inscriptions.js"></script>
+<script src="../forge/keeper.js"></script><script src="night.js"></script><script src="pixels.js"></script><script src="../map/harbor.js"></script>
+<script src="../court/garden.js"></script><script src="../temple/apse.js"></script>
+<script>for(const id of ['map','shop','blade','rest','temple']){
+  if(id==='temple'){
+    Apse.paint(2.8);
+    for(let f of [-1,1]){Apse.handsAt(f,false);Apse.handsAt(f,true)}
+  }else if(id==='rest')Garden.paint();else Night.draw(id,0);
+  for(let j=0;j<2;j++){
+    const layer=c.canvas.cloneNode();layer.removeAttribute('id');
+    layer.getContext('2d').drawImage(c.canvas,0,0);
+    document.querySelector('main').appendChild(layer)
+  }
+}</script></html>

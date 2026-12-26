@@ -1,0 +1,62 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>养血庭 · 灰稿</title>
+<style>body{background:#0b090e;color:#caad82;display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px;font:22px KaiTi;letter-spacing:3px}canvas{width:100%;image-rendering:pixelated;display:block;margin-bottom:12px}section{text-align:center}</style>
+<body><script>
+const topDown=['一　俯看三岔水渠','二　温床与侧龛','三　正望长廊','四　树下的血池'];
+for(const [i,title] of topDown.entries()){
+  let el=document.createElement('section'),can=document.createElement('canvas');can.width=400;can.height=225;
+  document.body.append(el);el.append(can,title);
+  const g=can.getContext('2d'),ink=n=>'rgb('+n+','+n+','+n+')';
+  const {sin,cos,PI}=Math;
+  function fill(n,...a){g.beginPath();for(let j=0;j<a.length;j+=2)g.lineTo(a[j],a[j+1]);g.fillStyle=ink(n);g.fill()}
+  function oval(x,y,w,h,n){g.fillStyle=ink(n);g.beginPath();g.ellipse(x,y,w,h,0,0,PI*2);g.fill()}
+  function twig(x,y,h,r,k,n,t){
+    const u=x+h*cos(t),v=y+h*sin(t),a=sin(t)*r,b=-cos(t)*r;
+    fill(n,x+a,y+b,u+a*.6,v+b*.6,u-a*.6,v-b*.6,x-a,y-b);oval(u,v,r*.7,r*.7,n)
+    if(k){twig(u,v,h*.81,r*.63,k-1,n,t-.66);twig(u,v,h*.79,r*.59,k-1,n,t+.45)}
+  }
+  function arc(x,y,s,n){
+    g.save();g.translate(x,y);g.scale(s,s);
+    fill(n,-33,0,-32,-95,0,-143,34,-94,34,0);fill(n+13,-27,0,-26,-90,0,-133,26,-90,28,0);
+    fill(n-27,-2,0,-1,-134,2,-132,2,0);g.restore()
+  }
+  function pond(x,y,r,n){
+    for(let j=0;j<5;j++)oval(x,y,r-j*5,(r-j*5)*.37,[9,n,18,n+7,n-12][j]);
+    for(let j=0;j<61;j++)oval(x+sin(j*4)*r*.68,y+cos(j*11)*r*.24,5+j%11,1,12+j%3*21)
+  }
+  function item(x,y,type){
+    oval(x,y+19,32,9,10);oval(x,y+16,27,6,84);oval(x,y+16,23,5,23);
+    if(type===0){
+      oval(x,y,19,17,110);oval(x,y,17,16,31);oval(x,y+6,16,8,141);
+      fill(140,x-9,y-21,x+9,y-21,x+8,y-11,x-8,y-11);
+      fill(233,x-5,y-24,x-4,y-31,x+5,y-31,x+5,y-24)
+    }else if(type===1){
+      fill(166,x-16,y-6,x+16,y-6,x,y+16);oval(x-6,y-7,10,11,154);oval(x+6,y-6,11,10,116);
+      oval(x-9,y-12,4,2,239)
+    }else{fill(101,x-18,y-11,x+20,y-11,x+9,y+5,x,y+12,x-10,y+5);oval(x,y-10,21,5,216);oval(x,y-10,17,4,21)}
+  }
+  fill(16,0,0,400,0,400,225,0,225);
+  if(i===0){
+    pond(193,107,198,46);oval(194,104,71,66,91);oval(194,104,62,57,31);
+    for(let j=0;j<3;j++){
+      const a=j*2*PI/3-PI/2,x=194+128*cos(a),y=110+57*sin(a);
+      fill(59,183,104,x-7,y,x+6,y,208,104);item(x,y,j)
+    }
+  }else if(i===1){
+    for(let j=0;j<5;j++)arc(47+79*j,165,1,44);
+    for(let j=0;j<2;j++)twig(15+359*j,177,100,17,5,10,-1.18-j*.81)
+    pond(95,167,126,83);item(98,129,0);item(301,57,1);item(312,155,2)
+  }else if(i===2){
+    for(let j=0;j<5;j++)arc(200,157,1.2-.18*j,30+16*j)
+    for(let s of [-1,1])for(let j=0;j<5;j++)twig(200+s*(57+j*31),135+j*9,79+10*j,5+j*1.7,5,37-j*6,-1.6-s*.09)
+    pond(200,162,123,72);item(200,133,0);item(78,107,1);item(300,169,2)
+  }else{
+    for(let j=0;j<6;j++)arc(34+57*j,132,.78,68);
+    for(let j=0;j<25;j++)twig(11+j*17,118,18,2,3,36,-1.4)
+    pond(182,154,163,84);twig(340,155,78,32,5,9,-2.25);twig(294,87,87,14,5,11,-2.79);
+    twig(4,165,102,20,5,7,-1.33);
+    for(let j=0;j<8;j++)oval(85+j*29,35+sin(j)*13,5,11+j%3*4,78);
+    item(77,146,2);item(179,116,0);item(282,84,1);
+  }
+  fill(6,0,168,62,199,158,217,304,207,400,166,400,225,0,225)
+}
+</script></html>

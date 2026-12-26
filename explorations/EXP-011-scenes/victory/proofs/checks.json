@@ -1,0 +1,67 @@
+{
+  "passed": [
+    "victory isolated",
+    "victory landed",
+    "victory replay",
+    "victory skip",
+    "victory read",
+    "victory exact export",
+    "victory fold",
+    "victory quiet",
+    "victory switch",
+    "victory home",
+    "victory title start",
+    "victory restart",
+    "defeat isolated",
+    "defeat landed",
+    "defeat replay",
+    "defeat skip",
+    "defeat read",
+    "defeat exact export",
+    "defeat fold",
+    "defeat quiet",
+    "defeat switch",
+    "defeat home",
+    "defeat title start",
+    "defeat restart",
+    "victory quiet 1366",
+    "victory touch 1366",
+    "defeat quiet 1366",
+    "defeat touch 1366",
+    "victory quiet 844",
+    "victory touch 844",
+    "defeat quiet 844",
+    "defeat touch 844",
+    "victory quiet 390",
+    "victory touch 390",
+    "defeat quiet 390",
+    "defeat touch 390",
+    "victory quiet 320",
+    "victory touch 320",
+    "defeat quiet 320",
+    "defeat touch 320",
+    "live victory",
+    "live defeat",
+    "live home"
+  ],
+  "errors": [],
+  "views": [
+    [
+      1366,
+      768
+    ],
+    [
+      844,
+      390
+    ],
+    [
+      390,
+      844
+    ],
+    [
+      320,
+      640
+    ]
+  ],
+  "browser": "159.0.4402.55"
+}

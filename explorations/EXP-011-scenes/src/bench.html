@@ -1,0 +1,26 @@
+<!doctype html><meta charset="utf-8"><title>器物转台 · 3D</title>
+<style>body{margin:0;background:#09070e}canvas{display:block;width:100%;max-width:3400px;margin:auto}</style>
+<canvas width=3400 height=800></canvas>
+<script src="cast.js"></script><script src="objects.js"></script><script src="pack-sample.js"></script><script src="sample.js"></script><script src="rest-sample.js"></script>
+<script>
+const c=document.querySelector('canvas').getContext('2d');
+function sheet(t=0){
+ c.fillStyle='#0c090f';c.fillRect(0,0,3400,800);c.imageSmoothingEnabled=false;
+ Cabinet.ids.forEach((id,i)=>{
+   const x=i*200+100;
+   for (let j=0;j<3;j++){
+     let y=160+j*230;
+     const light=c.createRadialGradient(x,y,0,x,y,126);light.addColorStop(0,'#34222e');light.addColorStop(1,'#100b1500');
+     c.fillStyle=light;c.fillRect(x-132,y-135,264,270);
+     const image=Cabinet.get(id,[-.03,.72+Math.sin(t)*.61,-.4][j],[.25,.39,.18][j]);
+     if(j===2)c.filter='brightness(0)';
+     c.drawImage(image,x-95,y-95,190,190);c.filter='none';
+     c.font='21px KaiTi';c.textAlign='center';c.fillStyle='#e2c395';
+     c.fillText(packSample[id]?.name||({'HRT-0002':'双瓣裂心','HRT-0003':'沉钟慢心'})[id]||courtSample.cast.find(m=>m.id===id)?.name||(id==='spring'?'养血庭 · 回充瓶':'常搏凡心'),x,43);
+     c.font='16px Georgia';c.fillStyle='#9e7661';c.fillText(id==='heart'?'HRT-0001':id==='spring'?'3C':id,x,744)
+   }
+ })
+}
+function spin(t){sheet(t*.001);requestAnimationFrame(spin)}
+if(location.hash==='#still')sheet();else requestAnimationFrame(spin)
+</script>

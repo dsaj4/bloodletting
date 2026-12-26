@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>铜钟、战利品与工坊 · 第一幕场景对照</title>
+<style>
+:root{color-scheme:dark;--gold:#edca89;--rule:#49362d;--muted:#bca795}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 30% -10%,#271512,transparent 62%),#0a090d;color:#e6d7c1;font:15px/1.66 "Microsoft YaHei UI",sans-serif}
+main{width:min(94%,1450px);margin:auto;padding:24px 0 32px}
+header,nav,footer,.toolbar,.links,.track,.ctrl{display:flex;align-items:center;flex-wrap:wrap;gap:6px 18px}
+header,.toolbar,footer{justify-content:space-between}
+header{padding-bottom:18px}
+h1,h2{font-family:STKaiti,KaiTi,serif;color:#f3d8ab;margin:0;line-height:1.25;font-weight:500}
+h1{font-size:clamp(25px,3vw,42px);letter-spacing:.09em}
+.eyebrow,.num{color:#d29962;letter-spacing:.17em;font:12px/2 Cambria,serif}
+.eyebrow{letter-spacing:.18em;margin-bottom:4px}
+a{color:var(--gold);text-decoration:none;border-bottom:1px solid #77533a}
+a:hover{color:white}
+a.go{display:inline-block;padding:7px 22px;border:1px solid #b88450;background:#571e19;color:#ffe5aa}
+nav{border-block:1px solid var(--rule);gap:0;margin:0 0 16px}
+button{background:none;color:#c8b4a1;cursor:pointer;font:inherit;border:0;padding:8px 13px}
+button:hover{background:#2a201e;color:white}
+:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+nav button{padding:10px 0;flex:1;font-size:15px;white-space:nowrap}
+nav button[aria-pressed=true]{color:var(--gold);background:linear-gradient(0deg,#57332870,transparent);box-shadow:inset 0 -2px #db9f63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 244px;gap:24px}
+.viewer{min-width:0}
+.toolbar{min-height:41px;margin-bottom:9px}
+.ctrl{gap:0}
+.ctrl button{font-size:14px;padding:4px 12px;border:1px solid var(--rule);margin-left:-1px}
+.ctrl button[aria-pressed=true]{color:#23150f;background:var(--gold);border-color:var(--gold)}
+#glass{position:relative;display:grid;place-items:center;aspect-ratio:16/9;background:#050508;border:1px solid var(--rule);isolation:isolate;overflow:hidden}
+#glass img,video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#glass.small img,#glass.small video{width:34%;height:34%;margin:auto}
+#glass.gray{filter:grayscale(1)}
+#glass img{cursor:ew-resize;user-select:none}
+[hidden]{display:none!important}
+aside{padding-top:44px}
+h2{margin:6px 0 14px;font-size:27px}
+p{margin:0 0 16px}
+aside p{font-size:15px;line-height:1.9}
+.note{color:var(--muted);border-top:1px solid var(--rule);padding-top:13px;font-size:13px}
+.links{margin-top:14px;font-size:14px}
+footer{color:var(--muted);margin:18px 0 0;padding-top:12px;border-top:1px solid var(--rule);font-size:13px}
+.track{gap:12px}
+#strip{display:flex;gap:7px;margin-top:10px;overflow-x:auto;padding:2px}
+#strip button{padding:0;width:max(82px,calc((100% - 49px)/8));flex:none;position:relative;border:1px solid transparent}
+#strip img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#070609;opacity:.66}
+#strip button[aria-pressed=true]{border-color:var(--gold)}
+#strip button[aria-pressed=true] img,#strip button:hover img{opacity:1}
+@media(max-width:880px){main{padding:15px 0}.grid{display:block}aside{padding-top:16px}.links{margin-top:4px}nav button{flex:1 0 20%;font-size:14px;padding:8px 0}.toolbar{gap:8px}.ctrl button{padding:5px 9px}header{gap:12px}h2{font-size:24px;margin-top:2px}aside p{margin-bottom:10px}#strip button{width:84px}}
+</style>
+<main>
+<header>
+<div><div class="eyebrow">BLOODLETTING　 /　 ACT I　　 12.18</div><h1>铜钟、战利品与工坊</h1></div>
+<div class="track"><a href="../2026-12-18-baseline/index.html">美术基准</a><a href="scenes.mp4">34 秒实录</a><a class="go" href="../2026-12-18-pack/demo.html?seed=24">进入第一幕　↗</a></div>
+</header>
+<nav aria-label="选择画面" id="tabs"></nav>
+<div class="grid">
+<section class="viewer" aria-label="相同操作下的画面对比">
+<div class="toolbar">
+<div class="ctrl" id="switches"><button id="past">改前</button><button id="now">本轮</button></div>
+<span id="videoTime" class="num" hidden>00:34　 /　 30 FPS</span>
+<div class="ctrl"><button id="gray" aria-pressed="false">灰度</button><button id="small" aria-pressed="false">缩略</button><button id="expand">全屏</button></div>
+</div>
+<div id="glass"><img id="original" draggable="false" hidden alt=""><img id="current" draggable="false" alt=""><video hidden muted controls playsinline preload="metadata" src="scenes.mp4"></video></div>
+<div id="strip" aria-label="缩略图"></div>
+</section>
+<aside aria-live="polite">
+<div class="num" id="count"></div><h2 id="name"></h2>
+<p id="brief"></p><p class="note" id="condition"></p>
+<div class="links"><a id="open">原大画面 ↗</a><a id="play">试玩分景 ↗</a></div>
+<div class="links" id="extras"></div>
+</aside>
+</div>
+<footer><span>点击画面切换改前与本轮　·　← → 翻页　·　G 灰度　·　T 缩略</span><span>第一幕 · 场景与操作　　<a href="../../../../../../explorations/EXP-011-scenes/review.html">全部分景</a></span></footer>
+</main>
+<script>
+const list=[
+ ['cover','标题','title','烛光里的铜钟和皮书','铜钟的钟口、拱纹和内舌分开受光。手册换上暗红压纹皮、铜包角与旧书扣。点钟试音，翻书看内页。','标题出现后 2.24 秒。两侧物件和中央祭台使用同一档像素颗粒。'],
+ ['book','手册','manual','翻到第三页','书脊、角饰和封面相接。页脚为页码留出空隙。双刃下的红色法阵标明当前位置，旁边写明工坊操作。','按 I 打开手册，向右翻两页。合上手册后回到标题。'],
+ ['above','提起','loot','保持拿起时的大小','器物从水面移到箱口上方，宽度和朝向保持不变。提起途中确认或手动拖入时，也沿用当时的姿势。','复用首战记录，左侧战利品选中后 608 毫秒确认。画面取自确认后 912 毫秒。'],
+ ['inside','入箱','loot','箱沿遮住器物','视线跟着器物向下。下半截先被箱沿挡住，最后才看不见整件。凝血仍可单独领取。','同一件战利品，确认后 1.12 秒。入箱完成只增加一件库存。'],
+ ['start','起点','map','从红色法阵出发','刚进地图还没有访问过地点，法阵上方是一枚菱形。两条亮起的路分别通往双刃和盾牌。','种子 24。点击开始游戏后跳过标题转场。'],
+ ['route','回图','map','法阵跟着落脚点走','从首战回到地图，双刃依然可见，下方亮起红色法阵。下一站有两条路线，左侧去工坊，右侧去血契。','回放 1A 后，从地图选择 2A。经过工坊后，红色法阵会出现在锻台下方。'],
+ ['pick','购买','workshop','在吊盘上直接买','单击第三件货物，台前显示报价和付款后的余额。双击同一件购买。慢点、换目标或取消都不会扣款。','此次有 17 凝血。货架上的商品与右上角的换货操作彼此独立。'],
+ ['mod','锻造','forge','留在锻造页选效果','先选上排器物，再单击下排效果。下方显示创击和余额的变化。直接双击同一效果即可开炉，选错可以换。','在第二件器物上单击创击后 256 毫秒。此时仍有 17 凝血，确认后剩 11。'],
+ ['movie','实录','demo','从标题到锻台','点钟、翻书、带走战利品，再到工坊用心血买货，花凝血精修旧器，最后回到地图。','种子 24，1280 × 720，无声。剪去首战。约 12 秒看入箱，19 秒看购买，25 秒看锻造。']
+];
+const $=id=>document.getElementById(id), video=document.querySelector('video');
+let at=0,old=false;
+function on(button,yes){button.setAttribute('aria-pressed',String(yes))}
+function version(v){
+ old=v;
+ $('original').hidden=!v||!video.hidden;
+ $('current').hidden=v||!video.hidden;
+ on($('past'),v);on($('now'),!v);
+ $('open').href=video.hidden?(v?$('original'):$('current')).src:video.src
+}
+function select(n){
+ at=(n+list.length)%list.length;
+ const [id,tab,scene,label,brief,note]=list[at],movie=id==='movie';
+ video.pause();video.hidden=!movie;
+ $('videoTime').hidden=!movie;
+ $('switches').hidden=movie;
+ $('count').textContent=String(at+1).padStart(2,'0')+'  /  09';
+ $('name').textContent=label;
+ $('brief').textContent=brief;
+ $('condition').textContent=note;
+ const live=movie||scene==='forge'||scene==='workshop';
+ $('play').href=live?'../2026-12-18-pack/demo.html?seed=24':'../../../../../../explorations/EXP-011-scenes/'+scene+'/index.html';
+ $('play').textContent=live?'试玩整局 ↗':'试玩分景 ↗';
+ $('open').textContent=movie?'打开实录 ↗':'原大画面 ↗';
+ $('extras').replaceChildren();
+ const extra={route:[['离开工坊','after-shop']],pick:[['心血支付','buy-blood']],mod:[['炉火亮起','forge-fire'],['余额不足','insufficient']]};
+ for(const [title,file] of extra[id]||[]){
+  const a=document.createElement('a');a.textContent=title;a.href=file+'.png';$('extras').append(a)
+ }
+ if(!movie){
+  $('current').src='new-'+id+'.png';$('current').alt='本轮 · '+label;
+  $('original').src='old-'+id+'.png';$('original').alt='改前 · '+label
+ }
+ version(old);
+ for(const el of [$('tabs'),$('strip')])Array.from(el.children).forEach((b,i)=>on(b,i===at));
+ if(!movie){
+  const row=$('strip'),thumb=row.children[at],x=thumb.getBoundingClientRect().left-row.getBoundingClientRect().left;
+  if(x<0||x+thumb.clientWidth>row.clientWidth)row.scrollLeft+=x-(row.clientWidth-thumb.clientWidth)/2
+ }
+}
+list.forEach(([key,tab],n)=>{
+ const b=document.createElement('button');b.textContent=tab;b.onclick=()=>select(n);$('tabs').append(b);
+ if(key==='movie')return;
+ const t=document.createElement('button'),img=new Image();img.alt=tab;img.src='new-'+key+'.png';
+ t.append(img);t.onclick=b.onclick;$('strip').append(t)
+});
+$('past').onclick=()=>version(true);$('now').onclick=()=>version(false);
+$('glass').onclick=e=>{if(e.target.tagName==='IMG')version(!old)};
+for(const key of ['gray','small'])$(key).onclick=()=>on($(key),$('glass').classList.toggle(key));
+$('expand').onclick=()=>document.fullscreenElement?document.exitFullscreen():$('glass').requestFullscreen();
+document.onkeydown=e=>{
+ if(e.ctrlKey||e.altKey||e.metaKey||e.target===video)return;
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();select(at+(e.key==='ArrowLeft'?-1:1))}
+ if(e.key.toLowerCase()==='g')$('gray').click();
+ if(e.key.toLowerCase()==='t')$('small').click();
+ if(e.key==='Escape'&&old)version(false)
+};
+select(Math.max(0,list.findIndex(row=>row[0]===location.hash.slice(1))))
+</script>
+</html>

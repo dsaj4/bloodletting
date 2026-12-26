@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>调流工坊 · 图标与信息层次</title>
+<style>
+*{box-sizing:border-box}
+body{color-scheme:dark;margin:0;background:#08070a;color:#e3ceaf;font:15px/1.5 'Microsoft YaHei',sans-serif}
+main{width:min(100%,1600px,calc((100dvh - 122px)*16/9));margin:8px auto 0}
+header,footer,nav{display:flex;flex-wrap:wrap;align-items:center;gap:5px 15px}
+header,footer{justify-content:space-between;padding:8px 13px}
+h1{margin:0;font:600 17px Georgia,'SimSun',serif;letter-spacing:1px}
+nav{gap:4px}
+button{border:none;font:inherit;color:inherit;cursor:pointer;background:transparent;padding:6px 10px}
+nav button{color:#b3a195;border-bottom:2px solid transparent}
+button:hover,button:focus-visible,a:hover{color:#fff3c9}
+:focus-visible{outline:1px solid #efd194}
+[aria-pressed=true]{color:#ffdda1;border-color:#df9a56}
+#view{position:relative;aspect-ratio:16/9;line-height:0;isolation:isolate;container-type:inline-size;user-select:none}
+img{display:block;width:100%;position:absolute;inset:0;pointer-events:none}
+#view.gray{filter:grayscale(1)}
+#base{visibility:hidden}
+#view.old #base{visibility:visible}
+#view.old #hints{display:none}
+#hints button{position:absolute;padding:0;width:5.25%;height:6.5%;transform:translate(-50%,-50%);top:78.5%;cursor:help}
+#hints button:hover,#hints button:focus{border-bottom:2px solid #c59c5b}
+#hints div{position:absolute;bottom:25%;left:35%;transform:translateX(-50%);white-space:nowrap;color:#f8e6c8;line-height:1.5;text-shadow:0 2px 4px black;font-size:clamp(12px,1.36cqw,22px);background:radial-gradient(ellipse closest-side,#0a0610ff 50%,#0a0610e0 75%,transparent);padding:1.5% 6%}
+footer{color:#b9a89c;font-size:13px}
+a{color:#dfbc82;text-underline-offset:4px}
+@media(max-width:900px),(max-height:600px){main{width:100%;margin-top:0}nav{gap:2px}button{padding:5px 6px}header,h1{font-size:14px}footer,h1{width:100%}}
+@media(max-width:680px){#hints div{left:40%;white-space:normal;width:65%;text-align:center;background:#100a11ed}nav button{font-size:12px}}
+</style>
+<main>
+<header>
+<h1>调流工坊　·　图标试稿</h1>
+<nav aria-label="场景状态"><button>看货</button><button>凝血验货</button><button>心血验货</button></nav>
+<nav aria-label="对照"><button id="swap" aria-pressed="false">看现行版</button><button id="gray" aria-pressed="false">灰度</button></nav>
+</header>
+<section id="view" aria-label="工坊同帧 UI 对照">
+<img id="idea" alt=""><img id="base" alt="">
+<div id="hints"></div>
+</section>
+<footer><span id="help"></span><a href="browse.png" target="_blank" rel="noopener">打开原图</a></footer>
+</main>
+<script>
+const $=s=>document.querySelector(s), all=[...document.querySelectorAll('nav:first-of-type button')];
+const view=$('#view'),swap=$('#swap'),gray=$('#gray'),hints=$('#hints');
+const pairs=[
+ ['browse','current',[]],
+ ['gold','original-gold',[[27,'容量 8'],[33,'创击 14']]],
+ ['blood','original-blood',[[24.2,'容量 4'],[29.1,'创击 3'],[35,'按全炉创击的 60% 额外强灌，受盾挡也有效。']]]
+];
+let index=0, fixed=false, pressed=false;
+function update(){
+ const old=fixed||pressed;
+ view.classList.toggle('old',old);swap.textContent=old?'看图标稿':'看现行版';swap.setAttribute('aria-pressed',old);
+ $('footer a').href=pairs[index][+old]+'.png';
+ $('#help').textContent='同帧静态对照　·　按住空格切换　·　'+(index&&!old?'指向或点按台面左侧的属性图标查看解释':'数字键 1–3 切换状态');
+}
+function choose(i){
+ index=i;const [name,base,slots]=pairs[i];
+ all.forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
+ $('#idea').src=name+'.png';$('#base').src=base+'.png';
+ $('#idea').alt='图标试稿 · '+all[i].textContent;$('#base').alt='现行画面 · '+all[i].textContent;
+ hints.replaceChildren();
+ const tip=document.createElement('div');tip.hidden=true;tip.setAttribute('role','tooltip');hints.append(tip);
+ for(const [x,t] of slots){
+   const b=document.createElement('button');b.setAttribute('aria-label',t);b.style.left=x+'%';if(t.length>8)b.style.width='7.4%';
+   b.onpointerenter=b.onfocus=b.onclick=()=>{tip.style.left=(t.length>8||innerWidth<680?'38':x)+'%';tip.textContent=t;tip.hidden=false};
+   b.onpointerleave=b.onblur=()=>{tip.hidden=true};hints.append(b);
+ }
+ update();
+}
+all.forEach((b,i)=>b.onclick=()=>choose(i));
+swap.onclick=()=>{fixed=!fixed;update()};
+gray.onclick=()=>gray.setAttribute('aria-pressed',view.classList.toggle('gray'));
+window.onkeydown=e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey)return;
+ if(e.key==='Escape'){document.activeElement.blur();hints.firstChild.hidden=true}
+ if(e.code==='Space'){e.preventDefault();pressed=!fixed;update()}
+ if(/^[123]$/.test(e.key))choose(+e.key-1)
+};
+window.onblur=()=>{pressed=false;update()};
+window.onkeyup=e=>{if(e.code==='Space'){pressed=false;update()}};
+choose(0);
+</script>
+</html>

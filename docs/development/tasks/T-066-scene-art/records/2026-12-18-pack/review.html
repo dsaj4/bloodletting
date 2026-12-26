@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>Bloodletting · 背包试摆</title>
+<style>
+*{box-sizing:border-box}html,body{background:#060509;color:#ae977e;margin:0;height:100%;overflow:hidden}
+body{display:grid;grid-template-rows:1fr auto}iframe{width:100%;height:100%;min-height:0;border:0;display:block}
+nav{background:#110d10;border-top:1px solid #372421;display:flex;justify-content:center;align-items:center;gap:12px;min-height:52px;padding:6px;flex-wrap:wrap;font:14px/1.5 "Microsoft YaHei",sans-serif}
+nav[hidden]{display:none}button,select{font:inherit;cursor:pointer;color:#beaa92;background:transparent;padding:6px 10px;border:0;border-bottom:1px solid transparent}select{color-scheme:dark;background:#191115}
+button:hover,select:hover{color:#e7d6ba}button[aria-pressed=true]{color:#ffdfa5;border-color:#bd7146}
+i{height:15px;border-left:1px solid #4a3530}span{font-size:12px;color:#a89983} @media(max-width:1100px){span{display:none}nav{gap:3px}}@media(max-width:600px){nav{font-size:12px}button,select{padding:4px}}
+</style></head><body>
+<iframe id="desk" title="试摆，按 B 收好背包，点航标实战"></iframe>
+<nav id="strip" aria-label="仅供审阅">
+<button data-mode="0">原貌</button><button data-mode="1">A　侧栏读数</button><button data-mode="2">B　就地试摆</button><i></i>
+<select id="fixture" aria-label="切换试摆样本，会重置摆放">
+<option value="pocket">合炉与暂存</option><option value="initial">真实首战</option><option value="solo">单锤承血</option><option value="join">骨锤合盾</option>
+<option value="split">宽瓶双口</option><option value="tower">窄瓶圣物</option><option value="overflow">超额暂存</option></select>
+<button id="reset">重置</button><button id="gray">灰度</button><i></i>
+<span>P 预演　空格暂停　Q 旋转　U 撤回　B 回图</span><button id="hide" title="在背包内按 H 恢复审阅栏">隐藏 H</button></nav>
+<script>
+const markup=/*DESK*/"";
+const choices=document.querySelectorAll('[data-mode]'),desk=document.getElementById('desk'),fixture=document.getElementById('fixture');
+let current=2,gray=false;
+function specimenChoice(){return {mode:current,sample:fixture.value}}
+function mark(){for(const x of choices)x.setAttribute('aria-pressed',Number(x.dataset.mode)===current)}
+function mode(n){current=n;mark();desk.contentWindow.showPackMode?.(n);desk.contentWindow.focus()}
+function reset(){desk.srcdoc=markup;desk.onload=()=>desk.contentWindow.focus()}
+function toggleStrip(){const el=document.getElementById('strip');el.hidden=!el.hidden;desk.contentWindow.focus()}
+for(const x of choices)x.onclick=()=>mode(+x.dataset.mode);
+document.getElementById('gray').onclick=e=>{gray=!gray;desk.style.filter=gray?'grayscale(1)':'';e.target.setAttribute('aria-pressed',gray);desk.contentWindow.focus()};
+document.getElementById('reset').onclick=fixture.onchange=reset;
+document.getElementById('hide').onclick=toggleStrip;
+document.addEventListener('keydown',e=>{if(e.code==='KeyH')toggleStrip()});
+mark();reset();
+</script></body></html>

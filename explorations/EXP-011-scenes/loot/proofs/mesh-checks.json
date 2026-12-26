@@ -1,0 +1,71 @@
+{
+  "defaultCompared": {
+    "loot": [
+      "duel",
+      "track",
+      "tilt",
+      "impact",
+      "stream",
+      "boil",
+      "rise",
+      "choice"
+    ],
+    "elite": [
+      "duel",
+      "track",
+      "tilt",
+      "impact",
+      "stream",
+      "boil",
+      "rise",
+      "choice"
+    ]
+  },
+  "projection": {
+    "loot": {
+      "frames": 481,
+      "opening": 1.3933298959045715e-14,
+      "projection": 6.661699472617325e-11,
+      "contact": 7.460698725481052e-14,
+      "mouth": 1.2710574864626038e-13,
+      "pitchChange": 0.29472749529206005
+    },
+    "elite": {
+      "frames": 481,
+      "opening": 1.9845236565174673e-14,
+      "projection": 6.413582771227443e-11,
+      "contact": 9.769962616701378e-14,
+      "mouth": 1.6077746776921858e-13,
+      "pitchChange": 0.3151891599357973
+    }
+  },
+  "receipts": {
+    "loot": {
+      "at": "1A",
+      "stash": [
+        "VSL-0006"
+      ],
+      "gold": 12,
+      "extra": 0,
+      "next": [
+        "2A",
+        "2B"
+      ]
+    },
+    "elite": {
+      "at": "3B",
+      "stash": [
+        "VSL-0003",
+        "VSL-0004",
+        "VSL-0014"
+      ],
+      "gold": 26,
+      "extra": 1,
+      "next": [
+        "4A",
+        "4B"
+      ]
+    }
+  },
+  "errors": []
+}

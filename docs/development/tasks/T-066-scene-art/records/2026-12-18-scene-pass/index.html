@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>灯船、炉火与航迹 · 第一幕场景对照</title>
+<style>
+:root{color-scheme:dark;--gold:#edca89;--rule:#49362d;--muted:#bca795}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 30% -10%,#271512,transparent 62%),#0a090d;color:#e6d7c1;font:15px/1.66 "Microsoft YaHei UI",sans-serif}
+main{width:min(94%,1450px);margin:auto;padding:24px 0 32px}
+header,nav,footer,.toolbar,.links,.track,.ctrl{display:flex;align-items:center;flex-wrap:wrap;gap:6px 18px}
+header,.toolbar,footer{justify-content:space-between}
+header{padding-bottom:18px}
+h1,h2{font-family:STKaiti,KaiTi,serif;color:#f3d8ab;margin:0;line-height:1.25;font-weight:500}
+h1{font-size:clamp(25px,3vw,42px);letter-spacing:.09em}
+.eyebrow,.num{color:#d29962;letter-spacing:.17em;font:12px/2 Cambria,serif}
+.eyebrow{letter-spacing:.18em;margin-bottom:4px}
+a{color:var(--gold);text-decoration:none;border-bottom:1px solid #77533a}
+a:hover{color:white}
+a.go{display:inline-block;padding:7px 22px;border:1px solid #b88450;background:#571e19;color:#ffe5aa}
+nav{border-block:1px solid var(--rule);gap:0;margin:0 0 16px}
+button{background:none;color:#c8b4a1;cursor:pointer;font:inherit;border:0;padding:8px 13px}
+button:hover{background:#2a201e;color:white}
+:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+nav button{padding:10px 0;flex:1;font-size:15px;white-space:nowrap}
+nav button[aria-pressed=true]{color:var(--gold);background:linear-gradient(0deg,#57332870,transparent);box-shadow:inset 0 -2px #db9f63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 244px;gap:24px}
+.viewer{min-width:0}
+.toolbar{min-height:41px;margin-bottom:9px}
+.ctrl{gap:0}
+.ctrl button{font-size:14px;padding:4px 12px;border:1px solid var(--rule);margin-left:-1px}
+.ctrl button[aria-pressed=true]{color:#23150f;background:var(--gold);border-color:var(--gold)}
+#glass{position:relative;display:grid;place-items:center;aspect-ratio:16/9;background:#050508;border:1px solid var(--rule);isolation:isolate;overflow:hidden}
+#glass img,video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#glass.small img,#glass.small video{width:34%;height:34%;margin:auto}
+#glass.gray{filter:grayscale(1)}
+#glass img{cursor:ew-resize;user-select:none}
+[hidden]{display:none!important}
+aside{padding-top:44px}
+h2{margin:6px 0 14px;font-size:27px}
+p{margin:0 0 16px}
+aside p{font-size:15px;line-height:1.9}
+.note{color:var(--muted);border-top:1px solid var(--rule);padding-top:13px;font-size:13px}
+.links{margin-top:14px;font-size:14px}
+footer{color:var(--muted);margin:18px 0 0;padding-top:12px;border-top:1px solid var(--rule);font-size:13px}
+.track{gap:12px}
+#strip{display:flex;gap:7px;margin-top:10px;overflow-x:auto;padding:2px}
+#strip button{padding:0;width:max(86px,12%);flex:none;position:relative;border:1px solid transparent}
+#strip img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#070609;opacity:.66}
+#strip button[aria-pressed=true]{border-color:var(--gold)}
+#strip button[aria-pressed=true] img,#strip button:hover img{opacity:1}
+@media(max-width:880px){main{padding:15px 0}.grid{display:block}aside{padding-top:16px}.links{margin-top:4px}nav button{flex:1 0 20%;font-size:14px;padding:8px 0}.toolbar{gap:8px}.ctrl button{padding:5px 9px}header{gap:12px}h2{font-size:24px;margin-top:2px}aside p{margin-bottom:10px}#strip button{width:84px}}
+</style>
+<main>
+<header>
+<div><div class="eyebrow">BLOODLETTING　 /　 ACT I　　 12.18</div><h1>灯船、炉火与航迹</h1></div>
+<div class="track"><a href="../2026-12-18-baseline/index.html">美术基准</a><a href="workshop.mp4">17 秒实录</a><a class="go" href="../2026-12-18-pack/demo.html?seed=24">进入第一幕　↗</a></div>
+</header>
+<nav aria-label="选择画面" id="tabs"></nav>
+<div class="grid">
+<section class="viewer" aria-label="同帧比较">
+<div class="toolbar">
+<div class="ctrl" id="switches"><button id="past">改前</button><button id="now">本轮</button></div>
+<span id="videoTime" class="num" hidden>00:17　 /　 24 FPS</span>
+<div class="ctrl"><button id="gray" aria-pressed="false">灰度</button><button id="small" aria-pressed="false">缩略</button><button id="expand">全屏</button></div>
+</div>
+<div id="glass"><img id="original" draggable="false" hidden alt=""><img id="current" draggable="false" alt=""><video hidden muted controls playsinline preload="metadata" src="workshop.mp4"></video></div>
+<div id="strip" aria-label="缩略图"></div>
+</section>
+<aside aria-live="polite">
+<div class="num" id="count"></div><h2 id="name"></h2>
+<p id="brief"></p><p class="note" id="condition"></p>
+<div class="links"><a id="open">原大画面 ↗</a><a id="play">试玩分景 ↗</a></div>
+<div class="links" id="extras"></div>
+</aside>
+</div>
+<footer><span>点击画面切换改前与本轮　·　← → 翻页　·　G 灰度　·　T 缩略</span><span>场景试作 · 待审阅　　<a href="../../../../../../explorations/EXP-011-scenes/review.html">全部分景</a></span></footer>
+</main>
+<script>
+const list=[
+ ['start','起航','map','先找到船灯','灯暖，水冷。侧墙和水面的横纹压低了亮度，起点留下和航行时相同的船灯与倒影。','种子 24，尚未进战。看船头和左右两个首战航标。'],
+ ['route','选路','map','从船头看向工坊','鼠标移到左侧锻台，亮箭头从船边指过去。右侧仍能认出血契，远处的路没有跟着亮起。','1A 领取凝血后，心血 51.33 L，凝血 17。指向 2A 后 256 毫秒。'],
+ ['sail','行船','map','船离开原位','船灯、水纹和尾迹一同移向 2A。看航迹能否从出发点接到船尾。','沿用上一帧的路线，点击 2A 后 352 毫秒。'],
+ ['upgrade','精修','forge','付款之前','锻台沿用验货时的简洁图标。左边写明创击的变化，右边预告扣除 6 凝血后的余额。','2A 精修第一件，选中创击后 160 毫秒。凝血将从 17 变为 11。'],
+ ['lift','吐还','forge','卷须把它送回来','火光留在炉膛和桌缝。卷须的亮纹顺着弯曲方向断开，越靠近手中的货物，动作越容易跟上。','承接精修，付款后 3.424 秒。查看放回台前和余额变化的先后。'],
+ ['carry','交货','workshop','从右盘到台前','这次从右边交货。卷须从炉口探出，穿过吊盘前方，绕到货物底下。付款后的资源栏保持在原位。','另一局相同起点。先花 14 凝血，再付 7 L 心血。第二次付款后 1.2 秒。'],
+ ['ledger','账页','ledger','按航标回想来路','从地图借来八枚航标。指向一站就能看见进场时的心血和凝血，点一下可留在这一站。战斗站会点亮对应战报。','独立通关样本 bell。进入时定位到最后一站。箭头键逐站浏览，回车选定。'],
+ ['lost','窄屏','ledger','只走过一站','一战落败只印一枚航标。账页下端保留合上和导出记录两个入口。','独立落败样本 loss，390 × 844。另附八站账页在同宽屏幕上的实拍。'],
+ ['movie','实录','workshop','看完整的一次交接','从 1A 回图，到 2A 精修、吐还，再从右盘购买。指针标出鼠标位置，画面按游戏时钟连续采集。','种子 24，1280 × 720，静音。约 7 秒开始锻造，14 秒后交货。']
+];
+const $=id=>document.getElementById(id), video=document.querySelector('video');
+let at=1,old=false;
+function on(button,yes){button.setAttribute('aria-pressed',String(yes))}
+function version(v){
+ old=v;
+ $('original').hidden=!v||!video.hidden;
+ $('current').hidden=v||!video.hidden;
+ on($('past'),v);on($('now'),!v);
+ $('open').href=video.hidden?(v?$('original'):$('current')).src:video.src
+}
+function select(n){
+ at=(n+list.length)%list.length;
+ const [id,tab,scene,label,brief,note]=list[at],movie=id==='movie';
+ video.pause();video.hidden=!movie;
+ $('videoTime').hidden=!movie;
+ $('switches').hidden=movie;
+ $('count').textContent=String(at+1).padStart(2,'0')+'  /  09';
+ $('name').textContent=label;
+ $('brief').textContent=brief;
+ $('condition').textContent=note;
+ $('play').href='../../../../../../explorations/EXP-011-scenes/'+scene+'/index.html';
+ $('open').textContent=movie?'打开实录 ↗':'原大画面 ↗';
+ $('extras').replaceChildren();
+ for(const [title,file] of (id==='lost'||id==='ledger')?[['选中听潮','tide'],['窄屏八站','phone']]:scene==='map'?[['滚到终点','summit']]:[]){
+  const a=document.createElement('a');a.textContent=title;a.href='new-'+file+'.png';$('extras').append(a)
+ }
+ if(!movie){
+  $('current').src='new-'+id+'.png';$('current').alt='本轮 · '+label;
+  $('original').src='old-'+id+'.png';$('original').alt='改前 · '+label
+ }
+ version(old);
+ for(const el of [$('tabs'),$('strip')])Array.from(el.children).forEach((b,i)=>on(b,i===at));
+ if(!movie)$('strip').children[at].scrollIntoView({block:'nearest',inline:'nearest'})
+}
+list.forEach(([key,tab],n)=>{
+ const b=document.createElement('button');b.textContent=tab;b.onclick=()=>select(n);$('tabs').append(b);
+ if(key==='movie')return;
+ const t=document.createElement('button'),img=new Image();img.alt=tab;img.src='new-'+key+'.png';
+ t.append(img);t.onclick=b.onclick;$('strip').append(t)
+});
+$('past').onclick=()=>version(true);$('now').onclick=()=>version(false);
+$('glass').onclick=e=>{if(e.target.tagName==='IMG')version(!old)};
+for(const key of ['gray','small'])$(key).onclick=()=>on($(key),$('glass').classList.toggle(key));
+$('expand').onclick=()=>document.fullscreenElement?document.exitFullscreen():$('glass').requestFullscreen();
+document.onkeydown=e=>{
+ if(e.ctrlKey||e.altKey||e.metaKey||e.target===video)return;
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();select(at+(e.key==='ArrowLeft'?-1:1))}
+ if(e.key.toLowerCase()==='g')$('gray').click();
+ if(e.key.toLowerCase()==='t')$('small').click();
+ if(e.key==='Escape'&&old)version(false)
+};
+select(1)
+</script>
+</html>

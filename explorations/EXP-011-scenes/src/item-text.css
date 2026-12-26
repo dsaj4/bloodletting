@@ -1,0 +1,46 @@
+/* Rule lines sit in the unoccupied part of each painting. No hit rectangles. */
+.itemText{position:absolute;pointer-events:none;text-align:center;left:50%;transform:translateX(-50%);
+  color:#f3dfbf;font:24px/1.4 var(--body);letter-spacing:.2px;width:840px;
+  text-shadow:0 2px 2px #030107,0 0 6px #030106,0 0 10px #060208;
+  font-variant-numeric:tabular-nums;text-wrap:balance;line-break:strict}
+.itemText>div{position:relative;isolation:isolate}
+.itemText>div::before{content:"";position:absolute;inset:-14px -72px;z-index:-1;
+  background:linear-gradient(90deg,transparent,#0b060bdb 17%,#0b060beb 49%,#0b060bdb 83%,transparent);
+  mask-image:linear-gradient(transparent,#000 19%,#000 81%,transparent)}
+.itemText b{display:inline-flex;color:#ffe0a0;align-items:center;gap:15px;font:bold 29px/1.25 var(--serif);letter-spacing:.1em}
+.itemText b::before,.itemText b::after{content:"";width:94px;height:6px;background:linear-gradient(90deg,transparent,#b07940 77%,#e9c386);
+  clip-path:polygon(0 39%,86% 39%,92% 0,100% 50%,92% 100%,86% 61%,0 61%)}
+.itemText b::after{transform:scaleX(-1)}
+.itemText span{display:block;margin-top:5px}
+.itemText small{font:20px var(--body);color:#acdcd2;margin-left:14px}
+.itemText .improved span::before{content:"原文　";color:#d2af84;font-size:.84em}
+.itemText.shelf{top:758px;width:824px}
+.itemText.smith{top:63px;width:842px}
+#stage:has(.itemText.smith) #place{visibility:hidden}
+#stage:has(.smithPart:nth-of-type(9)) .itemText.smith{top:17px;font-size:22px}
+.itemText.bag{top:698px;width:510px;left:1302px;font-size:22px;line-height:1.35}
+.itemText.bag>div::before{inset:-7px -24px;background:linear-gradient(90deg,transparent,#09060ce0 10% 90%,transparent)}
+.itemText.bag span{margin-top:0}
+.itemText.bag b{display:none}
+.itemText.bag small{display:block;font-size:18px;margin:0;line-height:1.29}
+.itemText.bag.enlarged{top:694px;font-size:25px}
+.itemText.award{top:473px;width:796px}
+.itemText.award>div::before{inset:95px -46px -13px}
+.itemText.award span{margin-top:63px}
+.itemText.award.enlarged{font-size:28px;width:864px}
+.itemText.garden{top:154px}
+.itemText.blade{top:359px;left:315px;width:480px}
+.itemText.tide{top:129px;width:1126px;display:flex;gap:72px;align-items:start;font-size:23px}
+.itemText.tide>div{flex:1}
+.itemText.tide>div:first-child{order:1}
+:is([data-motion="claim"],[data-motion="pour"],[data-motion="oath"],[data-motion="flood"],[data-motion="leave"],[data-motion="tend"]) .itemText,
+.loot.dragging .itemText{visibility:hidden}
+body:has(#stage:is([hidden],[data-motion="claim"],[data-motion="pour"],[data-motion="oath"],[data-motion="flood"],[data-motion="leave"],[data-motion="tend"],.loot.dragging)) .itemText.below{visibility:hidden}
+.itemText.below:is(.award,.shelf,.smith,.bag,.garden,.blade,.tide){position:fixed;top:var(--below);left:50%;width:min(94vw,560px);
+  padding:8px 4px 12px;font-size:clamp(14px,4.1vw,19px);line-height:1.45;display:block;letter-spacing:0;text-wrap:pretty}
+.itemText.below>div+div{margin-top:14px}
+.itemText.below>div::before{display:none}
+.itemText.below b{display:inline-flex;font-size:1.15em;gap:8px}
+.itemText.below b::before,.itemText.below b::after{width:37px}
+.itemText.below span{margin-top:4px}
+.itemText.below small{display:block;font-size:.94em;margin:3px 0 0}

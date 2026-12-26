@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>背包、精英与碎瓶 · 第一幕实机对照</title>
+<style>
+:root{color-scheme:dark;--bone:#f8e2ba;--ink:#09070a;--gilt:#c49054;--edge:#55372b;--muted:#b6a492}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 67% 0%,#231217,transparent 66%),var(--ink);min-height:100vh;color:var(--bone);font:15px/1.6 "Microsoft YaHei",sans-serif}
+.wrap{width:min(96vw,1560px);margin:auto;padding:20px 14px 26px}
+header,nav,.caption,footer,.title{display:flex;align-items:center;gap:19px;flex-wrap:wrap}
+header{justify-content:space-between;margin:0 0 15px}
+h1,h2{margin:0;font:600 29px/1.35 KaiTi,STKaiti,SimSun,serif;letter-spacing:.08em}
+h2{font-size:21px}
+.title small,.counter,footer{font:14px/1.6 Georgia,SimSun,serif;color:var(--gilt);letter-spacing:.08em}
+a,button{font:inherit;text-decoration:none;color:var(--bone);cursor:pointer}
+a:hover,button:hover{color:#fff7df;background:#4d261f61}
+a.primary{border:1px solid #a07647;background:#54201d;padding:6px 20px;box-shadow:inset 0 0 0 3px #180e0f}
+button{border:1px solid transparent;background:transparent;padding:6px 16px}
+button.active{background:#63222057;border-color:#936136;color:#ffdf9b}
+:focus-visible{outline:2px solid #ffe0a2;outline-offset:2px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 228px;gap:22px}
+#view{position:relative;width:100%;aspect-ratio:16/9;background:#050305;outline:1px solid var(--edge);overflow:hidden}
+#view::after{content:"";position:absolute;inset:0;border:1px solid #e7b0601f;pointer-events:none}
+img,video{width:100%;height:100%;position:absolute;inset:0;object-fit:contain;display:block}
+[hidden]{display:none!important}
+#split{width:100%;margin:0;accent-color:#d69c53;cursor:ew-resize}
+#divider{height:100%;position:absolute;top:0;width:1.5px;background:#f9d394;pointer-events:none;box-shadow:0 0 8px #13080a}
+#compare{margin-top:11px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px}
+#tools{display:flex;align-items:center;gap:8px;margin:10px 0 3px;flex-wrap:wrap}
+.caption{gap:12px;margin:9px 0 4px}
+p{color:#c9b59f;margin:5px 0}
+aside{display:flex;flex-direction:column;gap:2px}
+aside button{text-align:left;border-bottom:1px solid #37232b;padding:8px;display:flex;align-items:center;gap:14px}
+aside button b{font:15px Georgia;color:var(--gilt);min-width:21px}
+#film{width:100%;margin-bottom:6px;padding:11px 12px}
+#film b{color:#ffe795}
+footer{margin-top:15px;justify-content:space-between;border-top:1px solid var(--edge);padding-top:13px;letter-spacing:.02em;color:var(--muted)}
+footer nav{gap:14px}
+#slow{margin-left:auto}
+#still{cursor:ew-resize;touch-action:pan-y;position:absolute;inset:0;user-select:none}
+#still img{pointer-events:none}
+@media(max-width:1080px){.wrap{width:100%;padding:15px}main{grid-template-columns:1fr;gap:12px}aside{display:grid;grid-template-columns:repeat(auto-fit,minmax(156px,1fr))}#film{padding:8px;margin:0}aside button{gap:4px}header{gap:8px}}
+@media(max-width:560px){h1{font-size:23px}.title{gap:8px}.wrap{padding:9px}button,#tools button{padding:6px}#tools{gap:3px}#slow{margin-left:0}aside{grid-template-columns:repeat(2,minmax(0,1fr))}body{font-size:14px}header nav{gap:15px}h2{font-size:19px}}
+</style>
+<div class="wrap">
+<header>
+  <div class="title"><small>第一幕　/　12.19</small><h1>背包、精英与碎瓶</h1></div>
+  <nav><a href="handling.mp4">打开实录</a><a href="../2026-12-18-pack/index.html">背包试摆</a><a class="primary" href="../2026-12-18-pack/demo.html">从标题试玩　›</a></nav>
+</header>
+<main>
+<section>
+ <div id="view">
+  <video id="movie" controls playsinline preload="metadata" poster="now-elite.png" src="handling.mp4" aria-label="34.9 秒实机录制，含新增动作声"></video>
+  <div id="still" hidden><img id="old" alt="改前"><img id="current" alt="本轮"><i id="divider"></i></div>
+ </div>
+ <div id="compare" hidden>
+  <button id="before">改前</button><input aria-label="改前画面所占比例" type="range" id="split" min="0" max="100" value="0"><button id="after">本轮</button>
+ </div>
+ <div id="tools">
+   <button data-t="0">背包</button><button data-t="7.54">精英进场</button><button data-t="15.97">最后一击</button>
+   <button data-t="19.24">撞桌</button><button data-t="23.95">战利品</button><button data-t="29.42">工坊</button>
+   <button id="slow">半速</button><button id="back" aria-label="上一帧">‹ 帧</button><button id="forward" aria-label="下一帧">帧 ›</button>
+ </div>
+ <div class="caption"><span id="count" class="counter"></span><h2 id="topic"></h2></div>
+ <p id="note" aria-live="polite"></p>
+</section>
+<aside id="menu" aria-label="实录与原大画面对照"></aside>
+</main>
+<footer>
+ <span>1280 × 720　·　种子 24　·　两版均使用相同输入与取景时间</span>
+ <nav><a href="now-refined-lens.png">精修</a><a href="now-relic-narrow.png">竖屏</a><a href="now-blade.png">试刃</a><a href="now-tide.png">听潮</a><a href="now-court.png">养血庭</a></nav>
+</footer>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const items=[
+ ['movie','实机录像','实机片段 · 34.9 秒','镜头依次取自初始背包、指定 3B 入口和实际打赢的 1A。战利品收下后沿同一局到 2A。声音单独保留本轮新增的动作声，游玩时还有原有的战斗声。'],
+ ['pack','背包选中','背包 · 重击骨锤','选中器物的下方直接排出完整效果。保留容量、创击和流向。右上小钟与标题页共用声音开关。'],
+ ['lift','拿起与碰撞','拖动 · 经过占用格','原位留暗印，器物跟随手势抬起。经过骨锤时红色叉号提示此处不可放，松手回到原位。'],
+ ['elite','精英俯身','3B · 进入后 1.12 秒','同一时刻，精英先俯身扶桌，链坠还在摆动。左侧留给后续对白。3B 与 6B 均会自动衔接，不出现整备页。'],
+ ['lower','悬空瓶底','1A · 进入后 1.11 秒','左瓶还差 50 毫秒触桌，右瓶仍在移动。现在只看见木纹和刻环。投影在各自触桌后出现。'],
+ ['impact','第一道裂纹','1A · 最后一击','沿用转镜前的停留时间。裂纹从敌瓶的受力点往外分叉，第一批细屑脱离，下一镜保留同一处裂纹。'],
+ ['seam','转镜血位','1A · 转镜后 0.25 秒','接上张最后一击。两瓶沿用刚才的积血，敌瓶约 21.25 / 50。看右侧血面、左侧骨锤和两颗悬心。'],
+ ['wide','宽瓶接镜','3B · 转镜后 0.25 秒','指定 3B 入口，带穿盾骨锤打赢。敌方积血 12 / 56，七件器物和沉钟慢心随镜头接续。'],
+ ['glass','破口与飞片','撞桌后约 0.19 秒','瓶壁上的缺口和 26 块飞片来自同一次切分。细屑先散开，血从缺口和瓶口分别流下。'],
+ ['wide-impact','宽瓶撞桌','3B · 击碎宽瓶','同一场精英战。瓶跟撞桌后，受力点附近崩落的碎片和外圈裂纹沿瓶身一同转向。'],
+ ['bounce','碎片回弹','撞桌后约 0.36 秒','各片独立翻转，先后触桌、回弹和滑停。桌边原有的碎片留在瓶身后面。'],
+ ['loot','战利品','战利品 · 斜嘴导流皿','点选就能读到减流、持续时间与旋转方向。放大镜继续放大原文，收取仍走勾印或拖入箱子。'],
+ ['shop','工坊报价','2A · 破甲骨锥皿','单击看原文和报价，双击同件购买。付款前可以换看其他器物。'],
+ ['forge','锻造预览','锻造 · 重击骨锤','上方读原文，下方看本次变化和花费。单击预览，双击对应效果确认。']
+];
+const movie=$('movie'),range=$('split'),current=$('current');
+let active=0;
+function reveal(value){
+  range.value=Math.round(Math.min(100,Math.max(0,value)));
+  current.style.clipPath='inset(0 0 0 '+range.value+'%)';
+  $('divider').style.left=range.value+'%';
+  $('divider').hidden=+range.value===0||+range.value===100;
+  $('before').classList.toggle('active',+range.value===100);
+  $('after').classList.toggle('active',+range.value===0)
+}
+function openScene(i,link=true){
+  active=i;
+  const [id,name,topic,note]=items[i];
+  if(i){
+    movie.pause();
+    $('old').src='before-'+id+'.png';current.src='now-'+id+'.png';
+    $('old').alt=name+' · 改前';current.alt=name+' · 本轮';
+    reveal(0)
+  }
+  $('still').hidden=$('compare').hidden=!i;
+  movie.hidden=$('tools').hidden=!!i;
+  $('count').textContent=i?String(i).padStart(2,'0')+' / '+(items.length-1):'30 FPS';
+  $('topic').textContent=topic;$('note').textContent=note;
+  Array.from($('menu').children).forEach((el,j)=>{
+    el.classList.toggle('active',i===j);el.setAttribute('aria-pressed',String(i===j))
+  });
+  if(link)history.replaceState(null,'','#'+id)
+}
+items.forEach(([id,name],i)=>{
+  const button=document.createElement('button');
+  button.id=i?'go-'+id:'film';
+  const mark=document.createElement('b');
+  mark.textContent=i?String(i).padStart(2,'0'):'▷';
+  button.append(mark,name);button.onclick=()=>openScene(i);$('menu').append(button)
+});
+function locate(){
+  openScene(Math.max(0,items.findIndex(a=>a[0]===location.hash.slice(1))),false)
+}
+window.addEventListener('hashchange',locate);
+$('before').onclick=()=>reveal(100);$('after').onclick=()=>reveal(0);
+range.oninput=()=>reveal(range.value);
+const drag=e=>{
+  const r=$('still').getBoundingClientRect();
+  reveal((e.clientX-r.left)*100/r.width)
+};
+$('still').onpointerdown=e=>{$('still').setPointerCapture(e.pointerId);drag(e)};
+$('still').onpointermove=e=>{if($('still').hasPointerCapture(e.pointerId))drag(e)};
+for(const button of document.querySelectorAll('[data-t]')){
+  button.onclick=()=>{movie.currentTime=Number(button.dataset.t);movie.play().catch(()=>{})}
+}
+function step(n){
+  movie.pause();movie.currentTime=Math.max(0,Math.min(movie.duration||34.9,(Math.round(movie.currentTime*30)+n)/30))
+}
+$('back').onclick=()=>step(-1);$('forward').onclick=()=>step(1);
+$('slow').onclick=()=>{
+  movie.playbackRate=movie.playbackRate===1?.5:1;
+  $('slow').classList.toggle('active',movie.playbackRate!==1);
+  $('slow').textContent=movie.playbackRate===1?'半速':'恢复原速'
+};
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.altKey||e.metaKey||e.target===range||e.target===movie)return;
+  if(active===0&&[',','.'].includes(e.key)){step(e.key==='.'?1:-1);return}
+  if(active&&e.key.toLowerCase()==='a')reveal(+range.value===0?100:0);
+  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+    e.preventDefault();openScene((active+(e.key==='ArrowRight'?1:-1)+items.length)%items.length)
+  }
+});
+locate()
+</script>
+</html>

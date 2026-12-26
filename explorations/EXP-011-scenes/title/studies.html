@@ -1,0 +1,106 @@
+<!doctype html><meta charset="utf-8"><title>无人祭台 · 构图对照</title>
+<style>body{background:#0c0b10;color:#c8b492;margin:14px;font:17px SimSun,serif}
+main{display:grid;grid-template-columns:repeat(2,560px);gap:10px 14px}
+figure{margin:0}canvas{display:block;image-rendering:pixelated;filter:grayscale(1);width:560px}figcaption{padding:10px 15px}#paint{display:none}</style>
+<canvas id="paint"></canvas><main></main>
+<script src="../src/cast.js"></script><script src="../src/ink.js"></script>
+<script src="../title/front-type.js"></script><script src="../title/reliquary.js"></script>
+<script>
+const black='#08080c',darken='#141317',low='#25252a',mid='#57555d',mist='#968f8d',lit='#e6dac7';
+function line(points,col=black,w=5){stroke(points,col,w)}
+function rect(x,y,w,h,col=black){c.fillStyle=col;c.fillRect(x,y,w,h)}
+function pair(f){for(const i of [1,-1])at(i===1?0:1600,0,()=>f(i),i,1)}
+function draw(name,bg){
+ const el=document.createElement('figure'),z=document.createElement('canvas');
+ z.width=640;z.height=360;el.append(z);document.querySelector('main').append(el);
+ el.insertAdjacentHTML('beforeend','<figcaption>'+name+'</figcaption>');
+ c=z.getContext('2d');c.scale(.4,.4);rect(0,0,1600,900);
+ bg();
+ pair(()=>{
+   line([615,-25,733,212],darken,17);line([615,-25,733,212],mist,5);
+   light(85,489,193,'#bdad96',.53);line([90,706,90,501],mid,67);oval(90,470,9,22,lit);
+   line([157,725,157,600],low,39);oval(153,569,8,20,lit)
+ });
+ oval(800,192,173,173,black,mid,13);
+ for(let i=0;i<36;i++)at(800,192,()=>line([0,142,0,i%3?176:211],mist,4),1,1,i*PI/18);
+ oval(800,192,146,146,low,mist,6);
+ Reliquary.draw(0,.6,0);Inscription.word();
+ c.textAlign='center';c.font='bold 36px SimSun';c.fillStyle=lit;c.fillText('放 血 仪 式',800,572);
+ oval(801,732,380,110,darken,mid,3);
+ shape([565,718,632,662,979,662,1035,718,977,769,623,769],low,mist,6);c.fillStyle=lit;c.fillText('开 始 游 戏',800,726);
+ shape([1111,690,1361,671,1419,756,1150,789],low,mid,5);
+ oval(332,751,90,49,low,mid,5)
+}
+function rose(x,y,r){
+ at(x,y,()=>{
+  oval(0,0,r,r,low,black,24);
+  for(let n=0;n<22;n++)at(0,0,()=>{
+    shape([0,140,-32,r-81,0,r-16,32,r-81],mid,darken,9)
+  },1,1,2*PI*n/22);
+  oval(0,0,r*.78,r*.78,null,darken,14)
+ })
+}
+draw('Ⅰ　潮水没过柱廊　／　高窗斜光与水中倒影',()=>{
+ rose(800,190,321);
+ pair(()=>{
+  light(286,220,254,'#dad2c6',.71);
+  for(let n=0;n<3;n++){
+   let x=238+n*46;
+   shape([x-17,317,x-17,102,x,55-(n%2)*25,x+17,102,x+17,317],mist,darken,7);
+   line([x,92,x,321],mid,5)
+  }
+  for(let n=0;n<5;n++){
+   const x=60+n*91;
+   line([x-250,-45,x-89,61,x-25,137,x,235,x,405],darken,26);
+   line([x-249,-56,x-80,53,x-14,124,x+12,230,x+12,405],mid,4)
+  }
+  shape([196,172,358,87,589,339,414,339],'#cfd4dc3b',null);
+  rect(0,323,510,193,darken);
+  for(let i=0;i<82;i++){let x=noise(i)*393+89;rect(x,324+noise(i+6)*155,noise(i+1)*69,3,i%4?low:mid)}
+  rect(0,0,106,469);rect(115,0,21,477,low)
+ })
+});
+draw('Ⅱ　崖上群塔　／　远峰切入雾海',()=>{
+ light(798,252,911,'#e2ddd3',.77,.45);
+ for(let k=0;k<3;k++)for(let i=0;i<52;i++){
+  let x=noise(i+110*k)*1700-50,y=240+noise(i+110*k+9)*110+k*62-abs(x-800)*.134;
+  shape([x-53,504,x-38,y+57,x-10,y+17,x,y-75*noise(i+4),x+18,y,x+47,492],[mid,low,darken][k],null)
+ }
+ pair(()=>{
+  for(let i=0;i<9;i++){
+   let x=12+i*34,h=57+noise(i)*166;
+   shape([x-23,358,x-17,h,x-8,h-17,x,h-103,x+15,h,x+19,358],darken,black);
+   line([x,h+13,x,h+72],mist,4)
+  }
+  shape([0,115,236,292,345,347,445,547,0,652],black,null)
+ })
+});
+draw('Ⅲ　碎裂的星盘　／　层层咬合的金属与石环',()=>{
+ for(let j=0;j<7;j++)at(800,382,()=>{
+  const r=385+j*79;
+  oval(0,0,r,r,null,j%2?low:darken,64);
+  oval(0,0,r+26,r+26,null,mid,4);
+  for(let i=0;i<81;i++)at(0,0,()=>line([-9,r-24,2,r+14,11,r-19],i%3?black:mid,6),1,1,i*PI/68+j*.7)
+ });
+ pair(()=>{for(const j of [0,57])line([18+j,-45,225+j,216,619,294],black,23)});
+ light(799,163,447,'#bdb9b9',.52)
+});
+draw('Ⅳ　悬桥　／　崩塌的双拱与天井',()=>{
+ light(801,160,798,'#cacacd',.62,.78);
+ pair(()=>{
+  rect(0,0,233,609,darken);
+  for(let i=0;i<5;i++)rect(263+53*i,0,28,623,low);
+  for(let j=0;j<2;j++){
+   line([24,345,285,279,593,266],darken,39);
+   for(let i=0;i<6;i++){
+    let x=70+i*93;
+    line([x,430,x,338,x+42,284,x+90,330,x+90,414],darken,23)
+   }
+   c.translate(0,131)
+  }
+  line([0,-108,202,-261,279,-268,453,-204,564,-112,600,49],black,48);
+  line([177,-262,198,-9,352,143],black,56);
+  line([283,-269,296,-130,591,1],darken,7)
+ })
+});
+</script>
