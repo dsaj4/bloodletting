@@ -7,12 +7,12 @@ status: 进行中
 review: 不适用
 owner: 游戏核心设计长期探索对话
 updated: 2026-12-26
-stage: 第一阶段 · 核对主动延迟与背包换位的重合
-summary: 检验奖励前移、成型时的压制和输入容错。复查改变供水顺序的收益能否由原有背包操作获得。
-recent_change: 同件前移时两种起手收益可相反。24 例全程压制怕漏按，另有 309 个精英入场漏按获益。
+stage: 第一阶段 · 检验抽水构筑的成本和回报
+summary: 供水、背包和容量对照完成。复核五类配合里抽水件触发与实战回报的落差。
+recent_change: 16 L 供水次序只在部分敌人前有利。439 次救回中有 392 次能靠既有重排解决。
 baseline: T-080 1feb5a5 · 第一幕 act1-20261221-r1
 branch: codex/core-design
-change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-resilience.md
+change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-delta.md
 ---
 
 # T-084 游戏核心设计长期探索与自主迭代
@@ -39,6 +39,8 @@ change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-resil
 - [ ] 汇总第一幕结论，再研究三幕连续成长。设计建议、采纳、实施与验证分别登记。
 
 ## 过程记录
+
+2026-12-26 接续 4e29591，完成[供水、合法重排与专追容量](records/2026-12-26-delta.md)。对第二个精英有效的操作用在其他敌人上常反失。抽水有明显风险，继续做同供给对照。
 
 2026-12-26 接续 2fdde00，完成[奖励前移](records/2026-12-26-advance.md)、[成型后的表现](records/2026-12-26-ceiling.md)和[输入容错](records/2026-12-26-resilience.md)。慢反应时漏掉同一次上炉指令能救回 309 个精英入场，也反失 150 个。下一步复核供水机制和操作替代。
 

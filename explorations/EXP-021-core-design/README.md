@@ -5,9 +5,9 @@ subtype: exploration
 status: 探索中
 review: 待审阅
 updated: 2026-12-26
-summary: 核心设计探索入口。检验奖励前移、成型时的压制和输入容错。复查改变供水顺序的收益能否由原有背包操作获得。
-recent_change: 同件前移时两种起手收益可相反。24 例全程压制怕漏按，另有 309 个精英入场漏按获益。
-change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-resilience.md
+summary: 核心设计探索入口。供水、背包和容量对照完成。复核五类配合里抽水件触发与实战回报的落差。
+recent_change: 16 L 供水次序只在部分敌人前有利。439 次救回中有 392 次能靠既有重排解决。
+change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-delta.md
 ---
 
 # EXP-021 游戏核心设计长期探索
@@ -31,6 +31,8 @@ change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-resil
 | 玩家体验 | 先记录玩家的预测、选择理由和败因，再换局面看能否自行调整。模拟不能证明爽感 |
 
 ## 已知结论与未决问题
+
+[供水与换位，含战斗答案](../../docs/development/tasks/T-084-core-design/records/2026-12-26-delta.md)。额外按钮可能重复背包已有的作用，专追容量未通吃。
 
 [提前领一件](../../docs/development/tasks/T-084-core-design/records/2026-12-26-advance.md)对两套起手可能作用相反。[成型表现](../../docs/development/tasks/T-084-core-design/records/2026-12-26-ceiling.md)看挂钟与打断分工，[容错](../../docs/development/tasks/T-084-core-design/records/2026-12-26-resilience.md)区分漏按、补按和主动错开。
 
