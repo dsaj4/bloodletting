@@ -5,9 +5,9 @@ subtype: exploration
 status: 探索中
 review: 待审阅
 updated: 2026-12-26
-summary: 核心设计探索入口。从出发复核首次判断和重排可达性，按真实出手纠正旧样本，再查关底前的奖励与投资价值。
-recent_change: 纠正 37 对中只有 3 对五档实际出手。4480 个新出发条件中，重排可再双过 899 个分岔。
-change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-reach.md
+summary: 核心设计探索入口。修订离线短样，实击与逐帧复核通过。检验末段选奖及养血亭对通关、重炮和成长的影响。
+recent_change: 替换首版的等待超时样本，新局面两种时机均有实击，复核 2433 次输入和 16 种摆法。
+change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-cove.md
 ---
 
 # EXP-021 游戏核心设计长期探索
@@ -31,6 +31,8 @@ change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-reach
 | 玩家体验 | 先记录玩家的预测、选择理由和败因，再换局面看能否自行调整。模拟不能证明爽感 |
 
 ## 已知结论与未决问题
+
+[第二版短样，含答案](../../docs/development/tasks/T-084-core-design/records/2026-12-26-cove.md)替换旧局面，两种选择都能实际发动。保留可选重排和跳过。
 
 [样本纠正与重排范围，含答案](../../docs/development/tasks/T-084-core-design/records/2026-12-26-reach.md)。旧 37 对只有 3 对五档均确有首击，4,056 个新抵达里另有 899 个可以换位或留仓双过。
 

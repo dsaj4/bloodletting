@@ -29,7 +29,7 @@ const js=[
 assert(!/<\/script/i.test(js));
 const template=src('index.html');
 const html=template.replace('/*INLINE_CSS*/',()=>src('theme.css')).replace('/*INLINE_SCRIPT*/',()=>js);
-assert(html.includes('const BL =')&&html.includes('T084-COVE-1'));
+assert(html.includes('const BL =')&&html.includes('T084-COVE-2'));
 mkdirSync('.tmp/t084-r1',{recursive:true});
 const dest='.tmp/t084-r1/Bloodletting-T084.html';
 writeFileSync(dest,html);

@@ -49,7 +49,8 @@ export function review(log) {
     return row;
   });
   const auto=log.layouts.map(({upper,stored,matches})=>{
-    assert([2,3,4,5].includes(upper)&&[0,2,3,4,5].includes(stored));
+    const equipped=hero.items.filter(p=>p.x).map(p=>p.uid);
+    assert(equipped.includes(upper)&&[0,...equipped].includes(stored));
     const spec=formation(B,hero,upper,stored);
     assert.deepEqual(matches.map(m=>m.foe),['rush','elite']);
     return {upper,stored,unchanged:upper===2&&!stored,wins:matches.map(m=>replay(m,spec,false).won)};

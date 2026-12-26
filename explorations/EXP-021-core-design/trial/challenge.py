@@ -94,7 +94,7 @@ with sync_playwright() as api:
     act('retry')
     assert run()['frozen']
     page.keyboard.press('Space')
-    assert run(100)['frame']==1658
+    assert run(110)['frame']==1718
     page.keyboard.press('Space')
     assert run(30)['frozen']
     page.keyboard.press('f')
@@ -102,6 +102,13 @@ with sync_playwright() as api:
     assert page.locator('#panel .win').count()==1
     act('next')
     act('start')
+    assert run()['frame']==1058
+    act('pause')
+    assert run(110)['frame']==1718
+    act('commit')
+    assert run(350)['phase']=='result'
+    assert page.locator('#panel .loss').count()==1
+    act('retry')
     assert run()['frame']==1058
     act('pause')
     assert run(300)['phase']=='result'
@@ -115,7 +122,8 @@ with sync_playwright() as api:
     assert page.locator('#record').evaluate('el=>el.selectionEnd===el.value.length')
     close_modal()
     data=save('declined')
-    assert not data['layouts'] and [s['win'] for s in data['fights']]==[False,True,False]
+    assert not data['layouts'] and [s['win'] for s in data['fights']]==[False,True,False,False]
+    assert [s['first']['frame'] for s in data['fights'][1:3]]==[1718,1718]
     assert data['fights'][0]['expect']=='出乎意料'
     assert data['fights'][0]['input']['via']=='scene'
     assert data['fights'][-1]['press'] is None
@@ -126,8 +134,8 @@ with sync_playwright() as api:
     act('resetPack')
     assert run(0)['upper']==2
     valid=[]
-    for top in (2,3,4,5):
-        for away in (0,2,3,4,5):
+    for top in (2,3,4,6):
+        for away in (0,2,3,4,6):
             if top==away:
                 continue
             act('upper',top)
@@ -147,12 +155,14 @@ with sync_playwright() as api:
                 valid.append((top,away))
             width_check()
             act('repack')
-    assert valid==[(3,2),(3,5)],valid
+    assert valid==[(2,4),(2,6),(4,2),(4,3),(4,6)],valid
     act('done')
     data=save('coverage')
     assert len(data['layouts'])==16
-    capped=data['layouts'][2]['matches'][1]['shots'][-1]
-    assert capped['shield']==28 and capped['added']==8
+    for pack in data['layouts']:
+        for match in pack['matches']:
+            for s in match['shots']:
+                assert s['shield']-6*s['shell']+s['added']<=36 and 0<=s['leftBells']<=5
     assert not errors, errors
     print(browser.version, 'loss-retry-win, no input, pause, no clipboard, voluntary exit, 16 layouts, 8 widths passed')
     browser.close()

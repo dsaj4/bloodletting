@@ -47,8 +47,9 @@ def start():
 def first():
     start()
     shot('decision')
-    act('gear', 4)
+    act('gear', 3)
     assert page.get_by_role('dialog').is_visible()
+    assert '破壳' in page.locator('#dialogBody').inner_text()
     page.keyboard.press('Escape')
     assert status()['frozen'] and status()['frame'] == 1058
     if compact:
@@ -74,7 +75,7 @@ def second():
         act('commit')
     else:
         page.keyboard.press('f')
-    assert 1658 <= status()['press'] <= 1849
+    assert 1664 <= status()['press'] <= 2065
     until("s.phase==='result'")
     assert status()['first'] == status()['press']
 
@@ -112,9 +113,9 @@ with sync_playwright() as api:
     act('skip')
     assert status()['phase'] == 'paired'
     act('repack')
-    act('upper', 3)
+    act('upper', 4)
     act('store', 2)
-    assert status()['upper'] == 3 and status()['stored'] == 2
+    assert status()['upper'] == 4 and status()['stored'] == 2
     act('pair')
     act('pause')
     assert status()['frozen']
@@ -135,7 +136,9 @@ with sync_playwright() as api:
     data = json.loads(dest.read_bytes())
     assert data['notes'] == '试航测试 <test>'
     assert all(f['win'] for f in data['fights'])
-    assert [[s['self'] for s in item['matches']] for item in data['layouts']] == [['14.37','0'],['14.42','9.23']]
+    assert [[s['self'] for s in item['matches']] for item in data['layouts']] == [['17.62','0'],['12.02','3.52']]
+    fired=next(f for f in data['fights'] if f['foe']=='rush')['first']
+    assert fired['bells']==5 and fired['leftBells']==4
     shot('finish')
     page.click('#restart')
     act('reset')

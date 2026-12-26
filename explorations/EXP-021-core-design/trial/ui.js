@@ -2,7 +2,7 @@ const TrialUI=(()=>{
   'use strict';
   const by=id=>document.getElementById(id);
   const text=(id,s)=>{const n=by(id);if(n&&n.textContent!==String(s))n.textContent=s};
-  const ids=[2,5,4,3];
+  const ids=LabData.hero.items.filter(p=>p.x).sort((a,b)=>b.y-a.y||a.x-b.x).map(p=>p.uid);
   const heroes=Object.fromEntries(LabData.hero.items.map(p=>[p.uid,p]));
   const index=id=>heroes[id].n;
   const title=id=>BL.cards[index(id)].name;
@@ -14,10 +14,10 @@ const TrialUI=(()=>{
     elite:'能筑起重盾，血泵还能给心脏回血。'
   };
   const gear={
-    2:['2 伤害 · 2 护盾','每次造成 2 点伤害，获得 2 点护盾。'],
-    3:['3 伤害 · 2 护盾','每次造成 3 点伤害，获得 2 点护盾。'],
-    4:['2 伤害 · 破壳','造成 2 点伤害。发动前已有至少 6 点护盾时，消耗 6 盾，额外造成 8 点伤害。本次获得的盾不能用于本次破壳。'],
-    5:['12 护盾 · 4 钟','获得 12 点护盾，在敌瓶悬挂 4 口钟，至多 5 口。敌方每次发动器物，按现有钟数受到伤害，再摘去一口。']
+    77:['2 伤害 · 2 护盾','每次造成 2 点伤害，获得 2 点护盾。'],
+    37:['3 伤害 · 2 钟','造成 3 点伤害，在敌瓶悬挂 2 口钟。敌瓶最多挂 5 口钟，每次发动器物时按现有钟数受到伤害，再摘去一口。'],
+    49:['2 伤害 · 破壳','造成 2 点伤害。发动前已有至少 6 点护盾时，消耗 6 盾，额外造成 8 点伤害。本次获得的盾不能用于本次破壳。'],
+    39:['12 护盾 · 4 钟','获得 12 点护盾，在敌瓶悬挂 4 口钟。敌瓶最多挂 5 口钟，每次发动器物时按现有钟数受到伤害，再摘去一口。']
   };
   const blank=()=>({version:LabData.tag,fights:[],layouts:[],notes:''});
   let log=blank(),phase='offer',foe='rush',fight,step=0,upper=2,stored=0;
@@ -46,7 +46,7 @@ const TrialUI=(()=>{
     const order=ids.slice().sort((a,b)=>(a===upper?-3:a===stored?3:0)-(b===upper?-3:b===stored?3:0));
     by('inventory').innerHTML=order.map(id=>button('gear',icon(index(id))+
       '<span><small>'+(id===upper?'上炉':id===stored?'留仓':'底炉')+' · '+BL.cards[index(id)].cap+' L</small>'+
-      '<strong>'+title(id)+'</strong><small>'+gear[id][0]+'</small></span>','gear',id,'title="查看'+title(id)+'"')).join('');
+      '<strong>'+title(id)+'</strong><small>'+gear[index(id)][0]+'</small></span>','gear',id,'title="查看'+title(id)+'"')).join('');
     Art.icons();
     paint();
   }
@@ -76,7 +76,7 @@ const TrialUI=(()=>{
     by('fill').style.width=Math.min(100,ratio*100)+'%';
     by('meter').classList.toggle('live',fight.available());
     const e=BL.effects(g.me,lower,g.foe),timing=fight.releaseIn(lower);
-    text('forecast','基础 '+trim(lower.hit)+' 伤害 · '+trim(lower.shield)+' 盾'+(e.bells?' · '+e.bells+' 钟':''));
+    text('forecast','基础 '+trim(lower.hit)+' 伤害 · '+trim(lower.shield)+' 盾'+(e.bells?' · 至多 '+Math.min(e.bells,5)+' 钟':''));
     text('shell',lower.parts.some(p=>p.n===49)?(timing===0&&e.shell?'此刻可破壳 · 消耗 6 盾多打 8 点':'破壳 · 发动时消耗已有 6 盾多打 8 点'):'');
     if(auto)return;
     const trigger=by('trigger');
@@ -247,7 +247,7 @@ const TrialUI=(()=>{
     for (const s of r.shots) {
       lines.push(sec(s.t)+' 发动时己方 '+trim(s.shield)+' 盾，敌方 '+trim(s.wall)+' 盾。'+
         (s.shell?'消耗 6 盾触发破壳。':'')+'实际直接伤害 '+trim(s.damage)+'，获得 '+trim(s.added)+' 盾。'+
-        (s.blocked?'敌盾挡下 '+trim(s.blocked)+' 点。':'')+(s.bells?'新增 '+s.bells+' 口钟。':''));
+        (s.blocked?'敌盾挡下 '+trim(s.blocked)+' 点。':'')+(s.bells?'挂上 '+s.bells+' 口钟，结算后剩 '+s.leftBells+' 口。':''));
     }
     for(const t of r.dry) lines.push(sec(t)+' 底水见底，底炉脱离浸没。水位要重新涨满一排才能继续从底部充能。');
     lines.sort((a,b)=>parseFloat(a)-parseFloat(b));
@@ -315,7 +315,7 @@ const TrialUI=(()=>{
     pause:()=>pause(!frozen),speed:k=>{speed=Number(k);controls()},
     expect:k=>{log.fights.at(-1).expect=k;result()},
     detail:()=>inspect(log.fights.at(-1)),match:k=>inspect(log.layouts.at(-1).matches[Number(k)]),
-    gear:k=>{const i=Number(k);reveal('<h2 id="modalTitle">'+title(i)+'</h2><p>'+gear[i][1]+'</p>'+
+    gear:k=>{const i=Number(k);reveal('<h2 id="modalTitle">'+title(i)+'</h2><p>'+gear[index(i)][1]+'</p>'+
       '<p>需水 '+BL.cards[index(i)].cap+' L。和其他器物共边时合炉，合计需水量，一起发动。</p>')},
     upper:k=>{upper=Number(k);if (stored===upper)stored=0;pack()},
     store:k=>{if(Number(k)!==upper)stored=stored===Number(k)?0:Number(k);pack()},

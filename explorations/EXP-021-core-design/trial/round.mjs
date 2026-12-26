@@ -1,7 +1,7 @@
 // Shared by Node verification and the standalone page. Always use r1 for combat and settlement conditions.
 // Expose just the four pieces currently deployed in this controlled encounter.
 export function formation(B,spec,upper=2,stored=0) {
-  const order=[5,4,3,2];
+  const order=spec.items.filter(p=>p.x).sort((a,b)=>a.y-b.y||a.x-b.x).map(p=>p.uid);
   if (!order.includes(upper)||stored===upper||stored&&!order.includes(stored)) throw Error('invalid placement');
   const hero=structuredClone(spec);
   let x=1;
@@ -38,7 +38,8 @@ export function round(B,spec,enemy,manual=true) {
     fullAt.delete(g);
     const e=game.events.findLast(v=>v.side===0&&v.type==='fire'&&v.uid===g.id);
     const row={...state,low:g===lower,damage:e?.damage??0,blocked:e?.blocked??0,
-      shell:!!e?.shell,added:g.stat.shield-guard,bells:game.foe.bells-bells};
+      shell:!!e?.shell,added:g.stat.shield-guard,bells:Math.min(5-bells,e?.bells??0),
+      leftBells:game.foe.bells};
     stamps.push(row);
     if (g===lower&&!first) first=row;
   }
