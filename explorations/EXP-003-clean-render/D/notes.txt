@@ -1,0 +1,25 @@
+D 组独立重建说明
+2026-12-12，约 11:00:22 至 11:09:50（本地时间），含测量、编写、预览、修订、编码和检查，共约 9 分半钟。最后一次完整渲染和编码由脚本计时 9.53 秒，不含 Python 启动。
+
+输入与隔离
+唯一视觉输入为本目录 reference.mp4。全部制作、抽帧分析及生成文件均在 C:/Temp/BLStudy-20261212-03/D 内进行。未访问项目目录、其他组或用户个人资料。只使用系统编程工具和程序库，单独安装 ModernGL 与 glcontext 到本目录 lib，未查找或下载艺术素材。未使用模型文件、贴图、图像生成模型、复制像素、描摹帧序列、视频变换或训练。渲染程序仅载入本地代码和程序库，不读取原片、抽帧、测量表或其他视觉素材。第二遍镜头处理的输入仅为第一遍即时生成的帧缓冲。
+
+观察与测量
+用 FFmpeg 以 2 fps 做全景接触表，并看第 0、17、70、143 帧，另在画面中轴对血滴取前 30 帧逐帧和全片隔帧的接触表。NumPy 按红色相对绿蓝分量的优势测心脏跨度、下端高度、落滴和液面，排除部分金色背景，阈值在杯沿处易误检，结合目视重估。对照区域的均值与标准差调节环境光和高光。仅手工提取运动、颜色与空间参数。
+画面中心为一枚链条和血管悬吊的湿润心脏，下方是带宝石、金属花托及玻璃壁的盛血杯。后方有发光轮环、冷色拱廊、烛光和尘粒。近处的柱子向左移，远墙向右移，光环中心约从 x452 移至 x510。杯沿中心 y352 至 y358，半宽约 115 至 120 像素，推近约 4.7%。心脏兼有轻微摆动和转面。
+以零起始帧计，每约 28.8 帧（1.2 秒）搏动一次，约第 0、29、58、86、115 帧为周期起点。每周期约第 4 至 5 帧滴体拉长，第 6 帧脱离，下落按二次曲线估算，第 14 至 15 帧撞击，约第 17 帧溅冠最高，第 20 至 24 帧小滴回落、波纹扩散，下一滴同步长出。全片约五次入杯。
+
+实现与局限
+make.py 负责离屏 OpenGL、两倍边长超采样和 FFmpeg 管道。scene.glsl 用三维隐式曲面、距离场步进、扰动法线与环境高光构成心脏和血管，解析投影绘制金杯与拱廊，程序噪声生成材质和雾尘。镜头按景深层次估算视差与主体转角。lens.glsl 对自主生成的画面做镜头柔化。血流、飞溅、折射和金属反射采用解析近似，没有求解完整流体或多次光传输。枝脉分布、花丝图案、烛光位置、反光与微小形变会和原片不同，飞溅轮廓较规则。
+
+复现
+本机 Python 3.14，Pillow，ModernGL 5.13.0，glcontext 3.0.0，OpenGL 4.3（Intel Graphics），FFmpeg 8.1.1。工作目录及依赖 FFmpeg 可执行文件路径见 make.py，迁移机器需调整 ff。已备有本目录 lib，无需重复安装。
+安装命令（仅缺少依赖时）
+python -m pip install --disable-pip-version-check --no-cache-dir --target "C:/Temp/BLStudy-20261212-03/D/lib" moderngl==5.13.0 glcontext==3.0.0
+单帧快速预览（无超采样）
+python "C:/Temp/BLStudy-20261212-03/D/make.py" 0 17 70 143
+整片渲染
+python "C:/Temp/BLStudy-20261212-03/D/make.py"
+核验
+& "C:/Users/Administrator/AppData/Local/Microsoft/WinGet/Packages/Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe/ffmpeg-8.1.1-full_build/bin/ffprobe.exe" -v error -threads 2 -count_frames -show_entries stream=codec_type,codec_name,width,height,r_frame_rate,duration,nb_read_frames "C:/Temp/BLStudy-20261212-03/D/original.mp4"
+实测仅一条 H.264 视频流，960×540，24/1 fps，6.000000 秒，解码 144 帧，无音轨。

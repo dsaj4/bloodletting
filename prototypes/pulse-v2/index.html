@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bloodletting · 放血</title>
+<link rel="stylesheet" href="style.css">
+<main id="stage">
+ <canvas id="art" width="640" height="360" aria-label="常搏凡心与五乘五透明瓶"></canvas>
+ <header><h1>Bloodletting</h1><div class="rule"><span>放　血</span></div></header>
+ <section id="stats">
+  <div class="eyebrow"><b id="phase">战前整备</b><time id="timer">00:00</time></div>
+  <div class="stat"><i class="icon life"></i>心血<span><strong id="hp">60</strong> / 60 L</span></div>
+  <div class="meter" id="life"><i></i></div>
+  <div class="stat"><i class="icon pour"></i>流速<span><strong id="rate">2.0</strong> L/s</span></div>
+  <div class="stat"><i class="icon wave"></i>瓶底<span><strong id="pool">0</strong> / 50 L</span></div>
+  <div class="meter" id="water"><i></i></div>
+  <div class="stat"><i class="icon ward"></i>护盾<span id="shield">0</span></div>
+  <div class="stat"><i class="icon strike"></i>累计创击<span id="damage">0</span></div>
+ </section>
+ <nav>
+  <button id="sound" title="切换声音" aria-label="切换声音" aria-pressed="true"></button>
+  <button id="expand" title="全屏" aria-label="切换全屏"></button>
+ </nav>
+ <section id="rack">
+  <div class="rule"><span>瓶中器物</span></div>
+  <div id="list"></div>
+  <div id="info" aria-live="polite"></div>
+ </section>
+ <div id="controls">
+  <button id="reset" title="恢复初始布局" aria-label="恢复初始布局">↺</button>
+  <button id="main"><span id="cta">开始放血</span></button>
+  <button id="flip" title="翻转斜嘴方向 (R)" aria-label="翻转斜嘴方向">⇆</button>
+ </div>
+ <div id="tips">拖动器物调整位置　·　右键或 R 翻转斜嘴</div>
+ <div id="notice" role="status"></div>
+</main>
+<script src="flow.js"></script><script src="heart.js"></script><script src="art.js"></script><script src="play.js"></script>
+</html>
