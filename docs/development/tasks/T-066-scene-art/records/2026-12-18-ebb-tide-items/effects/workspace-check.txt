@@ -1,0 +1,150 @@
+
+> bloodletting-workspace@0.1.0 check
+> node workspaces/engineering-tools/tools/check-workspace.mjs && node workspaces/engineering-tools/tools/prepare-art-request.mjs --check && node workspaces/engineering-tools/tools/art.mjs check && npm test
+
+文档八大性质元数据、同类结构门禁、任务身份、修改说明引用与脚本语法检查通过。
+美术工作区校验通过：1 张灰度基准，10 张风格卡，16 张成图、11 张参考、2 张探针。
+{
+  "subjects": 13,
+  "registered": 15,
+  "files": 484,
+  "cards": 86,
+  "proposals": 17,
+  "studies": 6,
+  "samples": 7,
+  "archived": 19
+}
+
+> bloodletting-workspace@0.1.0 test
+> node --test workspaces/engineering-tools/workbench/workbench.test.mjs workspaces/engineering-tools/tools/check-workspace.test.mjs workspaces/engineering-tools/parallel/lab.test.mjs workspaces/engineering-tools/tools/art.test.mjs
+
+✖ dispatch-only allows a minimal receipt and skips lead review materials (131.8103ms)
+✖ dry run, typed sources, unique jobs, independent waves and bounded ports (126.5982ms)
+✖ freeze exports only the assigned prose, protects input and manifest, retry gets independent identity (117.7542ms)
+✖ receipts reject swaps, gaps, traversal and fake media, keep terminal failures, restore by digest (119.9063ms)
+✖ handoff requires filed results and per-job evidence, cannot recommend another route (121.555ms)
+✖ local API hides identity, supports media ranges, rejects cross-origin and stale revisions, retains prior notes (120.0705ms)
+✔ 按编号区分护盾杯、悬心外的盾片与未登记专属试画的内容 (64.4365ms)
+✔ 清单原位归档只排除逐项登记的旧文档，保留以后新建的审图 (9.2463ms)
+✔ 逐文件区分战前限定、历史参考、实机证据与审阅图版 (470.2469ms)
+✔ 变更对照、关联函数、图版尺寸或登记路径时给出明确失败原因 (173.0106ms)
+✔ 文档检查拒绝失效修改记录、无日期通过状态和重复任务身份 (3.6699ms)
+✔ 重新审阅可以保留上次确认日期；模板不按正式任务校验 (0.2701ms)
+✔ recent_change 字段不得超过 100 字上限 (0.2158ms)
+✔ 强制校验八大标准性质白名单、content 必填 subtype 与同类统一章节骨架 (0.3073ms)
+✔ 用途由实际路径决定，探索、过程与主要成果不混淆 (1.5829ms)
+✔ 实体清单保留空目录，忽略占位、依赖、缓存与外部链接，源码不会因此开放 (322.8229ms)
+✔ 界面按用途筛选，目录标签转义，探索材料不会显示成主要成果 (13.0771ms)
+✔ 任务与探索按真实入口识别；未标注状态保持未知 (424.243ms)
+✔ HTTP 展示真实源文件变化，拒绝越界路径、写请求与外部 Host (477.1683ms)
+✔ 原型展示开发入口和指定规格，其他试验文件保持隔离 (118.1947ms)
+✔ 目录链接不能暴露工作区外部资料 (35.55ms)
+工作台已启动：http://127.0.0.1:59326
+保留此窗口；按 Ctrl+C 或关闭窗口可停止工作台。
+✔ 实体工作区读取设计正文，隔离工程源码、依赖和输出 (47.1612ms)
+工作台已运行，直接打开：http://127.0.0.1:59326
+✔ 迁移后的启动器从仓库根服务真实文件，并复用同工作区服务 (1347.7758ms)
+✔ 实际阅读器转义 HTML 与危险链接，并保留表格、勾选和代码 (4.2813ms)
+✔ 项目内 Markdown 引用可定位，没有失效的相对文档链接 (282.7548ms)
+✔ 工作台分别展示认可、工作和旧参考版本，缺失认可字段时不推断 (2.9211ms)
+✔ 待审阅文档显示旧确认日期，修改说明只链接已纳入文档；任务状态筛选来自真实数据 (2.3432ms)
+✔ 主要文档地图按路径聚合现行文档、隔离归档、保证最近修改摘要在 100 字内并支持跳转与转义 (250.0791ms)
+✔ 八大性质分类、五条 Wiki 主线连读与历史归档任务隔离均按源文件实时派生 (269.8736ms)
+✔ POST /api/open 仅允许同源打开已纳入工作区的 Markdown，并拒绝越界、非 md 与跨源请求 (43.7182ms)
+✔ 前端在旧版服务端缺少 wikiLines 时自动前端派生并提示重启，默认渲染本机打开模式 (2.9843ms)
+✔ 轻量审阅无损更新 YAML 审阅状态与多行意见，保留正文与换行并通过工作区门禁校验 (49.8154ms)
+✔ POST /api/review 与 GET /api/review-notes 仅允许同源轻量回写并拒绝非法、跨源与越界请求 (69.3782ms)
+ℹ tests 33
+ℹ suites 0
+ℹ pass 27
+ℹ fail 6
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3946.8823
+
+✖ failing tests:
+
+test at workspaces\engineering-tools\parallel\lab.test.mjs:34:1
+✖ dispatch-only allows a minimal receipt and skips lead review materials (131.8103ms)
+  Error: 来源未获审阅或格式错误 workspaces/gameplay-content/rules/02-three-dimensional-progression.md
+      at must (file:///D:/bloodletting/workspaces/engineering-tools/parallel/batch.mjs:16:40)
+      at add (file:///D:/bloodletting/workspaces/engineering-tools/parallel/batch.mjs:78:3)
+      at plan (file:///D:/bloodletting/workspaces/engineering-tools/parallel/batch.mjs:98:23)
+      at prepare (file:///D:/bloodletting/workspaces/engineering-tools/parallel/batch.mjs:145:10)
+      at build (file:///D:/bloodletting/workspaces/engineering-tools/parallel/lab.test.mjs:23:37)
+      at TestContext.<anonymous> (file:///D:/bloodletting/workspaces/engineering-tools/parallel/lab.test.mjs:37:12)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1103:25)
+      at Test.start (node:internal/test_runner/test:1000:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17)
+
+test at workspaces\engineering-tools\parallel\lab.test.mjs:44:1
+✖ dry run, typed sources, unique jobs, independent waves and bounded ports (126.5982ms)
+  Error: 来源未获审阅或格式错误 workspaces/gameplay-content/rules/02-three-dimensional-progression.md
+      at must (file:///D:/bloodletting/workspaces/engineering-tools/parallel/batch.mjs:16:40)
+      at add (file:///D:/bloodletting/workspaces/engineering-tools/parallel/batch.mjs:78:3)
+      at plan (file:///D:/bloodletting/workspaces/engineering-tools/parallel/batch.mjs:98:23)
+      at TestContext.<anonymous> (file:///D:/bloodletting/workspaces/engineering-tools/parallel/lab.test.mjs:46:10)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1103:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:785:18)
+      at Test.postRun (node:internal/test_runner/test:1232:19)
+      at Test.run (node:internal/test_runner/test:1160:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)
+
+test at workspaces\engineering-tools\parallel\lab.test.mjs:55:1
+✖ freeze exports only the assigned prose, protects input and manifest, retry gets independent identity (117.7542ms)
+  Error: 来源未获审阅或格式错误 workspaces/gameplay-content/rules/02-three-dimensional-progression.md
+      at must (file:///D:/bloodletting/workspaces/engineering-tools/parallel/batch.mjs:16:40)
+      at add (file:///D:/bloodletting/workspaces/engineering-tools/parallel/batch.mjs:78:3)
+      at plan (file:///D:/bloodletting/workspaces/engineering-tools/parallel/batch.mjs:98:23)
+      at prepare (file:///D:/bloodletting/workspaces/engineering-tools/parallel/batch.mjs:145:10)
+      at build (file:///D:/bloodletting/workspaces/engineering-tools/parallel/lab.test.mjs:23:37)
+      at TestContext.<anonymous> (file:///D:/bloodletting/workspaces/engineering-tools/parallel/lab.test.mjs:59:12)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1103:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:785:18)
+      at Test.postRun (node:internal/test_runner/test:1232:19)
+
+test at workspaces\engineering-tools\parallel\lab.test.mjs:82:1
+✖ receipts reject swaps, gaps, traversal and fake media, keep terminal failures, restore by digest (119.9063ms)
+  Error: 来源未获审阅或格式错误 workspaces/gameplay-content/rules/02-three-dimensional-progression.md
+      at must (file:///D:/bloodletting/workspaces/engineering-tools/parallel/batch.mjs:16:40)
+      at add (file:///D:/bloodletting/workspaces/engineering-tools/parallel/batch.mjs:78:3)
+      at plan (file:///D:/bloodletting/workspaces/engineering-tools/parallel/batch.mjs:98:23)
+      at prepare (file:///D:/bloodletting/workspaces/engineering-tools/parallel/batch.mjs:145:10)
+      at build (file:///D:/bloodletting/workspaces/engineering-tools/parallel/lab.test.mjs:23:37)
+      at TestContext.<anonymous> (file:///D:/bloodletting/workspaces/engineering-tools/parallel/lab.test.mjs:84:12)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1103:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:785:18)
+      at Test.postRun (node:internal/test_runner/test:1232:19)
+
+test at workspaces\engineering-tools\parallel\lab.test.mjs:104:1
+✖ handoff requires filed results and per-job evidence, cannot recommend another route (121.555ms)
+  Error: 来源未获审阅或格式错误 workspaces/gameplay-content/rules/02-three-dimensional-progression.md
+      at must (file:///D:/bloodletting/workspaces/engineering-tools/parallel/batch.mjs:16:40)
+      at add (file:///D:/bloodletting/workspaces/engineering-tools/parallel/batch.mjs:78:3)
+      at plan (file:///D:/bloodletting/workspaces/engineering-tools/parallel/batch.mjs:98:23)
+      at prepare (file:///D:/bloodletting/workspaces/engineering-tools/parallel/batch.mjs:145:10)
+      at build (file:///D:/bloodletting/workspaces/engineering-tools/parallel/lab.test.mjs:23:37)
+      at TestContext.<anonymous> (file:///D:/bloodletting/workspaces/engineering-tools/parallel/lab.test.mjs:106:12)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1103:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:785:18)
+      at Test.postRun (node:internal/test_runner/test:1232:19)
+
+test at workspaces\engineering-tools\parallel\lab.test.mjs:119:1
+✖ local API hides identity, supports media ranges, rejects cross-origin and stale revisions, retains prior notes (120.0705ms)
+  Error: 来源未获审阅或格式错误 workspaces/gameplay-content/rules/02-three-dimensional-progression.md
+      at must (file:///D:/bloodletting/workspaces/engineering-tools/parallel/batch.mjs:16:40)
+      at add (file:///D:/bloodletting/workspaces/engineering-tools/parallel/batch.mjs:78:3)
+      at plan (file:///D:/bloodletting/workspaces/engineering-tools/parallel/batch.mjs:98:23)
+      at prepare (file:///D:/bloodletting/workspaces/engineering-tools/parallel/batch.mjs:145:10)
+      at build (file:///D:/bloodletting/workspaces/engineering-tools/parallel/lab.test.mjs:23:37)
+      at TestContext.<anonymous> (file:///D:/bloodletting/workspaces/engineering-tools/parallel/lab.test.mjs:120:36)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1103:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:785:18)
+      at Test.postRun (node:internal/test_runner/test:1232:19)

@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>第一幕声册 · Bloodletting</title>
+<style>
+:root{--paper:#f0dbba;--gold:#dfb478;--dim:#ada093;--rule:#43342e;--red:#ae4237;--serif:STKaiti,KaiTi,"Songti SC",SimSun,serif}
+*{box-sizing:border-box}
+body{margin:0;color:var(--paper);font:15px/1.5 "Microsoft YaHei","PingFang SC",sans-serif;
+ background:radial-gradient(ellipse at 23% -10%,#2a1c1a 0,transparent 56%),linear-gradient(125deg,#130f10,#0c0b0e 72%) fixed;min-height:100vh}
+a,button,input{font:inherit;color:inherit;cursor:pointer}
+a{text-decoration:none}button{background:none;border:0;padding:0;display:inline-flex;align-items:center;justify-content:center}
+button:hover,a:hover{color:#ffdf9b}button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+h1,h2,p,figure{margin:0} [hidden]{display:none!important}
+.shell{width:min(92%,1400px);margin:auto}
+header,.brand,.links,nav,.caption,.transport,.volume,footer,.audioLine,.trackTitle{display:flex;align-items:center}
+header,footer,.caption,.transport,.audioLine{justify-content:space-between}
+header{min-height:86px;border-bottom:1px solid var(--rule);gap:16px}
+.brand{gap:15px}.brand svg{width:33px;height:53px;color:var(--gold);stroke-width:1.2}
+.brand span{font:19px Georgia,serif;letter-spacing:.19em;color:var(--gold)}
+.brand h1{font:bold 20px var(--serif);padding-left:18px;border-left:1px solid #7a5438;letter-spacing:.14em}
+.links{gap:24px;color:#d6b890;font-size:14px}.links a{display:flex;gap:7px;align-items:center}
+.links svg{width:14px;height:14px}.links .game{border:1px solid #926647;padding:9px 16px;color:#f5cf90;
+ background:linear-gradient(120deg,#3f1a19,#241515);box-shadow:inset 0 0 0 3px #1b0d10}
+.links .game:hover{border-color:var(--gold);color:#fff0c8}
+main{display:grid;grid-template-columns:1.12fr 1fr;align-items:start;gap:clamp(32px,5vw,86px);margin:clamp(28px,5vh,70px) 0}
+.player{position:sticky;top:25px;min-width:0}
+.art{position:relative;aspect-ratio:16/9;background:#130d10;box-shadow:0 10px 40px #03030679;outline:1px solid #5d4432;outline-offset:2px}
+.art:before,.art:after{content:"";position:absolute;inset:-3px;pointer-events:none;
+ background:linear-gradient(var(--gold) 0 0) left top/22px 1px,linear-gradient(var(--gold) 0 0) left top/1px 22px,
+ linear-gradient(var(--gold) 0 0) right top/22px 1px,linear-gradient(var(--gold) 0 0) right top/1px 22px;background-repeat:no-repeat}
+.art:after{transform:rotate(180deg)}
+.art img{display:block;width:100%;height:100%;object-fit:contain;position:absolute;image-rendering:auto}
+.caption{margin-top:26px;gap:16px}.trackTitle{gap:14px}
+#number{color:#c29c69;font:italic 24px Georgia}
+h2{font:bold clamp(24px,2vw,34px) var(--serif);letter-spacing:.07em}
+#scene{font-size:14px;color:var(--gold);text-align:right}
+#desc{color:#c0ada1;font-size:14px;line-height:1.8;margin-top:10px;text-wrap:pretty;min-height:3.6em}
+.wave{position:relative;margin:14px 0 3px;height:55px;display:flex;align-items:center}
+#wave{width:100%;height:100%;display:block}
+#seek{opacity:0;position:absolute;inset:0;width:100%;height:100%;margin:0;cursor:ew-resize}
+.wave:focus-within{outline:1px dotted var(--gold);outline-offset:4px}
+.audioLine{font:14px Georgia;color:var(--dim);font-variant-numeric:tabular-nums}
+#elapsed{color:#e7b87b}
+.transport{margin-top:8px;gap:6px}
+.transport>div{display:flex;align-items:center;gap:clamp(6px,1vw,18px)}
+.trackControls button,.volume button{min-width:36px;min-height:40px}
+.trackControls svg{width:22px;height:22px}.trackControls button,.volume button{color:#ddbd8d}
+#play{width:54px;height:54px;border:1px solid #daac68;border-radius:50%;background:radial-gradient(circle at 50% 60%,#8d2026,#45161a);
+ box-shadow:inset 0 0 0 3px #1d0d10,0 2px 16px #79191f38;color:#ffe4ac}
+#play svg{fill:currentColor;stroke-width:1}#play:hover{border-color:#ffeec7}
+#repeat{opacity:.6}#repeat[aria-pressed=true]{opacity:1;color:#ffc56c}
+#vol{width:clamp(76px,9vw,132px);appearance:none;height:24px;touch-action:none;
+  background:linear-gradient(to right,#dca564 var(--at),#644537 var(--at)) no-repeat center/100% 3px}
+#vol::-webkit-slider-thumb{appearance:none;width:12px;height:12px;transform:rotate(45deg);background:#a84c30;border:2px solid #e8ba79;box-shadow:0 0 0 2px #271714}
+#vol::-moz-range-thumb{width:9px;height:9px;transform:rotate(45deg);background:#a84c30;border:2px solid #e8ba79;box-shadow:0 0 0 2px #271714;border-radius:0}
+@media(forced-colors:active){#vol{appearance:auto}}
+nav{justify-content:space-between;border-bottom:1px solid var(--rule);gap:20px}
+nav button{position:relative;gap:9px;padding:3px 2px 17px;color:#baafa0;font:600 18px var(--serif);letter-spacing:.1em}
+nav button span{font:15px Georgia;color:#a18c72;letter-spacing:.04em}
+nav button[aria-pressed=true]{color:#ffd28d}
+nav button[aria-pressed=true]:after{content:"";position:absolute;inset:auto 0 -1px;height:2px;background:#ddad74}
+#list{margin-top:5px}.row{display:grid;grid-template-columns:28px 1.1fr 1fr 40px;gap:12px;width:100%;min-height:clamp(52px,6.9vh,76px);
+ text-align:left;border-bottom:1px solid #352a26b3;color:#dfd1be}
+.row:hover{background:#8e4c2a12}
+.row[aria-current]{color:#ffda9b;background:linear-gradient(90deg,#7a362728,#63321c1f 66%,transparent)}
+.row .n,.row time{font:15px Georgia;color:#998875;text-align:center;letter-spacing:.035em}
+.row b{font:600 clamp(16px,1.3vw,20px) var(--serif);letter-spacing:.04em}
+.row small{color:var(--dim);font:13px/1.45 "Microsoft YaHei",sans-serif}
+.row time{color:#b8a792;text-align:right}
+.row svg{color:#de9f64;margin:auto;vertical-align:middle;width:18px;height:18px}
+#list h3{display:flex;align-items:center;gap:13px;margin:24px 0 11px;font:600 17px var(--serif);color:#e0b981;letter-spacing:.06em}
+#list h3:before{content:"";display:block;width:6px;height:6px;background:var(--red);transform:rotate(45deg)}
+#list h3:after{content:"";height:1px;flex:1;background:var(--rule)}
+.pads{display:flex;flex-wrap:wrap;gap:7px}
+.pad{gap:5px;padding:8px 11px;color:#cdb9a3;font-size:14px;border:1px solid #49382f;background:#271d1b55}
+.pad svg{width:13px;height:13px;color:#ba9769}.pad:hover{border-color:#a87c4c}
+.pad[aria-current]{color:#ffdea7;border-color:#cb8c60;background:#581e1e73}
+footer{padding:15px 0 20px;gap:10px 22px;flex-wrap:wrap;border-top:1px solid var(--rule);color:#a39385;font-size:13px}
+footer a{color:#dfb788}#status{color:#e99473;line-height:1.8}
+@media(min-width:1480px){.row{min-height:68px}}
+@media(max-width:1060px){main{grid-template-columns:1fr 1fr;gap:30px}.brand{gap:11px}.brand span{font-size:16px}.links{gap:14px}.row{gap:6px;grid-template-columns:24px 1.1fr 1fr 38px}.row small{font-size:12px}nav button{font-size:16px}}
+@media(max-width:880px){.shell{max-width:690px}header{min-height:72px}.brand{display:grid;grid-template-columns:auto auto;gap:4px 9px}.brand span{font-size:14px}.brand h1{padding:0;border:none;font-size:16px}.brand svg{grid-row:1/3;width:26px;height:44px}main{grid-template-columns:1fr;margin:24px 0}.player{position:static}.links{gap:16px;font-size:13px}nav button{font-size:18px}#desc{min-height:0}.row{min-height:55px}.volume{gap:6px}.art{max-height:43vh}.wave{height:44px}}
+@media(max-width:590px){header{align-items:center;flex-wrap:wrap;padding:12px 0;gap:12px}.links{width:100%;justify-content:space-between;gap:4px}.links .game{padding:7px 11px}.brand{display:flex;gap:10px}.brand h1{border-left:1px solid #7a5438;padding-left:12px}.brand svg{height:32px;width:23px}.trackTitle{gap:8px}.caption{margin-top:20px}#number{font-size:19px}#scene{font-size:12px}#desc{font-size:13px}#play{width:45px;height:45px}.row{grid-template-columns:22px 1.06fr 1fr 32px}.row b{font-size:15px}.row time,.row .n{font-size:13px}.row small{font-size:11px}nav{gap:12px}nav button{font-size:16px;gap:6px}.transport>div{gap:4px}#vol{width:65px}footer{font-size:12px}.trackControls button,.volume button{min-width:30px}}
+@media(max-height:700px) and (min-width:881px){header{min-height:68px}main{margin-top:20px}.wave{height:39px;margin-top:7px}.caption{margin-top:18px}.player{position:static}.row{min-height:48px}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5H7m12 0v12"/></symbol>
+<symbol id="triangle" viewBox="0 0 24 24"><path d="M6 4 20 12 6 20Z"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></symbol>
+<symbol id="sound" viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3ZM16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+<symbol id="quiet" viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3ZM17 9l5 6m0-6-5 6"/></symbol>
+<symbol id="meter" viewBox="0 0 24 24"><path d="M3 9v6m4.5-9v12M12 3v18m4.5-13v8M21 10v4"/></symbol>
+</svg>
+<div class="shell">
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 40 66" aria-hidden="true"><path d="M20 2v10m0 42v10M9 13l11 7 11-7M4 23l10 3M36 23l-10 3M20 8c-3 12-14 18-14 29a14 15 0 0 0 28 0c0-11-11-17-14-29ZM4 38l16 21 16-21Z"/><path fill="#761d24" d="M20 18C19 25 11 32 11 38a9 10 0 0 0 18 0c0-6-8-13-9-20Z"/><path d="M16 35v5m4-9v13m4-9v5"/></svg>
+    <span>BLOODLETTING</span><h1>第一幕声册</h1>
+  </div>
+  <div class="links">
+    <a href="../../../../docs/development/tasks/T-074-first-act-audio/records/first-battle.mp4">实战片段<svg><use href="#external"/></svg></a>
+    <a href="ebb-tide.html">退潮时分<svg><use href="#external"/></svg></a>
+    <a href="demo.html" class="game">整局试玩<svg><use href="#external"/></svg></a>
+  </div>
+</header>
+<main>
+  <section class="player" aria-label="试听">
+    <figure class="art"><img id="cover" alt=""></figure>
+    <div class="caption">
+      <div class="trackTitle"><span id="number"></span><h2 id="name" aria-live="polite"></h2></div>
+      <span id="scene"></span>
+    </div>
+    <p id="desc"></p>
+    <div class="wave">
+      <canvas id="wave" width="1200" height="106" aria-hidden="true"></canvas>
+      <input id="seek" aria-label="试听进度" type="range" min="0" max="1000" value="0">
+    </div>
+    <div class="audioLine"><span id="elapsed">0:00</span><span id="total"></span></div>
+    <div class="transport">
+      <div class="trackControls">
+        <button id="previous" aria-label="上一首"><svg viewBox="0 0 24 24"><path d="M5 5v14M19 5 8 12l11 7Z"/></svg></button>
+        <button id="play" aria-label="播放"><svg><use href="#triangle"/></svg></button>
+        <button id="next" aria-label="下一首"><svg viewBox="0 0 24 24"><path d="M19 5v14M5 5l11 7-11 7Z"/></svg></button>
+        <button id="repeat" aria-label="单曲循环" aria-pressed="false" title="单曲循环"><svg viewBox="0 0 24 24"><path d="m15 3 4 3-4 3m4-3H7a4 4 0 0 0-4 4v3m6 8-4-3 4-3m-4 3h12a4 4 0 0 0 4-4v-3"/></svg></button>
+      </div>
+      <div class="volume">
+        <button id="mute" aria-label="静音"><svg><use href="#sound"/></svg></button>
+        <input id="vol" type="range" min="0" max="100" value="70" aria-label="试听音量">
+      </div>
+    </div>
+    <p id="status" role="alert"></p>
+  </section>
+  <section aria-label="声音目录">
+    <nav aria-label="声音类别">
+      <button data-tab="music" aria-pressed="true">配乐<span></span></button>
+      <button data-tab="fx" aria-pressed="false">动作音效<span></span></button>
+      <button data-tab="beds" aria-pressed="false">环境<span></span></button>
+    </nav>
+    <div id="list"></div>
+  </section>
+</main>
+<footer>
+  <span>第一幕原创配乐　<span id="length"></span>　·　空格播放或暂停</span>
+  <span>整局内按 S 切换声音，按 V 调音量</span>
+</footer>
+</div>
+<script src="catalog.js"></script>
+<script src="waves.js"></script>
+<script src="listen.js"></script>
+</body>
+</html>

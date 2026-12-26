@@ -1,0 +1,162 @@
+{
+ "requiem": {
+  "kit": "last",
+  "offset": 0.292,
+  "state": {
+   "t": 13.158333333333333,
+   "inputs": [
+    {
+     "t": 13.158333333333333,
+     "uid": 1
+    }
+   ],
+   "hp": [
+    13.68333333333453,
+    0
+   ],
+   "pools": [
+    22.316666666666492,
+    21.894999999999484
+   ],
+   "shields": [
+    0,
+    0
+   ]
+  },
+  "eventsHash": "45e028eb9ceaf208355551069856667353c015217e5c999a604bc1b9fd4f6791",
+  "files": {
+   "old": {
+    "name": "requiem-old.png",
+    "hash": "11e84c2b734da66ff99ecc2e3752d3af092a7db6c52dc0773f9752d4154552ac"
+   },
+   "off": {
+    "name": "requiem-off.png",
+    "hash": "11e84c2b734da66ff99ecc2e3752d3af092a7db6c52dc0773f9752d4154552ac"
+   },
+   "new": {
+    "name": "requiem-new.png",
+    "hash": "ef2bd8007c8e8ca8bfdee989d9a41a60d47fbe696242c94edf1ccd65b444be48"
+   }
+  }
+ },
+ "mirror": {
+  "kit": "nest",
+  "offset": 0.36,
+  "state": {
+   "t": 9.983333333333333,
+   "inputs": [
+    {
+     "t": 9.625,
+     "uid": 3
+    }
+   ],
+   "hp": [
+    30.033333333334358,
+    17.039999999998845
+   ],
+   "pools": [
+    4,
+    11.989999999999823
+   ],
+   "shields": [
+    0,
+    0
+   ]
+  },
+  "eventsHash": "e739dca81c4bd942efdc14864f2de7f45eb0c25370c27d0248d171a93fabee35",
+  "files": {
+   "old": {
+    "name": "mirror-old.png",
+    "hash": "13c4aa5e68163221a4cafb370e9c0f8e4ef42bb7bb3de95758125dfc36bed3e0"
+   },
+   "off": {
+    "name": "mirror-off.png",
+    "hash": "13c4aa5e68163221a4cafb370e9c0f8e4ef42bb7bb3de95758125dfc36bed3e0"
+   },
+   "new": {
+    "name": "mirror-new.png",
+    "hash": "4184908ee0af43b918f9bd1fac26e402d6ede2330a5db25edfbfb4158549ebca"
+   }
+  }
+ },
+ "coffin": {
+  "kit": 29,
+  "offset": 0.36,
+  "state": {
+   "t": 4.583333333333333,
+   "inputs": [
+    {
+     "t": 4.225,
+     "uid": 1
+    }
+   ],
+   "hp": [
+    45.833333333333854,
+    42.999999999998515
+   ],
+   "pools": [
+    8.225,
+    4.749999999999984
+   ],
+   "shields": [
+    20,
+    0
+   ]
+  },
+  "eventsHash": "52c014fd14d040a9654f90496eb368a3ff5839a344a7b071e334f5683f219eba",
+  "files": {
+   "old": {
+    "name": "coffin-old.png",
+    "hash": "d592194762901230af99101147397c02f5ece1893687574263ba92a0ce911c04"
+   },
+   "off": {
+    "name": "coffin-off.png",
+    "hash": "d592194762901230af99101147397c02f5ece1893687574263ba92a0ce911c04"
+   },
+   "new": {
+    "name": "coffin-new.png",
+    "hash": "2f85c040da5a6055c224faf947f5aa7b8de2eae0eca9e99db8c283788fd611f7"
+   }
+  }
+ },
+ "shell": {
+  "kit": "shell",
+  "offset": 0.36,
+  "state": {
+   "t": 9.633333333333333,
+   "inputs": [
+    {
+     "t": 9.275,
+     "uid": 1
+    }
+   ],
+   "hp": [
+    30.733333333334357,
+    20.879999999998866
+   ],
+   "pools": [
+    18.549999999999994,
+    11.779999999999845
+   ],
+   "shields": [
+    0,
+    0
+   ]
+  },
+  "eventsHash": "cb42517210ae39cde562fb24db611fd1d3ed96123127f961bac9277719e372c2",
+  "files": {
+   "old": {
+    "name": "shell-old.png",
+    "hash": "c0641af11e3e4cfedd50918088cab4e657a75a27b845ed9ea735d0a52fa5e9bf"
+   },
+   "off": {
+    "name": "shell-off.png",
+    "hash": "c0641af11e3e4cfedd50918088cab4e657a75a27b845ed9ea735d0a52fa5e9bf"
+   },
+   "new": {
+    "name": "shell-new.png",
+    "hash": "ab38f502f13c0a19356b510f10ab38a17a7350c34f3f79688f3925c8a6df58ba"
+   }
+  }
+ }
+}

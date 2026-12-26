@@ -1,0 +1,47 @@
+source  exit 0
+OK 583e6bfcc82a7898 2026-12-17-combat-ui\index.html
+OK 60ccb1c3d7218e38 2026-12-17-vessels\index.html
+OK ba7c3fa13dc3309d 2026-12-17-in-glass\index.html
+OK 6fbac50b60e2de9d 2026-12-17-heart-forms\index.html
+OK e0f3b482b722ee97 2026-12-17-heart-scale\index.html
+OK 41217ca414c02e7d 2026-12-17-preparation\index.html
+OK c8778e64991f8682 2026-12-18-pack\index.html
+OK c9820d92069c9a91 2026-12-18-pack\demo.html
+demo  exit 0
+OK 583e6bfcc82a7898 2026-12-17-combat-ui index.html
+OK 60ccb1c3d7218e38 2026-12-17-vessels index.html
+OK ba7c3fa13dc3309d 2026-12-17-in-glass index.html
+OK 6fbac50b60e2de9d 2026-12-17-heart-forms index.html
+OK e0f3b482b722ee97 2026-12-17-heart-scale index.html
+OK 41217ca414c02e7d 2026-12-17-preparation index.html
+OK c8778e64991f8682 2026-12-18-pack index.html
+OK c9820d92069c9a91 2026-12-18-pack demo.html
+demo.html 1087399 9d2366c685724603
+tests  exit 0
+OK 583e6bfcc82a7898 2026-12-17-combat-ui index.html
+OK 60ccb1c3d7218e38 2026-12-17-vessels index.html
+OK ba7c3fa13dc3309d 2026-12-17-in-glass index.html
+OK 6fbac50b60e2de9d 2026-12-17-heart-forms index.html
+OK e0f3b482b722ee97 2026-12-17-heart-scale index.html
+OK 41217ca414c02e7d 2026-12-17-preparation index.html
+OK c8778e64991f8682 2026-12-18-pack index.html
+OK c9820d92069c9a91 2026-12-18-pack demo.html
+missing []
+PASS 56 cards 14 sets of linked assertions, 100 shop and loot seeds
+parity  exit 0
+432 full simulations matched; 25639 events; 2455 inputs; 41 vessels; b9035c6fca4869e4
+checkpoint  exit 0
+Verified 45 entries. Before: 23f6f3a94bccb5776ec8eb72133038ab769b99735f4f8f6ada97970c17cbdd57
+Recorded 60 takes, 3082 frames, 128.416667 seconds, 56 cards
+PASS 60 chapters replayed, 56 cards, 4 comparisons, 18 paired scenes, 3082 frames
+56 ids, 27 with additional interaction evidence, 10 trials
+PASS 60 chapters replayed, 56 cards, 4 comparisons, 18 paired scenes, 3082 frames
+56 ids, 27 with additional interaction evidence, 10 trials
+60 distinct decoded frames at expected times
+18 pairs synchronized at release and focus, stepping and deep links OK
+Player and trial OK chrome 159.0.8154.108
+Player and trial OK msedge 159.0.4402.55
+links 294
+review passed, 960 no query / first hit 7 159.0.8154.108
+60 chapters 41 distinct bag confirmations OK
+Solo buoy, warning ribs, hunting in 8A passed

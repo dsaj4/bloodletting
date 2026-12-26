@@ -1,0 +1,136 @@
+{
+ "trace": [
+  [
+   0,
+   4.5
+  ],
+  [
+   24,
+   5.5
+  ],
+  [
+   48,
+   6.5
+  ],
+  [
+   72,
+   7.5
+  ],
+  [
+   96,
+   8.5
+  ],
+  [
+   120,
+   9.5
+  ],
+  [
+   144,
+   10.5
+  ],
+  [
+   168,
+   11.5
+  ],
+  [
+   192,
+   12.5
+  ],
+  [
+   216,
+   13.5
+  ]
+ ],
+ "events": [
+  {
+   "t": 10.125,
+   "side": 0,
+   "type": "fire",
+   "uid": 3,
+   "wet": false,
+   "hit": 13,
+   "blocked": 0,
+   "damage": 13,
+   "flood": 0,
+   "shield": 0,
+   "heal": 0,
+   "drain": 0,
+   "quake": 0,
+   "flow": 0,
+   "own": 0,
+   "lights": [
+    {
+     "from": 1,
+     "id": 2,
+     "second": false,
+     "hit": 4
+    }
+   ],
+   "choice": false,
+   "cutOff": true,
+   "last": false,
+   "threshold": 4,
+   "flowers": [],
+   "shell": false,
+   "cost": 0,
+   "hook": 0,
+   "picked": 0,
+   "pierce": false,
+   "notes": [
+    "借火1",
+    "断流"
+   ],
+   "tooth": 0,
+   "theft": 0,
+   "bells": 0,
+   "board": 0,
+   "knocks": 0,
+   "keep": false,
+   "excess": 0,
+   "healed": 0,
+   "pool": 4,
+   "enemy": 16.69999999999904
+  },
+  {
+   "t": 12.375,
+   "side": 0,
+   "type": "fire",
+   "uid": 1,
+   "wet": false,
+   "hit": 4,
+   "blocked": 0,
+   "damage": 4,
+   "flood": 0,
+   "shield": 4,
+   "heal": 4,
+   "drain": 0,
+   "quake": 0,
+   "flow": 0,
+   "own": 0,
+   "lights": [],
+   "choice": true,
+   "cutOff": false,
+   "last": false,
+   "threshold": 10,
+   "flowers": [],
+   "shell": false,
+   "cost": 0,
+   "hook": 0,
+   "picked": 0,
+   "pierce": false,
+   "notes": [
+    "择食左"
+   ],
+   "tooth": 0,
+   "theft": 0,
+   "bells": 0,
+   "board": 0,
+   "knocks": 0,
+   "keep": false,
+   "excess": 0,
+   "healed": 4,
+   "pool": 14,
+   "enemy": 7.299999999998899
+  }
+ ]
+}

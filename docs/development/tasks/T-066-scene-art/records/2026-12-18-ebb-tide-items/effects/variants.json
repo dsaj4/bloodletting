@@ -1,0 +1,115 @@
+{
+ "buoy": {
+  "node": "1A",
+  "uid": 1,
+  "at": 5.95,
+  "hit": 0,
+  "damage": 0,
+  "healed": 0,
+  "ward": 0,
+  "notes": [],
+  "drain": 0,
+  "flood": 4,
+  "bells": 1,
+  "proof": {
+   "parts": [
+    [
+     1,
+     35
+    ]
+   ],
+   "impact": 0.376,
+   "compass": 0,
+   "water": 11.9,
+   "gained": 0,
+   "drawn": false,
+   "beak": 0,
+   "warning": 0,
+   "borrow": [],
+   "lit": [],
+   "ownWater": 7.9,
+   "theirWater": 5.5699999999999665,
+   "oldWard": 0,
+   "theirWard": 0,
+   "ringing": 1,
+   "room": true,
+   "warningStands": false
+  }
+ },
+ "alert": {
+  "node": "8A",
+  "uid": 1,
+  "at": 8.233333333333333,
+  "hit": 0,
+  "damage": 0,
+  "healed": 4,
+  "ward": 9,
+  "notes": [],
+  "drain": 0,
+  "flood": 0,
+  "bells": 0,
+  "proof": {
+   "parts": [
+    [
+     1,
+     27
+    ]
+   ],
+   "impact": 0.376,
+   "compass": 0,
+   "water": 12.466666666666665,
+   "gained": 9,
+   "drawn": false,
+   "beak": 0,
+   "warning": 2,
+   "borrow": [],
+   "lit": [],
+   "ownWater": 5.466666666666665,
+   "theirWater": 0,
+   "oldWard": 0,
+   "theirWard": 0,
+   "ringing": 0,
+   "room": true,
+   "warningStands": false
+  }
+ },
+ "prey": {
+  "node": "8A",
+  "uid": 1,
+  "at": 10.116666666666667,
+  "hit": 8,
+  "damage": 8,
+  "healed": 0,
+  "ward": 0,
+  "notes": [
+   "猎潜"
+  ],
+  "drain": 0,
+  "flood": 0,
+  "bells": 0,
+  "proof": {
+   "parts": [
+    [
+     1,
+     45
+    ]
+   ],
+   "impact": 0.376,
+   "compass": 0,
+   "water": 22.411111111111175,
+   "gained": 0,
+   "drawn": false,
+   "beak": 0,
+   "warning": 0,
+   "borrow": [],
+   "lit": [],
+   "ownWater": 18.411111111111175,
+   "theirWater": 10.355555555555586,
+   "oldWard": 0,
+   "theirWard": 0,
+   "ringing": 0,
+   "room": true,
+   "warningStands": false
+  }
+ }
+}

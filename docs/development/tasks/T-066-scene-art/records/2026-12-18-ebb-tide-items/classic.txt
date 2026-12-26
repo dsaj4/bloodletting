@@ -1,0 +1,29 @@
+direct 1A first sample 0.14166666666666666
+battle ['1A', True, 12.083333333333334, 15.833333333335595, 33]
+motion 159.0.8154.108 960 1 requests, offline OK
+direct 1A first sample 0.7583333333333333
+battle ['1A', True, 10.833333333333334, 18.33333333333544, 33]
+direct 5B first sample 0.5333333333333333
+battle ['5B', True, 10.833333333333334, 38.466666666665965, 39.533333333334035]
+direct 8A first sample 0.55
+battle ['8A', True, 15, 21.399999999997718, 42.900000000000006]
+path ['1A', '2B', '3C', '4B', '5B', '6C', '7A', '8A']
+steady 159.0.8154.108 960 1 requests, offline OK
+direct 1A first sample 0.6333333333333333
+battle ['1A', True, 10.833333333333334, 18.33333333333544, 33]
+direct 3B first sample 0.7583333333333333
+battle ['3B', True, 15.7, 12.933333333336446, 33]
+direct 6B first sample 0.5333333333333333
+battle ['6B', True, 12.516666666666667, 13.900000000004027, 36.300000000000004]
+direct 8A first sample 0.6083333333333333
+battle ['8A', True, 11.483333333333333, 14.033333333334415, 36.300000000000004]
+path ['1A', '2A', '3B', '4A', '5A', '6B', '7A', '8A']
+elite 159.0.8154.108 960 1 requests, offline OK
+direct 1B first sample 0.5916666666666667
+battle ['1B', False, 16.666666666666668, 0, 0]
+path ['1B']
+loss 159.0.8154.108 960 1 requests, offline OK
+direct 1A first sample 0.25
+battle ['1A', True, 12.083333333333334, 15.833333333335595, 33]
+overflow, kept all items, keyboard entry OK
+table 159.0.8154.108 960 1 requests, offline OK

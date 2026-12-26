@@ -1,0 +1,2100 @@
+{
+  "baseline": "c53484cb87173ad497d1034eace8987bd1d4c8caa16f55a98631c21b2c172928",
+  "builds": {
+    "demo.html": {
+      "source": "2026-12-18-pack/demo.html",
+      "sha256": "c9820d92069c9a9126ca70661ce55177a5f4b173fce9e7fdf4c243efe977b164",
+      "outputSha256": "1c721e3efb2c291db602fc36e03f3d132b135ce183c6469a7f73a04742d824ed",
+      "bytes": 14684975
+    },
+    "ebb-tide.html": {
+      "source": "2026-12-18-ebb-tide-items/demo.html",
+      "sha256": "9d2366c6857246031a401c9889469692ad62d0bbbc7398b714651239e51ef005",
+      "outputSha256": "c5670e8dac40b9b1c2b624a20bab663af48912f209a0b03771965faad96bf941",
+      "bytes": 14833271
+    }
+  },
+  "meter": {
+    "sampleRate": 48000,
+    "channels": 2,
+    "loopGuard": 0.125,
+    "files": {
+      "music": 11,
+      "beds": 5,
+      "fx": 55
+    },
+    "totalBytes": 10285901,
+    "musicSeconds": 581.0,
+    "peak4xDb": -4.08,
+    "maxJoinDb": -37.2,
+    "maxRelativeStep": 1.2954,
+    "minCorrelation": 0.354
+  },
+  "journeyCount": 5,
+  "battleCount": 15,
+  "heardInJourneys": [
+    "anoint",
+    "anvil",
+    "beacon",
+    "blade",
+    "block",
+    "bottle",
+    "break",
+    "bubble",
+    "chest",
+    "chime",
+    "coals",
+    "coin",
+    "crucible",
+    "deep",
+    "deny",
+    "drain",
+    "eclipse",
+    "empty",
+    "flood",
+    "flotsam",
+    "gate",
+    "grip",
+    "hammer",
+    "heal",
+    "heart",
+    "hollow",
+    "hook",
+    "join",
+    "kiln",
+    "leviathan",
+    "lift",
+    "loss",
+    "oar",
+    "oath",
+    "page",
+    "palms",
+    "pierce",
+    "pulse",
+    "rack",
+    "ready",
+    "relic",
+    "return",
+    "riptide",
+    "rise",
+    "satchel",
+    "seat",
+    "shield",
+    "sleeve",
+    "slow",
+    "sluice",
+    "soundings",
+    "spill",
+    "strait",
+    "surge",
+    "tap",
+    "tilt",
+    "topple",
+    "touch",
+    "unshield",
+    "vault",
+    "vein",
+    "vespers",
+    "warn",
+    "win",
+    "wound"
+  ],
+  "notObservedInJourneys": [
+    "bell",
+    "current",
+    "heat",
+    "quake",
+    "turn",
+    "twins"
+  ],
+  "routes": {
+    "elite-motion": {
+      "game": "demo.html",
+      "seed": 24,
+      "browser": "chrome",
+      "version": "159.0.8154.108",
+      "width": 1280,
+      "route": "elite",
+      "motion": true,
+      "path": [
+        "1A",
+        "2A",
+        "3B",
+        "4A",
+        "5A",
+        "6B",
+        "7A",
+        "8A"
+      ],
+      "battles": [
+        {
+          "node": "1A",
+          "win": true,
+          "time": 10.833333333333334,
+          "left": 18.33333333333544,
+          "events": [
+            "flow",
+            "ready",
+            "fire",
+            "sub",
+            "end"
+          ],
+          "battleTrack": "pulse",
+          "readyPan": -0.4300000071525574,
+          "alertCount": 0,
+          "warnings": []
+        },
+        {
+          "node": "3B",
+          "win": true,
+          "time": 15.766666666666667,
+          "left": 12.80000000000311,
+          "events": [
+            "flow",
+            "relic",
+            "ready",
+            "fire",
+            "sub",
+            "warn",
+            "unshield",
+            "end"
+          ],
+          "battleTrack": "riptide",
+          "readyPan": -0.4300000071525574,
+          "alertCount": 1,
+          "warnings": [
+            {
+              "t": 8.875,
+              "deadline": 10.375,
+              "started": 8.933333333333334,
+              "pan": 0.4300000071525574,
+              "interval": 1.4416667401845846,
+              "release": 10.375
+            }
+          ]
+        },
+        {
+          "node": "6B",
+          "win": true,
+          "time": 12.9,
+          "left": 13.000000000004022,
+          "events": [
+            "flow",
+            "relic",
+            "ready",
+            "fire",
+            "sub",
+            "warn",
+            "end"
+          ],
+          "battleTrack": "riptide",
+          "readyPan": -0.4300000071525574,
+          "alertCount": 1,
+          "warnings": [
+            {
+              "t": 8.875,
+              "deadline": 10.375,
+              "started": 8.916666666666666,
+              "pan": 0.4300000071525574,
+              "interval": 1.4583332512389777,
+              "release": 10.375
+            }
+          ]
+        },
+        {
+          "node": "8A",
+          "win": true,
+          "time": 11.5,
+          "left": 14.00000000000108,
+          "events": [
+            "flow",
+            "ready",
+            "fire",
+            "sub",
+            "warn",
+            "relic",
+            "end"
+          ],
+          "battleTrack": "leviathan",
+          "readyPan": -0.4300000071525574,
+          "alertCount": 1,
+          "warnings": [
+            {
+              "t": 8,
+              "deadline": 9.5,
+              "started": 8,
+              "pan": 0.4300000071525574,
+              "interval": 1.5,
+              "release": 9.5
+            }
+          ]
+        }
+      ],
+      "audio": {
+        "count": 1,
+        "prePeak": 0.8172881007194519,
+        "peak": 0.7467904686927795,
+        "names": [
+          "gate",
+          "vault",
+          "vespers",
+          "strait",
+          "soundings",
+          "satchel",
+          "lift",
+          "seat",
+          "sleeve",
+          "bottle",
+          "grip",
+          "hook",
+          "heart",
+          "pulse",
+          "vein",
+          "sluice",
+          "blade",
+          "wound",
+          "ready",
+          "hammer",
+          "bubble",
+          "win",
+          "deep",
+          "flotsam",
+          "tilt",
+          "topple",
+          "spill",
+          "rise",
+          "coin",
+          "page",
+          "return",
+          "oar",
+          "coals",
+          "crucible",
+          "touch",
+          "kiln",
+          "anvil",
+          "drain",
+          "join",
+          "rack",
+          "deny",
+          "riptide",
+          "pierce",
+          "warn",
+          "shield",
+          "block",
+          "unshield",
+          "chest",
+          "anoint",
+          "heal",
+          "palms",
+          "leviathan",
+          "flood",
+          "relic",
+          "beacon"
+        ],
+        "active": [
+          "strait",
+          "soundings"
+        ],
+        "playCount": 372
+      },
+      "offline": true,
+      "exportMatch": true,
+      "restarted": true
+    },
+    "pacts-motion": {
+      "game": "demo.html",
+      "seed": 24,
+      "browser": "chrome",
+      "version": "159.0.8154.108",
+      "width": 960,
+      "route": "pacts",
+      "motion": true,
+      "path": [
+        "1A",
+        "2B",
+        "3C",
+        "4B",
+        "5C",
+        "6B",
+        "7A",
+        "8A"
+      ],
+      "battles": [
+        {
+          "node": "1A",
+          "win": true,
+          "time": 10.833333333333334,
+          "left": 18.33333333333544,
+          "events": [
+            "flow",
+            "ready",
+            "fire",
+            "sub",
+            "end"
+          ],
+          "battleTrack": "pulse",
+          "readyPan": -0.4300000071525574,
+          "alertCount": 0,
+          "warnings": []
+        },
+        {
+          "node": "6B",
+          "win": true,
+          "time": 16.275,
+          "left": 34.35999999999661,
+          "events": [
+            "flow",
+            "relic",
+            "ready",
+            "fire",
+            "sub",
+            "warn",
+            "unshield",
+            "end"
+          ],
+          "battleTrack": "riptide",
+          "readyPan": -0.4300000071525574,
+          "alertCount": 1,
+          "warnings": [
+            {
+              "t": 8.875,
+              "deadline": 10.375,
+              "started": 8.875,
+              "pan": 0.4300000071525574,
+              "interval": 1.5,
+              "release": 10.375
+            }
+          ]
+        },
+        {
+          "node": "8A",
+          "win": true,
+          "time": 17.925,
+          "left": 16.0099999999966,
+          "events": [
+            "flow",
+            "ready",
+            "warn",
+            "quake",
+            "fire",
+            "sub",
+            "relic",
+            "end"
+          ],
+          "battleTrack": "leviathan",
+          "readyPan": -0.4300000071525574,
+          "alertCount": 3,
+          "warnings": [
+            {
+              "t": 8,
+              "deadline": 9.5,
+              "started": 8.016666666666667,
+              "pan": 0.4300000071525574,
+              "interval": 1.4833333372628248,
+              "release": 8.725
+            },
+            {
+              "t": 10.225,
+              "deadline": 11.725,
+              "started": 10.225,
+              "pan": 0.4300000071525574,
+              "interval": 1.5,
+              "release": 11.725
+            },
+            {
+              "t": 17.725,
+              "deadline": 19.225,
+              "started": 17.775,
+              "pan": 0.4300000071525574,
+              "interval": 1.4500000576178256,
+              "release": null
+            }
+          ]
+        }
+      ],
+      "audio": {
+        "count": 1,
+        "prePeak": 0.8041467666625977,
+        "peak": 0.7416052222251892,
+        "names": [
+          "gate",
+          "vault",
+          "vespers",
+          "strait",
+          "soundings",
+          "satchel",
+          "lift",
+          "seat",
+          "sleeve",
+          "bottle",
+          "grip",
+          "hook",
+          "heart",
+          "pulse",
+          "vein",
+          "sluice",
+          "blade",
+          "wound",
+          "ready",
+          "hammer",
+          "bubble",
+          "win",
+          "deep",
+          "flotsam",
+          "tilt",
+          "topple",
+          "spill",
+          "rise",
+          "coin",
+          "page",
+          "drain",
+          "chest",
+          "return",
+          "oar",
+          "eclipse",
+          "oath",
+          "pierce",
+          "palms",
+          "touch",
+          "heal",
+          "anoint",
+          "join",
+          "tap",
+          "flood",
+          "break",
+          "riptide",
+          "slow",
+          "surge",
+          "warn",
+          "shield",
+          "unshield",
+          "leviathan",
+          "chime",
+          "relic",
+          "block",
+          "beacon"
+        ],
+        "active": [
+          "strait",
+          "soundings"
+        ],
+        "playCount": 280
+      },
+      "offline": true,
+      "exportMatch": true,
+      "restarted": true
+    },
+    "loss-motion": {
+      "game": "demo.html",
+      "seed": 24,
+      "browser": "chrome",
+      "version": "159.0.8154.108",
+      "width": 1280,
+      "route": "loss",
+      "motion": true,
+      "path": [
+        "1B"
+      ],
+      "battles": [
+        {
+          "node": "1B",
+          "win": false,
+          "time": 16.666666666666668,
+          "left": 0,
+          "events": [
+            "flow",
+            "ready",
+            "fire",
+            "unshield",
+            "end"
+          ],
+          "battleTrack": "pulse",
+          "readyPan": -0.4300000071525574,
+          "alertCount": 0,
+          "warnings": []
+        }
+      ],
+      "audio": {
+        "count": 1,
+        "prePeak": 0.8158469796180725,
+        "peak": 0.7463980317115784,
+        "names": [
+          "gate",
+          "vault",
+          "vespers",
+          "strait",
+          "soundings",
+          "sleeve",
+          "bottle",
+          "grip",
+          "hook",
+          "heart",
+          "pulse",
+          "vein",
+          "sluice",
+          "ready",
+          "blade",
+          "wound",
+          "shield",
+          "unshield",
+          "loss",
+          "deep",
+          "hollow",
+          "page"
+        ],
+        "active": [
+          "strait",
+          "soundings"
+        ],
+        "playCount": 62
+      },
+      "offline": true,
+      "exportMatch": true,
+      "restarted": true
+    },
+    "shop-reduced": {
+      "game": "demo.html",
+      "seed": 24,
+      "browser": "msedge",
+      "version": "159.0.4402.55",
+      "width": 960,
+      "route": "shop",
+      "motion": false,
+      "path": [
+        "1A",
+        "2B",
+        "3C",
+        "4B",
+        "5B",
+        "6C",
+        "7A",
+        "8A"
+      ],
+      "battles": [
+        {
+          "node": "1A",
+          "win": true,
+          "time": 10.833333333333334,
+          "left": 18.333333333335435,
+          "events": [
+            "flow",
+            "ready",
+            "fire",
+            "sub",
+            "end"
+          ],
+          "battleTrack": "pulse",
+          "readyPan": -0.4300000071525574,
+          "alertCount": 0,
+          "warnings": []
+        },
+        {
+          "node": "5B",
+          "win": true,
+          "time": 10.833333333333334,
+          "left": 38.466666666666,
+          "events": [
+            "flow",
+            "ready",
+            "fire",
+            "sub",
+            "end"
+          ],
+          "battleTrack": "pulse",
+          "readyPan": -0.4300000071525574,
+          "alertCount": 0,
+          "warnings": []
+        },
+        {
+          "node": "8A",
+          "win": true,
+          "time": 15,
+          "left": 21.399999999997732,
+          "events": [
+            "flow",
+            "ready",
+            "fire",
+            "warn",
+            "knock",
+            "sub",
+            "relic",
+            "end"
+          ],
+          "battleTrack": "leviathan",
+          "readyPan": -0.4300000071525574,
+          "alertCount": 1,
+          "warnings": [
+            {
+              "t": 8,
+              "deadline": 9.5,
+              "started": 8.041666666666666,
+              "pan": 0.4300000071525574,
+              "interval": 1.4583332512389777,
+              "release": 9.5
+            }
+          ]
+        }
+      ],
+      "audio": {
+        "count": 1,
+        "prePeak": 0.8355364799499512,
+        "peak": 0.7535619735717773,
+        "names": [
+          "gate",
+          "strait",
+          "soundings",
+          "satchel",
+          "vault",
+          "lift",
+          "seat",
+          "sleeve",
+          "sluice",
+          "vein",
+          "pulse",
+          "heart",
+          "blade",
+          "wound",
+          "ready",
+          "hammer",
+          "bubble",
+          "flotsam",
+          "page",
+          "chest",
+          "return",
+          "oar",
+          "deep",
+          "palms",
+          "touch",
+          "heal",
+          "anoint",
+          "slow",
+          "surge",
+          "win",
+          "coin",
+          "coals",
+          "crucible",
+          "anvil",
+          "kiln",
+          "leviathan",
+          "warn",
+          "empty",
+          "relic",
+          "flood",
+          "beacon"
+        ],
+        "active": [
+          "strait",
+          "soundings"
+        ],
+        "playCount": 173
+      },
+      "offline": true,
+      "exportMatch": true,
+      "restarted": true
+    },
+    "ebb-reduced": {
+      "game": "ebb-tide.html",
+      "seed": 24,
+      "browser": "msedge",
+      "version": "159.0.4402.55",
+      "width": 960,
+      "route": "ebb",
+      "motion": false,
+      "path": [
+        "1A",
+        "2A",
+        "3A",
+        "4A",
+        "5A",
+        "6A",
+        "7A",
+        "8A"
+      ],
+      "battles": [
+        {
+          "node": "1A",
+          "win": true,
+          "time": 10.908333333333333,
+          "left": 18.18333333333453,
+          "events": [
+            "flow",
+            "ready",
+            "fire",
+            "end"
+          ],
+          "battleTrack": "pulse",
+          "readyPan": -0.4300000071525574,
+          "alertCount": 0,
+          "warnings": []
+        },
+        {
+          "node": "3A",
+          "win": true,
+          "time": 12.5,
+          "left": 14.183333333336561,
+          "events": [
+            "flow",
+            "ready",
+            "fire",
+            "end"
+          ],
+          "battleTrack": "pulse",
+          "readyPan": -0.4300000071525574,
+          "alertCount": 0,
+          "warnings": []
+        },
+        {
+          "node": "6A",
+          "win": true,
+          "time": 9.325,
+          "left": 19.53333333333748,
+          "events": [
+            "flow",
+            "ready",
+            "fire",
+            "end"
+          ],
+          "battleTrack": "pulse",
+          "readyPan": -0.4300000071525574,
+          "alertCount": 0,
+          "warnings": []
+        },
+        {
+          "node": "8A",
+          "win": true,
+          "time": 13,
+          "left": 15.00000000000108,
+          "events": [
+            "flow",
+            "ready",
+            "fire",
+            "warn",
+            "sub",
+            "relic",
+            "end"
+          ],
+          "battleTrack": "leviathan",
+          "readyPan": -0.4300000071525574,
+          "alertCount": 1,
+          "warnings": [
+            {
+              "t": 8,
+              "deadline": 9.5,
+              "started": 8.025,
+              "pan": 0.4300000071525574,
+              "interval": 1.4749999648332603,
+              "release": 9.5
+            }
+          ]
+        }
+      ],
+      "audio": {
+        "count": 1,
+        "prePeak": 1.0467658042907715,
+        "peak": 0.7936794757843018,
+        "names": [
+          "gate",
+          "strait",
+          "soundings",
+          "satchel",
+          "vault",
+          "sluice",
+          "bubble",
+          "touch",
+          "sleeve",
+          "vein",
+          "pulse",
+          "heart",
+          "ready",
+          "blade",
+          "wound",
+          "hammer",
+          "shield",
+          "flotsam",
+          "page",
+          "lift",
+          "chest",
+          "return",
+          "join",
+          "oar",
+          "coals",
+          "crucible",
+          "anvil",
+          "seat",
+          "block",
+          "win",
+          "coin",
+          "palms",
+          "heal",
+          "leviathan",
+          "warn",
+          "flood",
+          "relic",
+          "beacon"
+        ],
+        "active": [
+          "strait",
+          "soundings"
+        ],
+        "playCount": 257
+      },
+      "offline": true,
+      "exportMatch": true,
+      "restarted": true
+    }
+  },
+  "browserChecks": {
+    "chrome": {
+      "browser": "159.0.8154.108",
+      "settings": {
+        "initialSilent": true,
+        "masterMute": true,
+        "independentLevels": true,
+        "persistence": true,
+        "reserveSilent": true,
+        "frameSync": true,
+        "lifeCycle": [
+          "running",
+          "suspended",
+          "running"
+        ]
+      },
+      "manualStarts": 3,
+      "skip": {
+        "touch": true,
+        "noInputLeak": true,
+        "cancelledRightBottle": true,
+        "previewPaused": true
+      },
+      "rapid": {
+        "starts": 14,
+        "allLoopsStopped": true,
+        "interrupt": true,
+        "batch40": 1,
+        "peak": 0.6452648639678955
+      },
+      "guard": {
+        "unprotected": 1.66159188747406,
+        "protected": 0.8203030824661255,
+        "simultaneous": 18,
+        "allLevels": 100
+      },
+      "observerFixtures": {
+        "cues": [
+          "empty",
+          "unshield",
+          "relic",
+          "chime",
+          "kiln",
+          "drain",
+          "heat",
+          "break",
+          "quake",
+          "current",
+          "pierce",
+          "block",
+          "shield",
+          "heal",
+          "flood",
+          "twins",
+          "slow",
+          "surge"
+        ],
+        "stereoHit": true,
+        "wrappedInBrowser": true
+      },
+      "fallback": true,
+      "library": {
+        "music": 11,
+        "beds": 5,
+        "fx": 55
+      },
+      "canvas": {
+        "demo.html": {
+          "0": "be88e9dc14aaa867a34684874b4ee79902c7b8051cc6aad2d5e78b88cba67fa5",
+          "1160": "289ef8167d9db8520a5582cce3a0660ea53453820d671732037d493b4c992ec4",
+          "1690": "7bf63213a758e9adb7d180e2d9af46aec0334bc5f3b3dc27f5cd8bf91cc38dfa",
+          "3990": "a472c6e19c198270c24d4c19e7acfbe2c4319e36184e3e3592f37fd86a86141e",
+          "4460": "3117aa35a0923dd6ec6a91a5ea5f2a84f0e26696cb24bd7dc15215c3fcfab114",
+          "6380": "7f60ee25e9b7a1699f789a34100077bd66d9be480fb407b97c4ecfc3c468f5e1",
+          "6400": "6ea87b2fbf54a12eff31563f5092c3dd6a27f6fd69ad593c75b89c8ba4767afa",
+          "6900": "46f8caaf13635dbc1b421db46cbc49c47ed0b93fdf659efb63da8ffcfd96801d",
+          "8410": "78f3bdc512ba82fd054567aaa5654122224ca9eefc34046621649e45f47bca0f"
+        },
+        "ebb-tide.html": {
+          "0": "be88e9dc14aaa867a34684874b4ee79902c7b8051cc6aad2d5e78b88cba67fa5",
+          "1160": "d430fbc99e151ac67b46d718c228ce88e790d8d0407946539345eab1a76d685d",
+          "1690": "3d091b3e2f0c6ddb97a7da080a1b79dd3f775ddcd2664a7e27b870b21fedd4d9",
+          "3990": "0d84d7a17475661276ad79b04ee1ecb5f3fa0290e4850b379d80115ca3cd0571",
+          "4460": "f1c94246ecf71dad878a9c38ae85eced6ee94777222941762a3a579d9be15718",
+          "6380": "634813fcf775d7ce266d7f3258073e515fe163a70d910fc92a9ee19d799519a5",
+          "6400": "269cdcedfe34684c8061c4295b1067ffeafb0b6f3992986a39ba07edea9208eb",
+          "6900": "a27db081fb7512e7a252d7da4c1f03aa2b80d41128937a4b18dadaeaead889a8",
+          "8410": "018e990679dafbe02f15b575c1ec0cd0224cdce221ad491a4dc225f1b31baeba"
+        }
+      },
+      "inputAndEventsMatch": true,
+      "checkedSignals": [
+        "bell",
+        "block",
+        "bottle",
+        "break",
+        "bubble",
+        "chime",
+        "current",
+        "drain",
+        "empty",
+        "flood",
+        "heal",
+        "heat",
+        "hollow",
+        "kiln",
+        "page",
+        "pierce",
+        "pulse",
+        "quake",
+        "ready",
+        "relic",
+        "seat",
+        "shield",
+        "slow",
+        "sluice",
+        "surge",
+        "turn",
+        "twins",
+        "unshield",
+        "vault",
+        "vein",
+        "vespers",
+        "warn"
+      ]
+    },
+    "edge": {
+      "browser": "159.0.4402.55",
+      "settings": {
+        "initialSilent": true,
+        "masterMute": true,
+        "independentLevels": true,
+        "persistence": true,
+        "reserveSilent": true,
+        "frameSync": true,
+        "lifeCycle": [
+          "running",
+          "suspended",
+          "running"
+        ]
+      },
+      "manualStarts": 3,
+      "skip": {
+        "touch": true,
+        "noInputLeak": true,
+        "cancelledRightBottle": true,
+        "previewPaused": true
+      },
+      "rapid": {
+        "starts": 14,
+        "allLoopsStopped": true,
+        "interrupt": true,
+        "batch40": 1,
+        "peak": 0.6557114720344543
+      },
+      "guard": {
+        "unprotected": 1.6636494398117065,
+        "protected": 0.8202621936798096,
+        "simultaneous": 18,
+        "allLevels": 100
+      },
+      "observerFixtures": {
+        "cues": [
+          "empty",
+          "unshield",
+          "relic",
+          "chime",
+          "kiln",
+          "drain",
+          "heat",
+          "break",
+          "quake",
+          "current",
+          "pierce",
+          "block",
+          "shield",
+          "heal",
+          "flood",
+          "twins",
+          "slow",
+          "surge"
+        ],
+        "stereoHit": true,
+        "wrappedInBrowser": true
+      },
+      "fallback": true,
+      "library": {
+        "music": 11,
+        "beds": 5,
+        "fx": 55
+      },
+      "canvas": {
+        "demo.html": {
+          "0": "be88e9dc14aaa867a34684874b4ee79902c7b8051cc6aad2d5e78b88cba67fa5",
+          "1160": "289ef8167d9db8520a5582cce3a0660ea53453820d671732037d493b4c992ec4",
+          "1690": "7bf63213a758e9adb7d180e2d9af46aec0334bc5f3b3dc27f5cd8bf91cc38dfa",
+          "3990": "a472c6e19c198270c24d4c19e7acfbe2c4319e36184e3e3592f37fd86a86141e",
+          "4460": "3117aa35a0923dd6ec6a91a5ea5f2a84f0e26696cb24bd7dc15215c3fcfab114",
+          "6380": "7f60ee25e9b7a1699f789a34100077bd66d9be480fb407b97c4ecfc3c468f5e1",
+          "6400": "6ea87b2fbf54a12eff31563f5092c3dd6a27f6fd69ad593c75b89c8ba4767afa",
+          "6900": "46f8caaf13635dbc1b421db46cbc49c47ed0b93fdf659efb63da8ffcfd96801d",
+          "8410": "78f3bdc512ba82fd054567aaa5654122224ca9eefc34046621649e45f47bca0f"
+        },
+        "ebb-tide.html": {
+          "0": "be88e9dc14aaa867a34684874b4ee79902c7b8051cc6aad2d5e78b88cba67fa5",
+          "1160": "d430fbc99e151ac67b46d718c228ce88e790d8d0407946539345eab1a76d685d",
+          "1690": "3d091b3e2f0c6ddb97a7da080a1b79dd3f775ddcd2664a7e27b870b21fedd4d9",
+          "3990": "0d84d7a17475661276ad79b04ee1ecb5f3fa0290e4850b379d80115ca3cd0571",
+          "4460": "f1c94246ecf71dad878a9c38ae85eced6ee94777222941762a3a579d9be15718",
+          "6380": "634813fcf775d7ce266d7f3258073e515fe163a70d910fc92a9ee19d799519a5",
+          "6400": "269cdcedfe34684c8061c4295b1067ffeafb0b6f3992986a39ba07edea9208eb",
+          "6900": "a27db081fb7512e7a252d7da4c1f03aa2b80d41128937a4b18dadaeaead889a8",
+          "8410": "018e990679dafbe02f15b575c1ec0cd0224cdce221ad491a4dc225f1b31baeba"
+        }
+      },
+      "inputAndEventsMatch": true,
+      "checkedSignals": [
+        "bell",
+        "block",
+        "bottle",
+        "break",
+        "bubble",
+        "chime",
+        "current",
+        "drain",
+        "empty",
+        "flood",
+        "heal",
+        "heat",
+        "hollow",
+        "kiln",
+        "page",
+        "pierce",
+        "pulse",
+        "quake",
+        "ready",
+        "relic",
+        "seat",
+        "shield",
+        "slow",
+        "sluice",
+        "surge",
+        "turn",
+        "twins",
+        "unshield",
+        "vault",
+        "vein",
+        "vespers",
+        "warn"
+      ]
+    }
+  },
+  "reel": {
+    "rate": 48000,
+    "peak": 0.7421032786369324,
+    "levels": {
+      "music": 65,
+      "fx": 84,
+      "beds": 46,
+      "muted": false
+    },
+    "inputs": [
+      {
+        "t": 4.275,
+        "uid": 2
+      },
+      {
+        "t": 8.475,
+        "uid": 2
+      }
+    ],
+    "win": true,
+    "renderClockChanges": [
+      [
+        537984,
+        537856
+      ],
+      [
+        537984,
+        538112
+      ],
+      [
+        614528,
+        614400
+      ],
+      [
+        614528,
+        614656
+      ],
+      [
+        789504,
+        789376
+      ],
+      [
+        789504,
+        789632
+      ],
+      [
+        806016,
+        805888
+      ],
+      [
+        806016,
+        806144
+      ],
+      [
+        1328768,
+        1328640
+      ],
+      [
+        1328768,
+        1328896
+      ],
+      [
+        1772672,
+        1772544
+      ],
+      [
+        1772672,
+        1772800
+      ]
+    ],
+    "netFrameDrift": 0,
+    "stereoFramesCompared": 2388800,
+    "pcmMatch": true,
+    "cues": [
+      [
+        0.653,
+        "bell"
+      ],
+      [
+        0.653,
+        "vault"
+      ],
+      [
+        0.653,
+        "vespers"
+      ],
+      [
+        4.053,
+        "gate"
+      ],
+      [
+        5.504,
+        "strait"
+      ],
+      [
+        5.533,
+        "soundings"
+      ],
+      [
+        8.133,
+        "satchel"
+      ],
+      [
+        8.133,
+        "vault"
+      ],
+      [
+        9.584,
+        "lift"
+      ],
+      [
+        10.373,
+        "seat"
+      ],
+      [
+        11.181,
+        "lift"
+      ],
+      [
+        11.973,
+        "seat"
+      ],
+      [
+        12.853,
+        "sleeve"
+      ],
+      [
+        13.144,
+        "satchel"
+      ],
+      [
+        13.144,
+        "strait"
+      ],
+      [
+        14.464,
+        "vault"
+      ],
+      [
+        14.762,
+        "sleeve"
+      ],
+      [
+        15.184,
+        "sleeve"
+      ],
+      [
+        15.664,
+        "bottle"
+      ],
+      [
+        16.184,
+        "bottle"
+      ],
+      [
+        17.213,
+        "grip"
+      ],
+      [
+        17.682,
+        "grip"
+      ],
+      [
+        18.504,
+        "hook"
+      ],
+      [
+        18.952,
+        "hook"
+      ],
+      [
+        19.352,
+        "heart"
+      ],
+      [
+        19.573,
+        "sleeve"
+      ],
+      [
+        20.293,
+        "heart"
+      ],
+      [
+        20.904,
+        "pulse"
+      ],
+      [
+        20.904,
+        "sluice"
+      ],
+      [
+        20.904,
+        "vein"
+      ],
+      [
+        21.202,
+        "heart"
+      ],
+      [
+        22.122,
+        "heart"
+      ],
+      [
+        23.122,
+        "heart"
+      ],
+      [
+        24.064,
+        "heart"
+      ],
+      [
+        24.362,
+        "blade"
+      ],
+      [
+        24.415,
+        "wound"
+      ],
+      [
+        24.984,
+        "ready"
+      ],
+      [
+        25.034,
+        "heart"
+      ],
+      [
+        25.322,
+        "hammer"
+      ],
+      [
+        25.397,
+        "wound"
+      ],
+      [
+        25.984,
+        "heart"
+      ],
+      [
+        26.962,
+        "heart"
+      ],
+      [
+        27.624,
+        "blade"
+      ],
+      [
+        27.748,
+        "wound"
+      ],
+      [
+        27.952,
+        "heart"
+      ],
+      [
+        28.872,
+        "heart"
+      ],
+      [
+        29.253,
+        "ready"
+      ],
+      [
+        29.493,
+        "hammer"
+      ],
+      [
+        29.533,
+        "bubble"
+      ],
+      [
+        29.605,
+        "wound"
+      ],
+      [
+        29.853,
+        "heart"
+      ],
+      [
+        30.792,
+        "heart"
+      ],
+      [
+        31.144,
+        "blade"
+      ],
+      [
+        31.144,
+        "wound"
+      ],
+      [
+        31.933,
+        "win"
+      ],
+      [
+        31.973,
+        "deep"
+      ],
+      [
+        33.322,
+        "flotsam"
+      ],
+      [
+        33.322,
+        "vault"
+      ],
+      [
+        34.322,
+        "hook"
+      ],
+      [
+        35.482,
+        "tilt"
+      ],
+      [
+        36.872,
+        "topple"
+      ],
+      [
+        37.312,
+        "spill"
+      ],
+      [
+        38.602,
+        "rise"
+      ],
+      [
+        39.042,
+        "rise"
+      ],
+      [
+        39.453,
+        "rise"
+      ],
+      [
+        41.024,
+        "coin"
+      ],
+      [
+        43.002,
+        "lift"
+      ],
+      [
+        43.002,
+        "page"
+      ],
+      [
+        44.544,
+        "drain"
+      ],
+      [
+        45.504,
+        "chest"
+      ],
+      [
+        46.912,
+        "strait"
+      ],
+      [
+        47.072,
+        "soundings"
+      ],
+      [
+        47.233,
+        "return"
+      ]
+    ],
+    "frameCount": 1493,
+    "fps": 30,
+    "seconds": 49.767,
+    "sourceFrames": 1403,
+    "sampleBlocks": 615,
+    "maxGap": 1.558,
+    "clockDriftMs": 2.66,
+    "sha256": "1c721e3efb2c291db602fc36e03f3d132b135ce183c6469a7f73a04742d824ed",
+    "videoSha256": "b6d0740b3056bf788c568448e3dca617bb5d1f13cd9cda0bffc584e03e825029",
+    "streams": [
+      {
+        "codec_name": "h264",
+        "width": 1280,
+        "height": 720,
+        "r_frame_rate": "30/1",
+        "start_time": "0.000000",
+        "duration": "49.766667"
+      },
+      {
+        "codec_name": "aac",
+        "sample_rate": "48000",
+        "channels": 2,
+        "r_frame_rate": "0/0",
+        "start_time": "0.000000",
+        "duration": "49.766000"
+      }
+    ],
+    "measuredAAC": {
+      "integratedLUFS": -23.1,
+      "rangeLU": 3.6,
+      "truePeakDb": -2.4
+    }
+  },
+  "clips": {
+    "vespers": {
+      "seconds": 64.0,
+      "peak4xDb": -4.63,
+      "rmsDb": -22.7,
+      "stereo": 0.603,
+      "boundaryDiffDb": -37.2,
+      "relativeStep": 0.3526,
+      "category": "music",
+      "sha256": "f66ef2f2dd8a6a0c7cc84694ec5d78c6e1a538017751ecb2de543b284d719feb"
+    },
+    "soundings": {
+      "seconds": 78.0,
+      "peak4xDb": -5.18,
+      "rmsDb": -22.62,
+      "stereo": 0.653,
+      "boundaryDiffDb": -42.3,
+      "relativeStep": 0.5783,
+      "category": "music",
+      "sha256": "bd0ad244496a8181458fafc954c8f5b35d77b7ac2ab55d13841e8b19bf0ba4d1"
+    },
+    "pulse": {
+      "seconds": 54.0,
+      "peak4xDb": -4.08,
+      "rmsDb": -22.44,
+      "stereo": 0.714,
+      "boundaryDiffDb": -48.18,
+      "relativeStep": 0.16,
+      "category": "music",
+      "sha256": "30e1dac846b71fcf9e117d1d39fb22b41e13b0eb13e03e48a13715f495a6b11e"
+    },
+    "riptide": {
+      "seconds": 50.0,
+      "peak4xDb": -4.68,
+      "rmsDb": -22.62,
+      "stereo": 0.631,
+      "boundaryDiffDb": -37.71,
+      "relativeStep": 0.2706,
+      "category": "music",
+      "sha256": "03436e66a0395b03c4ca088264ec51e70b16894aeea126381fb1a458f16ea53e"
+    },
+    "leviathan": {
+      "seconds": 48.0,
+      "peak4xDb": -4.11,
+      "rmsDb": -22.45,
+      "stereo": 0.725,
+      "boundaryDiffDb": -42.13,
+      "relativeStep": 0.2844,
+      "category": "music",
+      "sha256": "daaa115b0a32fc4539b7282a7e4019f5a981613e43118d1f3cab31d6118c9736"
+    },
+    "crucible": {
+      "seconds": 48.0,
+      "peak4xDb": -5.11,
+      "rmsDb": -22.61,
+      "stereo": 0.752,
+      "boundaryDiffDb": -42.69,
+      "relativeStep": 0.2769,
+      "category": "music",
+      "sha256": "9015563382f8d6c5f04ffe204376ac9cc1134b438ee94e88db59bc608e7d2bce"
+    },
+    "palms": {
+      "seconds": 68.0,
+      "peak4xDb": -7.05,
+      "rmsDb": -22.81,
+      "stereo": 0.619,
+      "boundaryDiffDb": -42.55,
+      "relativeStep": 0.4939,
+      "category": "music",
+      "sha256": "9a401fdb2e099452e205b933e427183354f1e4d89cd94765d4ccf6ff3f8a0277"
+    },
+    "eclipse": {
+      "seconds": 48.0,
+      "peak4xDb": -7.07,
+      "rmsDb": -22.73,
+      "stereo": 0.609,
+      "boundaryDiffDb": -39.31,
+      "relativeStep": 1.0202,
+      "category": "music",
+      "sha256": "9cd127060c28e6917fa2f120de7e03b2798d6587b95177418fd9038c7f4ce701"
+    },
+    "flotsam": {
+      "seconds": 42.0,
+      "peak4xDb": -5.3,
+      "rmsDb": -22.67,
+      "stereo": 0.72,
+      "boundaryDiffDb": -63.6,
+      "relativeStep": 0.0482,
+      "category": "music",
+      "sha256": "18439aa38df6d17373b956e52c14076dc152499b78e53690595f9af902050c85"
+    },
+    "beacon": {
+      "seconds": 45.0,
+      "peak4xDb": -4.73,
+      "rmsDb": -22.82,
+      "stereo": 0.607,
+      "boundaryDiffDb": -40.9,
+      "relativeStep": 0.5,
+      "category": "music",
+      "sha256": "b52583bc260e169aab9bfc3679e664806d6f7e01d98185dc98764032081f9233"
+    },
+    "hollow": {
+      "seconds": 36.0,
+      "peak4xDb": -7.36,
+      "rmsDb": -22.65,
+      "stereo": 0.54,
+      "boundaryDiffDb": -44.05,
+      "relativeStep": 0.5404,
+      "category": "music",
+      "sha256": "cb56ef92e8ea76c28b1fe39e3a033b16d4bc6be0d871824a444407a9c104d0d4"
+    },
+    "vault": {
+      "seconds": 23.0,
+      "peak4xDb": -14.47,
+      "rmsDb": -30.81,
+      "stereo": 0.354,
+      "boundaryDiffDb": -62.84,
+      "relativeStep": 0.2523,
+      "category": "beds",
+      "sha256": "4d818f6d10589758a655ff2d19a33f11fe96d4e90bd14d1718dd733676bc9855"
+    },
+    "strait": {
+      "seconds": 26.0,
+      "peak4xDb": -13.73,
+      "rmsDb": -31.39,
+      "stereo": 0.359,
+      "boundaryDiffDb": -50.81,
+      "relativeStep": 0.1784,
+      "category": "beds",
+      "sha256": "6eb1402a97df890eb38f02496d8899aa60c533a18495ef78dda441e4d72d860b"
+    },
+    "coals": {
+      "seconds": 19.0,
+      "peak4xDb": -9.36,
+      "rmsDb": -31.62,
+      "stereo": 0.405,
+      "boundaryDiffDb": -47.92,
+      "relativeStep": 0.1935,
+      "category": "beds",
+      "sha256": "40928222b2bf44861e7beb88104a7b8f4388809044ea227b43c08f512baa0b97"
+    },
+    "vein": {
+      "seconds": 14.0,
+      "peak4xDb": -16.73,
+      "rmsDb": -32.64,
+      "stereo": 0.395,
+      "boundaryDiffDb": -40.36,
+      "relativeStep": 0.8392,
+      "category": "beds",
+      "sha256": "fde5a54adcacf4cd8cf1857dbf680ccb7725023b07544dccb6a40124de2fb722"
+    },
+    "deep": {
+      "seconds": 21.0,
+      "peak4xDb": -13.22,
+      "rmsDb": -30.44,
+      "stereo": 0.425,
+      "boundaryDiffDb": -52.5,
+      "relativeStep": 1.2954,
+      "category": "beds",
+      "sha256": "7b479a594dc4916b02c51e24edb9f3ddadbc6027a9eeaca89af80dc1a55f815d"
+    },
+    "bell": {
+      "seconds": 3.38,
+      "peak4xDb": -12.22,
+      "rmsDb": -30.06,
+      "stereo": 0.541,
+      "category": "fx",
+      "sha256": "f38f998b72d8dcf372e905289aeb4c072297c77afdccf9dff48d2faf7c2201c9"
+    },
+    "gate": {
+      "seconds": 1.69,
+      "peak4xDb": -8.48,
+      "rmsDb": -26.9,
+      "stereo": 0.816,
+      "category": "fx",
+      "sha256": "124634a3cd5719f5978378d37f5845fa24e6d10d94ec28380db712adbc1f3f1a"
+    },
+    "page": {
+      "seconds": 0.612,
+      "peak4xDb": -12.4,
+      "rmsDb": -34.02,
+      "stereo": 0.961,
+      "category": "fx",
+      "sha256": "75eefa9c5fdf934c75da77d569d125971de94daaf1425e32b6d25e70d0617abd"
+    },
+    "touch": {
+      "seconds": 0.41,
+      "peak4xDb": -13.44,
+      "rmsDb": -34.2,
+      "stereo": 0.931,
+      "category": "fx",
+      "sha256": "14ff24fc915c201e04e25bc15f335b308697df87ae4c4fafa0e0eb1e73f31d0f"
+    },
+    "deny": {
+      "seconds": 0.53,
+      "peak4xDb": -10.57,
+      "rmsDb": -30.44,
+      "stereo": 0.905,
+      "category": "fx",
+      "sha256": "481f9a73fc2c3efa071c466aaa47352ab7c7c4b843a327ce136255a5972cb11d"
+    },
+    "oar": {
+      "seconds": 1.44,
+      "peak4xDb": -10.42,
+      "rmsDb": -28.8,
+      "stereo": 0.849,
+      "category": "fx",
+      "sha256": "49d8360a1b8317a6aac6bd86e71b51a1ed8bdd92753a0efa5ca850b71c249dd5"
+    },
+    "tap": {
+      "seconds": 0.81,
+      "peak4xDb": -12.33,
+      "rmsDb": -35.84,
+      "stereo": 0.893,
+      "category": "fx",
+      "sha256": "ca503aada201603540ece1fb67a93b24b93d2fd8cea58c31ae55f90a3278cc46"
+    },
+    "satchel": {
+      "seconds": 0.87,
+      "peak4xDb": -13.95,
+      "rmsDb": -32.11,
+      "stereo": 0.788,
+      "category": "fx",
+      "sha256": "cc934bc5b7b95e00180798b3266df7e3279c31e59327eab68133bcd2e95f6733"
+    },
+    "lift": {
+      "seconds": 0.57,
+      "peak4xDb": -10.83,
+      "rmsDb": -34.45,
+      "stereo": 0.892,
+      "category": "fx",
+      "sha256": "753830af6bd59db705ba605dad43e0531d86c3ad3eb3ad7344586423b57ad2e1"
+    },
+    "turn": {
+      "seconds": 0.625,
+      "peak4xDb": -9.64,
+      "rmsDb": -34.24,
+      "stereo": 0.934,
+      "category": "fx",
+      "sha256": "b941fb647db13625dbccb4e92d94fe3860e78d280e0f5a021a681ef2c9b3249e"
+    },
+    "seat": {
+      "seconds": 0.81,
+      "peak4xDb": -7.9,
+      "rmsDb": -31.94,
+      "stereo": 0.876,
+      "category": "fx",
+      "sha256": "cf51dcfab0f655e7401b7095d7eff6e062bf68f60561c50bbf8ff540f77c2053"
+    },
+    "join": {
+      "seconds": 1.06,
+      "peak4xDb": -4.47,
+      "rmsDb": -30.97,
+      "stereo": 0.908,
+      "category": "fx",
+      "sha256": "ab0cfcbd4bb6a7ae9a2bb3a5f67192618602f2c43a32216b9d1f820dc370c22b"
+    },
+    "coin": {
+      "seconds": 1.32,
+      "peak4xDb": -13.69,
+      "rmsDb": -34.09,
+      "stereo": 0.692,
+      "category": "fx",
+      "sha256": "08146b6c1a5878f98f99479154b6b86c744411da1f8ef7e0f6d55de07177dc1d"
+    },
+    "rack": {
+      "seconds": 1.55,
+      "peak4xDb": -8.72,
+      "rmsDb": -31.42,
+      "stereo": 0.868,
+      "category": "fx",
+      "sha256": "2aff3e4e09b3a94cb85370fd717f7c6f5d6d64edeb79c3f09e76470af94b69ae"
+    },
+    "anvil": {
+      "seconds": 1.32,
+      "peak4xDb": -9.27,
+      "rmsDb": -31.85,
+      "stereo": 0.887,
+      "category": "fx",
+      "sha256": "1573fe95e41dd5332aa4403834107041e383d938b443102aefb283df186c6f8e"
+    },
+    "kiln": {
+      "seconds": 1.77,
+      "peak4xDb": -12.74,
+      "rmsDb": -30.98,
+      "stereo": 0.822,
+      "category": "fx",
+      "sha256": "ed4d57bffe1efa45a7cff6b15a4960642d09785ce1a679d93746f7292f4f88b2"
+    },
+    "sleeve": {
+      "seconds": 0.882,
+      "peak4xDb": -15.38,
+      "rmsDb": -31.77,
+      "stereo": 0.825,
+      "category": "fx",
+      "sha256": "7ab4268f5cb8228f50de81a579d3693667f5b3731d9743ed4b662b4679e71f70"
+    },
+    "bottle": {
+      "seconds": 1.84,
+      "peak4xDb": -4.78,
+      "rmsDb": -31.5,
+      "stereo": 0.898,
+      "category": "fx",
+      "sha256": "4af57bbc5a2abe9f0c8638c1d995d22b93ffb148606fb855c91e9a113c40e706"
+    },
+    "grip": {
+      "seconds": 1.071,
+      "peak4xDb": -14.7,
+      "rmsDb": -31.72,
+      "stereo": 0.888,
+      "category": "fx",
+      "sha256": "730f67ba310312df375dc7cd4546359171c62b85d694741d92c8152f851a643e"
+    },
+    "hook": {
+      "seconds": 1.165,
+      "peak4xDb": -11.01,
+      "rmsDb": -31.33,
+      "stereo": 0.902,
+      "category": "fx",
+      "sha256": "b8e6387dc16675048c631ef5eecc66ac642859ae4d78c7606b85e6e0f69e7959"
+    },
+    "heart": {
+      "seconds": 0.55,
+      "peak4xDb": -19.0,
+      "rmsDb": -32.59,
+      "stereo": 0.987,
+      "category": "fx",
+      "sha256": "bc2a9f6cf6cfdbc838a1616f4af660b39dca1b9ed127aca821e58dbc1db0fd9b"
+    },
+    "twins": {
+      "seconds": 0.468,
+      "peak4xDb": -15.96,
+      "rmsDb": -31.55,
+      "stereo": 0.983,
+      "category": "fx",
+      "sha256": "76c6575595b0eb25de1fcd86518d49bd12a3ba771ed27f5dbcff322fed88bdd6"
+    },
+    "slow": {
+      "seconds": 0.681,
+      "peak4xDb": -17.05,
+      "rmsDb": -33.03,
+      "stereo": 0.993,
+      "category": "fx",
+      "sha256": "f165283a7124ff032ffe2b518ec4a30646f13061ac872efe65181272e2e22a22"
+    },
+    "surge": {
+      "seconds": 0.94,
+      "peak4xDb": -13.68,
+      "rmsDb": -27.88,
+      "stereo": 0.937,
+      "category": "fx",
+      "sha256": "08d94fbc3b01b8b6c9246f18ac2bb3eaa9a66cc6ae4a4ffbd4c89d3fdf0becaf"
+    },
+    "sluice": {
+      "seconds": 1.41,
+      "peak4xDb": -12.56,
+      "rmsDb": -28.42,
+      "stereo": 0.89,
+      "category": "fx",
+      "sha256": "2c283083a6209a0bd014e57a3f42a871f0ab22b75235a4b13168d1a0029c4df2"
+    },
+    "ready": {
+      "seconds": 0.79,
+      "peak4xDb": -15.51,
+      "rmsDb": -31.72,
+      "stereo": 0.658,
+      "category": "fx",
+      "sha256": "dc24dac22a9f64389ceabfa379c0df63abef2a44ce0319c604bf8dfd17a5c3a4"
+    },
+    "warn": {
+      "seconds": 1.5,
+      "peak4xDb": -11.96,
+      "rmsDb": -25.85,
+      "stereo": 0.963,
+      "category": "fx",
+      "sha256": "5576ec968257612403cd2794e5fcef61b76e52307204eb2446386e4bf81f6726"
+    },
+    "empty": {
+      "seconds": 0.357,
+      "peak4xDb": -13.93,
+      "rmsDb": -34.05,
+      "stereo": 0.95,
+      "category": "fx",
+      "sha256": "128a979bfeaefbe4df05e429750bd0162182badd1e835d06ccc9082dc4d34033"
+    },
+    "blade": {
+      "seconds": 0.716,
+      "peak4xDb": -12.1,
+      "rmsDb": -31.91,
+      "stereo": 0.829,
+      "category": "fx",
+      "sha256": "14b958fc66a0f1a5498009a46716d563cf0684622406af97bf58c072c5b49cd7"
+    },
+    "pierce": {
+      "seconds": 1.01,
+      "peak4xDb": -9.12,
+      "rmsDb": -32.4,
+      "stereo": 0.806,
+      "category": "fx",
+      "sha256": "f1cf3a77f2c0416bdb9539ed1abe39e13d8d65df2d205aeb44e5717255436ae7"
+    },
+    "hammer": {
+      "seconds": 1.166,
+      "peak4xDb": -4.88,
+      "rmsDb": -28.47,
+      "stereo": 0.938,
+      "category": "fx",
+      "sha256": "971dd702ae053db46bc0b3d00de8597dabfb264d758927c0aaab866ad0b5fc68"
+    },
+    "wound": {
+      "seconds": 0.736,
+      "peak4xDb": -9.87,
+      "rmsDb": -28.01,
+      "stereo": 0.923,
+      "category": "fx",
+      "sha256": "6eba2ec7c040976eaba83546fee2c89c4cf188c3e5a7096a8e1f117f83081008"
+    },
+    "shield": {
+      "seconds": 1.28,
+      "peak4xDb": -13.28,
+      "rmsDb": -30.7,
+      "stereo": 0.822,
+      "category": "fx",
+      "sha256": "74a4a146748ea611ec5e8596c69c48dea96c1d5b11b5a607a03dff14a59136c8"
+    },
+    "block": {
+      "seconds": 0.908,
+      "peak4xDb": -10.68,
+      "rmsDb": -30.61,
+      "stereo": 0.776,
+      "category": "fx",
+      "sha256": "791aa912e861cd08a3b40b1a4d3dc532b65d7515efb306eff51bbac748b3ed04"
+    },
+    "unshield": {
+      "seconds": 0.913,
+      "peak4xDb": -18.22,
+      "rmsDb": -35.68,
+      "stereo": 0.804,
+      "category": "fx",
+      "sha256": "e0419822c84caaae1ac1368c6cc1a0eb86e99c3e43aadc23769235136e4b2b0c"
+    },
+    "relic": {
+      "seconds": 1.16,
+      "peak4xDb": -19.39,
+      "rmsDb": -35.22,
+      "stereo": 0.69,
+      "category": "fx",
+      "sha256": "2591335b3c2b29838d1dcf11c16b3bbef4a7cf14d2b9b443131fb04d659a673b"
+    },
+    "current": {
+      "seconds": 0.893,
+      "peak4xDb": -12.46,
+      "rmsDb": -31.9,
+      "stereo": 0.86,
+      "category": "fx",
+      "sha256": "ba12bb5bfd8700d913d1a904a168585a7681f35daa894018e10604efd829efc8"
+    },
+    "chime": {
+      "seconds": 1.46,
+      "peak4xDb": -12.6,
+      "rmsDb": -32.39,
+      "stereo": 0.6,
+      "category": "fx",
+      "sha256": "eaac9aeb1a7ec4624c2cd70a39253eaffdd1c91a69eec054d6be36e061171273"
+    },
+    "quake": {
+      "seconds": 1.069,
+      "peak4xDb": -10.73,
+      "rmsDb": -28.79,
+      "stereo": 0.916,
+      "category": "fx",
+      "sha256": "ff1cf8182e2684942696792f0651ca3c95d1949f8d2fd81f61fc0e1658483f0a"
+    },
+    "break": {
+      "seconds": 1.23,
+      "peak4xDb": -10.79,
+      "rmsDb": -32.4,
+      "stereo": 0.62,
+      "category": "fx",
+      "sha256": "ac3141860a7fe35269e5b2bb7209d4c5a07ed395548391ffe48fafda3e3686c8"
+    },
+    "flood": {
+      "seconds": 1.384,
+      "peak4xDb": -11.68,
+      "rmsDb": -28.43,
+      "stereo": 0.893,
+      "category": "fx",
+      "sha256": "b7d9297477a80e2bc43506b33abbc03a63ec543007c2758c15adf8d5f08d10b8"
+    },
+    "drain": {
+      "seconds": 0.877,
+      "peak4xDb": -11.84,
+      "rmsDb": -29.81,
+      "stereo": 0.863,
+      "category": "fx",
+      "sha256": "2b2a090f6f9953b3fb533d02168f50442624ad2201a82538d3c9c983f8ab6d46"
+    },
+    "bubble": {
+      "seconds": 0.76,
+      "peak4xDb": -17.28,
+      "rmsDb": -33.36,
+      "stereo": 0.896,
+      "category": "fx",
+      "sha256": "e9e6fcf8247fdede1b5f94dd53a0af575326f04176cc15d08d1fe9fa82978a04"
+    },
+    "heal": {
+      "seconds": 1.61,
+      "peak4xDb": -14.09,
+      "rmsDb": -30.05,
+      "stereo": 0.819,
+      "category": "fx",
+      "sha256": "c9aef0553039414994c1969f687f72764f56f33a16ad8129a1938fbbbc356031"
+    },
+    "heat": {
+      "seconds": 1.23,
+      "peak4xDb": -14.73,
+      "rmsDb": -30.86,
+      "stereo": 0.907,
+      "category": "fx",
+      "sha256": "9857cdfb1fd6fe1b01b155a9be5d807c03d10497f2165bbffec4b0f36f7d8c3e"
+    },
+    "oath": {
+      "seconds": 1.924,
+      "peak4xDb": -12.41,
+      "rmsDb": -27.96,
+      "stereo": 0.79,
+      "category": "fx",
+      "sha256": "60c33a53cd5d28b2aa472fd1929fadf3324538f668472b1022b0782fe6a0dd67"
+    },
+    "anoint": {
+      "seconds": 2.38,
+      "peak4xDb": -13.6,
+      "rmsDb": -28.6,
+      "stereo": 0.68,
+      "category": "fx",
+      "sha256": "c4464f05f8afe4119e25b382599c153a61c27142e672df2b8eae6ac362199343"
+    },
+    "win": {
+      "seconds": 1.998,
+      "peak4xDb": -13.71,
+      "rmsDb": -28.29,
+      "stereo": 0.554,
+      "category": "fx",
+      "sha256": "71314dd66988cb3dcc666fa10fb488d991038dc05da6828bd704514a1c1d7f98"
+    },
+    "loss": {
+      "seconds": 2.58,
+      "peak4xDb": -13.05,
+      "rmsDb": -27.75,
+      "stereo": 0.599,
+      "category": "fx",
+      "sha256": "dfb535642a910ced90e349cb35b81c5b49e1997ae9c0fe3cf6a0b947dd4c5f96"
+    },
+    "tilt": {
+      "seconds": 1.41,
+      "peak4xDb": -15.52,
+      "rmsDb": -33.46,
+      "stereo": 0.847,
+      "category": "fx",
+      "sha256": "59a8005c5301445401468cd4f81bde78677e3fb201991ab4fe9250e95f68e551"
+    },
+    "topple": {
+      "seconds": 1.792,
+      "peak4xDb": -6.95,
+      "rmsDb": -29.97,
+      "stereo": 0.882,
+      "category": "fx",
+      "sha256": "ec752d4de8b93ae2bcb66833fb09939f7babdeea65c52aa9eb7cb98a894c6028"
+    },
+    "spill": {
+      "seconds": 2.689,
+      "peak4xDb": -13.25,
+      "rmsDb": -31.04,
+      "stereo": 0.852,
+      "category": "fx",
+      "sha256": "477a639251ba3c4caf446956f11d02c6519934c5163235be10aebf85871d148e"
+    },
+    "rise": {
+      "seconds": 1.258,
+      "peak4xDb": -13.85,
+      "rmsDb": -33.55,
+      "stereo": 0.828,
+      "category": "fx",
+      "sha256": "ca9c2be213d67b79569c190dc49cf3c8689b37589209d1c36cbf11503fc57ce5"
+    },
+    "chest": {
+      "seconds": 1.229,
+      "peak4xDb": -9.02,
+      "rmsDb": -31.57,
+      "stereo": 0.901,
+      "category": "fx",
+      "sha256": "e2b154ff25318fa9f09a713291dae9bb115253f271a5263d58c6a607dd6feb47"
+    },
+    "return": {
+      "seconds": 1.611,
+      "peak4xDb": -15.27,
+      "rmsDb": -30.15,
+      "stereo": 0.883,
+      "category": "fx",
+      "sha256": "9fb9b8c897e67a1f99f56ccd201e2e5e6bfb38488d9d40dcc4a07098fb22a8b6"
+    }
+  }
+}

@@ -1,0 +1,1447 @@
+{
+ "browser": "Chrome 159.0.8154.108",
+ "width": 960,
+ "offline": true,
+ "chapters": 60,
+ "entries": [
+  {
+   "url": "../demo.html?seed=24&desk=1&kit=last",
+   "roster": [
+    {
+     "uid": 1,
+     "x": 1,
+     "y": 5,
+     "id": "VSL-0053",
+     "name": "鲸落",
+     "tide": 53
+    },
+    {
+     "uid": 2,
+     "x": 4,
+     "y": 3,
+     "id": "VSL-0054",
+     "name": "续命脐带",
+     "tide": 54
+    },
+    {
+     "uid": 3,
+     "x": 1,
+     "y": 3,
+     "id": "RLC-0018",
+     "name": "同船人的遗嘱",
+     "tide": 118
+    }
+   ],
+   "nodes": [
+    "1A"
+   ],
+   "keys": [
+    "requiem",
+    "whale",
+    "cord",
+    "thread"
+   ]
+  },
+  {
+   "url": "../demo.html?seed=24&desk=1&item=VSL-0028",
+   "roster": [
+    {
+     "uid": 1,
+     "x": 3,
+     "y": 5,
+     "id": "VSL-0028",
+     "name": "断桅斧",
+     "tide": 28
+    },
+    {
+     "uid": 2,
+     "x": 1,
+     "y": 1,
+     "id": "VSL-0005",
+     "name": "重击骨锤",
+     "tide": null
+    }
+   ],
+   "nodes": [
+    "1A"
+   ],
+   "keys": [
+    "axe"
+   ]
+  },
+  {
+   "url": "../demo.html?seed=24&desk=1&item=VSL-0029",
+   "roster": [
+    {
+     "uid": 1,
+     "x": 3,
+     "y": 4,
+     "id": "VSL-0029",
+     "name": "铁棺盖",
+     "tide": 29
+    },
+    {
+     "uid": 2,
+     "x": 1,
+     "y": 1,
+     "id": "VSL-0005",
+     "name": "重击骨锤",
+     "tide": null
+    }
+   ],
+   "nodes": [
+    "1A"
+   ],
+   "keys": [
+    "coffin"
+   ]
+  },
+  {
+   "url": "../demo.html?seed=24&desk=1&kit=nest",
+   "roster": [
+    {
+     "uid": 1,
+     "x": 3,
+     "y": 4,
+     "id": "VSL-0021",
+     "name": "母鹈鹕",
+     "tide": 21
+    },
+    {
+     "uid": 2,
+     "x": 4,
+     "y": 4,
+     "id": "VSL-0015",
+     "name": "引航灯",
+     "tide": 15
+    },
+    {
+     "uid": 3,
+     "x": 2,
+     "y": 3,
+     "id": "VSL-0016",
+     "name": "旱鲨牙",
+     "tide": 16
+    },
+    {
+     "uid": 4,
+     "x": 5,
+     "y": 3,
+     "id": "RLC-0005",
+     "name": "鱼眼灯镜",
+     "tide": 105
+    },
+    {
+     "uid": 5,
+     "x": 5,
+     "y": 2,
+     "id": "VSL-0034",
+     "name": "小丧钟",
+     "tide": 34
+    },
+    {
+     "uid": 6,
+     "x": 5,
+     "y": 1,
+     "id": "VSL-0024",
+     "name": "投石胆",
+     "tide": 24
+    },
+    {
+     "uid": 7,
+     "x": 1,
+     "y": 4,
+     "id": "RLC-0004",
+     "name": "分芯剪",
+     "tide": 104
+    }
+   ],
+   "nodes": [
+    "1A"
+   ],
+   "keys": [
+    "mirror",
+    "choice",
+    "second",
+    "pelican"
+   ]
+  },
+  {
+   "url": "../demo.html?seed=24&desk=1&kit=bow",
+   "roster": [
+    {
+     "uid": 1,
+     "x": 3,
+     "y": 5,
+     "id": "VSL-0049",
+     "name": "破冰船首",
+     "tide": 49
+    },
+    {
+     "uid": 2,
+     "x": 3,
+     "y": 1,
+     "id": "RLC-0015",
+     "name": "软壳胎",
+     "tide": 115
+    }
+   ],
+   "nodes": [
+    "1A"
+   ],
+   "keys": [
+    "ice",
+    "prow"
+   ]
+  },
+  {
+   "url": "../demo.html?seed=24&desk=1&kit=watch&trial=1",
+   "roster": [
+    {
+     "uid": 1,
+     "x": 3,
+     "y": 4,
+     "id": "VSL-0027",
+     "name": "水手的第二副肺",
+     "tide": 27
+    },
+    {
+     "uid": 2,
+     "x": 4,
+     "y": 2,
+     "id": "VSL-0025",
+     "name": "冰鱼鳃",
+     "tide": 25
+    },
+    {
+     "uid": 3,
+     "x": 1,
+     "y": 2,
+     "id": "VSL-0045",
+     "name": "猎潜叉",
+     "tide": 45
+    }
+   ],
+   "nodes": [
+    "8A"
+   ],
+   "keys": [
+    "breath",
+    "lung"
+   ]
+  },
+  {
+   "url": "../demo.html?seed=24&desk=1&kit=needle&trial=1",
+   "roster": [
+    {
+     "uid": 1,
+     "x": 3,
+     "y": 4,
+     "id": "VSL-0051",
+     "name": "催命马刺",
+     "tide": 51
+    },
+    {
+     "uid": 2,
+     "x": 2,
+     "y": 2,
+     "id": "VSL-0022",
+     "name": "袖叉",
+     "tide": 22
+    },
+    {
+     "uid": 3,
+     "x": 3,
+     "y": 2,
+     "id": "RLC-0017",
+     "name": "两心罗盘",
+     "tide": 117
+    },
+    {
+     "uid": 4,
+     "x": 4,
+     "y": 2,
+     "id": "VSL-0046",
+     "name": "海蝎弩",
+     "tide": 46
+    }
+   ],
+   "nodes": [
+    "8A"
+   ],
+   "keys": [
+    "spur",
+    "speed"
+   ]
+  },
+  {
+   "url": "../demo.html?seed=24&desk=1&item=VSL-0018",
+   "roster": [
+    {
+     "uid": 1,
+     "x": 3,
+     "y": 4,
+     "id": "VSL-0018",
+     "name": "鲸油长灯",
+     "tide": 18
+    },
+    {
+     "uid": 2,
+     "x": 1,
+     "y": 1,
+     "id": "VSL-0005",
+     "name": "重击骨锤",
+     "tide": null
+    }
+   ],
+   "nodes": [
+    "1A"
+   ],
+   "keys": [
+    "lamp"
+   ]
+  },
+  {
+   "url": "../demo.html?seed=24&desk=1&kit=hook&trial=1",
+   "roster": [
+    {
+     "uid": 1,
+     "x": 3,
+     "y": 5,
+     "id": "VSL-0043",
+     "name": "接舷钩",
+     "tide": 43
+    },
+    {
+     "uid": 2,
+     "x": 2,
+     "y": 3,
+     "id": "VSL-0024",
+     "name": "投石胆",
+     "tide": 24
+    },
+    {
+     "uid": 3,
+     "x": 4,
+     "y": 2,
+     "id": "VSL-0027",
+     "name": "水手的第二副肺",
+     "tide": 27
+    },
+    {
+     "uid": 4,
+     "x": 5,
+     "y": 2,
+     "id": "VSL-0045",
+     "name": "猎潜叉",
+     "tide": 45
+    }
+   ],
+   "nodes": [
+    "8A"
+   ],
+   "keys": [
+    "hook",
+    "loose"
+   ]
+  },
+  {
+   "url": "../demo.html?seed=24&desk=1&kit=shell",
+   "roster": [
+    {
+     "uid": 1,
+     "x": 3,
+     "y": 5,
+     "id": "VSL-0046",
+     "name": "海蝎弩",
+     "tide": 46
+    },
+    {
+     "uid": 2,
+     "x": 4,
+     "y": 5,
+     "id": "VSL-0047",
+     "name": "白瓷寄居蟹",
+     "tide": 47
+    },
+    {
+     "uid": 3,
+     "x": 3,
+     "y": 1,
+     "id": "RLC-0015",
+     "name": "软壳胎",
+     "tide": 115
+    }
+   ],
+   "nodes": [
+    "1A"
+   ],
+   "keys": [
+    "shed",
+    "crab"
+   ]
+  },
+  {
+   "url": "../demo.html?seed=24&desk=1&kit=bloom",
+   "roster": [
+    {
+     "uid": 1,
+     "x": 2,
+     "y": 5,
+     "id": "VSL-0040",
+     "name": "龙骨风箱",
+     "tide": 40
+    },
+    {
+     "uid": 2,
+     "x": 4,
+     "y": 1,
+     "id": "VSL-0046",
+     "name": "海蝎弩",
+     "tide": 46
+    },
+    {
+     "uid": 3,
+     "x": 1,
+     "y": 1,
+     "id": "RLC-0012",
+     "name": "白蟹兰",
+     "tide": 112
+    },
+    {
+     "uid": 4,
+     "x": 2,
+     "y": 1,
+     "id": "RLC-0014",
+     "name": "溺童的乳牙",
+     "tide": 114
+    },
+    {
+     "uid": 5,
+     "x": 4,
+     "y": 2,
+     "id": "RLC-0015",
+     "name": "软壳胎",
+     "tide": 115
+    }
+   ],
+   "nodes": [
+    "1A"
+   ],
+   "keys": [
+    "pump",
+    "flower"
+   ]
+  },
+  {
+   "url": "../demo.html?seed=24&desk=1&kit=pump",
+   "roster": [
+    {
+     "uid": 1,
+     "x": 3,
+     "y": 5,
+     "id": "VSL-0035",
+     "name": "浮标钟",
+     "tide": 35
+    },
+    {
+     "uid": 2,
+     "x": 4,
+     "y": 4,
+     "id": "VSL-0042",
+     "name": "过船虹吸管",
+     "tide": 42
+    }
+   ],
+   "nodes": [
+    "1A"
+   ],
+   "keys": [
+    "siphon"
+   ]
+  },
+  {
+   "url": "../demo.html?seed=24&desk=1&kit=peal",
+   "roster": [
+    {
+     "uid": 1,
+     "x": 2,
+     "y": 5,
+     "id": "VSL-0036",
+     "name": "守灵人的长椅",
+     "tide": 36
+    },
+    {
+     "uid": 2,
+     "x": 1,
+     "y": 3,
+     "id": "VSL-0037",
+     "name": "夜巡梆",
+     "tide": 37
+    },
+    {
+     "uid": 3,
+     "x": 4,
+     "y": 3,
+     "id": "VSL-0038",
+     "name": "拆钟锤",
+     "tide": 38
+    }
+   ],
+   "nodes": [
+    "1A"
+   ],
+   "keys": [
+    "bench",
+    "handbell",
+    "pluck"
+   ]
+  },
+  {
+   "url": "../demo.html?seed=24&desk=1&item=VSL-0023",
+   "roster": [
+    {
+     "uid": 1,
+     "x": 3,
+     "y": 5,
+     "id": "VSL-0023",
+     "name": "左舵骨",
+     "tide": 23
+    },
+    {
+     "uid": 2,
+     "x": 1,
+     "y": 1,
+     "id": "VSL-0005",
+     "name": "重击骨锤",
+     "tide": null
+    }
+   ],
+   "nodes": [
+    "1A"
+   ],
+   "keys": [
+    "helm"
+   ]
+  },
+  {
+   "url": "../demo.html?seed=24&desk=1&item=VSL-0031",
+   "roster": [
+    {
+     "uid": 1,
+     "x": 3,
+     "y": 5,
+     "id": "VSL-0031",
+     "name": "破甲锥",
+     "tide": 31
+    },
+    {
+     "uid": 2,
+     "x": 1,
+     "y": 1,
+     "id": "VSL-0005",
+     "name": "重击骨锤",
+     "tide": null
+    }
+   ],
+   "nodes": [
+    "1B"
+   ],
+   "keys": [
+    "spike"
+   ]
+  },
+  {
+   "url": "../demo.html?seed=24&desk=1&item=VSL-0032",
+   "roster": [
+    {
+     "uid": 1,
+     "x": 3,
+     "y": 5,
+     "id": "VSL-0032",
+     "name": "吻合钳",
+     "tide": 32
+    },
+    {
+     "uid": 2,
+     "x": 1,
+     "y": 1,
+     "id": "VSL-0005",
+     "name": "重击骨锤",
+     "tide": null
+    }
+   ],
+   "nodes": [
+    "1A",
+    "1B"
+   ],
+   "keys": [
+    "clamp",
+    "block"
+   ]
+  },
+  {
+   "url": "../demo.html?seed=24&desk=1&item=VSL-0030",
+   "roster": [
+    {
+     "uid": 1,
+     "x": 2,
+     "y": 5,
+     "id": "VSL-0030",
+     "name": "撞船木",
+     "tide": 30
+    },
+    {
+     "uid": 2,
+     "x": 1,
+     "y": 1,
+     "id": "VSL-0005",
+     "name": "重击骨锤",
+     "tide": null
+    }
+   ],
+   "nodes": [
+    "1A"
+   ],
+   "keys": [
+    "ram"
+   ]
+  },
+  {
+   "url": "../demo.html?seed=24&desk=1&item=VSL-0055",
+   "roster": [
+    {
+     "uid": 1,
+     "x": 3,
+     "y": 5,
+     "id": "VSL-0055",
+     "name": "散场号",
+     "tide": 55
+    },
+    {
+     "uid": 2,
+     "x": 1,
+     "y": 1,
+     "id": "VSL-0005",
+     "name": "重击骨锤",
+     "tide": null
+    }
+   ],
+   "nodes": [
+    "1A"
+   ],
+   "keys": [
+    "twice",
+    "horn"
+   ]
+  },
+  {
+   "url": "../demo.html?seed=24&desk=1&kit=lantern",
+   "roster": [
+    {
+     "uid": 1,
+     "x": 3,
+     "y": 5,
+     "id": "VSL-0015",
+     "name": "引航灯",
+     "tide": 15
+    },
+    {
+     "uid": 2,
+     "x": 2,
+     "y": 3,
+     "id": "VSL-0016",
+     "name": "旱鲨牙",
+     "tide": 16
+    },
+    {
+     "uid": 3,
+     "x": 4,
+     "y": 3,
+     "id": "VSL-0005",
+     "name": "重击骨锤",
+     "tide": null
+    }
+   ],
+   "nodes": [
+    "1A"
+   ],
+   "keys": [
+    "fang",
+    "dry"
+   ]
+  },
+  {
+   "url": "../demo.html?seed=24&desk=1&kit=ember",
+   "roster": [
+    {
+     "uid": 1,
+     "x": 3,
+     "y": 5,
+     "id": "VSL-0019",
+     "name": "割影灯",
+     "tide": 19
+    },
+    {
+     "uid": 2,
+     "x": 1,
+     "y": 5,
+     "id": "VSL-0028",
+     "name": "断桅斧",
+     "tide": 28
+    },
+    {
+     "uid": 3,
+     "x": 4,
+     "y": 3,
+     "id": "VSL-0022",
+     "name": "袖叉",
+     "tide": 22
+    },
+    {
+     "uid": 4,
+     "x": 5,
+     "y": 5,
+     "id": "RLC-0016",
+     "name": "扑灯蛾",
+     "tide": 116
+    }
+   ],
+   "nodes": [
+    "1A"
+   ],
+   "keys": [
+    "moth",
+    "shadow"
+   ]
+  },
+  {
+   "url": "../demo.html?seed=24&desk=1&item=VSL-0025",
+   "roster": [
+    {
+     "uid": 1,
+     "x": 3,
+     "y": 5,
+     "id": "VSL-0025",
+     "name": "冰鱼鳃",
+     "tide": 25
+    },
+    {
+     "uid": 2,
+     "x": 1,
+     "y": 1,
+     "id": "VSL-0005",
+     "name": "重击骨锤",
+     "tide": null
+    }
+   ],
+   "nodes": [
+    "1A"
+   ],
+   "keys": [
+    "clot"
+   ]
+  },
+  {
+   "url": "../demo.html?seed=24&desk=1&item=VSL-0050",
+   "roster": [
+    {
+     "uid": 1,
+     "x": 3,
+     "y": 5,
+     "id": "VSL-0050",
+     "name": "鳞贼",
+     "tide": 50
+    },
+    {
+     "uid": 2,
+     "x": 1,
+     "y": 1,
+     "id": "VSL-0005",
+     "name": "重击骨锤",
+     "tide": null
+    }
+   ],
+   "nodes": [
+    "1B"
+   ],
+   "keys": [
+    "pick"
+   ]
+  },
+  {
+   "url": "../demo.html?seed=24&desk=1&item=RLC-0006",
+   "roster": [
+    {
+     "uid": 1,
+     "x": 3,
+     "y": 5,
+     "id": "VSL-0015",
+     "name": "引航灯",
+     "tide": 15
+    },
+    {
+     "uid": 2,
+     "x": 2,
+     "y": 3,
+     "id": "VSL-0016",
+     "name": "旱鲨牙",
+     "tide": 16
+    },
+    {
+     "uid": 3,
+     "x": 2,
+     "y": 5,
+     "id": "RLC-0006",
+     "name": "锯齿船旗",
+     "tide": 106
+    }
+   ],
+   "nodes": [
+    "1B"
+   ],
+   "keys": [
+    "flag"
+   ]
+  },
+  {
+   "url": "../demo.html?seed=24&desk=1&item=RLC-0008",
+   "roster": [
+    {
+     "uid": 1,
+     "x": 3,
+     "y": 5,
+     "id": "VSL-0028",
+     "name": "断桅斧",
+     "tide": 28
+    },
+    {
+     "uid": 2,
+     "x": 4,
+     "y": 4,
+     "id": "VSL-0022",
+     "name": "袖叉",
+     "tide": 22
+    },
+    {
+     "uid": 3,
+     "x": 3,
+     "y": 4,
+     "id": "RLC-0008",
+     "name": "比目鱼化石",
+     "tide": 108
+    },
+    {
+     "uid": 4,
+     "x": 1,
+     "y": 4,
+     "id": "VSL-0023",
+     "name": "左舵骨",
+     "tide": 23
+    }
+   ],
+   "nodes": [
+    "1A"
+   ],
+   "keys": [
+    "fish"
+   ]
+  },
+  {
+   "url": "../demo.html?seed=24&desk=1&item=RLC-0007",
+   "roster": [
+    {
+     "uid": 1,
+     "x": 3,
+     "y": 5,
+     "id": "VSL-0015",
+     "name": "引航灯",
+     "tide": 15
+    },
+    {
+     "uid": 2,
+     "x": 2,
+     "y": 2,
+     "id": "VSL-0022",
+     "name": "袖叉",
+     "tide": 22
+    },
+    {
+     "uid": 3,
+     "x": 4,
+     "y": 2,
+     "id": "VSL-0046",
+     "name": "海蝎弩",
+     "tide": 46
+    },
+    {
+     "uid": 4,
+     "x": 3,
+     "y": 2,
+     "id": "RLC-0007",
+     "name": "对枕鸥",
+     "tide": 107
+    }
+   ],
+   "nodes": [
+    "1A"
+   ],
+   "keys": [
+    "gull"
+   ]
+  },
+  {
+   "url": "../demo.html?seed=24&desk=1&item=RLC-0011",
+   "roster": [
+    {
+     "uid": 1,
+     "x": 2,
+     "y": 5,
+     "id": "VSL-0040",
+     "name": "龙骨风箱",
+     "tide": 40
+    },
+    {
+     "uid": 2,
+     "x": 4,
+     "y": 1,
+     "id": "VSL-0046",
+     "name": "海蝎弩",
+     "tide": 46
+    },
+    {
+     "uid": 3,
+     "x": 1,
+     "y": 1,
+     "id": "RLC-0011",
+     "name": "刀叶盐菊",
+     "tide": 111
+    },
+    {
+     "uid": 4,
+     "x": 2,
+     "y": 1,
+     "id": "RLC-0014",
+     "name": "溺童的乳牙",
+     "tide": 114
+    },
+    {
+     "uid": 5,
+     "x": 4,
+     "y": 2,
+     "id": "RLC-0015",
+     "name": "软壳胎",
+     "tide": 115
+    }
+   ],
+   "nodes": [
+    "1A"
+   ],
+   "keys": [
+    "petal"
+   ]
+  },
+  {
+   "url": "../demo.html?seed=24&desk=1&item=RLC-0013",
+   "roster": [
+    {
+     "uid": 1,
+     "x": 2,
+     "y": 5,
+     "id": "VSL-0040",
+     "name": "龙骨风箱",
+     "tide": 40
+    },
+    {
+     "uid": 2,
+     "x": 4,
+     "y": 1,
+     "id": "VSL-0046",
+     "name": "海蝎弩",
+     "tide": 46
+    },
+    {
+     "uid": 3,
+     "x": 1,
+     "y": 1,
+     "id": "RLC-0013",
+     "name": "倒挂钟萼",
+     "tide": 113
+    },
+    {
+     "uid": 4,
+     "x": 2,
+     "y": 1,
+     "id": "RLC-0014",
+     "name": "溺童的乳牙",
+     "tide": 114
+    },
+    {
+     "uid": 5,
+     "x": 4,
+     "y": 2,
+     "id": "RLC-0015",
+     "name": "软壳胎",
+     "tide": 115
+    }
+   ],
+   "nodes": [
+    "1A"
+   ],
+   "keys": [
+    "calyx"
+   ]
+  },
+  {
+   "url": "../demo.html?seed=24&desk=1&kit=bell&trial=1",
+   "roster": [
+    {
+     "uid": 1,
+     "x": 3,
+     "y": 5,
+     "id": "VSL-0034",
+     "name": "小丧钟",
+     "tide": 34
+    },
+    {
+     "uid": 2,
+     "x": 4,
+     "y": 5,
+     "id": "VSL-0024",
+     "name": "投石胆",
+     "tide": 24
+    },
+    {
+     "uid": 3,
+     "x": 2,
+     "y": 3,
+     "id": "VSL-0037",
+     "name": "夜巡梆",
+     "tide": 37
+    },
+    {
+     "uid": 4,
+     "x": 1,
+     "y": 3,
+     "id": "RLC-0010",
+     "name": "石像的耳朵",
+     "tide": 110
+    },
+    {
+     "uid": 5,
+     "x": 3,
+     "y": 1,
+     "id": "RLC-0009",
+     "name": "鲸须舌套",
+     "tide": 109
+    }
+   ],
+   "nodes": [
+    "8A"
+   ],
+   "keys": [
+    "quake"
+   ]
+  },
+  {
+   "url": "../demo.html?seed=24&desk=1&kit=echo&trial=1",
+   "roster": [
+    {
+     "uid": 1,
+     "x": 3,
+     "y": 5,
+     "id": "VSL-0034",
+     "name": "小丧钟",
+     "tide": 34
+    },
+    {
+     "uid": 2,
+     "x": 4,
+     "y": 5,
+     "id": "VSL-0024",
+     "name": "投石胆",
+     "tide": 24
+    },
+    {
+     "uid": 3,
+     "x": 3,
+     "y": 1,
+     "id": "RLC-0009",
+     "name": "鲸须舌套",
+     "tide": 109
+    }
+   ],
+   "nodes": [
+    "8A"
+   ],
+   "keys": [
+    "keep"
+   ]
+  },
+  {
+   "url": "../demo.html?seed=24&desk=1&item=RLC-0010",
+   "roster": [
+    {
+     "uid": 1,
+     "x": 3,
+     "y": 5,
+     "id": "VSL-0034",
+     "name": "小丧钟",
+     "tide": 34
+    },
+    {
+     "uid": 2,
+     "x": 4,
+     "y": 5,
+     "id": "VSL-0024",
+     "name": "投石胆",
+     "tide": 24
+    },
+    {
+     "uid": 3,
+     "x": 2,
+     "y": 3,
+     "id": "VSL-0037",
+     "name": "夜巡梆",
+     "tide": 37
+    },
+    {
+     "uid": 4,
+     "x": 1,
+     "y": 3,
+     "id": "RLC-0010",
+     "name": "石像的耳朵",
+     "tide": 110
+    },
+    {
+     "uid": 5,
+     "x": 3,
+     "y": 1,
+     "id": "RLC-0009",
+     "name": "鲸须舌套",
+     "tide": 109
+    }
+   ],
+   "nodes": [
+    "1A"
+   ],
+   "keys": [
+    "ear"
+   ]
+  },
+  {
+   "url": "../demo.html?seed=24&desk=1&kit=deep",
+   "roster": [
+    {
+     "uid": 1,
+     "x": 3,
+     "y": 5,
+     "id": "VSL-0045",
+     "name": "猎潜叉",
+     "tide": 45
+    },
+    {
+     "uid": 2,
+     "x": 1,
+     "y": 1,
+     "id": "VSL-0044",
+     "name": "压舱铅",
+     "tide": 44
+    },
+    {
+     "uid": 3,
+     "x": 4,
+     "y": 1,
+     "id": "VSL-0020",
+     "name": "哑水雷",
+     "tide": 20
+    }
+   ],
+   "nodes": [
+    "1A"
+   ],
+   "keys": [
+    "sub",
+    "harpoon"
+   ]
+  },
+  {
+   "url": "../demo.html?seed=24&desk=1&item=VSL-0020",
+   "roster": [
+    {
+     "uid": 1,
+     "x": 3,
+     "y": 5,
+     "id": "VSL-0020",
+     "name": "哑水雷",
+     "tide": 20
+    },
+    {
+     "uid": 2,
+     "x": 1,
+     "y": 1,
+     "id": "VSL-0005",
+     "name": "重击骨锤",
+     "tide": null
+    }
+   ],
+   "nodes": [
+    "1A"
+   ],
+   "keys": [
+    "mine"
+   ]
+  },
+  {
+   "url": "../demo.html?seed=24&desk=1&item=VSL-0026",
+   "roster": [
+    {
+     "uid": 1,
+     "x": 3,
+     "y": 5,
+     "id": "VSL-0026",
+     "name": "撕帆锯",
+     "tide": 26
+    },
+    {
+     "uid": 2,
+     "x": 1,
+     "y": 1,
+     "id": "VSL-0005",
+     "name": "重击骨锤",
+     "tide": null
+    }
+   ],
+   "nodes": [
+    "1A"
+   ],
+   "keys": [
+    "saw"
+   ]
+  },
+  {
+   "url": "../demo.html?seed=24&desk=1&item=VSL-0033",
+   "roster": [
+    {
+     "uid": 1,
+     "x": 3,
+     "y": 5,
+     "id": "VSL-0033",
+     "name": "空心弹",
+     "tide": 33
+    },
+    {
+     "uid": 2,
+     "x": 1,
+     "y": 1,
+     "id": "VSL-0005",
+     "name": "重击骨锤",
+     "tide": null
+    }
+   ],
+   "nodes": [
+    "1A"
+   ],
+   "keys": [
+    "hollow"
+   ]
+  },
+  {
+   "url": "../demo.html?seed=24&desk=1&item=VSL-0039",
+   "roster": [
+    {
+     "uid": 1,
+     "x": 3,
+     "y": 5,
+     "id": "VSL-0039",
+     "name": "舱底手摇泵",
+     "tide": 39
+    },
+    {
+     "uid": 2,
+     "x": 1,
+     "y": 1,
+     "id": "VSL-0005",
+     "name": "重击骨锤",
+     "tide": null
+    }
+   ],
+   "nodes": [
+    "1A"
+   ],
+   "keys": [
+    "turn"
+   ]
+  },
+  {
+   "url": "../demo.html?seed=24&desk=1&item=VSL-0041",
+   "roster": [
+    {
+     "uid": 1,
+     "x": 3,
+     "y": 5,
+     "id": "VSL-0041",
+     "name": "捞尸钩",
+     "tide": 41
+    },
+    {
+     "uid": 2,
+     "x": 1,
+     "y": 1,
+     "id": "VSL-0005",
+     "name": "重击骨锤",
+     "tide": null
+    }
+   ],
+   "nodes": [
+    "1A"
+   ],
+   "keys": [
+    "gaff"
+   ]
+  },
+  {
+   "url": "../demo.html?seed=24&desk=1&item=VSL-0017",
+   "roster": [
+    {
+     "uid": 1,
+     "x": 3,
+     "y": 5,
+     "id": "VSL-0017",
+     "name": "船医的提灯",
+     "tide": 17
+    },
+    {
+     "uid": 2,
+     "x": 1,
+     "y": 1,
+     "id": "VSL-0005",
+     "name": "重击骨锤",
+     "tide": null
+    }
+   ],
+   "nodes": [
+    "1A"
+   ],
+   "keys": [
+    "med"
+   ]
+  },
+  {
+   "url": "../demo.html?seed=24&desk=1&item=VSL-0048",
+   "roster": [
+    {
+     "uid": 1,
+     "x": 3,
+     "y": 5,
+     "id": "VSL-0048",
+     "name": "骨髓匙",
+     "tide": 48
+    },
+    {
+     "uid": 2,
+     "x": 1,
+     "y": 1,
+     "id": "VSL-0005",
+     "name": "重击骨锤",
+     "tide": null
+    }
+   ],
+   "nodes": [
+    "1A"
+   ],
+   "keys": [
+    "spoon"
+   ]
+  },
+  {
+   "url": "../demo.html?seed=24&desk=1&item=VSL-0052",
+   "roster": [
+    {
+     "uid": 1,
+     "x": 3,
+     "y": 5,
+     "id": "VSL-0052",
+     "name": "止血索",
+     "tide": 52
+    },
+    {
+     "uid": 2,
+     "x": 1,
+     "y": 1,
+     "id": "VSL-0005",
+     "name": "重击骨锤",
+     "tide": null
+    }
+   ],
+   "nodes": [
+    "1A"
+   ],
+   "keys": [
+    "knot"
+   ]
+  },
+  {
+   "url": "../demo.html?seed=24&desk=1&item=VSL-0044",
+   "roster": [
+    {
+     "uid": 1,
+     "x": 3,
+     "y": 5,
+     "id": "VSL-0044",
+     "name": "压舱铅",
+     "tide": 44
+    },
+    {
+     "uid": 2,
+     "x": 1,
+     "y": 1,
+     "id": "VSL-0005",
+     "name": "重击骨锤",
+     "tide": null
+    }
+   ],
+   "nodes": [
+    "1A"
+   ],
+   "keys": [
+    "lead"
+   ]
+  },
+  {
+   "url": "../demo.html?seed=24&desk=1&kit=deep&trial=1",
+   "roster": [
+    {
+     "uid": 1,
+     "x": 3,
+     "y": 5,
+     "id": "VSL-0045",
+     "name": "猎潜叉",
+     "tide": 45
+    },
+    {
+     "uid": 2,
+     "x": 1,
+     "y": 1,
+     "id": "VSL-0044",
+     "name": "压舱铅",
+     "tide": 44
+    },
+    {
+     "uid": 3,
+     "x": 4,
+     "y": 1,
+     "id": "VSL-0020",
+     "name": "哑水雷",
+     "tide": 20
+    }
+   ],
+   "nodes": [
+    "8A"
+   ],
+   "keys": [
+    "hunt"
+   ]
+  }
+ ]
+}

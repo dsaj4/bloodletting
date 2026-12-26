@@ -1,0 +1,1318 @@
+[
+ {
+  "id": "VSL-0015",
+  "name": "引航灯",
+  "states": [
+   {
+    "turn": false,
+    "fluid": 264,
+    "half": 188,
+    "full": 252,
+    "sub": 255,
+    "spent": 0,
+    "box": [
+     8,
+     7,
+     53,
+     54
+    ]
+   }
+  ]
+ },
+ {
+  "id": "VSL-0016",
+  "name": "旱鲨牙",
+  "states": [
+   {
+    "turn": false,
+    "fluid": 276,
+    "half": 161,
+    "full": 276,
+    "sub": 280,
+    "spent": 0,
+    "box": [
+     7,
+     7,
+     54,
+     55
+    ]
+   }
+  ]
+ },
+ {
+  "id": "VSL-0017",
+  "name": "船医的提灯",
+  "states": [
+   {
+    "turn": false,
+    "fluid": 391,
+    "half": 296,
+    "full": 391,
+    "sub": 225,
+    "spent": 0,
+    "box": [
+     7,
+     7,
+     54,
+     53
+    ]
+   }
+  ]
+ },
+ {
+  "id": "VSL-0018",
+  "name": "鲸油长灯",
+  "states": [
+   {
+    "turn": false,
+    "fluid": 1057,
+    "half": 604,
+    "full": 1018,
+    "sub": 303,
+    "spent": 0,
+    "box": [
+     36,
+     8,
+     83,
+     106
+    ]
+   },
+   {
+    "turn": true,
+    "fluid": 1067,
+    "half": 404,
+    "full": 1067,
+    "sub": 514,
+    "spent": 0,
+    "box": [
+     8,
+     34,
+     104,
+     82
+    ]
+   }
+  ]
+ },
+ {
+  "id": "VSL-0019",
+  "name": "割影灯",
+  "states": [
+   {
+    "turn": false,
+    "fluid": 439,
+    "half": 251,
+    "full": 439,
+    "sub": 181,
+    "spent": 0,
+    "box": [
+     8,
+     7,
+     53,
+     54
+    ]
+   }
+  ]
+ },
+ {
+  "id": "VSL-0020",
+  "name": "哑水雷",
+  "states": [
+   {
+    "turn": false,
+    "fluid": 876,
+    "half": 590,
+    "full": 849,
+    "sub": 460,
+    "spent": 0,
+    "box": [
+     9,
+     34,
+     106,
+     82
+    ]
+   },
+   {
+    "turn": true,
+    "fluid": 842,
+    "half": 474,
+    "full": 805,
+    "sub": 375,
+    "spent": 0,
+    "box": [
+     33,
+     8,
+     81,
+     106
+    ]
+   }
+  ]
+ },
+ {
+  "id": "VSL-0021",
+  "name": "母鹈鹕",
+  "states": [
+   {
+    "turn": false,
+    "fluid": 1107,
+    "half": 809,
+    "full": 1107,
+    "sub": 308,
+    "spent": 0,
+    "box": [
+     34,
+     8,
+     80,
+     106
+    ]
+   },
+   {
+    "turn": true,
+    "fluid": 1159,
+    "half": 895,
+    "full": 1134,
+    "sub": 567,
+    "spent": 0,
+    "box": [
+     8,
+     33,
+     102,
+     80
+    ]
+   }
+  ]
+ },
+ {
+  "id": "VSL-0022",
+  "name": "袖叉",
+  "states": [
+   {
+    "turn": false,
+    "fluid": 232,
+    "half": 130,
+    "full": 232,
+    "sub": 231,
+    "spent": 0,
+    "box": [
+     7,
+     7,
+     55,
+     55
+    ]
+   }
+  ]
+ },
+ {
+  "id": "VSL-0023",
+  "name": "左舵骨",
+  "states": [
+   {
+    "turn": false,
+    "fluid": 322,
+    "half": 196,
+    "full": 316,
+    "sub": 255,
+    "spent": 0,
+    "box": [
+     7,
+     7,
+     54,
+     53
+    ]
+   }
+  ]
+ },
+ {
+  "id": "VSL-0024",
+  "name": "投石胆",
+  "states": [
+   {
+    "turn": false,
+    "fluid": 262,
+    "half": 130,
+    "full": 252,
+    "sub": 167,
+    "spent": 0,
+    "box": [
+     8,
+     7,
+     53,
+     53
+    ]
+   }
+  ]
+ },
+ {
+  "id": "VSL-0025",
+  "name": "冰鱼鳃",
+  "states": [
+   {
+    "turn": false,
+    "fluid": 477,
+    "half": 224,
+    "full": 455,
+    "sub": 181,
+    "spent": 0,
+    "box": [
+     9,
+     7,
+     53,
+     54
+    ]
+   }
+  ]
+ },
+ {
+  "id": "VSL-0026",
+  "name": "撕帆锯",
+  "states": [
+   {
+    "turn": false,
+    "fluid": 724,
+    "half": 644,
+    "full": 724,
+    "sub": 440,
+    "spent": 0,
+    "box": [
+     7,
+     34,
+     107,
+     74
+    ]
+   },
+   {
+    "turn": true,
+    "fluid": 699,
+    "half": 390,
+    "full": 699,
+    "sub": 302,
+    "spent": 0,
+    "box": [
+     41,
+     8,
+     75,
+     107
+    ]
+   }
+  ]
+ },
+ {
+  "id": "VSL-0027",
+  "name": "水手的第二副肺",
+  "states": [
+   {
+    "turn": false,
+    "fluid": 1687,
+    "half": 1157,
+    "full": 1639,
+    "sub": 179,
+    "spent": 0,
+    "box": [
+     33,
+     8,
+     82,
+     103
+    ]
+   },
+   {
+    "turn": true,
+    "fluid": 1798,
+    "half": 849,
+    "full": 1767,
+    "sub": 447,
+    "spent": 0,
+    "box": [
+     11,
+     34,
+     104,
+     82
+    ]
+   }
+  ]
+ },
+ {
+  "id": "VSL-0028",
+  "name": "断桅斧",
+  "states": [
+   {
+    "turn": false,
+    "fluid": 687,
+    "half": 447,
+    "full": 687,
+    "sub": 295,
+    "spent": 0,
+    "box": [
+     9,
+     34,
+     108,
+     83
+    ]
+   },
+   {
+    "turn": true,
+    "fluid": 575,
+    "half": 272,
+    "full": 575,
+    "sub": 127,
+    "spent": 0,
+    "box": [
+     34,
+     8,
+     76,
+     107
+    ]
+   }
+  ]
+ },
+ {
+  "id": "VSL-0029",
+  "name": "铁棺盖",
+  "states": [
+   {
+    "turn": false,
+    "fluid": 824,
+    "half": 447,
+    "full": 824,
+    "sub": 396,
+    "spent": 0,
+    "box": [
+     35,
+     8,
+     80,
+     104
+    ]
+   },
+   {
+    "turn": true,
+    "fluid": 828,
+    "half": 769,
+    "full": 828,
+    "sub": 476,
+    "spent": 0,
+    "box": [
+     13,
+     34,
+     103,
+     81
+    ]
+   }
+  ]
+ },
+ {
+  "id": "VSL-0030",
+  "name": "撞船木",
+  "states": [
+   {
+    "turn": false,
+    "fluid": 1365,
+    "half": 1243,
+    "full": 1365,
+    "sub": 747,
+    "spent": 0,
+    "box": [
+     7,
+     61,
+     161,
+     104
+    ]
+   },
+   {
+    "turn": true,
+    "fluid": 1222,
+    "half": 727,
+    "full": 1222,
+    "sub": 508,
+    "spent": 0,
+    "box": [
+     66,
+     9,
+     103,
+     159
+    ]
+   }
+  ]
+ },
+ {
+  "id": "VSL-0031",
+  "name": "破甲锥",
+  "states": [
+   {
+    "turn": false,
+    "fluid": 171,
+    "half": 81,
+    "full": 138,
+    "sub": 216,
+    "spent": 0,
+    "box": [
+     8,
+     7,
+     53,
+     55
+    ]
+   }
+  ]
+ },
+ {
+  "id": "VSL-0032",
+  "name": "吻合钳",
+  "states": [
+   {
+    "turn": false,
+    "fluid": 172,
+    "half": 85,
+    "full": 172,
+    "sub": 201,
+    "spent": 0,
+    "box": [
+     10,
+     7,
+     51,
+     53
+    ]
+   }
+  ]
+ },
+ {
+  "id": "VSL-0033",
+  "name": "空心弹",
+  "states": [
+   {
+    "turn": false,
+    "fluid": 330,
+    "half": 263,
+    "full": 330,
+    "sub": 177,
+    "spent": 0,
+    "box": [
+     17,
+     7,
+     44,
+     54
+    ]
+   }
+  ]
+ },
+ {
+  "id": "VSL-0034",
+  "name": "小丧钟",
+  "states": [
+   {
+    "turn": false,
+    "fluid": 420,
+    "half": 376,
+    "full": 420,
+    "sub": 285,
+    "spent": 0,
+    "box": [
+     8,
+     7,
+     54,
+     54
+    ]
+   }
+  ]
+ },
+ {
+  "id": "VSL-0035",
+  "name": "浮标钟",
+  "states": [
+   {
+    "turn": false,
+    "fluid": 297,
+    "half": 281,
+    "full": 297,
+    "sub": 257,
+    "spent": 0,
+    "box": [
+     8,
+     7,
+     53,
+     53
+    ]
+   }
+  ]
+ },
+ {
+  "id": "VSL-0036",
+  "name": "守灵人的长椅",
+  "states": [
+   {
+    "turn": false,
+    "fluid": 1057,
+    "half": 379,
+    "full": 1057,
+    "sub": 517,
+    "spent": 0,
+    "box": [
+     9,
+     34,
+     107,
+     81
+    ]
+   },
+   {
+    "turn": true,
+    "fluid": 976,
+    "half": 542,
+    "full": 976,
+    "sub": 309,
+    "spent": 0,
+    "box": [
+     34,
+     8,
+     78,
+     107
+    ]
+   }
+  ]
+ },
+ {
+  "id": "VSL-0037",
+  "name": "夜巡梆",
+  "states": [
+   {
+    "turn": false,
+    "fluid": 240,
+    "half": 111,
+    "full": 240,
+    "sub": 143,
+    "spent": 0,
+    "box": [
+     11,
+     7,
+     50,
+     54
+    ]
+   }
+  ]
+ },
+ {
+  "id": "VSL-0038",
+  "name": "拆钟锤",
+  "states": [
+   {
+    "turn": false,
+    "fluid": 268,
+    "half": 191,
+    "full": 268,
+    "sub": 166,
+    "spent": 0,
+    "box": [
+     8,
+     7,
+     54,
+     52
+    ]
+   }
+  ]
+ },
+ {
+  "id": "VSL-0039",
+  "name": "舱底手摇泵",
+  "states": [
+   {
+    "turn": false,
+    "fluid": 385,
+    "half": 196,
+    "full": 385,
+    "sub": 178,
+    "spent": 0,
+    "box": [
+     10,
+     7,
+     53,
+     51
+    ]
+   }
+  ]
+ },
+ {
+  "id": "VSL-0040",
+  "name": "龙骨风箱",
+  "states": [
+   {
+    "turn": false,
+    "fluid": 635,
+    "half": 366,
+    "full": 635,
+    "sub": 490,
+    "spent": 0,
+    "box": [
+     6,
+     34,
+     109,
+     82
+    ]
+   },
+   {
+    "turn": true,
+    "fluid": 566,
+    "half": 170,
+    "full": 566,
+    "sub": 353,
+    "spent": 0,
+    "box": [
+     35,
+     8,
+     77,
+     109
+    ]
+   }
+  ]
+ },
+ {
+  "id": "VSL-0041",
+  "name": "捞尸钩",
+  "states": [
+   {
+    "turn": false,
+    "fluid": 386,
+    "half": 301,
+    "full": 386,
+    "sub": 143,
+    "spent": 0,
+    "box": [
+     9,
+     7,
+     50,
+     53
+    ]
+   }
+  ]
+ },
+ {
+  "id": "VSL-0042",
+  "name": "过船虹吸管",
+  "states": [
+   {
+    "turn": false,
+    "fluid": 1258,
+    "half": 599,
+    "full": 1258,
+    "sub": 298,
+    "spent": 0,
+    "box": [
+     35,
+     8,
+     82,
+     102
+    ]
+   },
+   {
+    "turn": true,
+    "fluid": 1397,
+    "half": 793,
+    "full": 1379,
+    "sub": 440,
+    "spent": 0,
+    "box": [
+     14,
+     34,
+     107,
+     82
+    ]
+   }
+  ]
+ },
+ {
+  "id": "VSL-0043",
+  "name": "接舷钩",
+  "states": [
+   {
+    "turn": false,
+    "fluid": 224,
+    "half": 153,
+    "full": 224,
+    "sub": 220,
+    "spent": 0,
+    "box": [
+     6,
+     7,
+     55,
+     54
+    ]
+   }
+  ]
+ },
+ {
+  "id": "VSL-0044",
+  "name": "压舱铅",
+  "states": [
+   {
+    "turn": false,
+    "fluid": 362,
+    "half": 214,
+    "full": 362,
+    "sub": 135,
+    "spent": 0,
+    "box": [
+     11,
+     7,
+     51,
+     53
+    ]
+   }
+  ]
+ },
+ {
+  "id": "VSL-0045",
+  "name": "猎潜叉",
+  "states": [
+   {
+    "turn": false,
+    "fluid": 264,
+    "half": 137,
+    "full": 263,
+    "sub": 161,
+    "spent": 0,
+    "box": [
+     7,
+     7,
+     52,
+     53
+    ]
+   }
+  ]
+ },
+ {
+  "id": "VSL-0046",
+  "name": "海蝎弩",
+  "states": [
+   {
+    "turn": false,
+    "fluid": 253,
+    "half": 111,
+    "full": 253,
+    "sub": 149,
+    "spent": 0,
+    "box": [
+     6,
+     7,
+     56,
+     53
+    ]
+   }
+  ]
+ },
+ {
+  "id": "VSL-0047",
+  "name": "白瓷寄居蟹",
+  "states": [
+   {
+    "turn": false,
+    "fluid": 157,
+    "half": 149,
+    "full": 153,
+    "sub": 247,
+    "spent": 0,
+    "box": [
+     7,
+     7,
+     54,
+     50
+    ]
+   }
+  ]
+ },
+ {
+  "id": "VSL-0048",
+  "name": "骨髓匙",
+  "states": [
+   {
+    "turn": false,
+    "fluid": 404,
+    "half": 285,
+    "full": 396,
+    "sub": 168,
+    "spent": 0,
+    "box": [
+     12,
+     7,
+     47,
+     53
+    ]
+   }
+  ]
+ },
+ {
+  "id": "VSL-0049",
+  "name": "破冰船首",
+  "states": [
+   {
+    "turn": false,
+    "fluid": 654,
+    "half": 561,
+    "full": 654,
+    "sub": 421,
+    "spent": 0,
+    "box": [
+     9,
+     34,
+     108,
+     80
+    ]
+   },
+   {
+    "turn": true,
+    "fluid": 571,
+    "half": 327,
+    "full": 571,
+    "sub": 249,
+    "spent": 0,
+    "box": [
+     34,
+     8,
+     76,
+     108
+    ]
+   }
+  ]
+ },
+ {
+  "id": "VSL-0050",
+  "name": "鳞贼",
+  "states": [
+   {
+    "turn": false,
+    "fluid": 335,
+    "half": 159,
+    "full": 335,
+    "sub": 166,
+    "spent": 0,
+    "box": [
+     8,
+     7,
+     55,
+     51
+    ]
+   }
+  ]
+ },
+ {
+  "id": "VSL-0051",
+  "name": "催命马刺",
+  "states": [
+   {
+    "turn": false,
+    "fluid": 791,
+    "half": 405,
+    "full": 783,
+    "sub": 341,
+    "spent": 0,
+    "box": [
+     38,
+     8,
+     80,
+     103
+    ]
+   },
+   {
+    "turn": true,
+    "fluid": 887,
+    "half": 575,
+    "full": 876,
+    "sub": 432,
+    "spent": 0,
+    "box": [
+     11,
+     34,
+     105,
+     80
+    ]
+   }
+  ]
+ },
+ {
+  "id": "VSL-0052",
+  "name": "止血索",
+  "states": [
+   {
+    "turn": false,
+    "fluid": 348,
+    "half": 208,
+    "full": 348,
+    "sub": 294,
+    "spent": 0,
+    "box": [
+     9,
+     7,
+     55,
+     51
+    ]
+   }
+  ]
+ },
+ {
+  "id": "VSL-0053",
+  "name": "鲸落",
+  "states": [
+   {
+    "turn": false,
+    "fluid": 1082,
+    "half": 705,
+    "full": 1082,
+    "sub": 522,
+    "spent": 0,
+    "box": [
+     6,
+     61,
+     163,
+     109
+    ]
+   },
+   {
+    "turn": true,
+    "fluid": 953,
+    "half": 369,
+    "full": 953,
+    "sub": 439,
+    "spent": 0,
+    "box": [
+     61,
+     8,
+     102,
+     161
+    ]
+   }
+  ]
+ },
+ {
+  "id": "VSL-0054",
+  "name": "续命脐带",
+  "states": [
+   {
+    "turn": false,
+    "fluid": 737,
+    "half": 326,
+    "full": 737,
+    "sub": 59,
+    "spent": 0,
+    "box": [
+     12,
+     7,
+     52,
+     54
+    ]
+   }
+  ]
+ },
+ {
+  "id": "VSL-0055",
+  "name": "散场号",
+  "states": [
+   {
+    "turn": false,
+    "fluid": 615,
+    "half": 341,
+    "full": 615,
+    "sub": 111,
+    "spent": 0,
+    "box": [
+     9,
+     7,
+     54,
+     53
+    ]
+   }
+  ]
+ },
+ {
+  "id": "RLC-0004",
+  "name": "分芯剪",
+  "states": [
+   {
+    "turn": false,
+    "fluid": 0,
+    "half": 0,
+    "full": 0,
+    "sub": 210,
+    "spent": 0,
+    "box": [
+     12,
+     8,
+     49,
+     53
+    ]
+   }
+  ]
+ },
+ {
+  "id": "RLC-0005",
+  "name": "鱼眼灯镜",
+  "states": [
+   {
+    "turn": false,
+    "fluid": 0,
+    "half": 0,
+    "full": 0,
+    "sub": 283,
+    "spent": 0,
+    "box": [
+     7,
+     14,
+     54,
+     50
+    ]
+   }
+  ]
+ },
+ {
+  "id": "RLC-0006",
+  "name": "锯齿船旗",
+  "states": [
+   {
+    "turn": false,
+    "fluid": 0,
+    "half": 0,
+    "full": 0,
+    "sub": 207,
+    "spent": 0,
+    "box": [
+     12,
+     6,
+     53,
+     54
+    ]
+   }
+  ]
+ },
+ {
+  "id": "RLC-0007",
+  "name": "对枕鸥",
+  "states": [
+   {
+    "turn": false,
+    "fluid": 0,
+    "half": 0,
+    "full": 0,
+    "sub": 141,
+    "spent": 0,
+    "box": [
+     6,
+     17,
+     56,
+     50
+    ]
+   }
+  ]
+ },
+ {
+  "id": "RLC-0008",
+  "name": "比目鱼化石",
+  "states": [
+   {
+    "turn": false,
+    "fluid": 0,
+    "half": 0,
+    "full": 0,
+    "sub": 173,
+    "spent": 0,
+    "box": [
+     8,
+     12,
+     55,
+     48
+    ]
+   }
+  ]
+ },
+ {
+  "id": "RLC-0009",
+  "name": "鲸须舌套",
+  "states": [
+   {
+    "turn": false,
+    "fluid": 0,
+    "half": 0,
+    "full": 0,
+    "sub": 245,
+    "spent": 0,
+    "box": [
+     11,
+     11,
+     52,
+     52
+    ]
+   }
+  ]
+ },
+ {
+  "id": "RLC-0010",
+  "name": "石像的耳朵",
+  "states": [
+   {
+    "turn": false,
+    "fluid": 0,
+    "half": 0,
+    "full": 0,
+    "sub": 122,
+    "spent": 0,
+    "box": [
+     11,
+     8,
+     50,
+     55
+    ]
+   }
+  ]
+ },
+ {
+  "id": "RLC-0011",
+  "name": "刀叶盐菊",
+  "states": [
+   {
+    "turn": false,
+    "fluid": 0,
+    "half": 0,
+    "full": 0,
+    "sub": 179,
+    "spent": 0,
+    "box": [
+     10,
+     8,
+     52,
+     54
+    ]
+   }
+  ]
+ },
+ {
+  "id": "RLC-0012",
+  "name": "白蟹兰",
+  "states": [
+   {
+    "turn": false,
+    "fluid": 0,
+    "half": 0,
+    "full": 0,
+    "sub": 216,
+    "spent": 0,
+    "box": [
+     8,
+     11,
+     54,
+     53
+    ]
+   }
+  ]
+ },
+ {
+  "id": "RLC-0013",
+  "name": "倒挂钟萼",
+  "states": [
+   {
+    "turn": false,
+    "fluid": 0,
+    "half": 0,
+    "full": 0,
+    "sub": 180,
+    "spent": 0,
+    "box": [
+     10,
+     10,
+     51,
+     52
+    ]
+   }
+  ]
+ },
+ {
+  "id": "RLC-0014",
+  "name": "溺童的乳牙",
+  "states": [
+   {
+    "turn": false,
+    "fluid": 0,
+    "half": 0,
+    "full": 0,
+    "sub": 187,
+    "spent": 0,
+    "box": [
+     9,
+     13,
+     51,
+     54
+    ]
+   }
+  ]
+ },
+ {
+  "id": "RLC-0015",
+  "name": "软壳胎",
+  "states": [
+   {
+    "turn": false,
+    "fluid": 0,
+    "half": 0,
+    "full": 0,
+    "sub": 198,
+    "spent": 0,
+    "box": [
+     11,
+     7,
+     50,
+     53
+    ]
+   }
+  ]
+ },
+ {
+  "id": "RLC-0016",
+  "name": "扑灯蛾",
+  "states": [
+   {
+    "turn": false,
+    "fluid": 0,
+    "half": 0,
+    "full": 0,
+    "sub": 194,
+    "spent": 0,
+    "box": [
+     7,
+     12,
+     54,
+     49
+    ]
+   }
+  ]
+ },
+ {
+  "id": "RLC-0017",
+  "name": "两心罗盘",
+  "states": [
+   {
+    "turn": false,
+    "fluid": 0,
+    "half": 0,
+    "full": 0,
+    "sub": 313,
+    "spent": 0,
+    "box": [
+     10,
+     10,
+     51,
+     52
+    ]
+   }
+  ]
+ },
+ {
+  "id": "RLC-0018",
+  "name": "同船人的遗嘱",
+  "states": [
+   {
+    "turn": false,
+    "fluid": 0,
+    "half": 0,
+    "full": 0,
+    "sub": 177,
+    "spent": 0,
+    "box": [
+     9,
+     10,
+     50,
+     53
+    ]
+   }
+  ]
+ }
+]

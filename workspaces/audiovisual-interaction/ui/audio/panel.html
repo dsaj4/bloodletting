@@ -1,0 +1,149 @@
+<style>
+#front #mix-pendant{right:159px}
+#mix-map,#ending #mix-end{position:absolute;z-index:5;display:grid;place-items:center;
+  padding:0;width:70px;height:70px;right:48px;top:35px;color:#c8a16f;
+  border:0;cursor:pointer;background:none;touch-action:manipulation;line-height:1}
+#stage.map #mix-map{right:142px;top:40px}
+#stage.shop #mix-map{right:363px;top:36px}
+#stage.arrange #mix-map{right:15px;top:9px}
+#ending #mix-end{right:20px;top:14px}
+#mix-map svg,#mix-end svg{width:33px;height:33px;fill:none;stroke:currentColor;stroke-width:1.7;
+  stroke-linecap:round;filter:drop-shadow(0 1px 3px #10080c)}
+#mix-map:is(:hover,:focus-visible),#ending #mix-end:is(:hover,:focus-visible){color:#ffe5ad}
+#mix-map:focus-visible,#mix-end:focus-visible{outline:2px dashed #d3a96e;outline-offset:-5px}
+#ending:has(#chronicle:not([hidden])) #mix-end{display:none}
+#act-mix[hidden]{display:none}
+#act-mix{position:fixed;z-index:501;top:clamp(12px,10.6vh,112px);right:max(3%,12px);width:min(292px,94vw);
+  max-height:87dvh;overflow:auto;padding:13px 19px 10px;
+  color:#e5c89a;background:linear-gradient(135deg,#23191bf7,#100d10fa);
+  border:1px solid #926747;box-shadow:0 6px 38px #000b,inset 0 0 0 3px #100b0c,inset 0 0 0 4px #493027;
+  font:15px/1.5 var(--body);user-select:none;touch-action:manipulation}
+#act-mix header,#act-mix footer,#act-mix label{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#act-mix header{font:600 19px/1.4 var(--serif);letter-spacing:.09em;color:#ffe4b6}
+#act-mix header button{font:22px/1 Georgia}
+#act-mix button{margin:0;padding:0;border:0;cursor:pointer;background:none;color:#d2ad7c;min-height:28px;min-width:28px;
+  font:inherit;box-shadow:none;text-align:center;touch-action:manipulation}
+#act-mix button:hover{color:#fff1cc}
+#act-mix :focus-visible{outline:1px solid #efca8b;outline-offset:3px}
+#act-mix p{margin:4px 0 10px;color:#bdab97;font-size:13px;letter-spacing:.04em}
+#act-mix label{font-size:14px;height:36px}
+#act-mix input{flex:1;min-width:0;width:auto;cursor:pointer;margin:0;touch-action:none;appearance:none;
+  background:linear-gradient(to right,#e0ae72 var(--at),#614331 var(--at)) no-repeat center/100% 3px;height:22px}
+#act-mix input::-webkit-slider-thumb{appearance:none;width:12px;height:12px;transform:rotate(45deg);
+  background:#a84c30;border:2px solid #e8ba79;box-shadow:0 0 0 2px #271714}
+#act-mix input::-moz-range-thumb{width:9px;height:9px;border-radius:0;transform:rotate(45deg);
+  background:#a84c30;border:2px solid #e8ba79;box-shadow:0 0 0 2px #271714}
+#act-mix input:hover{filter:brightness(1.18)}
+@media(forced-colors:active){#act-mix input{appearance:auto}}
+#act-mix output{width:30px;text-align:right;color:#d4ad81;font:16px Georgia;font-variant-numeric:tabular-nums}
+#act-mix footer{border-top:1px solid #50362a;margin-top:10px;padding-top:7px;font-size:13px}
+#act-mix .default{color:#b39a80}
+#act-mix kbd{font:14px Georgia;color:#c19972;padding-left:4px}
+/* Keep both health readouts and the active vessels clear during a live duel. */
+body:has(#duel) #act-mix{top:max(5px,1vh);right:50%;transform:translateX(50%);
+  width:clamp(208px,min(27.8vw,49vh),296px);padding:6px 14px 5px}
+body:has(#duel) #act-mix header{font-size:16px;letter-spacing:.03em}
+body:has(#duel) #act-mix p{position:absolute;top:11px;left:58px;right:42px;white-space:nowrap;
+  text-overflow:ellipsis;overflow:hidden;text-align:center;letter-spacing:0;font-size:12px;margin:0}
+body:has(#duel) #act-mix label{height:clamp(26px,5vh,34px);gap:7px}
+body:has(#duel) #act-mix footer{margin-top:2px;padding-top:2px;gap:4px}
+@media(max-height:500px){
+  body:has(#duel) #act-mix{padding:4px 11px}
+  body:has(#duel) #act-mix button{min-height:22px}
+  body:has(#duel) #act-mix p{top:7px}
+}
+</style>
+<aside id="act-mix" aria-label="声音设置" hidden>
+  <header>声音<button type="button" id="mix-close" aria-label="关闭声音设置">×</button></header>
+  <p id="mix-current" aria-live="polite"></p>
+  <label>配乐<input type="range" aria-label="配乐音量" data-bus="music" min="0" max="100"><output></output></label>
+  <label>音效<input type="range" aria-label="音效音量" data-bus="fx" min="0" max="100"><output></output></label>
+  <label>环境<input type="range" aria-label="环境音量" data-bus="beds" min="0" max="100"><output></output></label>
+  <footer>
+    <button type="button" id="mix-mute"><span></span><kbd>S</kbd></button>
+    <button type="button" id="mix-reset" class="default">恢复默认音量</button>
+  </footer>
+</aside>
+<script>
+const ActMixer = window.ActMixer = (() => {
+  const el = id => document.getElementById(id);
+  const box = el('act-mix'), mute = el('mix-mute');
+  const glyph = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v8m0 4v6M12 3v3m0 4v11M19 3v12m0 4v2M2 11h6v4H2zM9 6h6v4H9zM16 15h6v4h-6z"/></svg>';
+  const buttons = [];
+  let previous;
+  for (const [node,id] of [['cover','pendant'],['stage','map'],['ending','end']]) {
+    const btn = document.createElement('button');
+    btn.id='mix-'+id;
+    btn.type='button';
+    if (id==='pendant') btn.className='pendant';
+    btn.setAttribute('aria-label','声音设置');
+    btn.setAttribute('aria-controls',box.id);
+    btn.setAttribute('aria-keyshortcuts','V');
+    btn.title='声音设置 (V)';
+    btn.innerHTML=glyph;
+    btn.onclick=()=>toggle(btn);
+    el(node).append(btn);
+    buttons.push(btn);
+  }
+  function draw() {
+    for (const btn of buttons) btn.setAttribute('aria-expanded',!box.hidden);
+    const values=ActAudio.levels;
+    for (const slider of box.querySelectorAll('input')) {
+      const v=values[slider.dataset.bus];
+      slider.value=v;
+      slider.style.setProperty('--at',v+'%');
+      slider.nextElementSibling.textContent=v;
+    }
+    const track=ActMusic[ActAudio.current];
+    el('mix-current').textContent = ActAudio.failed?'声音不可用，可继续游戏':
+      values.muted?'已静音':track?'正在播放 · '+track[0]:'仪式桌 · 环境声';
+    mute.disabled=ActAudio.failed;
+    mute.firstElementChild.textContent=ActAudio.enabled?'静音':'开启声音';
+    mute.setAttribute('aria-pressed',values.muted);
+  }
+  function close(back=false) {
+    if (box.hidden) return;
+    box.hidden=true;
+    if (back && previous?.isConnected) previous.focus({preventScroll:true});
+    previous=null;
+    draw();
+  }
+  function toggle(button) {
+    if (!box.hidden) { close(true); return; }
+    ActAudio.unlock();
+    previous=button||document.activeElement;
+    box.hidden=false;
+    draw();
+    box.querySelector('input').focus({preventScroll:true});
+  }
+  function key(e) {
+    if (e.ctrlKey||e.metaKey||e.altKey) return;
+    if (e.code==='KeyV'||e.code==='KeyS'||e.code==='Escape'&&!box.hidden) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (!e.repeat) {
+        if (e.code==='KeyS') ActAudio.toggle();
+        else if (e.code==='KeyV') toggle();
+        else close(true);
+      }
+    }
+  }
+  box.addEventListener('keydown',e=>e.stopPropagation());
+  box.addEventListener('input',e=>ActAudio.set(e.target.dataset.bus,e.target.valueAsNumber));
+  box.addEventListener('change',e=>{
+    if (e.target.dataset.bus==='fx') ActAudio.fx('seat',{volume:.86});
+  });
+  window.addEventListener('keydown',key,true);
+  document.addEventListener('pointerdown',e=>{
+    if (!box.hidden&&!box.contains(e.target)&&!buttons.some(b=>b.contains(e.target))) close();
+  },true);
+  document.addEventListener('focusin',e=>{
+    if (!box.hidden&&!box.contains(e.target)&&!buttons.some(b=>b.contains(e.target))) close();
+  });
+  el('mix-close').onclick=()=>close(true);
+  el('mix-reset').onclick=()=>ActAudio.restore();
+  mute.onclick=()=>ActAudio.toggle();
+  ActAudio.panel(draw);
+  return {toggle,close,key};
+})();
+</script>
