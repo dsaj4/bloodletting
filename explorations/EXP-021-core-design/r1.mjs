@@ -9,7 +9,7 @@ assert.equal(digest, '04e291ada07c6f33d7626123693f2f120c3d87d92ee7ff7c572558219c
 const start = page.indexOf('const BL =');
 const end = page.indexOf('</script>', page.indexOf('Object.assign(B,{Run'));
 assert(start > 0 && end > start);
-const source = page.slice(start, end).replace(/<\/script>\s*<script>/g, '');
+export const source = page.slice(start, end).replace(/<\/script>\s*<script>/g, '');
 export const [B,drawLoot] = Function('module', 'location', "'use strict';\n" + source + '\nreturn [BL,EbbItems.loot];')(undefined, {search: ''});
 assert.equal(B.HZ, 120);
 export const fmt = n => Math.round(1000 * n) / 1000;
@@ -174,7 +174,7 @@ export function describe(game) {
 
 // Repeated identical fights across routes are computed once. Restore original
 // values at full precision before Run.settle, without carrying any new decisions.
-export function makeRunner(max = 8000, measure = null, signal = null) {
+export function makeRunner(max = 8000, measure = null, signal = null, experiment = null) {
   const cache = new Map();
   function play(run, control={}, alter=null) {
     assert.equal(run.stage, 'prep');
@@ -184,6 +184,7 @@ export function makeRunner(max = 8000, measure = null, signal = null) {
     let entry = cache.get(key);
     if (!entry) {
       assert(run.start());
+      if (experiment) run.game=experiment(run.hero,run.opponent,run.game);
       const game = operate(run.game, control, signal);
       const result = describe(game);
       if (measure) result.detail=measure(game);

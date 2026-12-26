@@ -5,9 +5,9 @@ subtype: exploration
 status: 探索中
 review: 待审阅
 updated: 2026-12-26
-summary: 核心设计探索入口。供水、背包和容量对照完成。复核五类配合里抽水件触发与实战回报的落差。
-recent_change: 16 L 供水次序只在部分敌人前有利。439 次救回中有 392 次能靠既有重排解决。
-change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-delta.md
+summary: 核心设计探索入口。修正实抽与伤害口径，复查同供给下的抽水、强灌和留仓。准备首幕结论和一次真人盲测。
+recent_change: 剔除抽水取整造成的误计。两批独立复试均发现虹吸管可以给敌方提供额外出手。
+change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-bilge.md
 ---
 
 # EXP-021 游戏核心设计长期探索
@@ -31,6 +31,8 @@ change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-delta
 | 玩家体验 | 先记录玩家的预测、选择理由和败因，再换局面看能否自行调整。模拟不能证明爽感 |
 
 ## 已知结论与未决问题
+
+[抽水触发的更正与虹吸管](../../docs/development/tasks/T-084-core-design/records/2026-12-26-bilge.md)按每次实抽整升和同炉钩子数重计。单纯强灌有时给敌人送来下一击。
 
 [供水与换位，含战斗答案](../../docs/development/tasks/T-084-core-design/records/2026-12-26-delta.md)。额外按钮可能重复背包已有的作用，专追容量未通吃。
 

@@ -7,12 +7,12 @@ status: 进行中
 review: 不适用
 owner: 游戏核心设计长期探索对话
 updated: 2026-12-26
-stage: 第一阶段 · 检验抽水构筑的成本和回报
-summary: 供水、背包和容量对照完成。复核五类配合里抽水件触发与实战回报的落差。
-recent_change: 16 L 供水次序只在部分敌人前有利。439 次救回中有 392 次能靠既有重排解决。
+stage: 第一阶段 · 汇总首幕证据，等待真人判断
+summary: 修正实抽与伤害口径，复查同供给下的抽水、强灌和留仓。准备首幕结论和一次真人盲测。
+recent_change: 剔除抽水取整造成的误计。两批独立复试均发现虹吸管可以给敌方提供额外出手。
 baseline: T-080 1feb5a5 · 第一幕 act1-20261221-r1
 branch: codex/core-design
-change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-delta.md
+change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-bilge.md
 ---
 
 # T-084 游戏核心设计长期探索与自主迭代
@@ -39,6 +39,8 @@ change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-delta
 - [ ] 汇总第一幕结论，再研究三幕连续成长。设计建议、采纳、实施与验证分别登记。
 
 ## 过程记录
+
+2026-12-26 接续 1d92756，完成[抽水、虹吸管与敌方用水](records/2026-12-26-bilge.md)。原抽水触发只表示实抽超过 3 L。按多钩自身能力和整升伤害复核后，不支持把它列作首幕稳定主线。
 
 2026-12-26 接续 4e29591，完成[供水、合法重排与专追容量](records/2026-12-26-delta.md)。对第二个精英有效的操作用在其他敌人上常反失。抽水有明显风险，继续做同供给对照。
 
