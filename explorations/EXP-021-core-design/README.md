@@ -5,9 +5,9 @@ subtype: exploration
 status: 探索中
 review: 待审阅
 updated: 2026-12-26
-summary: 核心设计探索入口。同路复测两次精英、额外战斗和抵达状态，继续查奖励提前、成型收益和漏点容错。
-recent_change: 首个精英延后戒律盘保留立盾次数。经额外战斗的刃铃主要受入场血量约束。
-change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-ascent.md
+summary: 核心设计探索入口。检验奖励前移、成型时的压制和输入容错。复查改变供水顺序的收益能否由原有背包操作获得。
+recent_change: 同件前移时两种起手收益可相反。24 例全程压制怕漏按，另有 309 个精英入场漏按获益。
+change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-resilience.md
 ---
 
 # EXP-021 游戏核心设计长期探索
@@ -31,6 +31,8 @@ change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-ascen
 | 玩家体验 | 先记录玩家的预测、选择理由和败因，再换局面看能否自行调整。模拟不能证明爽感 |
 
 ## 已知结论与未决问题
+
+[提前领一件](../../docs/development/tasks/T-084-core-design/records/2026-12-26-advance.md)对两套起手可能作用相反。[成型表现](../../docs/development/tasks/T-084-core-design/records/2026-12-26-ceiling.md)看挂钟与打断分工，[容错](../../docs/development/tasks/T-084-core-design/records/2026-12-26-resilience.md)区分漏按、补按和主动错开。
 
 [精英与前一战](../../docs/development/tasks/T-084-core-design/records/2026-12-26-ascent.md)拆分两次精英的职责。入场剩余血量可能比额外选一件更重要。
 

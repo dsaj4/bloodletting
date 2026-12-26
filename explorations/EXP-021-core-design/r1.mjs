@@ -10,7 +10,7 @@ const start = page.indexOf('const BL =');
 const end = page.indexOf('</script>', page.indexOf('Object.assign(B,{Run'));
 assert(start > 0 && end > start);
 const source = page.slice(start, end).replace(/<\/script>\s*<script>/g, '');
-export const B = Function('module', 'location', "'use strict';\n" + source + '\nreturn BL;')(undefined, {search: ''});
+export const [B,drawLoot] = Function('module', 'location', "'use strict';\n" + source + '\nreturn [BL,EbbItems.loot];')(undefined, {search: ''});
 assert.equal(B.HZ, 120);
 export const fmt = n => Math.round(1000 * n) / 1000;
 export const label = n => B.cards[n].name;
@@ -59,7 +59,8 @@ export const planKey = hero => JSON.stringify([hero.heart, hero.bottle, hero.ext
 
 // Reaction begins on the first tick where the cue is visible. Single input queue.
 // "miss" is a lost input, followed by a fresh reaction, not an instantaneous retry.
-export function operate(game, {lag=300, gap=250, method='tap', miss=0, jitter=0, rng=0, cue=1, wind=0}={}, signal=null) {
+export function operate(game, {lag=300, gap=250, method='tap', miss=0, jitter=0, rng=0, cue=1, wind=0,
+  upperCue=cue, repeatTop=false}={}, signal=null) {
   const hz = B.HZ, interval = Math.ceil(gap * hz / 1000);
   const timers = new Map();
   const {me, foe} = game;
@@ -67,7 +68,9 @@ export function operate(game, {lag=300, gap=250, method='tap', miss=0, jitter=0,
   const fullAt = new Map();
   const waitTicks = Math.ceil(wind * hz / 1000);
   game.manual=[];
-  assert(cue>0 && cue<=1);
+  assert(cue>0 && cue<=1 && upperCue>0 && upperCue<=1);
+  const tops=me.groups.filter(a=>a.top===me.h&&a.bottom>0&&a.cap===4);
+  const upper=tops.length===1?tops[0]:null;
   let last = -Infinity, attempts = 0, released = false;
   const lamp = me.groups.find(g => g.parts.some(p => p.n === 18));
   const tooth = me.groups.find(g => g.parts.some(p => p.n === 19));
@@ -86,6 +89,13 @@ export function operate(game, {lag=300, gap=250, method='tap', miss=0, jitter=0,
       else if (!fullAt.has(g)) fullAt.set(g,tick);
     }
     const ready=g=>B.full(g)&&(!waitTicks||tick-fullAt.get(g)>=waitTicks);
+    // Optional experiment: after the first successful ordinary action on the
+    // single 4 L upper channel, only that vessel may repeat. No extra click.
+    if(repeatTop&&upper&&upper.stat.used&&ready(upper)&&(!signal||signal({me,foe,g:upper,method}))){
+      assert(!armed.has(upper));
+      assert(game.click(upper.id));
+      if(game.done) break;
+    }
     // Exploratory one-shot reservation. A prior tap commits to the next full vessel.
     // Only the scheduler changes. All discharges still call the native click on a full group.
     for (const g of armed) if (ready(g)) {
@@ -99,7 +109,9 @@ export function operate(game, {lag=300, gap=250, method='tap', miss=0, jitter=0,
     let next = null, earliest = Infinity;
     for (const g of me.groups) {
       if (armed.has(g)) continue;
-      let act = cue===1 ? B.full(g) : g.v>=cue*g.cap-1e-8;
+      if(repeatTop&&g===upper&&g.stat.used) continue;
+      const threshold=g===upper?upperCue:cue;
+      let act = threshold===1 ? B.full(g) : g.v>=threshold*g.cap-1e-8;
       const held = method==='wait' || (method==='lower'&&g.bottom===0);
       if (held && foe.shield>0 && g.hit>0 && !g.pierce) act=false;
       if (act&&signal&&!signal({me,foe,g,method})) act=false;
@@ -123,8 +135,16 @@ export function operate(game, {lag=300, gap=250, method='tap', miss=0, jitter=0,
     if (next && tick - last >= interval) {
       timers.delete(next.id);
       last = tick;
-      game.manual.push({t:game.t,uid:next.id,miss:++attempts===miss,ready:B.full(next)});
-      if (attempts!==miss) {
+      const ordinal=++attempts;
+      let dropped=ordinal===miss;
+      if(typeof miss==='string') {
+        assert(['upper1','upper4','lower1','lower2'].includes(miss));
+        const order=1+game.manual.filter(a=>a.uid===next.id).length;
+        const match=miss.startsWith('upper')?next===upper:next.bottom===0;
+        dropped=match&&order===Number(miss.at(-1))&&!game.manual.some(a=>a.miss);
+      }
+      game.manual.push({t:game.t,uid:next.id,miss:dropped,ready:B.full(next)});
+      if (!dropped) {
         if (ready(next)) assert(game.click(next.id));
         else armed.add(next);
       }

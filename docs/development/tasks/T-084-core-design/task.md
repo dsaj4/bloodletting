@@ -7,12 +7,12 @@ status: 进行中
 review: 不适用
 owner: 游戏核心设计长期探索对话
 updated: 2026-12-26
-stage: 第一阶段 · 区分供给时机与成型后的操作负担
-summary: 同路复测两次精英、额外战斗和抵达状态，继续查奖励提前、成型收益和漏点容错。
-recent_change: 首个精英延后戒律盘保留立盾次数。经额外战斗的刃铃主要受入场血量约束。
+stage: 第一阶段 · 核对主动延迟与背包换位的重合
+summary: 检验奖励前移、成型时的压制和输入容错。复查改变供水顺序的收益能否由原有背包操作获得。
+recent_change: 同件前移时两种起手收益可相反。24 例全程压制怕漏按，另有 309 个精英入场漏按获益。
 baseline: T-080 1feb5a5 · 第一幕 act1-20261221-r1
 branch: codex/core-design
-change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-ascent.md
+change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-resilience.md
 ---
 
 # T-084 游戏核心设计长期探索与自主迭代
@@ -39,6 +39,8 @@ change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-ascen
 - [ ] 汇总第一幕结论，再研究三幕连续成长。设计建议、采纳、实施与验证分别登记。
 
 ## 过程记录
+
+2026-12-26 接续 2fdde00，完成[奖励前移](records/2026-12-26-advance.md)、[成型后的表现](records/2026-12-26-ceiling.md)和[输入容错](records/2026-12-26-resilience.md)。慢反应时漏掉同一次上炉指令能救回 309 个精英入场，也反失 150 个。下一步复核供水机制和操作替代。
 
 2026-12-26 接续 7dae050，完成[两次精英和上一战](records/2026-12-26-ascent.md)。保留首战撤盘作对照，复核从额外战斗抵达 3B 的代价。
 
