@@ -4,9 +4,10 @@ kind: index
 subtype: section
 status: 生效
 review: 待审阅
-updated: 2026-12-08
-summary: 存放 Bloodletting 尚未采纳的机制变更提案、替代方案比较与待拍板清单的统一目录入口。
-recent_change: 初始化 Bloodletting 提案目录入口与变更提案模板引用。
+updated: 2026-12-17
+summary: 汇集退潮时分战外、战内待决定事项与既有决策来源。
+recent_change: 登记工坊交易、单局获取和战内结算提案，关联 T-073。
+change_record: docs/development/tasks/T-072-ebb-tide-library/records/2026-12-17-import.md
 ---
 
 # 提案入口（`docs/proposals/`）
@@ -17,11 +18,13 @@ recent_change: 初始化 Bloodletting 提案目录入口与变更提案模板引
 
 ## 一、现行待拍板提案
 
-- （暂无待拍板提案）
+- [退潮时分 · 工坊与战外选择](ebb-tide/run.md)（红绳换货、精修、血契与心瓶）
+- [退潮时分 · 战内结算与提示](ebb-tide/combat.md)（导流、预警、水位、支付和胜负）
+- [T-073 · 逐项决定与进度](../development/tasks/T-073-ebb-tide-changes/task.md)
 
 ## 二、历史留存提案
 
-- （暂无历史提案）
+- [多路线并行开发](parallel-development/README.md) 于 2026-12-12 通过。现行入口见[并行开发规格](../../workspaces/engineering-tools/parallel/README.md)。
 
 ## 跨区关联
 

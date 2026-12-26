@@ -5,9 +5,9 @@ subtype: section
 status: 生效
 review: 待审阅
 updated: 2026-12-12
-summary: 汇总独立短期原型、运行与移交约定，提供 Bloodletting 第一幕的离线试玩与复测入口。
-recent_change: 登记 T-024 赤潮圣堂试玩、操作说明和实机证据入口。
-change_record: docs/development/tasks/T-024-playable-build/task.md
+summary: 汇总独立短期原型、运行与移交约定，提供第二版单瓶视觉样机及第一幕离线试玩与复测入口。
+recent_change: 新增 T-028 第二版单瓶样机，独立运行，保留第一版。
+change_record: docs/development/tasks/T-028-pulse-v2/task.md
 ---
 
 # 短期原型与模拟（`prototypes/`）
@@ -16,6 +16,7 @@ change_record: docs/development/tasks/T-024-playable-build/task.md
 
 ## 当前原型目录清单
 
+- [Bloodletting 第二版 · 单瓶视觉样机](pulse-v2/README.md)　[双击离线试玩](pulse-v2/Bloodletting-V2.html)，附 [实机演示](pulse-v2/demo.mp4) 和 [T-028](../docs/development/tasks/T-028-pulse-v2/task.md)。
 - [Bloodletting 第一幕 · 赤潮圣堂](first-playable/README.md)　Windows 离线双击启动。运行说明、操作与实机证据见原型目录，开发记录见 [T-024](../docs/development/tasks/T-024-playable-build/task.md)。
 
 ## 原型维护准则

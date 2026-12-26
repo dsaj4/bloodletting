@@ -4,14 +4,15 @@ kind: index
 subtype: root
 status: 生效
 review: 待审阅
-updated: 2026-12-08
-summary: Bloodletting 游戏开发工作区总首页：直达五大长期实体工作区、八大文档性质体系、治理模板与本地审阅工作台。
-recent_change: 接入共享玩法调研库只读引用，并建立 EXP-001 核心玩法概念深度打磨探索方向。
+updated: 2026-12-15
+summary: Bloodletting 项目入口。直达五大工作区、开场与战中美术基准、文档模板、本地工作台和查询命令。
+recent_change: 移除初始化时的进度描述，增加美术基准、按对象改稿和查询命令入口。
+change_record: docs/development/tasks/T-060-art-baseline/records/2026-12-15-art.md
 ---
 
 # Bloodletting
 
-本仓库（`dsaj4/bloodletting`）是游戏项目 **Bloodletting**（暂定名）的开发与设计工作区，当前已完成**规范框架、实体工作区骨架与本地审阅工作台**初始化；具体游戏定位、玩法规则、世界观、视听规格与原型工程尚未起草。设计采纳、制作交付与验证分别以[版本基准](docs/governance/baseline.md)、所属任务和实际证据为准。
+本仓库（`dsaj4/bloodletting`）是游戏项目 **Bloodletting**（暂定名）的开发与设计工作区。设计采纳、制作交付与验证分别以[版本基准](docs/governance/baseline.md)、所属任务和实际证据为准。
 
 ## 五个实体工作区与主线入口
 
@@ -21,7 +22,7 @@ recent_change: 接入共享玩法调研库只读引用，并建立 EXP-001 核�
 | --- | --- | --- |
 | **玩法与内容**（[入口](workspaces/gameplay-content/README.md)） | 体验总纲、核心 GDD、系统规则（`rules/`）与内容设计实体库（`content/`） | `rules` · `content` |
 | **世界与叙事**（[入口](workspaces/world-narrative/README.md)） | 世界观共同核心总纲、历史因果、势力与叙事设定（`design/`） | `world` |
-| **视听与交互**（[入口](workspaces/audiovisual-interaction/README.md)） | 美术资产基准（`art/`）、UI 视觉标准与页面规格（`ui/`）、审稿台账（`reviews/`） | `audiovisual` |
+| **视听与交互**（[入口](workspaces/audiovisual-interaction/README.md)） | [开场与战中美术基准](workspaces/audiovisual-interaction/art/baseline.md) · [按对象改稿](workspaces/audiovisual-interaction/art/agent-workflow.md) · UI 视觉与审图 | `audiovisual` |
 | **Demo 统筹**（[入口](workspaces/demo-planning/README.md)） | 可玩 Demo 架构骨架、体验标尺、流程剧本与交付台账 | `demo` |
 | **工程与工具**（[入口](workspaces/engineering-tools/README.md)） | 正式游戏工程预留（`game/`）、自动化校验（`tools/`）与[本地工作台](workspaces/engineering-tools/workbench/README.md) | — |
 
@@ -43,6 +44,7 @@ npm start
 npm run map
 npm run map -- --kind rule
 npm run map -- --wiki rules
+npm run --silent art
 npm run check
 ```
 

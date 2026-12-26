@@ -4,9 +4,10 @@ kind: index
 subtype: section
 status: 生效
 review: 待审阅
-updated: 2026-12-08
-summary: 存放 Bloodletting 专属调研资料，并登记对共享游戏玩法调研参考库（yanzhou 源库）的只读引用入口。
-recent_change: 接入共享游戏玩法调研参考库的跨仓库只读引用指南（gameplay-library-ref.md）。
+updated: 2026-12-09
+summary: 汇总 Bloodletting 专属像素美术管线评估，以及共享游戏玩法调研参考库的只读入口。
+recent_change: 登记 18 项像素美术技能、工作台与服务的多轮评估。
+change_record: docs/development/tasks/T-012-pixel-art-pipeline-evaluation/task.md
 ---
 
 # 调研与参考入口（`docs/research/`）
@@ -23,7 +24,7 @@ recent_change: 接入共享游戏玩法调研参考库的跨仓库只读引用�
 
 ## 二、Bloodletting 专属调研目录
 
-- （暂无专属调研资料；后续针对 Bloodletting 特有题材、美术或细分竞品的调研按主题建子目录并登记于此）
+- [像素美术技能与制作管线 · 18 项评估](pixel-art-pipelines/evaluation.md)（功能覆盖、能力边界、公开源件检查及项目试制建议）
 
 ## 跨区关联
 
