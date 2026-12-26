@@ -5,14 +5,14 @@ subtype: exploration
 status: 探索中
 review: 待审阅
 updated: 2026-12-26
-summary: 核心设计探索入口。修正实抽与伤害口径，复查同供给下的抽水、强灌和留仓。准备首幕结论和一次真人盲测。
-recent_change: 剔除抽水取整造成的误计。两批独立复试均发现虹吸管可以给敌方提供额外出手。
-change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-bilge.md
+summary: 核心设计探索入口。第一幕自动研究与离线短样已验证，等一次首玩反馈来区分构筑判断、信息可读性与点击负担。
+recent_change: 汇总首幕建议、反例和未采纳项。无声短样可离线试玩 3 至 5 分钟，仍缺真实选择理由。
+change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-stage1.md
 ---
 
 # EXP-021 游戏核心设计长期探索
 
-**准备第一次试玩时**，请先看[离线入口与操作](../../docs/development/tasks/T-084-core-design/records/2026-12-26-trial.md#给试玩者)。后面的研究材料含局面答案。
+**第一次试玩**请先用浏览器打开本工作树 `.tmp/t084-r1/Bloodletting-T084.html`。两名敌人各打一场即可，约 3 至 5 分钟。[操作与复建](../../docs/development/tasks/T-084-core-design/records/2026-12-26-trial.md#给试玩者)在同一页。下方研究结果含答案。
 
 ## 目标与核心假设
 
@@ -32,33 +32,19 @@ change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-bilge
 
 ## 已知结论与未决问题
 
-[抽水触发的更正与虹吸管](../../docs/development/tasks/T-084-core-design/records/2026-12-26-bilge.md)按每次实抽整升和同炉钩子数重计。单纯强灌有时给敌人送来下一击。
+[第一阶段结论与待验证问题，含答案](../../docs/development/tasks/T-084-core-design/records/2026-12-26-stage1.md)。建议先让成长改变下一次决定，允许成熟阵容轻松取胜。当前机制已经能区分一部分摆放、时机与敌方威胁。还不能从程序判断人是否看懂、是否愿意为此亲自操作。
 
-[供水与换位，含战斗答案](../../docs/development/tasks/T-084-core-design/records/2026-12-26-delta.md)。额外按钮可能重复背包已有的作用，专追容量未通吃。
+| 问题 | 结论与证据入口 |
+| --- | --- |
+| 为什么参考两代尖塔 | [战报、设计者和玩家分歧](../../docs/development/tasks/T-084-core-design/records/2026-12-26-spire.md)提示要让敌人影响投资意愿。先固定资源，再替换威胁 |
+| r1 本身有什么问题 | [首例](../../docs/development/tasks/T-084-core-design/records/2026-12-21-rest.md)与[首幕基准和复跑](../../docs/development/tasks/T-084-core-design/records/2026-12-26-r1.md)。只带起手三件，一种摆法在 300 ms 下过完 35 路 |
+| 怎么判断拿新件还有用 | [独立起手、持续投资与预约](../../docs/development/tasks/T-084-core-design/records/2026-12-26-tide.md)、[提前拿到同件](../../docs/development/tasks/T-084-core-design/records/2026-12-26-advance.md)、[首领前的选择](../../docs/development/tasks/T-084-core-design/records/2026-12-26-late.md)。一件东西能使原本必须回血的人改选淬炼，也可能挤掉一次发动 |
+| 几个流派值得追 | [五组搭档](../../docs/development/tasks/T-084-core-design/records/2026-12-26-roles.md)分别看能遇、能拿、能摆、能发动和拆开后的得失。[抽水更正](../../docs/development/tasks/T-084-core-design/records/2026-12-26-bilge.md)用实抽整升核对，多抽了水也可能没多打伤害 |
+| 哪一战应该难 | [首个精英与前路](../../docs/development/tasks/T-084-core-design/records/2026-12-26-ascent.md)区分首次见机制和后续检验。[成型后的压制](../../docs/development/tasks/T-084-core-design/records/2026-12-26-ceiling.md)分列余血、重炮和打断，不用过关代替体验 |
+| 哪些操作值得保留 | [按炉次追漏点](../../docs/development/tasks/T-084-core-design/records/2026-12-26-resilience.md)、[错开供水与原有换位](../../docs/development/tasks/T-084-core-design/records/2026-12-26-delta.md)。少按可以不改变结果，额外指令与重排有大量重合 |
+| 为什么需要真人 | [初筛](../../docs/development/tasks/T-084-core-design/records/2026-12-26-turns.md)后按[实际出手与到达机会](../../docs/development/tasks/T-084-core-design/records/2026-12-26-reach.md)纠正。现用[第二版短样](../../docs/development/tasks/T-084-core-design/records/2026-12-26-cove.md)，不再采用第一版样品。需要首次体验者描述自己的判断 |
 
-[提前领一件](../../docs/development/tasks/T-084-core-design/records/2026-12-26-advance.md)对两套起手可能作用相反。[成型表现](../../docs/development/tasks/T-084-core-design/records/2026-12-26-ceiling.md)看挂钟与打断分工，[容错](../../docs/development/tasks/T-084-core-design/records/2026-12-26-resilience.md)区分漏按、补按和主动错开。
-
-[精英与前一战](../../docs/development/tasks/T-084-core-design/records/2026-12-26-ascent.md)拆分两次精英的职责。入场剩余血量可能比额外选一件更重要。
-
-[最后一件与养血亭](../../docs/development/tasks/T-084-core-design/records/2026-12-26-late.md)拆开提前换位和新件收益。相同位置与容量也能改变后续可选行动，低血加攻偶尔胜过多回一口。
-
-[第二版短样，含答案](../../docs/development/tasks/T-084-core-design/records/2026-12-26-cove.md)替换旧局面，两种选择都能实际发动。保留可选重排和跳过。
-
-[样本纠正与重排范围，含答案](../../docs/development/tasks/T-084-core-design/records/2026-12-26-reach.md)。旧 37 对只有 3 对五档均确有首击，4,056 个新抵达里另有 899 个可以换位或留仓双过。
-
-[独立短试玩与复建方法](../../docs/development/tasks/T-084-core-design/records/2026-12-26-trial.md)。可自行结束、保留原摆法或换位。没有真人结果。
-
-[判断与重排复测，内含答案](../../docs/development/tasks/T-084-core-design/records/2026-12-26-turns.md)筛出同一背包能靠判断应变、重排后可自动过关的样品。
-
-[搭档与收益](../../docs/development/tasks/T-084-core-design/records/2026-12-26-roles.md)区分遇到、拿齐、摆好、触发与值得投入。泵钩移到直流口可以每次触发，却常让底炉整场不发动。
-
-[起手、继续成长与单次预约](../../docs/development/tasks/T-084-core-design/records/2026-12-26-tide.md)保留一组能缩小快慢差的输入对照。固定木盾直供显著提高胜局，不能用两套起手的平均成绩代替搭档测试。
-
-[两代尖塔对照](../../docs/development/tasks/T-084-core-design/records/2026-12-26-spire.md)发现同样低血时首领种类与营火动作有关联。[r1 路线、操作与养血亭](../../docs/development/tasks/T-084-core-design/records/2026-12-26-r1.md)列出引擎、样本和复跑方法。首要反例是放弃所有新器物，只用固定三件沉底摆法，300 ms 满炉即点过完 35 路。
-
-[首例与复跑方法](../../docs/development/tasks/T-084-core-design/records/2026-12-21-rest.md)用 [r1 养血亭对照](rest.mjs)发现，提前投资有时能让两种选法都过关。仍需找出后一种选法独自救回的局面。
-
-首阶段从两代尖塔首幕的普通战、精英、营地和首领入手。回到 r1 后按路线标出首个危险、首次有效配合、下一次可投资时机和成型后的轻松战。先比较停拿、拼装、普通配合和成熟配合，分组依据取战前已知机制和可负担性，禁止用胜负倒推强弱。再交叉比较满即点、看局面留满、快点和漏点，分别记录净损失、操作窗口及下一站选项。好构筑若只有更快点击才有优势，优先查节奏和信息呈现。
+研究脚本使用本树忽略目录保存数据，均从仓库根目录执行。按[短样复建](../../docs/development/tasks/T-084-core-design/records/2026-12-26-trial.md#执行过程与登记明细)准备核对过的 r1 页面。每份记录列出该批脚本、种子、输入和复跑顺序。原版战斗、A2 研究配置、短样和三幕代理要分开理解。
 
 ## 退出与采纳条件
 
