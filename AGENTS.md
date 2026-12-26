@@ -29,12 +29,14 @@ change_record: docs/development/tasks/T-077-agent-workflow/records/2026-12-19-wo
 - 修改框架文件先提供可审阅文本；改完逐文件说明路径、修改内容、影响范围与实际检查结果（未运行写“未运行”）。
 - 核心规则按系统原子化编写于 `workspaces/gameplay-content/rules/`，只写明确定型的核心规则；未写内容不由 AI 擅自补成默认行为，存在分歧时保留冲突交用户拍板。
 - 探索在 `explorations/` 下独立隔离，不直接进入主系统；公共接口或跨方向变化由集成负责人协调。
+- 采用[并行开发规格](workspaces/engineering-tools/parallel/README.md)时，项目统筹冻结输入与组织评审，路线总控独占公共工程，变体仅写自己的目录。建包、收件、评价均不自动授权派工、采纳或合并。
 - 分支与集成按[工作区日常流程](docs/governance/workspace-workflow.md)执行。推送、合并、发布仍按用户明确授权的范围执行。
 
 ## 当前可用命令
 
 ```powershell
 npm start
+npm run lab -- plan
 npm run map
 npm run map -- --kind rule
 npm run map -- --wiki rules

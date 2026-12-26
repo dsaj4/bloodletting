@@ -25,7 +25,7 @@ const fallbackWikiDefs = [
   { id: 'rules', title: '主线一 · 核心玩法与系统规则全书', shortTitle: '玩法与规则', description: '从体验定位与核心 GDD 出发，按游戏推进顺序连读各权威系统规则。' },
   { id: 'content', title: '主线二 · 内容设计 Wiki 与实体内容库', shortTitle: '内容设计库', description: '以内容设计 Wiki 为总纲，顺次串联核心词典、物品、配方、关卡与推演记录。' },
   { id: 'world', title: '主线三 · 世界观与叙事全书', shortTitle: '世界与叙事', description: '通读世界观核心总纲、历史因果、组织势力与基础叙事设定。' },
-  { id: 'audiovisual', title: '主线四 · 视听、UI 与交互设计全书', shortTitle: '视听与 UI', description: '从美术资产总览与通用 UI 标准出发，依次审阅各界面交互规格与审稿台账。' },
+  { id: 'audiovisual', title: '主线四 · 视听、UI 与交互设计全书', shortTitle: '视听与 UI', description: '先读美术基准，再查实体与法术画法、源件及改稿方法。历史方案在归档中查阅。' },
   { id: 'demo', title: '主线五 · Demo 统筹与体验蓝图', shortTitle: 'Demo 蓝图', description: '通读 Demo 工程骨架、体验质感标尺、流程剧本与交付总台账。' },
 ];
 const recentSourceMeta = {
@@ -64,10 +64,10 @@ const reviewOrder = [
 
 function kindLabel(k) { return data?.kindLabels?.[k] || fallbackKindLabels[k] || k || '文档'; }
 function subtypeLabel(s) { return s ? (data?.subtypeLabels?.[s] || s) : ''; }
-function isArchivedPath(p) { return /(?:^|\/)archive\//.test(p || ''); }
+function isArchivedEntry(doc) { return doc.archived || /(?:^|\/)archive\//.test(doc.path || ''); }
 
 function deriveClientWikiLines(documents) {
-  const active = (documents || []).filter(d => !isArchivedPath(d.path) && d.wiki_line);
+  const active = (documents || []).filter(d => !isArchivedEntry(d) && d.wiki_line);
   return fallbackWikiDefs.map(def => {
     const items = active
       .filter(d => d.wiki_line === def.id)
@@ -78,8 +78,8 @@ function deriveClientWikiLines(documents) {
 }
 
 function deriveClientNatureCatalog(documents) {
-  const active = (documents || []).filter(d => !isArchivedPath(d.path));
-  const archived = (documents || []).filter(d => isArchivedPath(d.path));
+  const active = (documents || []).filter(d => !isArchivedEntry(d));
+  const archived = (documents || []).filter(d => isArchivedEntry(d));
   const groups = fallbackKindDefs.map(def => {
     const matched = active.filter(d => d.kind === def.id);
     const bySub = new Map();
@@ -618,7 +618,7 @@ function primaryMap(selectedArea, selectedKind, forcedMode) {
     </section>`).join('') : empty('没有匹配的主要文档', '请调整搜索词或切换方向筛选。', '<button class="filter" data-clear-search>恢复全部展示</button>')}
     ${archivedFiltered && archivedFiltered.docCount ? `<section class="folder-panel map-section map-section-archived">
       <div class="section-head map-section-head">
-        <div><h2>${escapeHtml(tree.archived.title)}</h2><code>**/archive/</code><p>${escapeHtml(tree.archived.description)}</p></div>
+        <div><h2>${escapeHtml(tree.archived.title)}</h2><code>archive/ · 原位归档</code><p>${escapeHtml(tree.archived.description)}</p></div>
         <span class="badge amber">${archivedFiltered.docCount} 份归档</span>
       </div>
       <div class="map-tree">${renderTreeBranch(archivedFiltered, 0)}</div>

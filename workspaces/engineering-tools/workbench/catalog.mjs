@@ -1,11 +1,15 @@
 import { readdir, lstat, realpath } from 'node:fs/promises';
 import path from 'node:path';
+import artArchive from '../../audiovisual-interaction/art/archive/manifest.json' with { type: 'json' };
+
+// 旧审图与卡片仍是按路径和内容校验的原型输入，只归档清单明确列出的文档。
+const retainedArt = new Set(artArchive.groups.flatMap(group => group.documents));
 
 export const areaDefinitions = [
   { id: 'gameplay-content', title: '玩法与内容', description: '体验总纲、核心 GDD、系统规则（rules/）与内容设计 Wiki / 实体库', folders: ['wiki', 'rules', 'content'] },
   { id: 'world-narrative', title: '世界与叙事', description: '世界观核心总纲 Wiki、历史因果、势力传统与叙事设定条目', folders: ['design'] },
   { id: 'audiovisual-interaction', title: '视听与交互', description: '美术资产基准、通用 UI 视觉标准、页面交互规格与审稿台账', folders: ['art', 'ui', 'reviews'] },
-  { id: 'engineering-tools', title: '工程与工具', description: '游戏工程、自动化校验工具与本地审阅工作台', folders: ['game', 'tools', 'workbench'] },
+  { id: 'engineering-tools', title: '工程与工具', description: '游戏工程、自动化校验、并行开发与本地审阅工作台', folders: ['game', 'tools', 'workbench', 'parallel'] },
 ];
 
 export const kindDefinitions = [
@@ -81,7 +85,7 @@ export const wikiLineDefinitions = [
     id: 'audiovisual',
     title: '主线四 · 视听、UI 与交互设计全书',
     shortTitle: '视听与 UI',
-    description: '从美术资产总览与通用 UI 标准出发，依次审阅各界面交互规格与审稿台账。',
+    description: '先读美术基准，再查实体与法术画法、源件及改稿方法。历史方案在归档中查阅。',
   },
   {
     id: 'demo',
@@ -145,7 +149,7 @@ export function clampRecentChange(text, max = RECENT_CHANGE_MAX) {
 }
 
 export function isArchivedDoc(filename) {
-  return /(?:^|\/)archive\//.test(filename);
+  return /(?:^|\/)archive\//.test(filename) || retainedArt.has(filename);
 }
 
 export const primaryMapSections = [
@@ -294,7 +298,7 @@ export function buildPrimaryTree(documents) {
       id: 'archived',
       title: '已归档历史文档与任务',
       rootPath: '',
-      description: '历史归档任务与记录（archive/），默认折叠隔离以免干扰现行工作视图',
+      description: '历史任务、归档目录与按清单原位保留的美术旧稿，默认折叠。',
       docCount: archivedTree.docCount,
       tree: archivedTree,
     },

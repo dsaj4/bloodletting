@@ -184,9 +184,12 @@ test('实体工作区读取设计正文，隔离工程源码、依赖和输出',
     'workspaces/gameplay-content/content/objects.md', 'workspaces/world-narrative/design/history.md',
     'workspaces/audiovisual-interaction/art/assets.md', 'workspaces/audiovisual-interaction/ui/layout.md',
     'workspaces/engineering-tools/workbench/README.md',
+    'workspaces/engineering-tools/parallel/README.md',
+    'prototypes/first-playable/README.md', 'prototypes/pulse-v2/README.md',
   ];
   const excluded = [
     'workspaces/engineering-tools/game/README.md', 'workspaces/engineering-tools/tools/internal.md',
+    'workspaces/engineering-tools/parallel/cache/notes.md', 'prototypes/first-playable/src/notes.md',
     'workspaces/gameplay-content/content/node_modules/dependency/README.md',
     'workspaces/audiovisual-interaction/ui/dist/result.md', 'workspaces/world-narrative/design/.private.md',
   ];

@@ -7,7 +7,10 @@
   "scripts": {
     "start": "node workspaces/engineering-tools/workbench/server.mjs",
     "map": "node workspaces/engineering-tools/workbench/server.mjs --print-map",
-    "test": "node --test workspaces/engineering-tools/workbench/workbench.test.mjs workspaces/engineering-tools/tools/check-workspace.test.mjs",
-    "check": "node workspaces/engineering-tools/tools/check-workspace.mjs && npm test"
+    "lab": "node workspaces/engineering-tools/parallel/batch.mjs",
+    "art": "node workspaces/engineering-tools/tools/art.mjs",
+    "art:request": "node workspaces/engineering-tools/tools/prepare-art-request.mjs",
+    "test": "node --test workspaces/engineering-tools/workbench/workbench.test.mjs workspaces/engineering-tools/tools/check-workspace.test.mjs workspaces/engineering-tools/parallel/lab.test.mjs workspaces/engineering-tools/tools/art.test.mjs",
+    "check": "node workspaces/engineering-tools/tools/check-workspace.mjs && node workspaces/engineering-tools/tools/prepare-art-request.mjs --check && node workspaces/engineering-tools/tools/art.mjs check && npm test"
   }
 }

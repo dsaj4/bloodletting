@@ -1,4 +1,5 @@
 import http from 'node:http';
+import {serveLab} from '../parallel/review.mjs';
 import { readFile, readdir, realpath, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,7 +18,7 @@ import {
   workspaceCatalog,
 } from './catalog.mjs';
 
-export const SERVER_VERSION = '2026-12-08-v1';
+export const SERVER_VERSION = '2026-12-12-parallel-v1';
 export const DEFAULT_PORT = 4318;
 export const VALID_REVIEW_STATES = ['待审阅', '已通过', '不适用'];
 export const REVIEW_NOTE_MAX = 2000;
@@ -278,6 +279,8 @@ export async function readDocuments(base = root) {
     'workspaces/README.md', 'workspaces/gameplay-content/README.md', 'workspaces/world-narrative/README.md',
     'workspaces/audiovisual-interaction/README.md', 'workspaces/engineering-tools/README.md',
     'workspaces/engineering-tools/workbench/README.md',
+    'workspaces/engineering-tools/parallel/README.md',
+    'prototypes/first-playable/README.md', 'prototypes/pulse-v2/README.md',
     'prototypes/README.md', 'prototypes/demo-production-requirements.md', 'prototypes/demo-feel-spec.md',
   ]) {
     try { await containedFile(base, path.join(base, name)); paths.push(name); }
@@ -399,6 +402,9 @@ export function createServer(base = root, { openLocalFile = defaultOpenLocalFile
       // Local-only service. Reject DNS-rebinding hosts.
       if (!/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(req.headers.host || '')) return send(403, '{"error":"仅支持本机访问"}');
       const url = new URL(req.url, 'http://127.0.0.1');
+      if (url.pathname.startsWith('/lab/')) {
+        return await serveLab({base,req,res,url,send,readJsonBody,checkSameOriginPost});
+      }
 
       // Local OS Markdown viewer launch: strictly same-origin POST + allowlisted in-workspace .md only.
       if (url.pathname === '/api/open') {

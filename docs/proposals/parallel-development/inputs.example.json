@@ -1,0 +1,155 @@
+{
+  "status": "example-only",
+  "date": "2026-12-12",
+  "commit": "a03c3fe94a93458a8fb99deac72d5a54ce563331",
+  "scope": "输入清单示例，不是批准基准或执行授权。只记录原文件字节哈希，分发时另记导出文本哈希。风格来源路径仅用于来源复核，不授权访问相邻图像。",
+  "entries": [
+    {
+      "path": "workspaces/gameplay-content/wiki/01-core-gdd-rules-wiki.md",
+      "role": "game-overview",
+      "audience": "all",
+      "title": "核心玩法与系统规则 Wiki · 01 · Bloodletting 体验定位与核心 GDD 总纲",
+      "review": "已通过",
+      "inHead": true,
+      "sha256": "826431aa7f676c37ba57c727ffb3a64796cebde812f17ad6673c866972e084c0"
+    },
+    {
+      "path": "workspaces/gameplay-content/rules/01-run-loop-and-map-exploration.md",
+      "role": "rule",
+      "audience": "all",
+      "title": "核心规则 · 01 · 单局循环与经典地图探索",
+      "review": "已通过",
+      "inHead": true,
+      "sha256": "8c73d9e53f7e7d12da964f5511de0c8b27432a1c9589f410ffdfb87ff6e48982"
+    },
+    {
+      "path": "workspaces/gameplay-content/rules/02-three-dimensional-progression.md",
+      "role": "rule",
+      "audience": "all",
+      "title": "核心规则 · 02 · 三维收集、替换强化与战外整备",
+      "review": "已通过",
+      "inHead": true,
+      "sha256": "f807c7ef99ca9a37f6aba96b279dcf9492d6f9a5db566b06ecf05636b8372578"
+    },
+    {
+      "path": "workspaces/gameplay-content/rules/03-hydraulic-flow-and-conservation.md",
+      "role": "rule",
+      "audience": "all",
+      "title": "核心规则 · 03 · 心脏流源与水力学分流守恒",
+      "review": "已通过",
+      "inHead": true,
+      "sha256": "871c57961b58fdc3a47e75b3416b1c86f6a75ac310a98b4b4db9a6b87a8e166e"
+    },
+    {
+      "path": "workspaces/gameplay-content/rules/04-vessel-merging-and-synergy.md",
+      "role": "rule",
+      "audience": "all",
+      "title": "核心规则 · 04 · 纯几何共边合并与词条交融",
+      "review": "已通过",
+      "inHead": true,
+      "sha256": "1811f98cbb36e54d9bd613b3305f78681a54d4731b947d8054628eb296cc358a"
+    },
+    {
+      "path": "workspaces/gameplay-content/rules/05-water-level-and-submersion-ecology.md",
+      "role": "rule",
+      "audience": "all",
+      "title": "核心规则 · 05 · 瓶底水位生态、浸没抽水与血沸终局",
+      "review": "已通过",
+      "inHead": true,
+      "sha256": "9b5b9875d276bbae4ec5407186aaae89ad78ca557f60df4b52c1bf295f8427c9"
+    },
+    {
+      "path": "workspaces/gameplay-content/rules/06-realtime-combat-and-cross-bottle-interference.md",
+      "role": "rule",
+      "audience": "all",
+      "title": "核心规则 · 06 · 无暂停实时战斗与攻心/攻瓶对抗",
+      "review": "已通过",
+      "inHead": true,
+      "sha256": "f8eddd902455fea677e69278d4c230cc6769995f0bc2488e30a4f68f170976f2"
+    },
+    {
+      "path": "workspaces/gameplay-content/rules/07-combat-information-and-interaction-contract.md",
+      "role": "rule",
+      "audience": "all",
+      "title": "核心规则 · 07 · 战斗信息可见性与交互硬约束",
+      "review": "已通过",
+      "inHead": true,
+      "sha256": "8c419cac3c7695e49d4548e566d2017e9700e59dca614dea2d8e1bedc6b561b1"
+    },
+    {
+      "path": "workspaces/gameplay-content/content/items/hearts/HRT-0001-steady-heart.md",
+      "role": "example-content",
+      "audience": "only-if-scope-matches",
+      "title": "心脏 · 常搏凡心（HRT-0001）",
+      "review": "已通过",
+      "inHead": false,
+      "sha256": "edd26d31e74348f96486e546313fb713cfc360680420e0ffafe33d7abaad397c"
+    },
+    {
+      "path": "workspaces/gameplay-content/content/items/bottles/BTL-0001-standard-flask.md",
+      "role": "example-content",
+      "audience": "only-if-scope-matches",
+      "title": "瓶身 · 标准透明瓶（BTL-0001）",
+      "review": "已通过",
+      "inHead": false,
+      "sha256": "17b4c3fc4b7a17546afc5f691459e195e49a0d72462df831b6223d81b81f4e2c"
+    },
+    {
+      "path": "workspaces/gameplay-content/content/items/vessels/VSL-0001-splitting-blood-blade.md",
+      "role": "example-content",
+      "audience": "only-if-scope-matches",
+      "title": "容器器物 · 分流血刃杯（VSL-0001）",
+      "review": "已通过",
+      "inHead": false,
+      "sha256": "fd7bb36412d5d7a3c945d49c9f9597e218d9455a4361dc4a01a1ca78d3f95003"
+    },
+    {
+      "path": "workspaces/gameplay-content/content/items/vessels/VSL-0002-clotting-ward-cup.md",
+      "role": "example-content",
+      "audience": "only-if-scope-matches",
+      "title": "容器器物 · 凝血护盾杯（VSL-0002）",
+      "review": "已通过",
+      "inHead": false,
+      "sha256": "f0afb58ed5709c7c01a05732fb6aeec70c81659906efd629dc75b18cad97f089"
+    },
+    {
+      "path": "workspaces/gameplay-content/content/items/vessels/VSL-0003-spouted-funnel-dish.md",
+      "role": "example-content",
+      "audience": "only-if-scope-matches",
+      "title": "容器器物 · 斜嘴导流皿（VSL-0003）",
+      "review": "已通过",
+      "inHead": false,
+      "sha256": "5077324ec812b81dd4da0d61a7cbea55e2cde417b571d28ea30a85353050c6e4"
+    },
+    {
+      "path": "workspaces/audiovisual-interaction/art/style-cards/s01-silver-copperplate/README.md",
+      "role": "style-description-only",
+      "audience": "S01",
+      "extract": "## 执行过程与登记明细",
+      "title": "S01 · 银白铜版蚀刻",
+      "review": "待审阅",
+      "inHead": false,
+      "sha256": "0a6b5d830a3236d25be1eb9fe0b52eacf75f7f960a35932b8796bee381ba9113"
+    },
+    {
+      "path": "workspaces/audiovisual-interaction/art/style-cards/s06-glitched-archive/README.md",
+      "role": "style-description-only",
+      "audience": "S06",
+      "extract": "## 执行过程与登记明细",
+      "title": "S06 · 故障监测档案",
+      "review": "待审阅",
+      "inHead": false,
+      "sha256": "297cfde5a52abf40b8af22ba9477adb80b662fc1888e37968401f1f9222d1381"
+    },
+    {
+      "path": "workspaces/audiovisual-interaction/art/style-cards/s08-candlelit-pixel/README.md",
+      "role": "style-description-only",
+      "audience": "S08",
+      "extract": "## 执行过程与登记明细",
+      "title": "S08 · 烛光炼金像素",
+      "review": "待审阅",
+      "inHead": false,
+      "sha256": "fa1d3ee57e5c9c151fb86b0c94681f824ac9863496f479c181984619993cac5b"
+    }
+  ]
+}

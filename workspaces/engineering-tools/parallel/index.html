@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>并行实验审阅 · Bloodletting</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/lab/desk.css"><script src="/lab/desk.js" defer></script>
+<header><div class="shell row"><a href="/" class="brand"><svg width="30" height="34" viewBox="0 0 30 34" aria-hidden="true"><path fill="#a83e37" d="M15 0Q18 7 25 15A12 12 0 1 1 5 15Z"/><path fill="none" stroke="#ffe8c8" d="M8 17Q6 25 14 27M15 10V25M10 17H20"/></svg>Bloodletting</a><span class="divider">/</span><b>并行审阅</b><div class="grow"></div><a href="/">返回工作台 ↗</a></div></header>
+<main class="shell">
+ <div class="row actions"><label>批次 <select id="batch"></select></label><span id="kind"></span><div class="grow"></div><button id="reload">刷新收件</button><button id="export">导出评审 ↓</button></div>
+ <div id="error" role="alert"></div>
+ <section id="app" hidden>
+ <div class="hero row"><div><h1 id="title"></h1><div id="question"></div></div><div class="grow"></div><div class="progress"><b id="count"></b><div>已评 / 已交片</div></div></div>
+ <div class="tabs row"><button id="gallery">样本对照</button><button id="queue">任务清单</button><button id="journal">评审记录</button><div class="grow"></div><button id="reveal">揭晓路线</button></div>
+ <section id="compare">
+  <div class="row switches"><div class="row" id="group"></div><div class="grow"></div><span id="blind"></span><button id="left">上一组</button><span id="page"></span><button id="right">下一组</button></div>
+  <div id="views"></div><div class="row transport" id="player">
+   <button id="play" class="primary">▶ 同步播放</button>
+   <button id="back" title="回退 0.1 秒">−0.1 s</button>
+   <button id="forward" title="前进 0.1 秒">+0.1 s</button>
+   <input id="seek" aria-label="播放位置" type="range" min="0" max="6" step="0.001" value="0">
+   <output id="clock"></output><select id="rate" aria-label="播放速度"><option value="1">1.0×</option><option value="0.5">0.5×</option><option value="0.25">0.25×</option></select>
+  </div>
+  <section id="editor"><div class="row"><h2 id="selected"></h2><span id="at"></span><div class="grow"></div><div id="choices" class="row"></div></div>
+   <div class="inputs"><label>可单独沿用的部分<input id="component" maxlength="120" placeholder="如杯沿高光、分流动作"></label><label>观察与建议<textarea id="note" rows="2" maxlength="2000" placeholder="写下此刻看到了什么、想复测哪项改动…"></textarea></label><button class="primary" id="save">保存意见</button></div>
+   <div class="muted" id="saved" role="status"></div>
+   <details id="detail"><summary>制作记录与复现信息</summary><pre></pre></details>
+  </section>
+ </section>
+ <div id="table" hidden></div>
+ <footer>意见单独保存，保留历次修改。标记为「保留」不会自动采纳或合并作品。</footer>
+ </section>
+</main></html>

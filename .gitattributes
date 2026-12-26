@@ -11,3 +11,16 @@
 .editorconfig text eol=lf
 .gitattributes text eol=lf
 .node-version text eol=lf
+*.cjs text eol=lf
+*.py text eol=lf
+*.gpl text eol=lf
+workspaces/audiovisual-interaction/art/style-cards/*/style-prompt.txt text eol=lf
+
+# Frozen inputs and evidence are verified by byte digest, including CRLF.
+explorations/EXP-004-parallel-lab/records/**/objects/*.bin binary
+explorations/EXP-010-vespers/proofs/*/cues.json -text whitespace=cr-at-eol
+explorations/EXP-011-scenes/pack/handling.js -text whitespace=cr-at-eol
+explorations/EXP-011-scenes/src/item-text.js -text whitespace=cr-at-eol
+workspaces/audiovisual-interaction/art/style-cards/*/runs/*/result.json -text whitespace=cr-at-eol
+docs/development/tasks/T-066-scene-art/records/2026-12-18-ebb-tide-items/**/*.js -text whitespace=cr-at-eol
+docs/development/tasks/T-076-demo-coordination/records/2026-12-19-1234-route.json -text whitespace=cr-at-eol

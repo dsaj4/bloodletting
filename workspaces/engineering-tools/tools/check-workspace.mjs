@@ -70,6 +70,10 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       'workspaces/engineering-tools/workbench/catalog.mjs',
       'workspaces/engineering-tools/workbench/launch.mjs',
       'workspaces/engineering-tools/workbench/workbench.test.mjs',
+      'workspaces/engineering-tools/parallel/batch.mjs',
+      'workspaces/engineering-tools/parallel/review.mjs',
+      'workspaces/engineering-tools/parallel/desk.js',
+      'workspaces/engineering-tools/parallel/lab.test.mjs',
       'workspaces/engineering-tools/tools/check-workspace.mjs',
       'workspaces/engineering-tools/tools/check-workspace.test.mjs',
     ]) {

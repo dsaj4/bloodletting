@@ -101,7 +101,8 @@ export async function launchWorkbench({ port = DEFAULT_PORT, openBrowser = openD
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  launchWorkbench().catch(error => {
+  const options = process.argv.includes('--lab') ? {openBrowser: url => openDefaultBrowser(url + '/lab/')} : {};
+  launchWorkbench(options).catch(error => {
     console.error(`启动失败：${error.message}`);
     process.exitCode = 1;
   });
