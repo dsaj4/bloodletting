@@ -5,9 +5,9 @@ subtype: exploration
 status: 探索中
 review: 待审阅
 updated: 2026-12-26
-summary: 核心设计探索入口。完成离线短试玩及浏览器、导出重放验证，检查同一入场的战术和重排收益在新路线中的出现范围。
-recent_change: 交付可复建的离线试航，核对 8 个视口、16 种摆法、两种顺序、无指令、无重排和失利重试。
-change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-trial.md
+summary: 核心设计探索入口。从出发复核首次判断和重排可达性，按真实出手纠正旧样本，再查关底前的奖励与投资价值。
+recent_change: 纠正 37 对中只有 3 对五档实际出手。4480 个新出发条件中，重排可再双过 899 个分岔。
+change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-reach.md
 ---
 
 # EXP-021 游戏核心设计长期探索
@@ -31,6 +31,8 @@ change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-trial
 | 玩家体验 | 先记录玩家的预测、选择理由和败因，再换局面看能否自行调整。模拟不能证明爽感 |
 
 ## 已知结论与未决问题
+
+[样本纠正与重排范围，含答案](../../docs/development/tasks/T-084-core-design/records/2026-12-26-reach.md)。旧 37 对只有 3 对五档均确有首击，4,056 个新抵达里另有 899 个可以换位或留仓双过。
 
 [独立短试玩与复建方法](../../docs/development/tasks/T-084-core-design/records/2026-12-26-trial.md)。可自行结束、保留原摆法或换位。没有真人结果。
 
