@@ -5,12 +5,13 @@ subtype: combat
 wiki_line: rules
 wiki_order: 80
 status: 生效
-review: 已通过
+review: 待审阅
 reviewed: 2026-12-08
-updated: 2026-12-08
-summary: 规定 Bloodletting 垂直单列双瓶布局约束、战前实时水流与融框预览、L1–L3 信息分层、战中防悬停遮挡铁律与归因复盘契约。
-recent_change: 经用户审阅通过并正式生效：确立垂直双瓶、战前实时预览与战中右键按需查 L2 硬约束。
-change_record: docs/development/tasks/T-001-core-gameplay-rules/records/2026-12-08-stage-b-rules-build.md
+updated: 2026-12-15
+review_base: 217d1246a395127fac9cb901067a638bc13f3bcd
+summary: 规定垂直双瓶布局、整备水流与融框预览、圣物照射提示、战中信息分层和战后归因。
+recent_change: 选中或试摆圣物时标出四向终点与可受益的整炉，战中不常驻画线。
+change_record: docs/development/tasks/T-071-relic-range/records/2026-12-15-relic-range.md
 ---
 
 # 核心规则 · 战斗信息可见性与交互硬约束
@@ -51,6 +52,8 @@ change_record: docs/development/tasks/T-001-core-gameplay-rules/records/2026-12-
      2. **共边合并融框预览**：若悬停位置与邻边容器共边，即时亮起玻璃融框合并轮廓，并就近轻显合并后的总需水量、线性主效总和与交融词条摘要；
      3. **留缝隔断与泄水道提示**：移开 1 格空隙时即时拆分为独立外框，并标明中间留缝为直落瓶底泄水道；
      4. **圣物沾血标红警示（`Q2-A`）**：若某非容器【洁净】圣物正处于活水下落路径上会导致开战即淋血失效，预览须立刻以醒目标红警示。
+   - **选中或试摆圣物时**，按[规则 04](04-vessel-merging-and-synergy.md)与当前合法摆位画四向短线，止于首炉或瓶壁。只高亮具备受益条件的整炉。遇到不受益的挡路炉，线仍在该处截止。可预见的条件收益须与已经生效的加成区分。
+   - 照射线须与水流虚线容易区分，不能盖住淋水警示。取消选择或开战即收起，战中仍用圣物明灭表示自身状态。
    - 暂存仓列表中须附带器物占格轮廓点阵，玩家拖起前即可判断尺寸与旋转空间 `[借鉴 · G-017 / 01-bag-and-warehouse]`。
 2. **战中分轨归因与水下可见性**：
    - **弹道空间与色彩分轨**：清晰区分三类核心变化源——己方注水口持续放血只在顶部注水处回执；敌方「攻心」打击走中轴上方深红弧线直击心脏；敌方「攻瓶」干扰走中轴中下部暗紫波浪线直冲瓶体与水位；

@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>给第四件留一格 · Bloodletting</title>
+<style>
+:root{color-scheme:dark;--ink:#fff1dc;--soft:#c8bcb2;--line:#493e40;--gold:#ffdb99;--teal:#90e3ce}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:radial-gradient(ellipse at 31% 0,#341d24,transparent 68%),#151417;font:15px/1.62 "Microsoft YaHei",sans-serif}
+main{width:min(1060px,94%);margin:clamp(16px,4vh,60px) auto}
+header,.flex,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{padding-bottom:16px;border-bottom:1px solid var(--line)}
+small,p{color:var(--soft)}small{font-size:13px}p{margin:7px 0}
+h1{font:700 clamp(26px,3.7vw,40px)/1.3 SimSun,serif;margin:6px 0 0}
+h2{font:600 17px/1.6 "Microsoft YaHei",sans-serif;margin:0}
+.eyebrow{color:var(--gold);font:13px Georgia,serif;letter-spacing:.16em}
+button{font:inherit;color:inherit;cursor:pointer;background:#292428;border:1px solid #56454a;border-radius:7px;padding:8px 14px;transition:background .14s}
+button[aria-pressed=true],button:hover:not(:disabled){background:#493631;color:var(--gold);border-color:#d2a264}
+button:focus-visible{outline:2px solid var(--teal);outline-offset:3px}
+button:disabled{opacity:.5;cursor:default}
+.grid{display:grid;grid-template-columns:minmax(0,1.38fr) minmax(0,1fr);gap:clamp(20px,4vw,50px);margin:20px 0}
+.row{justify-content:flex-start;gap:8px}.row button{flex:1;padding:8px 6px}
+#reward,#foes{margin:9px 0 7px}
+#inlet{text-align:center;font-size:13px;color:#ffb0a4;margin:8px auto 0}
+#board{position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(4,1fr);gap:4px;aspect-ratio:7/4;border:2px solid #84706b;border-radius:8px 8px 23px 23px;padding:7px;overflow:hidden;background:linear-gradient(#221f24,#23232b)}
+#board button{position:relative;min-width:0;min-height:0;display:grid;place-items:center;padding:0;border:1px solid #494046;background:#ffffff03;font-size:clamp(12px,1.6vw,18px);font-weight:600;color:#706164;user-select:none}
+#board .main{background:#62343b;color:#ffddc5;border-color:#a45b61;opacity:1;border-radius:2px}
+#board .new{background:#513e2c;color:var(--gold);border:2px solid #d3a465;cursor:grab}
+#board .merge{background:#653740;border:2px solid var(--gold)}
+#board button:hover:enabled,#board .over{background:#265450;color:white;border-color:var(--teal)}
+#board .stream:after{pointer-events:none;position:absolute;content:'';inset:-4px 46%;background:#f1797d70;border-inline:1px solid #ff9688}
+#board .stream{border-color:#643d41}
+#board .main+button.main{box-shadow:-5px 0 0 -1px #a45b61}
+#board .active:before{position:absolute;content:"";width:6px;height:6px;background:var(--gold);top:4px;left:4px;border-radius:100%}
+#board button:nth-child(22){border-bottom-left-radius:15px}#board button:last-child{border-bottom-right-radius:15px}
+#tools{margin:10px 0}#tools button{font-size:14px;padding:6px}
+#info{color:var(--gold);min-height:1.65em;font-size:14px}
+#preview,#history{border:1px solid var(--line);border-radius:10px;background:#211e22;padding:14px 16px;margin:14px 0}
+#preview b{color:var(--gold)}#preview p{margin-bottom:0}
+#go{width:100%;background:var(--gold);color:#342121;font-weight:700;border:0;padding:11px}
+#go:hover{background:#ffe9be;color:#342121}
+#history{margin:12px 0}#outcome{color:var(--teal);font-size:20px}#previous{display:block;border-top:1px solid var(--line);padding-top:9px;margin-top:11px}
+footer{border-top:1px solid var(--line);padding-top:12px;font-size:13px;color:var(--soft)}
+@media(max-width:800px){.grid{grid-template-columns:1fr;gap:12px}main{max-width:560px}#board button{font-size:16px}.row button{font-size:14px}#info{min-height:0}.row{gap:5px}}
+@media(max-width:420px){body{font-size:14px}#board{padding:5px;gap:3px}#board button{font-size:13px}.row button,#tools button{padding:6px 3px;font-size:13px}}
+</style>
+<main>
+<header><div><div class="eyebrow">BLOODLETTING &nbsp; / &nbsp; 014</div><h1>这一格，要不要空着？</h1></div><small>旧版试摆 · 全瓶圣物 · 常搏凡心 / 宽腹圣坛瓶</small></header>
+<div class="grid">
+<section>
+<h2>从首战奖励中挑一件</h2>
+<div class="row" id="reward"><button data-pick="3">斜嘴导流皿</button><button data-pick="1">分流血刃杯</button><button data-pick="5">重击骨锤</button></div>
+<small id="desc"></small>
+<div id="inlet">心流 ↓</div>
+<div id="board" aria-label="七列四行的宽瓶，点击空格移动第四件"></div>
+<div class="row" id="tools"><button id="join">贴住主炉</button><button id="gap">隔一格</button><button id="turn">旋转 R</button><button id="stash">收回仓里</button></div>
+<div id="info" aria-live="polite"></div>
+<small>暗红三件固定。点击空位或拖动金边器物，金点是落位基准。共边自动合炉。</small>
+</section>
+<section>
+<h2>选一个对手，试试这套摆法</h2>
+<div class="row" id="foes"><button data-foe="rush">5B 狂血客</button><button data-foe="elite">6B 巨坝</button><button data-foe="boss">8A 巨潮兽</button></div>
+<p id="enemy"></p>
+<div id="preview"><div class="flex"><b id="mode"></b><small id="hp"></small></div><p id="stats"></p><p id="detail"></p></div>
+<button id="go">开闸，看看构筑怎么运转</button>
+<div id="history" aria-live="polite"><strong id="outcome"></strong><p id="detailResult"></p><small id="previous" hidden></small></div>
+</section>
+</div>
+<footer>各战独立试摆，使用同一套满杯即放的测试操作。换奖励相当于重选首战战利品。6B 取上一战留仓后的入场血量，切换对手不继承刚才的结果。正式玩法仍可自行点击。</footer>
+</main>
+<script src="../../../prototypes/first-playable/src/cards.js"></script>
+<script src="../../../prototypes/first-playable/src/engine.js"></script>
+<script src="packing.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), P=Packing;
+const labels={1:'刃',2:'盾',3:'嘴',5:'锤'};
+const hints={rush:'双刃快攻，残血会抢攻。拖久了还有浊罐强灌。',elite:'大坝能叠出厚盾，底排血泵还能排水回血。',boss:'重炮在打击心脏的同时，向你的瓶底灌水。'};
+let piece=P.start(),foe='rush',last='';
+const cells=[];
+for(let y=4;y>0;y--)for(let x=1;x<=7;x++){
+ const b=document.createElement('button');b.type='button';
+ b.onclick=()=>place({...piece,x,y});
+ b.ondragstart=e=>{e.dataTransfer.setData('text/plain','piece');e.dataTransfer.effectAllowed='move'};
+ b.ondragover=e=>{e.preventDefault();b.classList.add('over')};
+ b.ondragleave=()=>b.classList.remove('over');
+ b.ondrop=e=>{e.preventDefault();b.classList.remove('over');if(e.dataTransfer.getData('text/plain')==='piece')place({...piece,x,y})};
+ b.oncontextmenu=e=>{e.preventDefault();rotatePiece()};
+ $('board').append(b);cells.push([x,y,b]);
+}
+function place(candidate){
+ if(!P.spec(candidate,foe)){$('info').textContent='这里放不下。请换个空位或旋转方向。';return}
+ piece=candidate;drawBoard();
+}
+function rotatePiece(){if(!turn.disabled)place(BL.turn(piece))}
+const turn=$('turn');
+turn.onclick=rotatePiece;
+document.addEventListener('keydown',e=>{if(!e.ctrlKey&&!e.altKey&&!e.metaKey&&e.key.toLowerCase()==='r'){e.preventDefault();rotatePiece()}});
+$('join').onclick=()=>place({...piece,x:4-BL.dimensions(piece)[0],y:1});
+$('gap').onclick=()=>place({...piece,x:3-BL.dimensions(piece)[0],y:1});
+$('stash').onclick=()=>place({...piece,x:0,y:0});
+document.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>place(P.start(+b.dataset.pick)));
+document.querySelectorAll('[data-foe]').forEach(b=>b.onclick=()=>{foe=b.dataset.foe;drawBoard()});
+function describe(){
+ const name=BL.cards[piece.n].name;
+ return name+' · '+(piece.x?'('+piece.x+','+piece.y+')'+(piece.n===5?(piece.r?' 竖':' 横'):piece.n===3?(BL.direction(piece)>0?' 朝右':' 朝左'):''):'仓内');
+}
+function drawBoard(){
+ const {mode,stats,detail,body}=P.preview(piece);
+ const board=P.spec(piece,foe).items;
+ const water=body.flow.paths[0];
+ for(const [x,y,b] of cells){
+  const p=board.find(v=>v.x&&BL.cells(v).some(([a,c])=>a===x&&c===y));
+  const movable=p?.uid===4;
+  b.disabled=!!p&&!movable;b.draggable=movable;
+  b.className=p?(movable?'new'+(body.byId[1]===body.byId[4]?' merge':'')+(p.x===x&&p.y===y?' active':''):'main'):(x===water.col&&y>water.end?'stream':'');
+  b.textContent=p?(p.n===3?(BL.direction(p)>0?'嘴→':'←嘴'):p.x===x&&p.y===y?labels[p.n]:'━'):'';
+  if(p?.n===5&&p.r%2&&p.y!==y)b.textContent='┃';
+  b.setAttribute('aria-label','第'+x+'列第'+y+'排 '+(p?BL.cards[p.n].name:'落位'));
+ }
+ $('info').textContent=describe();
+ $('mode').textContent=mode;$('stats').textContent=stats;$('detail').textContent=detail;
+ $('desc').textContent=BL.cards[piece.n].desc;
+ $('hp').textContent='入场 '+P.opponents[foe]+' / 60 L';$('enemy').textContent=hints[foe];
+ turn.textContent=piece.n===3?'翻嘴 R':'旋转 R';turn.disabled=piece.n===1;$('stash').disabled=!piece.x;
+ document.querySelectorAll('[data-pick]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.pick===piece.n));
+ document.querySelectorAll('[data-foe]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.foe===foe));
+ $('outcome').textContent='战前试摆';$('detailResult').textContent='先猜猜第四件能否发挥作用，再开闸。';
+ $('previous').textContent=last?'上一次 · '+last:'';$('previous').style.display=last?'block':'none';
+}
+$('go').onclick=()=>{
+ const r=P.result(P.fight(piece,foe));
+ $('outcome').textContent=r.outcome;$('detailResult').textContent=r.counts+r.trace;
+ last=document.querySelector('[data-foe][aria-pressed=true]').textContent+' · '+describe()+' · '+r.outcome;
+};
+drawBoard();
+</script>
+</html>

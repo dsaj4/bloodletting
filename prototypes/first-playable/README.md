@@ -4,10 +4,10 @@ kind: index
 subtype: section
 status: 待审阅
 review: 待审阅
-updated: 2026-12-12
-summary: Windows 离线试玩入口、键鼠操作、双瓶整备提示，附工程目录、实机图、战斗重放与测试索引。
-recent_change: 交付一幕 8 层、7 类节点、26 张实体卡，补入双精英换瓶、听潮震断及失败重开的复测入口。
-change_record: docs/development/tasks/T-024-playable-build/records/2026-12-12-validation.md
+updated: 2026-12-15
+summary: Windows 第一幕离线试玩、键鼠操作、双瓶整备与圣物照射预览，附战报重放和检查入口。
+recent_change: 同步四向圣物预览，区分新旧战报，补充圣物范围测试入口。
+change_record: docs/development/tasks/T-071-relic-range/records/2026-12-15-relic-range.md
 ---
 
 # Bloodletting · 赤潮圣堂
@@ -24,6 +24,8 @@ change_record: docs/development/tasks/T-024-playable-build/records/2026-12-12-va
 2. 开闸后先让最上面的血刃杯留满。等下面的炉亮起金框，点其中任何一格。提早点掉顶杯会截断下游来水。
 3. 瓶底水没过器物顶缘后，看青色进度。遇到巨炮预警时，试着用碎铃杯打断，或在它出手前打开护盾。
 4. 战后悬停贡献条，看这座炉在瓶里的位置和在心血曲线上的出手时刻。离开战斗后，在「手册」里可查 26 张卡的图鉴。
+
+拿到圣物后，悬停或拖动它查看[四向照射预览](evidence/relic-range.png)。细线遇到第一炉就停。亮框标出能受益的整炉，虚框表示还要等圣物点亮。图中右侧盾杯挡住了更远的刃杯，底排两件合炉一起受益。开战后照射线收起。
 
 | 操作 | 键鼠 |
 | --- | --- |
@@ -50,7 +52,7 @@ change_record: docs/development/tasks/T-024-playable-build/records/2026-12-12-va
 | [卡表](src/cards.js) · [战斗](src/engine.js) · [旅程](src/run.js) | 实体编号、几何与敌阵，120 Hz 仿真、出手与水量账、节点及经济 |
 | [交互](src/game.js) · [界面](src/game.css) | 页面、引导、键鼠、图鉴和结算。逻辑画幅 1600×900，窗口等比适配 |
 | [场景](src/art.js) · [本地图版及提示词](assets/prompts.json) · [声音](src/sound.js) | 图版切片、玻璃前后遮挡、流线、波纹与弹道，Web Audio 实时合成 |
-| [战斗测试](qa/engine.test.cjs) · [旅程测试](qa/run.test.cjs) · [极端试摆](qa/extremes.cjs) | 首战分流、合炉、浸没、巨炮两种结算、战败与经济边界 |
+| [战斗测试](qa/engine.test.cjs) · [旅程测试](qa/run.test.cjs) · [圣物范围](qa/relics.test.cjs) · [极端试摆](qa/extremes.cjs) | 首战分流、合炉、浸没、巨炮两种结算、战败与经济边界 |
 | [浏览器复测](qa/browser.py) · [解压复测](qa/portable.py) | 实时时钟、鼠标与按键、断网请求检查、截图和导出 |
 
 在本目录用 Node.js 24 复核。只有源件校验需要仓库里的本地输入。
@@ -60,7 +62,7 @@ node qa/sources.cjs
 node --test qa/*.test.cjs
 node qa/routes.cjs
 node qa/extremes.cjs
-node qa/replay.cjs evidence/steady.json evidence/elite.json evidence/bell.json evidence/loss.json
+node qa/replay.cjs evidence/relic-range.json evidence/steady.json evidence/elite.json evidence/bell.json evidence/loss.json
 ```
 
 界面复测另用 Python、Playwright 及已安装的 Edge、Chrome。仅运行游戏时不需要这些测试工具。按键时刻受机器调度影响，精确复现请用上面的记录重放。
@@ -72,7 +74,7 @@ python qa/browser.py bell --channel chrome
 python qa/browser.py loss --channel chrome --width 1280
 ```
 
-直接打开时随机抽取种子。在文件地址后加 `?seed=24` 可复现相同选择顺序下的货架和奖励。每战重放使用入场阵型与真实点击时间，逐项比较终局、账目和事件序列。
+直接打开时随机抽取种子。在文件地址后加 `?seed=24` 可复现相同选择顺序下的货架和奖励。每战重放使用入场阵型与真实点击时间，逐项比较终局、账目和事件序列。[T-071](../../docs/development/tasks/T-071-relic-range/task.md) 起采用四向照射。新战报带有 `relicRange` 标识。重放更早的战报时沿用旧版全瓶范围。
 
 ## 验证与移交边界
 

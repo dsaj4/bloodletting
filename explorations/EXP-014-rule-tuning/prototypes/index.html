@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第一杯，几时放？ · Bloodletting</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#faf1df;--muted:#bfb7ac;--chalk:#756c60;--gold:#edcc89;--red:#ff948b;--green:#8fdbcb;--edge:#463c39}
+body{margin:0;background:radial-gradient(ellipse at 30% 0%,#2b1a1e,transparent 55%),#141214;color:var(--ink);font:15px/1.6 "Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1090px;margin:auto;padding:30px 38px}
+header,section,.pick,.heads,.form,.key,footer{display:flex;align-items:center;gap:16px}
+header,.heads,footer{justify-content:space-between}
+header{border-bottom:1px solid var(--edge);padding-bottom:20px;flex-wrap:wrap}
+h1{font:700 clamp(27px,4vw,40px)/1.3 "STSong","SimSun",serif;margin:7px 0 0}
+small,.meta,footer{font-size:12px;color:var(--muted)}
+.meta{letter-spacing:.14em;color:var(--gold);font-family:Georgia,serif}
+button,select{color:var(--ink);background:#282225;border:1px solid #5b4d49;border-radius:6px;padding:8px 14px;font:inherit;cursor:pointer}
+select{max-width:100%}button:hover,select:hover{border-color:var(--gold)}
+button[aria-pressed=true]{background:#efcc90;color:#302118;border-color:#efcc90;font-weight:bold}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--green);outline-offset:4px}
+.form,.pick,.key{gap:7px;flex-wrap:wrap}
+.form{gap:15px}section{padding:18px 0;align-items:stretch}
+aside{flex:0 0 235px;color:var(--muted);font-size:14px;border-right:1px solid var(--edge);padding-right:19px}
+#bottle{display:block;width:130px;margin:0 auto 10px}b,strong{color:var(--ink)}
+#plan{flex:1;min-width:0;padding-left:8px}
+output{color:var(--gold);font:36px/1.3 Georgia,serif;padding-left:6px;white-space:nowrap}
+#choice{font-size:15px}#presets button{padding:5px 11px;font-size:14px}
+#when{width:100%;cursor:ew-resize;accent-color:var(--gold);margin:12px 0 0}
+#ticks{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin:0 4px}
+#caption{margin:11px 0 0;font-size:14px}
+#results{border:1px solid var(--edge);border-radius:10px;overflow:hidden;background:#1b191c}
+.row{display:grid;grid-template-columns:165px 1fr 95px 72px 81px 65px;align-items:center;gap:8px;padding:11px 16px;border-bottom:1px solid var(--edge);text-align:right}
+.row:last-child{border-bottom:0}.row>div:first-child{text-align:left}
+.row small{display:block;font-size:12px}.title{color:var(--muted);font-size:13px;background:#252022;padding-top:7px;padding-bottom:7px}
+.chart{height:58px;display:flex;gap:2px;position:relative;background:linear-gradient(transparent 49%,#463c394a 50%,transparent 52%)}
+.bar{height:100%;flex:1;min-width:0;padding:0;border:none;border-radius:0;background:transparent;position:relative;display:flex;align-items:end}
+.bar i{display:block;width:100%;background:var(--accent);opacity:.45;pointer-events:none;border-radius:1px}
+.bar:hover i,.bar.chosen i{opacity:1}.bar.chosen{background:#faf1df19;box-shadow:0 2px var(--ink)}.bar.chosen:after{content:"";width:1px;height:100%;background:var(--ink);position:absolute;left:50%}
+.name{color:var(--accent);font-weight:bold}.hp{font:26px/1.2 Georgia,serif;color:var(--accent)}
+#summary{margin:15px 0 10px;border-left:2px solid var(--green);padding-left:12px}
+#note{color:var(--muted);font-size:13px;margin:10px 0}
+footer{border-top:1px solid var(--edge);margin-top:16px;padding-top:12px;align-items:start;gap:25px}footer span:last-child{white-space:nowrap}
+@media(max-width:850px){main{padding:20px 18px}.row{grid-template-columns:130px 1fr 75px 60px 66px 48px;padding:9px 10px;gap:6px}aside{flex:0 0 155px;padding-right:10px}#plan{padding:0}.heads{flex-wrap:wrap;gap:4px}.chart{gap:1px}}
+@media(max-width:650px){section{flex-direction:column;gap:10px}aside{flex:auto;display:flex;align-items:center;border:none;gap:16px}#bottle{width:90px;margin:0}.row{grid-template-columns:1fr 62px 43px 54px 35px;gap:5px;font-size:13px}.row small{font-size:11px}.title{font-size:11px}.title>div:nth-child(2){display:none}.chart{grid-column:1/-1;grid-row:2;height:34px}.hp{font-size:21px}.form{gap:9px}output{font-size:30px}footer{flex-wrap:wrap;gap:5px}button,select{padding:6px 10px}main{padding:16px 12px}#summary{font-size:14px}}
+</style>
+<main>
+<header>
+ <div><div class="meta">BLOODLETTING &nbsp; / &nbsp; 014</div><h1>第一杯，几时放？</h1></div>
+ <div class="form">
+  <div class="pick" aria-label="顶杯"><button data-top="shield" aria-pressed="true">盾在上</button><button data-top="blade" aria-pressed="false">刃在上</button></div>
+  <select id="enemy" aria-label="选择敌阵">
+   <option value="boss">深渊巨潮兽</option><option value="elite">圣坛巨坝</option><option value="steady">巨坝 · 恒流对照（自设）</option><option value="rush">割喉狂血客</option><option value="left">狂血客 · 左刃</option><option value="right">狂血客 · 右盾</option>
+  </select>
+ </div>
+</header>
+<section>
+ <aside>
+  <svg id="bottle" viewBox="0 0 150 156" role="img" aria-label="五列五行，顶杯居中，正下方底排放合炉">
+    <defs><pattern id="cells" width="30" height="30" patternUnits="userSpaceOnUse"><rect x="1" y="1" width="28" height="28" rx="4" fill="#ffffff09"/></pattern></defs>
+    <rect width="150" height="150" rx="6" fill="url(#cells)" stroke="#79615a"/>
+    <path d="M75 28v12L45 56v63 M75 40l30 16v63" stroke="#ff948b" stroke-width="2" stroke-dasharray="4 4" fill="none"/>
+    <rect x="61" y="1" width="28" height="28" rx="6" fill="#edcc89"/>
+    <rect x="31" y="121" width="88" height="28" rx="5" fill="#8fdbcb"/>
+    <g font-size="15" font-weight="bold" text-anchor="middle" fill="#271e16"><text x="75" y="21" id="top">盾</text><text x="75" y="141" id="base">锤 ＋ 刃</text></g>
+  </svg>
+  <div><strong>同一套初始三件</strong><br>顶杯 4 L，底炉 12 L。顶杯留满，来水分给底炉。点下顶杯，底炉暂时断流。</div>
+ </aside>
+ <div id="plan">
+  <div class="heads"><label id="choice" for="when">顶杯最早出手 <output id="stamp" for="when"></output></label>
+   <div class="key" id="presets"><button data-t="2">一满就点</button><button data-t="7">等到 7 秒</button><button data-t="8" id="warn">等到预警</button></div>
+  </div>
+  <input id="when" type="range" min="2" max="12" step=".25" value="7" aria-label="最早点击顶杯的秒数">
+  <div id="ticks"><span>2 s</span><span>4</span><span>6</span><span>8</span><span>10</span><span>12 s</span></div>
+  <p id="caption"></p>
+ </div>
+</section>
+<div id="results">
+ <div class="row title"><div>护盾规则</div><div>各时刻战后余血 · 0–40 L</div><div>余血 L</div><div>挡伤</div><div>耗时 s</div><div>点击</div></div>
+</div>
+<p id="summary" aria-live="polite"></p>
+<p id="note">拖动滑杆或点柱子。每列间隔 0.25 秒。每次只点一件，顶杯达到指定时刻后优先，此前仍可点满底炉。三种盾都作用于双方，盾上限为各自心血上限的一半。</p>
+<footer><span>五个首幕敌阵和一个自设对照，三种护盾规则。每次从 60 L 开始，余血取胜后回充前的值。图中每根柱代表一次完整战斗，点击次数含底炉。没有搜索所有操作。</span><span>EXP-014 · 全瓶圣物旧版</span></footer>
+</main>
+<script src="samples.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let topCup='shield';
+const specs=[
+ ['refresh','整盾续期','新盾让总盾再留 3 秒','var(--gold)'],
+ ['fixed','同批到期','追加盾跟第一份一起消失','var(--red)'],
+ ['layers','各自到期','每份留 3 秒，先扣旧盾','var(--green)']
+];
+const fmt=v=>Number(v.toFixed(2));
+const rows=specs.map(([key,title,desc,color])=>{
+ const row=document.createElement('div');row.className='row';row.style.setProperty('--accent',color);
+ row.innerHTML='<div><span class="name">'+title+'</span><small>'+desc+'</small></div><div class="chart"></div><div class="hp"></div><div></div><div></div><div></div>';
+ $('results').append(row);return row;
+});
+function choose(t){$('when').value=t;draw()}
+function draw(){
+ const t=+$('when').value,idx=Math.round((t-2)*4),type=$('enemy').value,boss=type==='boss',shield=topCup==='shield';
+ $('stamp').value=t.toFixed(2)+' s';
+ $('top').textContent=shield?'盾':'刃';$('base').textContent=shield?'锤 ＋ 刃':'锤 ＋ 盾';
+ document.querySelectorAll('[data-top]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.top===topCup));
+ document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.t)===t));
+ $('warn').textContent=boss?'重炮预警 8 秒':'等到 8 秒';
+ $('caption').textContent=boss?'重炮在 8 秒亮预警，9.5 秒打出 17 点。双爪在 11.375 秒各打 6 点。同刻先退盾，再结敌招，最后响应点击。':'换一名对手，保留相同摆法与点击顺序。这里的 7 秒和 8 秒只是比较用的时刻。';
+ if(type==='steady')$('caption').textContent='自设对照，保留巨坝的 72 L 心血、阵型和动作，仅把慢心脉动改为恒定 2 L/s。起盾从 10.375 秒提前到 9.5 秒。试着把首手从 2 秒挪到 3 秒。';
+ const scores=specs.map(([key],i)=>{
+  const series=samples[[key,topCup,type]],line=rows[i].children,chart=line[1];
+  chart.replaceChildren(...series.map(([hp],j)=>{
+   const bar=document.createElement('button');bar.type='button';bar.tabIndex=-1;
+   bar.className='bar'+(j===idx?' chosen':'');
+   bar.title=(2+j/4)+' 秒 · '+fmt(hp)+' L';bar.setAttribute('aria-label',bar.title);
+   const fill=document.createElement('i');fill.style.height=hp/40*100+'%';bar.append(fill);
+   bar.onclick=()=>choose(2+j/4);return bar;
+  }));
+  const [hp,block,end,count,win]=series[idx];line[2].textContent=win?fmt(hp):'败';
+  line[3].textContent=fmt(block);line[4].textContent=fmt(end);line[5].textContent=count;
+  return series;
+ });
+ const h=scores[2],delta=fmt(h[idx][0]-h[0][0]);
+ let detail='各自到期时，和顶杯一满就点相比，'+(delta===0?'余血相同。':(delta>0?'多留 ':'少留 ')+Math.abs(delta)+' L。');
+ if(boss&&shield&&t===7)detail+='第 7、9 秒两份盾接炮。炮带来的水把底炉从 10 L 补到 12 L，第 10 秒就能还击。再换圣坛巨坝试试。';
+ if(boss&&shield&&t===8)detail+='看见预警才举盾，第二份要到第 10 秒才有，来不及接重炮。';
+ if(boss&&shield&&t===2)detail+='整盾续期可以从第 2 秒起一直存盾，重炮到达时已有 28 点。';
+ if(!boss&&type==='elite'&&shield&&t===7)detail+='底炉只差 2 L 就断流。等到 11.5 秒才还击，19 点全撞上巨坝的盾。试试第 8 秒。';
+ if(type==='elite'&&shield&&t===8)detail+='底炉已满，8.25 秒就能打出 19 点。巨坝要到 10.375 秒才起盾。';
+ if(type==='steady'&&shield&&t===3)detail+='第一炉和敌盾在 9.5 秒相遇，19 点被全挡。换回原巨坝，这一击就能穿过空档。';
+ if(!shield)detail+='盾已在底炉，留满血刃可以喂它。观察三条结果是否还会分开。';
+ $('summary').textContent=detail;
+}
+document.querySelectorAll('[data-top]').forEach(b=>b.onclick=()=>{topCup=b.dataset.top;draw()});
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>choose(b.dataset.t));
+$('when').oninput=draw;$('enemy').onchange=draw;draw();
+</script>
+</html>

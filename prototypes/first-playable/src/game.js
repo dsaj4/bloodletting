@@ -54,7 +54,7 @@ const Game=(()=>{
   }
   const guides=[
     ['第一场交锋','心血一旦流尽，这一局就结束。每流出 1 L，心脏也失去 1 L。左边是你的瓶子，右边是敌人的。','① 先看水路','拖动器物，虚线会预演所有杯子留满时的流向。开局试着把护盾杯向上挪一格，让它和骨锤共边，两股水就能一起灌进同一座炉。','② 亮起时再点','开闸后没有暂停。金框亮起，左键点击整炉释放。先让最上面的杯子留满，血会分给下层。提前点掉会让下游断流。','③ 抓住出手时机','敌方蓄势时，看两瓶之间的倒计时。护盾挡住攻心，挡不住强灌。手里有满的碎铃杯，就能震断预警。按住右键查器物，松手收起。'],
-    ['器物与水位','每座炉只有一个蓄水池。容量与主效直接相加，词条作用于整座炉。留一格或只碰角，就能让两只杯子分开工作。','分流与改嘴','满杯从左右外沿各分一半，贴墙一侧直接落底。斜嘴只向一侧导流，方向冲突时恢复双劈。整备时按 R 或右键旋转，按 Z 撤回摆放。','红色底水与青色快充','活水器触发会倾入瓶底。水没过整炉顶缘后，按 3 秒一满的速率抽取底水，直到跌破底缘或抽干。浸没触发消耗蓄血。洁净圣物淋湿或沾到底水就会熄灭。','漫顶与血沸','漫顶后心流增加 1.5 L/s，每溢出 2 L 再损失 1 L 心血。抽水退潮可解除。40 秒起每 5 秒心流再加 1 L/s，回心减 25 个百分点。'],
+    ['器物与水位','每座炉只有一个蓄水池。容量与主效直接相加，词条作用于整座炉。留一格或只碰角，就能让两只杯子分开工作。','分流与改嘴','满杯从左右外沿各分一半，贴墙一侧直接落底。斜嘴只向一侧导流，方向冲突时恢复双劈。整备时按 R 或右键旋转，按 Z 撤回摆放。','红色底水与青色快充','活水器触发会倾入瓶底。水没过整炉顶缘后，按 3 秒一满的速率抽取底水，直到跌破底缘或抽干。浸没触发消耗蓄血。洁净圣物淋湿或沾底水熄灭。悬停圣物查看四向照射，遇炉即停。','漫顶与血沸','漫顶后心流增加 1.5 L/s，每溢出 2 L 再损失 1 L 心血。抽水退潮可解除。40 秒起每 5 秒心流再加 1 L/s，回心减 25 个百分点。'],
     ['沿河而上','依次选路到达第八层。前两层的常规敌情和全幕的精英、关底威胁都会提前标明。走过的路不能回头。','心血与凝血','战后按上限回充 '+Math.round(config.recharge*100)+'%。赢得的凝血可在工坊购买和精修器物。放血交易直接耗费心血，每次至少要留 1 L。','圣所与暂存仓','换心按比例保留心血。换瓶时越界的器物会自动退仓。拖入底栏暂存，点选仓内器物可以熔解。暂存可临时超限，离开整备前须收至 4 件。','攻心与攻瓶','创击先扣盾，穿盾直接扣血。盾在 3 秒后消失，叠盾刷新时间，上限为半管心血。强灌抬升对手水位。震荡让敌人洒出蓄血，受震器物 3 秒内不能再被震。']
   ];
   function help(i=0){
@@ -79,12 +79,12 @@ const Game=(()=>{
     '在低处留出独立的一格，等水淹没它的顶缘。浅水退去后它还能继续抽。',
     '横放可以降低顶缘，竖放可以让出邻列。与骨爪合炉能同时放大两种攻击。',
     '底水太少时，活水触发会先把 6 L 倒进瓶底，再抽回来。',
-    '摆在高处避开血流。试摆时，把上游留满后的分流也算进去。',
-    '每次释放都能得益，适合搭配容量小、出手快的血刃杯。',
-    '放低一些，等它浸没后再触发抽满的骨爪。圣物本身不会参与合炉。'
+    '与盾炉或血泵对齐。照到合炉的一格，整炉受益。避开上游满溢后的分流。',
+    '盾杯也会挡住照射。把它与刃杯靠拢合炉，就能增强整炉的创击。',
+    '摆在两只骨爪之间。碑能隔开两炉，也能同时照到两边。'
   ];
   const folios=[
-    ...cards.slice(1).map((m,i)=>[m.n,m,m.relic?'圣物　·　单格，常驻':m.cap+' L　·　'+(m.wide?'双格，可旋转':'单格'),tactics[i]]),
+    ...cards.slice(1).map((m,i)=>[m.n,m,m.relic?'圣物　·　四向各照第一炉':m.cap+' L　·　'+(m.wide?'双格，可旋转':'单格'),tactics[i]]),
     ...hearts.map((m,i)=>['h'+i,m,m.max+' L　·　'+m.q+' L/s','圣所可以更换心脏。更换后按比例保留当前心血。']),
     ...bottles.map((m,i)=>['b'+i,m,m.w+' × '+m.h+'　·　'+m.w*2+' L / 行','圣所更换瓶身时，越界的器物会退回暂存仓，保留改造。']),
     ...['rush','elite','boss'].map((k,i)=>{const m=BL.enemy(k);return ['p'+i,m,m.tag+'　·　'+m.hp+' L',hearts[m.heart].name+'　·　'+bottles[m.bottle].name+(i?'':'。另有左刃、右盾两种变阵。')]})
@@ -120,7 +120,7 @@ const Game=(()=>{
     if(sites[k])return sites[k];
     const [num,name,tag]=enemyInfo[k];
     if(num===1&&n.floor>run.path.length+2)return ['常规遭遇','敌情未明','再靠近一些，距离两层时可辨认敌人的战法。',19];
-    const txt={left:'左路快刃抢攻，右路持续供血。尽早打出重击，缩短交锋。',right:'小盾掩护血刃，瞄准它的盾消退的瞬间。',rush:'高频创击，兼有强灌和割裂。警惕它在残血时的追击。',elite:'重盾与回心交替，洁净圣物庇护全阵。穿盾和强灌都有用武之地。',boss:'重炮同时攻心、攻瓶，随后双爪苏醒。带一只碎铃杯，留到预警时再敲响。'};
+    const txt={left:'左路快刃抢攻，右路持续供血。尽早打出重击，缩短交锋。',right:'小盾掩护血刃，瞄准它的盾消退的瞬间。',rush:'高频创击，兼有强灌和割裂。警惕它在残血时的追击。',elite:'中坝筑盾。圣徽照血泵，戒律盘照顶刃。穿盾能破防，强灌能让圣物熄灭。',boss:'重炮同时攻心、攻瓶，随后双爪苏醒。带一只碎铃杯，留到预警时再敲响。'};
     return [name,tag,txt[k],'p'+(num-1)];
   }
   function mapPos(n){
@@ -272,7 +272,14 @@ const Game=(()=>{
     return '<h3>'+m.name+'</h3><b>'+(m.relic?'被动圣物':m.cap+' L　'+(m.wide?'双格':'单格'))+'</b><p>'+(mark(p)?'原件 · ':'')+m.desc+'</p><small>'+mark(p)+'</small>';
   }
   function details(s,obj,p){
-    if(obj.p)return itemTip(p)+'<b class="'+(obj.active?'good':'bad')+'">'+(obj.active?'生效中':obj.wet?'活水淋中 · 失效':p.n===17?'等待涨潮':'沾血 · 失效')+'</b>';
+    if(obj.p){
+      const possible=BL.recipients(obj).length;
+      const state=obj.active?'已点亮':p.n===17?'等待涨潮':obj.wet?'活水淋中 · 失效':'沾血 · 失效';
+      const scope=!obj.targets.size?'未照到炉':!possible?'前炉挡住照射，无法受益':
+        '照到 '+obj.targets.size+' 炉 · '+possible+' 炉可受益';
+      return itemTip(p)+'<b class="'+(obj.active?'good':'bad')+'">'+state+'</b><p>'+scope+'</p>'+
+        (run.editable?'<small>可穿过空格和圣物。遇炉即停，同炉只算一次。'+(!obj.active&&possible?'虚框表示点亮后可受益。':'')+'</small>':'');
+    }
     const g=obj,prep=run.editable,e=effects(s,g,prep?undefined:s.side?run.game.me:run.game.foe);
     const title=g.parts.length>1?cards[p.n].name+' · '+g.parts.length+' 件合炉':cards[p.n].name;
     const tags=[e.hit?'创击 '+e.hit:'',e.shield?'护盾 '+e.shield:'',e.heal?'回心 '+fmt(e.heal):'',e.drain?'抽水 '+fmt(e.drain):'',e.flood?'强灌 '+e.flood:'',e.flow?'流速 '+(e.flow>0?'+':'')+fmt(e.flow):'',e.quake?'震荡 '+e.quake:''].filter(Boolean);
@@ -407,7 +414,7 @@ const Game=(()=>{
   }
   function save(){
     const a=document.createElement('a');
-    a.href=URL.createObjectURL(new Blob([JSON.stringify({seed:run.seed,path:run.path,visits:run.receipts,battles:run.battles},null,2)],{type:'application/json'}));
+    a.href=URL.createObjectURL(new Blob([JSON.stringify({relicRange:'first',seed:run.seed,path:run.path,visits:run.receipts,battles:run.battles},null,2)],{type:'application/json'}));
     a.download='Bloodletting-'+run.seed+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
   }
   function act(code){
@@ -507,7 +514,7 @@ const Game=(()=>{
     const s=preview[0],wet=s.relics.some(r=>r.p.n!==17&&r.wet);
     const text=wet?'<span class="bad">洁净圣物将被淋湿</span>':!s.flow.paths.some(p=>p.end)?'<span class="bad">全部落底 · 无直接承接</span>':
       ghost?.inside&&!ghost.valid?'<span class="bad">占格重叠或超出瓶壁</span>':ghost?.valid?
-      (s.byId[ghost.p.uid]?.parts?.length>1?'共边合炉':cards[ghost.p.n].relic?'被动圣物':'独立摆放')+' · 留缝可泄水':'';
+      (s.byId[ghost.p.uid]?.parts?.length>1?'共边合炉':cards[ghost.p.n].relic?'四向各照第一炉':'独立摆放')+' · 留缝可泄水':'';
     if(el.innerHTML!==text)el.innerHTML=text;
   }
   function cancelDrag(){
@@ -535,12 +542,16 @@ const Game=(()=>{
     else if(cell.inside)showTip('<h3 class="bad">不能放在这里</h3><p>器物需完全位于空格内。按 R 可旋转多格器物。</p>',692,396);
     else hideTip();
   }
-  function put(pt){
+  function put(e){
     if(!hand)return;
+    const pt=coord(e);
     dragTo(pt);const {p,moved,rotated}=hand;
     if(!moved&&!rotated){
       if(!p.x)selected=p.uid;
-      cancelDrag();if(!p.x)rerender();return;
+      cancelDrag();
+      if(!p.x)rerender();
+      else if(cards[p.n].relic)examine(e,pt);
+      return;
     }
     let target=ghost.valid?ghost.p:null;
     if(pt.y>=791&&pt.y<=900&&pt.x>=0&&pt.x<=1600)target={...p,x:0,y:0};
@@ -552,6 +563,7 @@ const Game=(()=>{
     selected=target.x?0:p.uid;
     if(!target.x)stockPage=Math.floor(run.stash.findIndex(m=>m.uid===p.uid)/4);
     rerender();
+    if(target.x&&cards[p.n].relic)examine(e,pt);
   }
   function rotate(v){
     if(!run?.editable)return;
@@ -612,11 +624,11 @@ const Game=(()=>{
   });
   window.addEventListener('mouseup',e=>{
     if(e.button===2&&right){right=false;hideTip()}
-    if(e.button===0&&hand)put(coord(e));
+    if(e.button===0&&hand)put(e);
   });
   window.addEventListener('pointerup',e=>{
     if(e.button===2){right=false;hideTip()}
-    if(hand&&e.button===0)put(coord(e));
+    if(hand&&e.button===0)put(e);
   });
   stage.addEventListener('pointercancel',cancelDrag);
   stage.addEventListener('pointerleave',()=>{if(!hand){hover=null;hideTip()}});

@@ -415,6 +415,26 @@ const Art=(()=>{
     if(light)glow(0,0,W*.66,'#ffaf62',light);
     c.restore();
   }
+  function relicPreview(r,l){
+    const {X,Y,tile:T}=l;
+    const possible=BL.recipients(r);
+    const col=r.active?'#ffe49a':r.p.n===17?'#b5d9fa':'#d5b8b4';
+    c.save();
+    for(const {x,y,dx,dy,g} of r.rays){
+      // The end lies at the near edge of the first vessel, or the bottle wall.
+      // Leave the column centre clear for the red water path and arrowheads.
+      const offset=dy?T*.115:0;
+      const u=X(r.p.x)+dx*T*.32+offset,v=Y(r.p.y)-dy*T*.32;
+      const a=X(x)-dx*T*.5+offset,b=Y(y)+dy*T*.5;
+      const tint=!g||possible.includes(g)?col:'#bbb4aa';
+      line(u,v,a,b,'#140e0bbf',4);
+      line(u,v,a,b,tint,1.8);
+      if(g)diamond(a,b,4,tint);
+    }
+    if(!r.active)c.setLineDash([5,4]);
+    for(const g of possible)frame(g,l,col,2.7,4);
+    c.restore();
+  }
   function contents(s,l,preview,anim){
     const {X,Y,tile:T,side}=l;
     const highlight=side?null:anim.highlight,hover=side===anim.hover?.side?anim.hover?.uid:null;
@@ -470,6 +490,11 @@ const Art=(()=>{
         line(X(g.left)-T*.46,Y(g.top)-T*.5,X(g.left)-T*.46+T*(g.right-g.left+.92)*k,Y(g.top)-T*.5,hue,4);
       }
       if(g.safe>s.t)label('稳固',X(g.left),Y(g.top)-T*.34,15,ice);
+    }
+    if(preview){
+      const uid=anim.ghost ? (!side&&anim.ghost.valid ? anim.ghost.p.uid : null) : hover;
+      const selected=s.byId[uid];
+      if(selected?.p)relicPreview(selected,l);
     }
   }
 

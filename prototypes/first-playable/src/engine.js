@@ -24,6 +24,27 @@
     g.delay=g.cap>=12?1.5:g.cap>4?1.2:0;
     return g;
   }
+  // Trace the fixed layout after merging. A blocking group may receive no bonus.
+  function traceRelic(s,r) {
+    r.targets=new Set();
+    r.rays=[[0,1],[0,-1],[-1,0],[1,0]].map(([dx,dy])=>{
+      let {x,y}=r.p;
+      while(true){
+        x+=dx;y+=dy;
+        if(x<1||x>s.w||y<1||y>s.h)return {x,y,dx,dy};
+        const g=s.byCell[[x,y]];
+        if(g?.parts){
+          r.targets.add(g);
+          return {x,y,dx,dy,g};
+        }
+      }
+    });
+  }
+  // A preview shows potential recipients. Actual gains still depend on the release.
+  function recipients(r) {
+    return [...r.targets].filter(g=>r.p.n===15 ? g.shield||g.ward||g.pump||g.vamp :
+      r.p.n===16 ? g.hit : r.p.n===17);
+  }
   // Build a component per connected set of vessel cells. A relic is transparent to flow.
   function build(spec,side=0,record=null) {
     const {heart,bottle,hp,max,extra=0}=spec, {w,h}=bottles[bottle], row=w*2+extra;
@@ -49,6 +70,7 @@
       for(const m of members)s.byId[m.uid]=g;
       for(const c of g.grid)s.byCell[c]=g;
     }
+    for(const r of s.relics)traceRelic(s,r);
     refresh(s);
     return s;
   }
@@ -126,7 +148,7 @@
   const floorInt=x=>Math.floor(x+EPS);
   // Snapshot before release. Pump credit uses only actual water after release, never potential water.
   function effects(s,g,target={shield:0,hp:Infinity}) {
-    const bonus=n=>s.relics.filter(r=>r.active&&r.p.n===n).length;
+    const bonus=n=>s.relics.filter(r=>r.active&&r.p.n===n&&r.targets.has(g)).length;
     const wet=wetCharge(g), tidal=wet?1+g.surge:1, clean=bonus(15)*2;
     const strike=g.hit+(wet?g.claw:0)+(g.hit?bonus(16)*2:0);
     const hit=floorInt(strike*tidal)+(wet?bonus(17)*3:0);
@@ -286,5 +308,5 @@
     };
     return game;
   }
-  Object.assign(B,{build,route,preview,refresh,rate,stepHeat,full,wetCharge,effects,fight,HZ});
+  Object.assign(B,{build,route,preview,recipients,refresh,rate,stepHeat,full,wetCharge,effects,fight,HZ});
 })(typeof module==='undefined'?BL:require('./cards.js'));

@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>谁给你喂的水？ · Bloodletting</title>
+<style>
+:root{color-scheme:dark;--paper:#f5ebda;--muted:#b6b1af;--red:#ff8e82;--gold:#efcb89;--cold:#8dded9;--line:#423839;--panel:#1d1a1e}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% -15%,#352124,transparent 64%),#121115;color:var(--paper);font:16px/1.65 "Microsoft YaHei UI","Microsoft YaHei",sans-serif}
+main{width:min(1080px,93vw);margin:0 auto;padding:22px 0 36px}button,input{font:inherit;cursor:pointer}button{color:inherit;border:1px solid #56494a;background:#241f23;border-radius:6px;padding:7px 14px;transition:background .15s}button:hover:not(:disabled){background:#3a2e2c}button:focus-visible,input:focus-visible{outline:3px solid var(--cold);outline-offset:3px}button[aria-pressed=true]{border-color:var(--gold);background:#3d3026;color:var(--gold)}button:disabled{opacity:.5;cursor:default}
+header,nav,.flex,.bar,.stats,.options{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header,.bar{justify-content:space-between}header{padding-bottom:16px;border-bottom:1px solid var(--line)}.brand,small,label,.mono{font:14px/1.5 Consolas,"Microsoft YaHei",monospace;letter-spacing:.05em;color:var(--muted)}
+.brand{color:var(--gold);letter-spacing:.17em;display:flex;align-items:center;gap:12px}
+h1,h2,h3,p{margin:0}h1,h2,h3{font-family:"Songti SC",SimSun,serif;color:var(--paper)}h1{font-size:clamp(27px,3.1vw,40px);letter-spacing:.04em;line-height:1.3;margin:22px 0 8px}h2{font-size:24px}p{color:#d6ccbf}b{font-weight:600;color:var(--gold)}.options{justify-content:space-between;padding:16px 0}.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+article,aside,details{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:17px 22px}article{background:linear-gradient(155deg,#262024,#19181c 70%);min-width:0}article.winner{border-color:#907856}.eyebrow{font-size:14px;color:var(--gold)}.stats{justify-content:space-between;gap:6px;font-size:14px;line-height:1.3;color:var(--muted);font-variant-numeric:tabular-nums}.stats strong{color:var(--paper);display:block;font-size:22px;margin:6px 0 4px}.stats strong.good{color:var(--cold)}.stats strong.bad{color:var(--red)}
+.plate{max-width:408px;margin:19px auto 14px;position:relative}.plate.short{max-width:272px}.mouth{position:relative;display:block;width:15%;margin:0 auto;height:11px;border:2px solid #91858a;border-radius:2px 2px 0 0;border-bottom:0;background:#292327}.source{color:var(--red);position:absolute;left:50%;bottom:-1px;transform:translateX(-50%);font-size:17px;line-height:1}
+.grid{--w:7;--h:4;position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(var(--w),1fr);grid-template-rows:repeat(var(--h),1fr);aspect-ratio:var(--w)/var(--h);overflow:hidden;background:repeating-linear-gradient(90deg,transparent 0 calc(100% / var(--w) - 1px),#3a343a calc(100% / var(--w) - 1px) calc(100% / var(--w))),repeating-linear-gradient(0deg,transparent 0 calc(100% / var(--h) - 1px),#3a343a calc(100% / var(--h) - 1px) calc(100% / var(--h))),#121319;border:2px solid #91858a;box-shadow:inset 0 0 16px #9693bb1e;border-radius:12px 12px 20px 20px}
+.short .grid{--w:5;--h:5}
+.water{position:absolute;inset:auto 0 0;height:var(--water);background:linear-gradient(#ba364077,#7d162599);border-top:2px solid #fb786f;z-index:-1}
+.box,.token{grid-column:var(--x)/span var(--n,1);grid-row:var(--y);position:relative;display:flex;align-items:center;justify-content:center;flex-direction:column;margin:3px;line-height:1.25;text-align:center;font-weight:bold;box-shadow:inset 0 0 8px #0005;border-radius:4px 4px 12px 12px;background:linear-gradient(0deg,#ac3940 var(--amount),#311f25 var(--amount));border:1px solid #c78f83;font-size:15px;text-shadow:0 1px 3px #000;white-space:nowrap}
+.box.deep{border-color:#a4f1e5;background:linear-gradient(0deg,#2f777b var(--amount),#152227 var(--amount))}.box.ready{border:2px solid var(--gold);box-shadow:0 0 12px #f4ca7955}
+.box span{font:13px/1.3 Consolas,monospace}.token{border:1px dashed #79757e;border-radius:50%;background:#211f22;color:#a6a1a7;font-size:14px}.token.active{border-color:var(--gold);color:var(--gold);background:#332a21}
+svg.stream{position:absolute;inset:0;z-index:-1;width:100%;height:100%;fill:none;stroke:var(--red);stroke-width:1;stroke-linejoin:round;stroke-linecap:round}
+.caption{font-size:14px;line-height:1.55;min-height:2em;margin-top:10px;padding-top:9px;border-top:1px solid var(--line)}.rail{display:grid;align-items:center;gap:12px;grid-template-columns:auto 1fr auto;margin-bottom:12px}input[type=range]{width:100%;accent-color:var(--gold);margin:0}output{min-width:6.6em;text-align:right;font:17px Consolas,"Microsoft YaHei",monospace;color:var(--gold)}
+aside{margin-top:14px;background:#241e20;border-left:3px solid var(--gold)}aside h3{margin-bottom:4px;font-size:21px}details{background:none;padding:10px 16px;margin-top:12px}summary{cursor:pointer;color:var(--muted)}details p{margin-top:9px;font-size:14px}footer{margin-top:20px;color:var(--muted);font-size:14px}a{color:var(--gold)}
+@media(max-width:760px){.pair{grid-template-columns:1fr}article,aside{padding:14px}button{padding:7px 9px;font-size:14px}.rail{gap:6px}.brand{font-size:13px}.options{gap:8px}.bar{gap:4px}h2{font-size:21px}output{font-size:14px}.box{font-size:14px}.stats strong{font-size:20px}}
+</style>
+<main>
+<header><div class="brand"><svg width="22" height="30" viewBox="0 0 22 30" aria-hidden="true"><path d="M11 1 Q1 15 1 19 A10 10 0 0 0 21 19 Q21 15 11 1Z" fill="none" stroke="#efcb89"/><path d="M11 10 Q5 16 5 20 A6 6 0 1 0 17 20Z" fill="#de5e59"/></svg>BLOODLETTING</div>
+<nav aria-label="对照场景"><button id="old">Ⅰ　备用锤放哪一排</button><button id="trap">Ⅱ　骗它开盾</button><button id="idea">Ⅲ　从上面灌</button></nav></header>
+<section id="panel"></section>
+<footer>核心玩法探索　/　EXP-013　 ·　回放可拖动，不改变战斗操作。数据只在本页计算。　<a href="../README.md">阅读设计稿</a></footer>
+</main>
+<script src="../../../prototypes/first-playable/src/cards.js"></script>
+<script src="../../../prototypes/first-playable/src/engine.js"></script>
+<script src="scenes.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const fmt=x=>Number(x.toFixed(2)).toString();
+let mode='old',kind='rush',topIn=true,life=24,baseWater=0,clock,frames;
+const setPressed=(id,on)=>$(id).setAttribute('aria-pressed',String(on));
+const bars=(x,y,n,name,water,cap,sub=false)=>`<div class="box ${sub?'deep':''} ${water>=cap-1e-6?'ready':''}" style="--x:${x};--y:${y};--n:${n};--amount:${100*water/cap}%">${name}<span>${fmt(water)}/${cap}</span></div>`;
+const liquid=(litres,cap)=>`<div class="water" style="--water:${litres/cap*100}%;${litres<.001?'border:0':''}"></div>`;
+const bottle=(inside,short=false)=>`<div class="plate ${short?'short':''}"><div class="mouth"><span class="source">♥</span></div><div class="grid">${inside}</div></div>`;
+const stat=(key,val,extra='')=>`<div>${key}<strong class="${extra}">${val}</strong></div>`;
+function pause(){
+  clearInterval(clock);
+  if($('play'))$('play').textContent='从头播放';
+}
+function view(next){
+  pause(); mode=next;
+  setPressed('old',mode==='old');setPressed('trap',mode==='trap');setPressed('idea',mode==='idea');
+  $('panel').innerHTML=(mode==='old'?`
+    <h1>多带一把锤，怎么出手更慢了？</h1>
+    <p>两边都在第 8 秒泄下 16 L。让备用锤一起抽水，还是抬高它，给主炉让水？<b>试着换个对手。</b></p>
+    <div class="options"><div class="flex"><button id="rush">狂血客</button><button id="boss">巨潮兽</button><button id="dry">巨潮兽 · 去掉巨炮灌水</button></div><small id="tag"></small></div>`
+    :mode==='trap'?`<h1>该不该骗它先开盾？</h1>
+    <p>这是<b>对手的瓶子</b>。第 6 秒，它正留着一杯盾供养下层。假设用一次轻击就能引它举盾。<b>把起始底水换成 6 L，再看一遍。</b></p>
+    <div class="options"><div class="flex"><button id="empty">起始空底</button><button id="wet">已有 6 L 底水</button></div><small>自设阵 · 原型水路 · 脚本代按敌盾</small></div>`
+    :`<h1>来水之前，先开盾，还是留满？</h1>
+    <p>还剩 1.5 秒。敌人将打出 7 点创击，送来 5 L 水。你每秒放血 2 L。<b>留满的盾杯能把来水分给左右两只刃杯。</b></p>
+    <div class="options"><div class="flex"><button id="above">提议 · 从瓶顶灌</button><button id="below">对照 · 直入瓶底</button></div>
+    <div class="flex"><button id="rich">心血 24 L</button><button id="poor">只剩 8 L</button></div></div>`)+`
+    <div class="rail"><button id="play">从头播放</button><input type="range" id="time" aria-label="查看时刻"><output id="stamp"></output></div>
+    <div class="pair" id="images"></div><aside id="detail" aria-live="polite"></aside>
+    <details><summary>怎么看图，哪些结果能从这里推出？</summary>
+    <p>两幅图为同一方的两种选择。杯内数字是蓄量与容量，单位为 L。瓶底的红线标液面，青色杯沿表示正在浸没，金色杯沿表示就绪。图上只画与选择有关的水路。</p>
+    ${mode==='old'?`<p>直接调用第一幕原型。常搏凡心，未强化宽瓶，主炉占底排第 4 至 7 列，备用锤占第 1、2 列。每 0.25 秒最多点一个满炉，主炉优先。图取每次检查后的状态，所以刚放掉的炉已空。先结束的一侧停在结算。余血均为胜后回充前的值。</p><p>前两组对应种子 8 的 5B 和 8A。第三组单独拿掉巨炮的倒灌，保留 17 点创击及双爪的强灌。它是用来查原因的假设场景。</p>`:
+    mode==='trap'?`<p>把假想对手摆在原型可控侧。常搏凡心每秒放 2 L。第 6 秒小盾已满，下方横锤和血刃的合炉吃到 8 L。脚本替对手选择是否在这时点盾，双方各自停在下层满炉的一刻。只测水路，未实现受击举盾逻辑，也未计算诱敌伤害与后续攻防。</p>`:
+    `<p>这是单次预警的纸面演算，未接入游戏。盾杯已满，左右为空，底水 6 L。开盾方案在预警起点点击，得 7 盾并倒下 4 L。留满方案到命中都不点。戒律盘在第二排，底水达到 10 L 时失效。对照只改受水端入口。</p>
+    <p>新提议让敌方从自己可用的底水拨 5 L，从我方中列灌入，沿满杯向下分。此处只看落水与受击后的一瞬，不模拟下一击，也没有替你点击满杯。下游等待时间假设之后留满盾杯、心流不变且无新干扰。</p>`}</details>`;
+  if(mode==='old'){
+    for(const n of ['rush','boss','dry'])$(n).onclick=()=>{kind=n;update()};
+  } else if(mode==='trap') {
+    $('empty').onclick=()=>{baseWater=0;update()};$('wet').onclick=()=>{baseWater=6;update()};
+  } else {
+    $('above').onclick=()=>{topIn=true;update()};$('below').onclick=()=>{topIn=false;update()};
+    $('rich').onclick=()=>{life=24;update()};$('poor').onclick=()=>{life=8;update()};
+  }
+  $('time').oninput=()=>{pause();draw()};
+  $('play').onclick=()=>{
+    if($('play').textContent==='停止'){pause();return}
+    $('time').value=$('time').min;draw();
+    $('play').textContent='停止';
+    clock=setInterval(()=>{const time=$('time');time.stepUp();draw();if(+time.value>=+time.max)pause()},mode==='idea'?50:250);
+  };
+  update();
+}
+function update(){
+  pause();
+  const time=$('time');
+  if(mode==='old'){
+    for(const n of ['rush','boss','dry'])setPressed(n,n===kind);
+    $('tag').textContent=kind==='dry'?'反事实对照 · 只取消巨炮的 10 L':'第一幕原型 · 种子 8 · '+(kind==='rush'?'5B':'8A');
+    frames=[1,2].map(row=>scenes.replay(kind,row));
+    time.min=31;time.max=Math.max(...frames.map(r=>r.frames.length))-1;
+  }else if(mode==='trap'){
+    setPressed('empty',!baseWater);setPressed('wet',!!baseWater);
+    frames=[true,false].map(on=>scenes.lure(baseWater,on));
+    time.min=0;time.max=Math.max(...frames.map(r=>r.frames.length))-1;
+  }else{
+    setPressed('above',topIn);setPressed('below',!topIn);setPressed('rich',life===24);setPressed('poor',life===8);
+    time.min=0;time.max=30;
+  }
+  time.value=time.max;
+  draw();
+}
+function trial(row,time){
+  const r=frames[row-1],end=time>=r.frames.length-1;
+  const a=r.frames[Math.min(time,r.frames.length-1)], [main, spare]=a.cups;
+  const flow=`<svg class="stream" viewBox="0 0 140 80" preserveAspectRatio="none"><path d="M70 0V60" stroke-dasharray="4 2"/></svg>`;
+  const title=row===1?'底排一起抽':'抬高备用锤';
+  const msg=end?'已结束 · '+fmt(a.t)+' 秒':a.click?(a.click===1?'主炉已出手':'备用锤已出手'):'交锋中';
+  const info=`底水 ${fmt(a.pool)} L　·　主炉用了 ${main.fired} 次　·　备用锤用了 ${spare.fired} 次`;
+  return `<article class="${end&&a.hp>frames[2-row].hp?'winner':''}">
+  <div class="bar"><h2>${title}</h2><div class="eyebrow">${msg}</div></div>
+  ${bottle(liquid(a.pool,56)+flow+bars(1,5-row,2,'备用锤',spare.water,8,spare.sub)+bars(4,4,4,'主炉 · 锤、刃、盾',main.water,16,main.sub))}
+  <div class="stats">${stat('我方心血',fmt(a.hp)+' L')+stat('对手心血',fmt(a.target)+' L')+stat('敌方累计灌水',fmt(a.incoming)+' L')}</div>
+  <p class="caption">${info}</p></article>`;
+}
+function defender(index,t){
+  const f=frames[index].frames;
+  const s=f[Math.min(t,f.length-1)];
+  const line=s.upper>=3.999?'<svg class="stream" viewBox="0 0 100 100"><path d="M50 12H30V80 M50 12H70V80" stroke-dasharray="3 2"/></svg>':'';
+  const path=s.readyAt?'下层已满，画面停在这里。':s.sub?'下层从瓶底抽水，每秒 4 L。':s.upper<3.999?'盾杯在接水，下层暂时断流。':'下层接两股分流，共计每秒 2 L。';
+  return `<article>
+  <div class="bar"><h2>${index?'让它继续留满':'诱它开盾'}</h2><div class="eyebrow">${s.readyAt?'下层就绪 · '+s.readyAt+' 秒':'下层还差 '+fmt(12-s.lower)+' L'}</div></div>
+  ${bottle(liquid(s.base,50)+line+bars(3,1,1,'盾',s.upper,4)+bars(2,5,3,'主炉 · 锤、刃',s.lower,12,s.sub),true)}
+  <div class="stats">${stat('对方底水',fmt(s.base)+' L')+stat('对方护盾',s.shield)+stat('下层蓄量',fmt(s.lower)+' L')}</div>
+  <p class="caption">${path}</p></article>`;
+}
+function sketch(hold,time){
+  const q=scenes.pour({fromTop:topIn,hp:life,release:hold?null:0,time});
+  const branch=hold||q.impact&&topIn;
+  const line=`<svg class="stream" viewBox="0 0 100 100">${branch?'<path d="M50 12H30V40 M50 12H70V40" stroke-dasharray="3 2"/>':''}${q.impact&&!topIn?'<path d="M99 64H89V77" stroke="#e4adf6"/>':''}</svg>`;
+  const tag=q.hp<=0?'心血耗尽':q.impact?(hold?'承受 7 点创击':'挡下 7 点创击'):(hold?'左右分流':'重新接水');
+  const token=`<div class="token ${q.clean?'active':''}" style="--x:2;--y:4">戒律</div>`;
+  const outcome=!q.impact?'预警中':q.hp<=0?'倒下了，来不及用下游的水。':q.each===4?'两只刃杯都能立即点击。':'两只刃杯还要再等 '+fmt((4-q.upper)/2+4-q.each)+' 秒。';
+  return `<article>
+  <div class="bar"><h2>${hold?'留满盾杯':'立即开盾'}</h2><div class="eyebrow">${tag}</div></div>
+  ${bottle(liquid(q.base,50)+line+bars(3,1,1,'盾',q.upper,4)+bars(2,3,1,'刃',q.each,4)+bars(4,3,1,'刃',q.each,4)+token,true)}
+  <div class="stats">${stat('我方心血',fmt(q.hp)+' L',q.hp?'':'bad')+stat('底水',fmt(q.base)+' L')+stat('戒律盘',q.clean?'洁净':'失效',q.clean?'good':'bad')}</div>
+  <p class="caption">${outcome}</p></article>`;
+}
+function draw(){
+  const t=+$('time').value;
+  let head,body;
+  if(mode==='old'){
+    $('images').innerHTML=trial(1,t)+trial(2,t);
+    $('stamp').textContent=((t+1)/4).toFixed(2)+' 秒';
+    if(kind==='rush'){
+      head='没等到外援，第二击迟了。';
+      body='两炉要抽 24 L，手里只有 16 L，加上三秒来的 6 L 也不够。两炉同排会在约 10.67 秒抽干底水，主炉要靠心流补完。抬高备用锤后，11 秒就结束，躲过 11.33 秒那一击。';
+    } else if(kind==='boss'){
+      head='这次，我盼着它把水灌进来。';
+      body='9.5 秒，巨潮兽送来 10 L。同排的两炉在 11 秒同时满，备用锤赶在 11.375 秒双爪落下前收尾。移到高处的锤一直没喝到水。';
+    } else {
+      head='只拿掉那 10 L，结果又翻回来了。';
+      body='保留同一击的伤害，同排的两炉却再次抽干底水。双爪赶在主炉前落下。抬高备用锤后只靠一炉迎战，反倒保住更多心血。';
+    }
+    if(t<+$('time').max){head='看这一刻，两边的水都去了哪里？';body='把滑杆移到 9.5 秒看敌方的来水，再移到 11 秒比较主炉已经出手几次。图里先结束的一方停留在终局。'}
+  }else if(mode==='trap'){
+    $('images').innerHTML=defender(0,t)+defender(1,t);
+    $('stamp').textContent=(6+t/4).toFixed(2)+' 秒';
+    head=baseWater?'这一次，我替它抢到了一秒。':'骗它开盾，能让大炉晚两秒蓄满。';
+    body=baseWater?'已有 6 L，加上开盾倒下的 4 L，正好淹过底排。下层改抽底水，一秒就够。保持满盾时，它要等两秒。':'盾杯用掉后要花两秒重新蓄满。下层只等得到天上来的水，平白晚了两秒。这个结论只管何时满杯，不推断最后谁赢。';
+  }else{
+    $('images').innerHTML=sketch(false,t/20)+sketch(true,t/20);
+    $('stamp').textContent=(t/20).toFixed(2)+' 秒';
+    head=t<30?'自己放出的 3 L，也要算进去。':life===8?'先活下来，满杯才有用。':topIn?'我能拿命换到早两秒的反击。':'同样的 5 L 从瓶底进，左右两杯都没满。';
+    body=t<30?'敌方还没出手。开盾后要给空杯重新注水，留满则已经开始劈流。':life===8?'心脏先流掉 3 L，剩下的 5 L 吃不住 7 点创击。来水不会代替玩家点击。':topIn?'倒出 4 L 开盾，底水碰到戒律盘。留满会吃下创击，却让 3 L 心流和 5 L 敌水正好填满两杯，还保住了戒律。':'开盾会自行淹到戒律盘，留满也会被强灌淹到。下游只能等自己的心流。比较时间假定之后留满盾杯、心流不变且没有新干扰。';
+  }
+  $('detail').innerHTML=`<h3>${head}</h3><p>${body}</p>`;
+}
+for(const id of ['old','trap','idea'])$(id).onclick=()=>view(id);
+view(location.hash==='#idea'?'idea':location.hash==='#trap'?'trap':'old');
+</script>
+</html>

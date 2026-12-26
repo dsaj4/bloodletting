@@ -5,12 +5,13 @@ subtype: combat
 wiki_line: rules
 wiki_order: 60
 status: 生效
-review: 已通过
+review: 待审阅
 reviewed: 2026-12-08
-updated: 2026-12-08
-summary: 规定 Bloodletting 活水泄洪入底、水位容积换算、顶缘浸没抽底水快充守恒、回差与等比例争水、洁净沾血及局部漫顶/40s 阶梯血沸规则。
-recent_change: 经用户审阅通过并正式生效：确立泄洪入底、浸没抽水回差/等比例分摊与双轨血沸终局。
-change_record: docs/development/tasks/T-001-core-gameplay-rules/records/2026-12-08-stage-b-rules-build.md
+updated: 2026-12-15
+review_base: 217d1246a395127fac9cb901067a638bc13f3bcd
+summary: 规定水位升降、浸没快充与抽水守恒、洁净和浸血状态及漫顶与血沸。圣物明灭与范围分开判定。
+recent_change: 澄清圣物明灭只决定加成是否开启，受益炉由规则 04 限定。原有水位条件不变。
+change_record: docs/development/tasks/T-071-relic-range/records/2026-12-15-relic-range.md
 ---
 
 # 核心规则 · 瓶底水位生态、浸没抽水与血沸终局
@@ -59,6 +60,7 @@ change_record: docs/development/tasks/T-001-core-gameplay-rules/records/2026-12-
    - **`【洁净】`（`D-16` ② / `Q2-A`）**：只要瓶底液面**触及该器物底缘**（一沾血），或被上方活水流直接淋中，立即进入「沾血失效」态；当瓶底液面被抽降至该件底缘之下且无活水淋中时，即时恢复【洁净】生效；
    - **`【浸血】`**：在水位没过顶缘或满足浸血条件时激活专属效果或获得额外词条增效；
    - **`【抽水】`**：主动触发时按规则从己方瓶底 `V_pool` 抽取定量积水并消耗转化（如回心/清盾/排涝），直接拉低整体水位以拯救上方【洁净】件或脱离漫顶。
+   - **圣物明灭与照射**。首批圣物熄灭时停止提供加成，重新点亮时仍按[规则 04](04-vessel-merging-and-synergy.md)判定受益炉。水位升降不会让照射越过挡在前面的炉。
 2. **单方 100% 漫顶过载（局部触发、可排涝脱困，`D-07` / `Q5-A`）**：
    - 当某一方瓶底环境血量 `V_pool` 达到满瓶上限 `V_max`（整体水位 `100%` 漫顶）时，**仅该漫顶方**进入「漫顶过载」态：
      1. 该方心脏注水基础流速强制大幅飙升；
