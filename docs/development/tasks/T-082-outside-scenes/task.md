@@ -7,9 +7,9 @@ status: 进行中
 review: 不适用
 owner: 战外场景调整专项对话
 updated: 2026-12-26
-stage: 听潮骨爪居中试稿待审阅，默认保留并列版
-summary: 听潮骨爪居中、三块断阶两层构图和并列版的实机对照，保留工坊、圣所、蜡百合和战外流程成果。
-recent_change: 将主石台顶面中心对齐骨爪底座，保留三块断阶和原点击范围，实测两档托起、放回、支付与领取。
+stage: 听潮骨爪居中版已正式通过，已交 T-076 协调合版和复测
+summary: 听潮已通过版本、合版入口及并列版对照，保留工坊、圣所、蜡百合和战外流程成果。
+recent_change: 用户正式通过听潮 2cc681f，已向 T-076 交接远灯、三块断阶和骨爪居中的两层画面。
 baseline: act1-20261221-r1 · 87cae61 · 有声 1d76ce4dde04af8f
 branch: codex/outside-scenes
 change_record: docs/development/tasks/T-082-outside-scenes/task.md
@@ -291,3 +291,13 @@ check_rites.py 两档鼠标和模拟触控各 45 个共享状态通过，check.p
 重建后 `play.html` 和 `tide.html` 的 SHA-256 前 16 位分别为 `531c2330327e630f`、`d70cca0f64421635`。4320 预览 HTTP 200，与生成页一致。未测实体触屏，未合并、推送或部署。
 
 `node --check` 和 `git diff --check` 通过。`npm run check` 改前改后均为 22/23，唯一失败为既有 Markdown 断链检查，首条在 T-024。两次失效引用清单均为 282 处（含重复），无新增失败。
+
+### 2026-12-26 听潮骨爪居中版正式通过
+
+用户审阅[听潮骨爪居中版](../../../../explorations/EXP-019-outside-scenes/evidence/stag-centered.png)后明确回复「这一版效果可以，正式通过」。确认版本为 `2cc681f`，远处保留提灯，近处保留三块断阶，骨爪底座落在主石台中央。此次通过范围仅限听潮画面，其他场景沿用各自的审阅状态。
+
+09:45（UTC+8）从 042f 独立树的干净提交 `2cc681f` 向 T-076 发送开工与通过通知，返回 `01a2b006-7265-7ea1-9328-40c505720117`。仅更新任务页和 EXP-019 README。已说明合版应启用 `tide=causeway` 对应的绘制分支。独立样机无参数时仍显示并列对照，合版与复测由总控协调。
+
+本轮核对源码和[实机证据](../../../../explorations/EXP-019-outside-scenes/README.md)与通过提交一致，`play.html` 和 `tide.html` 摘要与上轮相同，4320 预览返回 HTTP 200，内容与本地文件一致。沿用上轮交互记录，本轮未重跑游戏或测试实体触屏。未合并、推送或部署。
+
+`git diff --check` 通过。登记前后 `npm run check` 均为 22/23，唯一未通过项为既有 Markdown 断链检查，首条在 T-024。两份失效引用清单一致，无新增失败。

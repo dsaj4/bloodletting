@@ -5,8 +5,8 @@ subtype: exploration
 status: 探索中
 review: 待审阅
 updated: 2026-12-26
-summary: 听潮骨爪居中、三块断阶和远灯的两层构图，附并列版对照及工坊、圣所、战利品、养血亭、标题和地图实机探索。
-recent_change: 将主石台顶面中心对准骨爪底座，收窄三块断阶，更新待机、托起和放回实录。
+summary: 听潮已通过的骨爪居中两层构图、并列版对照，以及工坊、圣所、战利品、养血亭、标题和地图实机探索。
+recent_change: 用户正式通过听潮 2cc681f 骨爪居中版，保留三块断阶和远灯。已向 T-076 说明合版时的入口。
 change_record: docs/development/tasks/T-082-outside-scenes/task.md
 ---
 
@@ -14,9 +14,11 @@ change_record: docs/development/tasks/T-082-outside-scenes/task.md
 
 ## 目标与核心假设
 
-### 听潮 · 骨爪居中（三块断阶，两层试稿）
+### 听潮 · 骨爪居中（三块断阶，两层构图，已通过）
 
-[骨爪居中试玩](tide.html?seed=24&tide=causeway) · [并列版试玩](tide.html?seed=24) · [待机](evidence/stag-centered.png) · [托起](evidence/stag-centered-raised.png) · [正常动效无声实录](evidence/stag-centered.webm)
+2026-12-26 用户正式通过听潮 `2cc681f` 的画面。合版以该提交的 `tide=causeway` 画面为准，交由 T-076 协调与复测。本次确认只覆盖听潮这一版。
+
+[已通过版试玩](tide.html?seed=24&tide=causeway) · [并列版对照](tide.html?seed=24) · [待机](evidence/stag-centered.png) · [托起](evidence/stag-centered-raised.png) · [正常动效无声实录](evidence/stag-centered.webm)
 
 用户要求骨爪适当靠右，石阶适当缩小，保留三块断阶和两层景。沿用[构图原图](evidence/stag-causeway-concept.png)，提灯和远岸留在后景。前景的三块断阶从骨爪所在的石台向左后方逐块收窄，阶间留出水面，每块各有一线水花。
 
@@ -47,7 +49,7 @@ change_record: docs/development/tasks/T-082-outside-scenes/task.md
 
 </details>
 
-### 听潮 · 已恢复左右并列
+### 听潮 · 左右并列（历史对照）
 
 用户要求先回归之前的并列稳定版本。本轮将 `stag.js` 与 `build.py` 恢复为 `e0ff932` 的内容，提灯在左，骨爪在右，恢复各自原有尺寸和独立承托关系。灯壳、玻璃内物品、灯芯光与倒影的对齐修正一并保留，未另加构图目标。
 
@@ -354,7 +356,7 @@ python -B "$d/check.py" .tmp/r1
 
 ### 听潮 · 整体空间层次重排（已撤下）
 
-以下为已撤下的空间试验过程记录，当前样机已恢复 `e0ff932` 并列版。
+以下为空间试验过程记录。该试稿撤下后曾恢复 `e0ff932` 并列版。
 
 [待机构图](evidence/stag-perspective-after.png) · [托起构图](evidence/stag-perspective-raised-after.png)
 
@@ -364,7 +366,7 @@ python -B "$d/check.py" .tmp/r1
 
 ### 听潮 · 整幅构图修正（已撤下）
 
-以下为 `b1b1c36` 试稿记录，当前样机已按用户要求恢复 `e0ff932` 并列版。
+以下为 `b1b1c36` 试稿记录。该试稿撤下后曾按用户要求恢复 `e0ff932` 并列版。
 
 用户指出上一版仍像分别移动提灯和骨爪，空间关系没有成立。本轮把提灯锚点收回链条终点，使吊链、灯体、灯芯暖光和水面亮环共轴。石台扩展为覆盖左右两件物品的同一承托面，并加入后层提灯与前层骨爪的接触影。骨爪继续使用原操作中心，在右前景遮住提灯右缘，大小和位置形成近大远小的斜向构图。
 
