@@ -2,7 +2,7 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>放血仪式 · 快速审阅 r3</title>
+<title>放血仪式 · 快速审阅 @@LABEL@@</title>
 <link rel="icon" href="data:,">
 <style>
 *{box-sizing:border-box}
@@ -20,6 +20,9 @@ iframe{display:block;border:0;width:100%;height:100%;position:absolute;inset:0}
 #open{background:#70232a;border-color:#aa4d48;display:flex;align-items:center;gap:8px}
 #open svg{width:16px;height:16px;fill:var(--gold)}
 #name{color:var(--gold);font-weight:600;max-width:28vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#compare{display:flex;align-items:center;gap:7px;padding:5px 8px;border-color:var(--edge);color:var(--dim);white-space:nowrap}
+#compare[aria-pressed=false] span:first-child,#compare[aria-pressed=true] span:last-child{color:var(--gold);font-weight:700;border-bottom:2px solid var(--rub)}
+header:has(#compare:not([hidden])) #name{display:none}
 #prev,#next{font:22px/1 Georgia;padding:4px 10px}
 #clock{margin-left:auto;color:var(--dim);font:13px ui-monospace,monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
 #pause[aria-pressed=true],#step:not(:disabled){color:var(--gold)}
@@ -66,6 +69,7 @@ main,#mask,#status{top:78px}#mask{padding:6px}#panel{padding:10px}#tabs{flex-wra
 <button id="open" title="选择场景（反引号）"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 1h6v6H1zm8 0h6v6H9zM1 9h6v6H1zm8 0h6v6H9z"/></svg>切换场景</button>
 <button id="prev" aria-label="上一个" title="上一个 [">‹</button>
 <span id="name"></span>
+<button id="compare" hidden aria-pressed="false" title="原位切换听潮构图（V），暂停后可对照同一帧" aria-label="对照 r4 并列构图"><span>断阶</span>⇄<span>并列</span></button>
 <button id="next" aria-label="下一个" title="下一个 ]">›</button>
 <button id="replay" title="从所选起点重来（反斜杠）">↻ 重播</button>
 <button id="swap" disabled>⇄ 上次</button>
@@ -81,7 +85,7 @@ main,#mask,#status{top:78px}#mask{padding:6px}#panel{padding:10px}#tabs{flex-wra
 <div id="status">正在准备第一幕…</div>
 <div id="mask">
 <div role="dialog" aria-modal="true" aria-labelledby="title" id="panel">
-<div class="row"><h1 id="title">快速审阅</h1><small>第一幕　/　r3　·　种子 24</small><button id="close" aria-label="关闭目录">×</button></div>
+<div class="row"><h1 id="title">快速审阅</h1><small>第一幕　/　@@LABEL@@　·　种子 24</small><button id="close" aria-label="关闭目录">×</button></div>
 <div class="row" id="tabs">
 <button data-mode="main">常用场景</button><button data-mode="route">地图 18 站</button><button data-mode="items">器物 73</button><button data-mode="kits">联动试摆</button>
 <input id="filter" type="search" placeholder="搜场景、器物、编号" aria-label="搜索全部起点">
@@ -92,6 +96,7 @@ main,#mask,#status{top:78px}#mask{padding:6px}#panel{padding:10px}#tabs{flex-wra
 <div id="tip" role="status" hidden></div>
 <script id="source" type="application/json">@@SOURCE@@</script>
 <script>
+const profile = @@PROFILE@@;
 const report = @@LOG@@;
 @@DESK@@
 </script>

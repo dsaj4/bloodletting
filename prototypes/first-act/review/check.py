@@ -4,7 +4,10 @@ import sys
 from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parent
+tide = "--tide" in sys.argv
 url = (root / "dist/index.html").as_uri()
+if tide:
+    url = (root.parent / "candidate-20261226-tide/dist/review/index.html").as_uri()
 with sync_playwright() as api:
     browser = api.chromium.launch(channel="chrome")
     p = browser.new_page(offline=True, viewport={"width":1280,"height":720}, reduced_motion="no-preference")
@@ -31,9 +34,14 @@ with sync_playwright() as api:
         return ev("frame.contentWindow.reviewInfo()")
 
     p.goto(url)
-    loaded("title")
+    loaded("5C" if tide else "title")
+    assert ev("profile.tide") == tide and "r4" in p.title()
+    if tide:
+        assert screen()["screen"]=="tide" and not ev("$('compare').hidden")
+        p.click("#open")
     assert ev("!$('mask').hidden")
     all_ids = ev("Array.from(new Set(all().map(row=>row.id)))")
+    assert len(all_ids)==132
     assert ev("['route','items','kits'].map(mode=>groups.filter(g=>g.mode===mode).flatMap(g=>g.records).length)") == [18,73,15]
     if "--all" in sys.argv:
         for key in all_ids:

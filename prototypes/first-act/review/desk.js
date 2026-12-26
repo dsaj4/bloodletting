@@ -1,6 +1,8 @@
 const $ = id => document.getElementById(id);
 const template = JSON.parse($('source').textContent);
 $('source').remove();
+const tideEntry = key => profile.tide && (key==='5C' || key==='tide');
+const startKey = profile.tide ? '5C' : 'title';
 const main = {
   '开场': {title:'标题画面',gate:'开门入场',map:'第一幕地图',sound:'声音设置'},
   '整备': {pack:'背包整备',flow:'血流预演',shelf:'器物试摆',forge:'工坊锻造'},
@@ -82,11 +84,26 @@ function menu(show) {
 }
 function label() {
   const row=lookup(id);
-  const text=(/^[1-8][ABC]$/.test(id)?id+' · ':'')+(row?.name||id)+(id.startsWith('trial-')?' · 重炮':'');
+  const view=tideEntry(id) ? (cue.parallel?' · r4 并列':' · 断阶') : '';
+  const text=(/^[1-8][ABC]$/.test(id)?id+' · ':'')+(row?.name||id)+(id.startsWith('trial-')?' · 重炮':'')+view;
   $('name').textContent=text;
-  document.title=text+'｜放血仪式 · 审阅 r3';
+  $('compare').setAttribute('aria-pressed',String(cue.parallel));
+  document.title=text+'｜放血仪式 · 审阅 '+profile.label;
+}
+function bookmark() { return '#'+id+(cue.parallel?'~r4':''); }
+function remember() {
+  try{history.replaceState(null,'',bookmark())}catch{}
+}
+function compare() {
+  if(loading || !tideEntry(id) || !$('mask').hidden)return;
+  if(!frame.contentWindow.reviewTide(!cue.parallel))return;
+  cue.parallel=!cue.parallel;
+  remember();
+  label();
 }
 function go(key, initial=false) {
+  const parallel=key.endsWith('~r4') && tideEntry(key.slice(0,-3));
+  if(parallel)key=key.slice(0,-3);
   const row=lookup(key);
   if(!row&&!(initial&&/^(trial-)?(VSL-\d{4}|RLC-\d{4}|[a-z]+)$/.test(key))) key='title';
   if(!initial && id!==key && lookup(id)) previous=id;
@@ -101,16 +118,17 @@ function go(key, initial=false) {
   if(kit)query.set('kit',kit);
   if(id.startsWith('trial-'))query.set('trial','1');
   if(id==='classic'||id==='classicMap')query.set('classic','1');
-  cue={id,item,kit,query:String(query),log:report};
+  cue={id,item,kit,parallel,query:String(query),log:report};
   if (!sequence.includes(clean) || $('filter').value) {
     mode=item?'items':kit?'kits':groups.find(g=>g.records.some(r=>r.id===id))?.mode||'main';
     $('filter').value='';
     buttons();
   }
-  if(!initial || location.hash) {
-    try{history.replaceState(null,'','#'+id)}catch{}
+  if(!initial || location.hash || profile.tide) {
+    remember();
     $('mask').hidden=true;
   }
+  $('compare').hidden=true;
   label();
   if (!loading) frame.contentWindow.reviewTime.set(true,1);
   loading=true;paused=false;
@@ -140,6 +158,7 @@ function ready(w,cards,kits) {
   if(!lookup(id)){go('title');return}
   loading=false;
   label();
+  $('compare').hidden=!tideEntry(id);
   origin=w.reviewTime.now();
   $('status').hidden=true;
   sync();
@@ -168,7 +187,7 @@ function key(e) {
   } else if(e.target?.matches?.('input,textarea,select,[contenteditable=true]'))return;
   else {
     const action={Backquote:()=>menu($('mask').hidden),BracketLeft:()=>change(-1),BracketRight:()=>change(1),
-      Backslash:()=>go(id),KeyJ:()=>previous&&go(previous),KeyK:pause,Period:step,F2:hide}[e.code];
+      KeyV:$('compare').hidden?null:compare,Backslash:()=>go(bookmark().slice(1)),KeyJ:()=>previous&&go(previous),KeyK:pause,Period:step,F2:hide}[e.code];
     if (!action||e.repeat&&e.code!=='Period')return;
     action();
   }
@@ -180,7 +199,7 @@ function hide(){
     document.body.classList.add('clean');
   } else document.body.classList.remove('clean');
 }
-function jumpFromHash(){go(location.hash.slice(1)||'title')}
+function jumpFromHash(){go(location.hash.slice(1)||startKey)}
 window.desk={start:()=>cue,ready,go,key,error};
 window.addEventListener('keydown',key,true);
 window.addEventListener('hashchange',jumpFromHash);
@@ -200,7 +219,8 @@ $('prev').onclick=()=>change(-1);
 $('next').onclick=()=>change(1);
 $('pause').onclick=pause;
 $('step').onclick=step;
-$('replay').onclick=()=>go(id);
+$('replay').onclick=()=>go(bookmark().slice(1));
+$('compare').onclick=compare;
 $('swap').onclick=()=>go(previous);
 $('rate').onchange=()=>{rate=parseFloat($('rate').value);sync();$('rate').blur();hint('画面 '+rate+'× · 声音保持原速')};
 $('hide').onclick=$('return').onclick=hide;
@@ -209,16 +229,17 @@ $('copy').onclick=async()=>{
   const s=frame.contentWindow.reviewInfo();
   const name=$('name').textContent;
   const screens={title:'标题',manual:'手册',shelf:'器物试摆',map:'地图',arrange:'整备',shop:'工坊',blade:'试刃',tide:'听潮',temple:'器脏圣所',rest:'养血庭',loot:'战利品',bonus:'精英祝福',fight:'战斗',report:'结算',ending:'结局'};
-  const text=['放血仪式 r3 · 种子 24 · 起点 '+name+' ['+id+']',
+  const text=['放血仪式 '+profile.label+' · 种子 24 · 起点 '+name+' ['+id+']',
     [s.path,screens[s.screen]||s.screen,s.picked,s.animation,s.t!=null?'战斗 '+s.t.toFixed(2)+'s':null,'本段 '+((frame.contentWindow.reviewTime.now()-origin)/1000).toFixed(2)+'s'].filter(Boolean).join(' · '),
-    location.href.split('#')[0]+'#'+id].join('\n');
+    location.href.split('#')[0]+bookmark()].join('\n');
   try {await navigator.clipboard.writeText(text);hint('已复制反馈定位 · 链接回到本段起点')}
   catch {prompt('复制反馈定位（链接回到本段起点）',text.replaceAll('\n','  '))}
 };
 setInterval(()=>{
   if(loading)return;
   const w=frame.contentWindow;
+  if(tideEntry(id))$('compare').hidden=w.reviewInfo().screen!=='tide';
   $('clock').textContent=((w.reviewTime.now()-origin)/1000).toFixed(1)+' s';
 },100);
 buttons();
-go(location.hash.slice(1)||'title',true);
+go(location.hash.slice(1)||startKey,true);

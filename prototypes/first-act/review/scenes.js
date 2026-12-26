@@ -69,7 +69,7 @@
       settle(true);
       log = {relicRange:'first',seed:run.seed,path:run.path,visits:run.receipts,battles:run.battles};
     }
-    LastVoyages[which] = {name:'Review-r3-'+which,json:JSON.stringify(log,null,2),
+    LastVoyages[which] = {name:'Review-'+document.querySelector('meta[name=bloodletting-version]').content+'-'+which,json:JSON.stringify(log,null,2),
       foes:log.battles.map(b=>BL.enemyInfo[BL.nodes[b.node].type][1])};
     Ending.open(which);
     if (id === 'journal') Ending.key(new KeyboardEvent('keydown',{key:'i'}));
@@ -159,6 +159,17 @@
     await new Promise(resolve=>requestAnimationFrame(resolve));
   }
   await document.fonts.ready;
+  // Redraw only the tide scene. Never seek the Run or restart its transaction.
+  if (Rites.Stag.causeway) {
+    const causeway=Rites.Stag.causeway;
+    if (cue.parallel) Rites.Stag.causeway=null;
+    window.reviewTide = parallel => {
+      if (state.screen!=='tide' || Front.active || Ending.active || Voyage.fighting) return false;
+      Rites.Stag.causeway=parallel?null:causeway;
+      draw();
+      return true;
+    };
+  }
   open();
   desk.ready(window,cardInfo,kits);
 })().catch(err=>parent.desk.error(window,err.message));

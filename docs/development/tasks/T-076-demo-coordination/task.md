@@ -6,11 +6,11 @@ subtype: task
 status: 进行中
 review: 不适用
 owner: Bloodletting 开发总控
-updated: 2026-12-25
-stage: 第一幕 r4 已部署，保留 r3 回滚
-summary: 总控维护第一幕稳定版、快速审阅版、专项收敛、版本核对与部署交接。
-recent_change: r4 已切换线上并完成公网开局验证，保留 r3 回滚，暂缓 T-083 战后演出。
-change_record: docs/development/tasks/T-076-demo-coordination/records/2026-12-25-act1-r4.md
+updated: 2026-12-26
+stage: 听潮候选仅供本地审阅，线上保留 r4
+summary: 总控维护第一幕稳定版、候选版、快速审阅版、专项协作、版本核对与部署交接。
+recent_change: 基于 r4 接入听潮断阶与居中骨爪，交付本地整局和 5C 同帧对照，线上保留 r4。
+change_record: docs/development/tasks/T-076-demo-coordination/records/2026-12-26-tide-candidate.md
 baseline: 第一幕 r4 · ece40f0d3a6a9e4、r3 回滚 · c04309234be316fc
 branch: codex/first-playable
 ---
@@ -19,9 +19,11 @@ branch: codex/first-playable
 
 **[三项分工与共同底版](records/2026-12-21-three-studies.md)**
 
-**[T-085 快速审阅与快捷键](../T-085-review-switch/task.md)**　·　独立打开 `prototypes/first-act/review/dist/index.html`。
+**[本地听潮候选 1 · 5C 同帧对照](records/2026-12-26-tide-candidate.md)**　·　打开 `prototypes/first-act/candidate-20261226-tide/dist/review/index.html`，按 K 暂停、V 切换断阶与并列。
 
-**[线上 r3 · 血契奇遇与 73 件器物](records/2026-12-21-act1-r3.md)**　·　有声单页位于 `prototypes/first-act/release-20261221-r3/dist/public/index.html`。
+**[线上 r4 · 战外场景](records/2026-12-25-act1-r4.md)**　·　有声单页位于 `prototypes/first-act/release-20261225-r4/dist/public/index.html`。另见 [T-085 快速审阅与快捷键](../T-085-review-switch/task.md)。
+
+**[回滚版 r3 · 血契奇遇与 73 件器物](records/2026-12-21-act1-r3.md)**　·　有声单页位于 `prototypes/first-act/release-20261221-r3/dist/public/index.html`。
 
 **[回滚版本 r2 与部署交接](records/2026-12-21-act1-r2.md)**　·　[首版 r1](records/2026-12-21-act1-release.md)　·　有声单页位于 `prototypes/first-act/release-20261221-r2/dist/public/index.html`。
 
@@ -77,7 +79,11 @@ T-078 已完成血流接入，T-075 已登记第三版器物文案采纳。T-079
 
 - [x] 交由部署对话发布 r4，核对公网、本机入口、线上摘要、Nginx、容器健康与地图开局。
 
+- [x] 对照 T-082 通过稿和 r4 各核验 14 帧，验证支付与领取、四战事件、器物及 132 个审阅起点。
+
 ## 过程记录
+
+- 2026-12-26 总控在 `codex/first-playable` 的 `d903a0a` 上接手 T-076、T-085 本地交付。按用户决定锁定 [听潮断阶候选](records/2026-12-26-tide-candidate.md)，保留线上 r4 和 r3 回滚包。T-083 战后演出继续暂缓。
 
 - 2026-12-25 完成第一幕稳定试玩 r4，并交由部署对话切换线上。公网和本机入口已验证，r3 回滚目录保留。
 
