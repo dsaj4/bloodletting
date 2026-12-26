@@ -48,6 +48,16 @@ def main(meta, rows):
     print('case wins noShopWins eliteLoss bossLoss otherLoss winnerMedian')
     for name in meta['policies']:
         print(*line(meta, rows, name))
+    if 'did' in next(iter(rows[0]['scores'].values())):
+        print('case co-present acquired mounted positioned fired firedAndWon')
+        for name, p in meta['policies'].items():
+            goal = p.get('goal')
+            def counts(run, field):
+                return bool(run[field]) if goal in (None, 'pivot') else goal in run[field]
+            runs = [r['scores'][name] for r in rows]
+            print(name, *[sum(counts(v, field) for v in runs)
+                          for field in ('seen', 'bag', 'show', 'ready', 'did')],
+                  sum(v['win'] and counts(v, 'did') for v in runs))
     if meta['series'] == 'tide-confirm':
         print('paired wins, losses, pp, 1.96 * SE across seeds')
         for kit in ['bell-', 'guard-']:

@@ -5,9 +5,9 @@ subtype: exploration
 status: 探索中
 review: 待审阅
 updated: 2026-12-26
-summary: 核心设计探索入口。检验双预设下持续成长的价值，区分可通关的组合、稳定的判断和未验证的真人感受。
-recent_change: 复测两套独立起手、35 路和 32 种子，保留预约与准备期对照，追查木盾和精英。
-change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-tide.md
+summary: 核心设计探索入口。区分构筑机会、成型和收益，检查木盾、主动挂钟、泵钩、供给和转向。
+recent_change: 复走五组搭配、40 个新种子和 35840 条供给序列，排除触发提升等于收益提升的解释。
+change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-roles.md
 ---
 
 # EXP-021 游戏核心设计长期探索
@@ -29,6 +29,8 @@ change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-tide.
 | 玩家体验 | 先记录玩家的预测、选择理由和败因，再换局面看能否自行调整。模拟不能证明爽感 |
 
 ## 已知结论与未决问题
+
+[搭档与收益](../../docs/development/tasks/T-084-core-design/records/2026-12-26-roles.md)区分遇到、拿齐、摆好、触发与值得投入。泵钩移到直流口可以每次触发，却常让底炉整场不发动。
 
 [起手、继续成长与单次预约](../../docs/development/tasks/T-084-core-design/records/2026-12-26-tide.md)保留一组能缩小快慢差的输入对照。固定木盾直供显著提高胜局，不能用两套起手的平均成绩代替搭档测试。
 

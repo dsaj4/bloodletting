@@ -59,7 +59,7 @@ export const planKey = hero => JSON.stringify([hero.heart, hero.bottle, hero.ext
 
 // Reaction begins on the first tick where the cue is visible. Single input queue.
 // "miss" is a lost input, followed by a fresh reaction, not an instantaneous retry.
-export function operate(game, {lag=300, gap=250, method='tap', miss=0, jitter=0, rng=0, cue=1, wind=0}={}) {
+export function operate(game, {lag=300, gap=250, method='tap', miss=0, jitter=0, rng=0, cue=1, wind=0}={}, signal=null) {
   const hz = B.HZ, interval = Math.ceil(gap * hz / 1000);
   const timers = new Map();
   const {me, foe} = game;
@@ -102,6 +102,7 @@ export function operate(game, {lag=300, gap=250, method='tap', miss=0, jitter=0,
       let act = cue===1 ? B.full(g) : g.v>=cue*g.cap-1e-8;
       const held = method==='wait' || (method==='lower'&&g.bottom===0);
       if (held && foe.shield>0 && g.hit>0 && !g.pierce) act=false;
+      if (act&&signal&&!signal({me,foe,g,method})) act=false;
       if (act && connected) {
         if (method === 'half' && g === lamp && !released) act = false;
         if (method === 'pass' && g === lamp && !B.full(tooth) && !tooth.sub) act = false;
@@ -153,7 +154,7 @@ export function describe(game) {
 
 // Repeated identical fights across routes are computed once. Restore original
 // values at full precision before Run.settle, without carrying any new decisions.
-export function makeRunner(max = 8000) {
+export function makeRunner(max = 8000, measure = null, signal = null) {
   const cache = new Map();
   function play(run, control={}, alter=null) {
     assert.equal(run.stage, 'prep');
@@ -163,8 +164,9 @@ export function makeRunner(max = 8000) {
     let entry = cache.get(key);
     if (!entry) {
       assert(run.start());
-      const game = operate(run.game, control);
+      const game = operate(run.game, control, signal);
       const result = describe(game);
+      if (measure) result.detail=measure(game);
       entry = {result, game: {
         done:true, win:game.win, t:game.t, reason:game.reason,
         me:{hp:game.me.hp,max:game.me.max,ledger:game.me.ledger},

@@ -7,12 +7,12 @@ status: 进行中
 review: 不适用
 owner: 游戏核心设计长期探索对话
 updated: 2026-12-26
-stage: 第一阶段 · 检验构筑分化、敌人分工和判断
-summary: 检验双预设下持续成长的价值，区分可通关的组合、稳定的判断和未验证的真人感受。
-recent_change: 复测两套独立起手、35 路和 32 种子，保留预约与准备期对照，追查木盾和精英。
+stage: 第一阶段 · 寻找可读且不依赖手速的战术分歧
+summary: 区分构筑机会、成型和收益，检查木盾、主动挂钟、泵钩、供给和转向。
+recent_change: 复走五组搭配、40 个新种子和 35840 条供给序列，排除触发提升等于收益提升的解释。
 baseline: T-080 1feb5a5 · 第一幕 act1-20261221-r1
 branch: codex/core-design
-change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-tide.md
+change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-roles.md
 ---
 
 # T-084 游戏核心设计长期探索与自主迭代
@@ -39,6 +39,8 @@ change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-tide.
 - [ ] 汇总第一幕结论，再研究三幕连续成长。设计建议、采纳、实施与验证分别登记。
 
 ## 过程记录
+
+2026-12-26 接续 b4f163b，完成[搭档、供给、换位与撤件](records/2026-12-26-roles.md)。保留木盾 2 盾作判断窗口对照。
 
 2026-12-26 接续 69ab81e，完成[起手、成长与单次预约对照](records/2026-12-26-tide.md)。固定首奖停拿与继续投资分化，下一步检查木盾直供、流派、敌人和战术线索。
 

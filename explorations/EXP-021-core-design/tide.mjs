@@ -26,7 +26,8 @@ export function begin(seed,kit='bell') {
 }
 export const a2 = {first:44, rush:56, boss:78, delay:1, fork:-1};
 export function tune(enemy, id, c) {
-  const hp=id[0]==='1'?c.first:id==='6A'?c.rush:id==='8A'?c.boss:enemy.type==='elite'?c.elite:null;
+  const hp=id[0]==='1'?c.first:id==='6A'?c.rush:id==='8A'?c.boss:
+    enemy.type==='elite'?(id==='3B'?c.early:null)??c.elite:null;
   if (hp) enemy.max=enemy.hp=hp;
   if (id==='8A' && c.delay) enemy.items.find(p=>p.n===5).cap=c.delay;
   if (enemy.type==='elite' && c.dam) enemy.items.find(p=>p.n===6).cap=c.dam;
@@ -131,9 +132,9 @@ export function grid(hero,type,pol) {
   return position({items:rows});
 }
 
-function arrange(r,id,pol) {
+function arrange(r,id,pol,hooks) {
   const items=r.hero.items;
-  const plan=pol.fixed??grid(r.hero,B.nodes[id].type,pol);
+  const plan=pol.fixed??hooks.grid?.(r.hero,B.nodes[id].type,pol)??grid(r.hero,B.nodes[id].type,pol);
   const stash=order(items.filter(p=>!plan.some(([uid])=>p.uid===uid)),
     p=>preference(p.n,items,pol.style)+(p.hit||0)*2);
   place(r,plan,stash.slice(B.config.stock).map(p=>p.uid));
@@ -144,8 +145,8 @@ function best(r,pol) {
   return list.sort((a,b)=>+(b.key==='hit')-+(a.key==='hit')||
     lead(r.item(b.uid))-lead(r.item(a.uid)))[0];
 }
-function purchase(r,pol,v) {
-  const value=n=>preference(n,r.hero.items,pol.style);
+function purchase(r,pol,v,hooks) {
+  const value=n=>hooks.value?.(n,r.hero.items,pol)??preference(n,r.hero.items,pol.style);
   const store=r.shelf.map((n,i)=>({n,i})).filter(a=>a.i!==4&&r.can(B.cards[a.n].price));
   const chosen=pol.mode==='grab'?store[0]:store.sort((a,b)=>value(b.n)-value(a.n))[0];
   v.offer=[...r.shelf];
@@ -167,7 +168,7 @@ export function travel(play,seed,index,pol={},hooks={}) {
   const finish=()=>({r,visits,fights,win:fights.at(-1)?.id==='8A'&&fights.at(-1).battle.win});
   for (const id of routes[index]) {
     assert.equal(r.stage,'map');
-    arrange(r,id,pol);
+    arrange(r,id,pol,hooks);
     if (hooks.before?.(r,id,visits)===false) return finish();
     assert(r.enter(id));
     const v={id,hp:fmt(r.hero.hp),max:r.hero.max,gold:r.gold};
@@ -175,9 +176,14 @@ export function travel(play,seed,index,pol={},hooks={}) {
     if (r.stage==='prep') {
       tune(r.opponent,id,cfg);
       const patches=[];
-      for (const p of r.hero.items) if (p.n===25 && cfg.fork) {
-        patches.push([p,p.hit]);
-        p.hit=(p.hit||0)+cfg.fork;
+      for (const p of r.hero.items) {
+        const extra=p.n===25&&cfg.fork?{hit:cfg.fork}:cfg.kitDelta?.[p.n];
+        if (!extra) continue;
+        for (const [key,amount] of Object.entries(extra)) {
+          assert(['hit','shield'].includes(key));
+          patches.push([p,key,p[key]]);
+          p[key]=(p[key]||0)+amount;
+        }
       }
       hooks.prep?.(r,id,v);
       if (hooks.trace) {
@@ -185,16 +191,16 @@ export function travel(play,seed,index,pol={},hooks={}) {
         v.enemy=structuredClone(r.opponent);
       }
       v.battle=play(r,hooks.control?.(r,id)??control);
-      for (const [p,old] of patches) {
-        if (old===undefined) delete p.hit;
-        else p.hit=old;
+      for (const [p,key,old] of patches) {
+        if (old===undefined) delete p[key];
+        else p[key]=old;
       }
       v.after=fmt(r.hero.hp);
       fights.push(v);
       if (r.stage==='end') break;
       v.offer=[...r.loot];
       assert(v.offer.every(n=>n<74));
-      const value=n=>preference(n,r.hero.items,pol.style);
+      const value=n=>hooks.value?.(n,r.hero.items,pol)??preference(n,r.hero.items,pol.style);
       const take=keep||fights.length===1&&['stop','one'].includes(mode);
       const pick=take?(mode==='grab'?r.loot[0]:r.loot.toSorted((a,b)=>value(b)-value(a))[0]):0;
       v.pick=hooks.pick?.(r,id,pick)??pick;
@@ -203,7 +209,7 @@ export function travel(play,seed,index,pol={},hooks={}) {
         v.expand=keep&&mode!=='gear';
         assert(v.expand?r.improve(0):r.leave());
       }
-    } else if (r.stage==='shop' && (keep||mode==='one')) purchase(r,pol,v);
+    } else if (r.stage==='shop' && (keep||mode==='one')) purchase(r,pol,v,hooks);
     else if (r.stage==='rest') {
       if (mode==='gear'&&temple==='skip'&&r.hero.max-r.hero.hp<=1e-7) {
         v.rest='skip';
