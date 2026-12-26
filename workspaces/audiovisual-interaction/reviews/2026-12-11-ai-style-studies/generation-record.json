@@ -1,0 +1,332 @@
+{
+  "executionPolicy": "local-only",
+  "weights": {
+    "repository": "https://huggingface.co/manishdashsharma/flux2-klein-4b-gguf/tree/37899b123f28719962abcbd2a259eef6fd28c787",
+    "files": {
+      "flux-2-klein-4b-q4_0.gguf": "9c5939d55e3ac76e3a700029770fcc5e1b873d12c2a6d22c6c3fec217488e718",
+      "Qwen3-4B-Q4_K_S.gguf": "78cea0ccfd5fd7af5761f7dfdeebd2ec8f04328be0f1e6f70e2213a6f1309bc9",
+      "flux2-vae.safetensors": "868fe7b343cc8f3a19dbcfcafbc3d5f888802be3f89bd81b65b3621a066ce8f3"
+    }
+  },
+  "images": [
+    {
+      "model": "FLUX.2 Klein 4B q4_0",
+      "backend": "vulkan1",
+      "engine": "stable-diffusion.cpp master-1221-9e2415c",
+      "prompt": "Game art concept. A single full front view of a suspended anatomically shaped potion-pump heart, all of its silhouette visible, with a tall hooked aortic arch rising above and behind the muscle, three stub branches across the arch, the asymmetrical left and right lobes, and one unmistakable pointed downward nozzle on center. A single small red droplet below the point. Use image 1 for exact subject and general angle. Place the one floating object centrally and large against a simple near-black backdrop, with generous margin. Game visual development beauty shot, object only. No bottle, no furniture, no writing, no borders. Seventeenth-century copperplate intaglio print, with sharply incised fine ivory lines and contour-following cross-hatching engraved into a dense matte-black field. Limited black, old silver, muted vermilion ink. Hard black shadows built from negative space and carefully broken highlights. Rich hand-engraved craft. Re-render the form, shading and edges in the stated medium. The gray image supplies silhouette and layout. Image 2 is a visual medium and color reference only. Ignore the placement and objects in image 2. ",
+      "seed": 27115,
+      "width": 768,
+      "height": 768,
+      "sampler": "euler",
+      "cfg": 1,
+      "steps": 4,
+      "bindings": [
+        {
+          "role": "geometry",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-ai-style-studies/inputs/heart-guide.png",
+          "sha256": "1aed4219e6b51ed288cdc62493846c6d667e8803e73863ca8ff9a5dda3792d95"
+        },
+        {
+          "role": "style",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-ai-style-studies/inputs/s01-texture.png",
+          "sha256": "581b3ce8a7911712f75fc4cee1ba699fa446d576babdad6349fe8c00733e49f9"
+        }
+      ],
+      "output": "workspaces/audiovisual-interaction/art/style-cards/s01-silver-copperplate/runs/t019-ai-style-study/heart.png",
+      "outputSha256": "5a3f2c0dc444bab1808bb5f96080fcc028b15019a47b5573b1375d3294e09666",
+      "seconds": 45.76,
+      "style": "S01",
+      "subject": "heart"
+    },
+    {
+      "model": "FLUX.2 Klein 4B q4_0",
+      "backend": "vulkan1",
+      "engine": "stable-diffusion.cpp master-1221-9e2415c",
+      "prompt": "Game art concept. A single upright square-shouldered alchemist reservoir jar in a dead-on frontal view, visible in full, short neck and very wide round open mouth with separate front and rear rim, deep thick transparent bulbous wall and glass foot. Thin regular shelf and column divisions are visible through the empty jar. One low and clearly horizontal wine-red liquid level near the bottom fifth; most of the jar is empty and transparent. Use image 1 to keep the same proportions and liquid position. Centered on a simple near-black backdrop; no stopper, tools, props, hearts, text or numbers. Seventeenth-century copperplate intaglio print, with sharply incised fine ivory lines and contour-following cross-hatching engraved into a dense matte-black field. Limited black, old silver, muted vermilion ink. Hard black shadows built from negative space and carefully broken highlights. Rich hand-engraved craft. Re-render the form, shading and edges in the stated medium. The gray image supplies silhouette and layout. Image 2 is a visual medium and color reference only. Ignore the placement and objects in image 2. ",
+      "seed": 27123,
+      "width": 768,
+      "height": 768,
+      "sampler": "euler",
+      "cfg": 1,
+      "steps": 4,
+      "bindings": [
+        {
+          "role": "geometry",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-ai-style-studies/inputs/bottle-guide.png",
+          "sha256": "7c859c2079c96e814cbb77cb3c256e77228edf26ebcbc0435b27262b4e134d07"
+        },
+        {
+          "role": "style",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-ai-style-studies/inputs/s01-texture.png",
+          "sha256": "581b3ce8a7911712f75fc4cee1ba699fa446d576babdad6349fe8c00733e49f9"
+        }
+      ],
+      "output": "workspaces/audiovisual-interaction/art/style-cards/s01-silver-copperplate/runs/t019-ai-style-study/bottle.png",
+      "outputSha256": "e04c3f99ea45dab44e79bd809d04fedde60209b593f814fb5775948036b771c4",
+      "seconds": 18.12,
+      "style": "S01",
+      "subject": "bottle"
+    },
+    {
+      "model": "FLUX.2 Klein 4B q4_0",
+      "backend": "vulkan1",
+      "engine": "stable-diffusion.cpp master-1221-9e2415c",
+      "prompt": "Game art concept. An inventory prop design sheet of exactly six distinct small alchemy-game objects, in a rigorous three-column, two-row layout with generous separation, following image 1. From left to right on top: a short broad clear cup with two opposing spill spouts; a small round glass dish with a single long right-pointing spout; a two-unit horizontal rectangular glass trough with a pale bone hammer inside. On the bottom row: an opaque diamond-cross holy sigil with no cavity; a dark one-cell cup holding a pale curled bone claw; and a small thick glass ward cup with a shield emblem. One fixed front angle, each specimen isolated, same visual scale, not touching. No words, no item names, no card frames, matte dark background. Seventeenth-century copperplate intaglio print, with sharply incised fine ivory lines and contour-following cross-hatching engraved into a dense matte-black field. Limited black, old silver, muted vermilion ink. Hard black shadows built from negative space and carefully broken highlights. Rich hand-engraved craft. Re-render the form, shading and edges in the stated medium. The gray image supplies silhouette and layout. Image 2 is a visual medium and color reference only. Ignore the placement and objects in image 2. The central bottom specimen is a glass cup containing a skeletal hand with four long articulated pale ivory fingers and black hooked talon tips. It resembles a raptor claw with a bony palm and separate digits. The center-top spout is a short hollow lip built into the glass bowl rim for pouring, not a spoon handle. Match the strong engraved silver cross-hatching of reference 2.",
+      "seed": 27131,
+      "width": 960,
+      "height": 640,
+      "sampler": "euler",
+      "cfg": 1,
+      "steps": 4,
+      "bindings": [
+        {
+          "role": "geometry",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-ai-style-studies/inputs/items-guide.png",
+          "sha256": "20701e34c6a494f82f6300caf77162cc4dc772c22aff3dd8f219c53abb4c3a1f"
+        },
+        {
+          "role": "style",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-ai-style-studies/inputs/s01-items-texture.png",
+          "sha256": "3ee8c26ac9d8c4c326e4c2504223b0ea10c941978bf56b580fe1ec772770fae4"
+        }
+      ],
+      "output": "workspaces/audiovisual-interaction/art/style-cards/s01-silver-copperplate/runs/t019-ai-style-study/items.png",
+      "outputSha256": "dc47134ef8c27d7afa4a3b37df2fa219b88707ff28d4427f202130ca6ee4ae7e",
+      "seconds": 21.48,
+      "style": "S01",
+      "subject": "items"
+    },
+    {
+      "model": "FLUX.2 Klein 4B q4_0",
+      "backend": "vulkan1",
+      "engine": "stable-diffusion.cpp master-1221-9e2415c",
+      "prompt": "Game art concept. Re-render image 1 as a dark alchemy game battle preparation concept screen. Keep the exact side-by-side composition and visual scale: larger left bottle and smaller right bottle, a large anatomical heart directly above each very wide open mouth, interior square grids and shallow blood reservoirs. Clear center hallway. The left grid shows a translucent horizontal two-cell tray, exactly two highlighted cells with visible center seam, and a red dashed route entering the tray then branching left to a small spouted dish and right down to the bottom pool. Foreground glass rim stays in front of the flow. Very subdued bottom controls. No attack effects, no large words or extra figures. Seventeenth-century copperplate intaglio print, with sharply incised fine ivory lines and contour-following cross-hatching engraved into a dense matte-black field. Limited black, old silver, muted vermilion ink. Hard black shadows built from negative space and carefully broken highlights. Rich hand-engraved craft. Re-render the form, shading and edges in the stated medium. The gray image supplies silhouette and layout. Image 2 is a visual medium and color reference only. Ignore the placement and objects in image 2. ",
+      "seed": 27143,
+      "width": 1024,
+      "height": 576,
+      "sampler": "euler",
+      "cfg": 1,
+      "steps": 4,
+      "bindings": [
+        {
+          "role": "geometry",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-ai-style-studies/inputs/prep-guide.png",
+          "sha256": "f377c6a8d7c42a69f010e1b9af60c222795a91f6bf0bc5b3fc3ab20db607eeec"
+        },
+        {
+          "role": "style",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-ai-style-studies/inputs/s01-texture.png",
+          "sha256": "581b3ce8a7911712f75fc4cee1ba699fa446d576babdad6349fe8c00733e49f9"
+        }
+      ],
+      "output": "workspaces/audiovisual-interaction/art/style-cards/s01-silver-copperplate/runs/t019-ai-style-study/prep.png",
+      "outputSha256": "7950cfcce9ea94de55fc724dd42262221d1e30cc83c5ea368154c97d517a9c6c",
+      "seconds": 21.54,
+      "style": "S01",
+      "subject": "prep"
+    },
+    {
+      "model": "FLUX.2 Klein 4B q4_0",
+      "backend": "vulkan1",
+      "engine": "stable-diffusion.cpp master-1221-9e2415c",
+      "prompt": "Game art concept. A single UI concept keyframe of an alchemical duel, using the framing of image 1. Two separate vessels side by side, each with its own anatomical heart directly above the mouth, left vessel larger, quiet black arena. The enemy right-hand jar contains a small cannon-like vessel; a red high arc crosses toward the left heart and is caught by a small distinct warm gold shield just to the right of the left heart. The left jar has a subtle array of vessel silhouettes inside; active shield cup near the lower left. Repaint in the requested medium. Strong separation between an overhead red attack arc, gold shield, player and enemy. No words or large HUD panels. Seventeenth-century copperplate intaglio print, with sharply incised fine ivory lines and contour-following cross-hatching engraved into a dense matte-black field. Limited black, old silver, muted vermilion ink. Hard black shadows built from negative space and carefully broken highlights. Rich hand-engraved craft. Re-render the form, shading and edges in the stated medium. The gray image supplies silhouette and layout. Image 2 is a visual medium and color reference only. Ignore the placement and objects in image 2. ",
+      "seed": 27147,
+      "width": 896,
+      "height": 640,
+      "sampler": "euler",
+      "cfg": 1,
+      "steps": 4,
+      "bindings": [
+        {
+          "role": "geometry",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-ai-style-studies/inputs/combat-guide.png",
+          "sha256": "7d53af7fbed26c3bd51c22ef218e0c6d92ae2dcae475f4feda66f89270706fc7"
+        },
+        {
+          "role": "style",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-ai-style-studies/inputs/s01-texture.png",
+          "sha256": "581b3ce8a7911712f75fc4cee1ba699fa446d576babdad6349fe8c00733e49f9"
+        }
+      ],
+      "output": "workspaces/audiovisual-interaction/art/style-cards/s01-silver-copperplate/runs/t019-ai-style-study/combat.png",
+      "outputSha256": "d6ad740265e0e3156e66676634fe8f55b8997f83161c66d25a6b437300a6edd2",
+      "seconds": 20.38,
+      "style": "S01",
+      "subject": "combat"
+    },
+    {
+      "model": "FLUX.2 Klein 4B q4_0",
+      "backend": "vulkan1",
+      "engine": "stable-diffusion.cpp master-1221-9e2415c",
+      "prompt": "Game art concept. A single full front view of a suspended anatomically shaped potion-pump heart, all of its silhouette visible, with a tall hooked aortic arch rising above and behind the muscle, three stub branches across the arch, the asymmetrical left and right lobes, and one unmistakable pointed downward nozzle on center. A single small red droplet below the point. Use image 1 for exact subject and general angle. Place the one floating object centrally and large against a simple near-black backdrop, with generous margin. Game visual development beauty shot, object only. No bottle, no furniture, no writing, no borders. Hand-painted Baroque dark-fantasy game asset, tactile impasto oil paint, chiaroscuro and thick velvety shadow transitions, amber and burnt umber key light, restrained oxblood crimson, weathered antique metal. Broad visible brush strokes, painterly glaze and soft reflected edges; tangible three-dimensional weight. Re-render the form, shading and edges in the stated medium. The gray image supplies silhouette and layout. Image 2 is a visual medium and color reference only. Ignore the placement and objects in image 2. ",
+      "seed": 27115,
+      "width": 768,
+      "height": 768,
+      "sampler": "euler",
+      "cfg": 1,
+      "steps": 4,
+      "bindings": [
+        {
+          "role": "geometry",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-ai-style-studies/inputs/heart-guide.png",
+          "sha256": "1aed4219e6b51ed288cdc62493846c6d667e8803e73863ca8ff9a5dda3792d95"
+        },
+        {
+          "role": "style",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-ai-style-studies/inputs/s03-texture.png",
+          "sha256": "584eccaa5b33fd2fc92378221cc6dede4c5cdde73efb3bdd6a6ec0ca658aac42"
+        }
+      ],
+      "output": "workspaces/audiovisual-interaction/art/style-cards/s03-painted-thick-glass/runs/t019-ai-style-study/heart.png",
+      "outputSha256": "11d9ed45e7bfb82bf01ff5fe6e6cffd0184bba8ca54e94118b2ce37cbb61e945",
+      "seconds": 17.03,
+      "style": "S03",
+      "subject": "heart"
+    },
+    {
+      "model": "FLUX.2 Klein 4B q4_0",
+      "backend": "vulkan1",
+      "engine": "stable-diffusion.cpp master-1221-9e2415c",
+      "prompt": "Game art concept. A single upright square-shouldered alchemist reservoir jar in a dead-on frontal view, visible in full, short neck and very wide round open mouth with separate front and rear rim, deep thick transparent bulbous wall and glass foot. Thin regular shelf and column divisions are visible through the empty jar. One low and clearly horizontal wine-red liquid level near the bottom fifth; most of the jar is empty and transparent. Use image 1 to keep the same proportions and liquid position. Centered on a simple near-black backdrop; no stopper, tools, props, hearts, text or numbers. Hand-painted Baroque dark-fantasy game asset, tactile impasto oil paint, chiaroscuro and thick velvety shadow transitions, amber and burnt umber key light, restrained oxblood crimson, weathered antique metal. Broad visible brush strokes, painterly glaze and soft reflected edges; tangible three-dimensional weight. Re-render the form, shading and edges in the stated medium. The gray image supplies silhouette and layout. Image 2 is a visual medium and color reference only. Ignore the placement and objects in image 2. ",
+      "seed": 27123,
+      "width": 768,
+      "height": 768,
+      "sampler": "euler",
+      "cfg": 1,
+      "steps": 4,
+      "bindings": [
+        {
+          "role": "geometry",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-ai-style-studies/inputs/bottle-guide.png",
+          "sha256": "7c859c2079c96e814cbb77cb3c256e77228edf26ebcbc0435b27262b4e134d07"
+        },
+        {
+          "role": "style",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-ai-style-studies/inputs/s03-texture.png",
+          "sha256": "584eccaa5b33fd2fc92378221cc6dede4c5cdde73efb3bdd6a6ec0ca658aac42"
+        }
+      ],
+      "output": "workspaces/audiovisual-interaction/art/style-cards/s03-painted-thick-glass/runs/t019-ai-style-study/bottle.png",
+      "outputSha256": "8e6aab988f434d0aa046e37a0d6da184e47b5e206d26646d378db73a53dcd065",
+      "seconds": 19.31,
+      "style": "S03",
+      "subject": "bottle"
+    },
+    {
+      "model": "FLUX.2 Klein 4B q4_0",
+      "backend": "vulkan1",
+      "engine": "stable-diffusion.cpp master-1221-9e2415c",
+      "prompt": "Game art concept. An inventory prop design sheet of exactly six distinct small alchemy-game objects, in a rigorous three-column, two-row layout with generous separation, following image 1. From left to right on top: a short broad clear cup with two opposing spill spouts; a small round glass dish with a single long right-pointing spout; a two-unit horizontal rectangular glass trough with a pale bone hammer inside. On the bottom row: an opaque diamond-cross holy sigil with no cavity; a dark one-cell cup holding a pale curled bone claw; and a small thick glass ward cup with a shield emblem. One fixed front angle, each specimen isolated, same visual scale, not touching. No words, no item names, no card frames, matte dark background. Hand-painted Baroque dark-fantasy game asset, tactile impasto oil paint, chiaroscuro and thick velvety shadow transitions, amber and burnt umber key light, restrained oxblood crimson, weathered antique metal. Broad visible brush strokes, painterly glaze and soft reflected edges; tangible three-dimensional weight. Re-render the form, shading and edges in the stated medium. The gray image supplies silhouette and layout. Image 2 is a visual medium and color reference only. Ignore the placement and objects in image 2. ",
+      "seed": 27131,
+      "width": 960,
+      "height": 640,
+      "sampler": "euler",
+      "cfg": 1,
+      "steps": 4,
+      "bindings": [
+        {
+          "role": "geometry",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-ai-style-studies/inputs/items-guide.png",
+          "sha256": "20701e34c6a494f82f6300caf77162cc4dc772c22aff3dd8f219c53abb4c3a1f"
+        },
+        {
+          "role": "style",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-ai-style-studies/inputs/s03-texture.png",
+          "sha256": "584eccaa5b33fd2fc92378221cc6dede4c5cdde73efb3bdd6a6ec0ca658aac42"
+        }
+      ],
+      "output": "workspaces/audiovisual-interaction/art/style-cards/s03-painted-thick-glass/runs/t019-ai-style-study/items.png",
+      "outputSha256": "7034c384d8c3d4aefc31df219085d78b5f16f03a781718465d91f1efd854a9a4",
+      "seconds": 21.33,
+      "style": "S03",
+      "subject": "items"
+    },
+    {
+      "model": "FLUX.2 Klein 4B q4_0",
+      "backend": "vulkan1",
+      "engine": "stable-diffusion.cpp master-1221-9e2415c",
+      "prompt": "Game art concept. A single full front view of a suspended anatomically shaped potion-pump heart, all of its silhouette visible, with a tall hooked aortic arch rising above and behind the muscle, three stub branches across the arch, the asymmetrical left and right lobes, and one unmistakable pointed downward nozzle on center. A single small red droplet below the point. Use image 1 for exact subject and general angle. Place the one floating object centrally and large against a simple near-black backdrop, with generous margin. Game visual development beauty shot, object only. No bottle, no furniture, no writing, no borders. True clean chunky 16-bit game pixel art sprite on a single coarse pixel grid, visible square pixel clusters at display size, deliberately stepped silhouettes, hard unaliased edges, broad coherent blocks of pixels. Amber candlelit rim against indigo and purple shadow, saturated ruby accents. Limited 16-color palette. Render a clean intentional crispy low-resolution hand-placed sprite enlarged with nearest-neighbor. Re-render the form, shading and edges in the stated medium. The gray image supplies silhouette and layout. Image 2 is a visual medium and color reference only. Ignore the placement and objects in image 2. ",
+      "seed": 27115,
+      "width": 768,
+      "height": 768,
+      "sampler": "euler",
+      "cfg": 1,
+      "steps": 4,
+      "bindings": [
+        {
+          "role": "geometry",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-ai-style-studies/inputs/heart-guide.png",
+          "sha256": "1aed4219e6b51ed288cdc62493846c6d667e8803e73863ca8ff9a5dda3792d95"
+        },
+        {
+          "role": "style",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-ai-style-studies/inputs/s08-texture.png",
+          "sha256": "ac181c17da6a9dc07ecf686202728b54d1f71e3f27e4b503c7ccfcce1fbd66fe"
+        }
+      ],
+      "output": "workspaces/audiovisual-interaction/art/style-cards/s08-candlelit-pixel/runs/t019-ai-style-study/heart.png",
+      "outputSha256": "897910f4f3eff153dbace14133123740ff78304fe62663971e5bf46635563bd5",
+      "seconds": 17.62,
+      "style": "S08",
+      "subject": "heart"
+    },
+    {
+      "model": "FLUX.2 Klein 4B q4_0",
+      "backend": "vulkan1",
+      "engine": "stable-diffusion.cpp master-1221-9e2415c",
+      "prompt": "Game art concept. A single upright square-shouldered alchemist reservoir jar in a dead-on frontal view, visible in full, short neck and very wide round open mouth with separate front and rear rim, deep thick transparent bulbous wall and glass foot. Thin regular shelf and column divisions are visible through the empty jar. One low and clearly horizontal wine-red liquid level near the bottom fifth; most of the jar is empty and transparent. Use image 1 to keep the same proportions and liquid position. Centered on a simple near-black backdrop; no stopper, tools, props, hearts, text or numbers. True clean chunky 16-bit game pixel art sprite on a single coarse pixel grid, visible square pixel clusters at display size, deliberately stepped silhouettes, hard unaliased edges, broad coherent blocks of pixels. Amber candlelit rim against indigo and purple shadow, saturated ruby accents. Limited 16-color palette. Render a clean intentional crispy low-resolution hand-placed sprite enlarged with nearest-neighbor. Re-render the form, shading and edges in the stated medium. The gray image supplies silhouette and layout. Image 2 is a visual medium and color reference only. Ignore the placement and objects in image 2. ",
+      "seed": 27123,
+      "width": 768,
+      "height": 768,
+      "sampler": "euler",
+      "cfg": 1,
+      "steps": 4,
+      "bindings": [
+        {
+          "role": "geometry",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-ai-style-studies/inputs/bottle-guide.png",
+          "sha256": "7c859c2079c96e814cbb77cb3c256e77228edf26ebcbc0435b27262b4e134d07"
+        },
+        {
+          "role": "style",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-ai-style-studies/inputs/s08-texture.png",
+          "sha256": "ac181c17da6a9dc07ecf686202728b54d1f71e3f27e4b503c7ccfcce1fbd66fe"
+        }
+      ],
+      "output": "workspaces/audiovisual-interaction/art/style-cards/s08-candlelit-pixel/runs/t019-ai-style-study/bottle.png",
+      "outputSha256": "0de3fec9f436f8282f7ee51686fe75728fbadc53233ca41cedf73a74161a5733",
+      "seconds": 19.92,
+      "style": "S08",
+      "subject": "bottle"
+    },
+    {
+      "model": "FLUX.2 Klein 4B q4_0",
+      "backend": "vulkan1",
+      "engine": "stable-diffusion.cpp master-1221-9e2415c",
+      "prompt": "Game art concept. An inventory prop design sheet of exactly six distinct small alchemy-game objects, in a rigorous three-column, two-row layout with generous separation, following image 1. From left to right on top: a short broad clear cup with two opposing spill spouts; a small round glass dish with a single long right-pointing spout; a two-unit horizontal rectangular glass trough with a pale bone hammer inside. On the bottom row: an opaque diamond-cross holy sigil with no cavity; a dark one-cell cup holding a pale curled bone claw; and a small thick glass ward cup with a shield emblem. One fixed front angle, each specimen isolated, same visual scale, not touching. No words, no item names, no card frames, matte dark background. True clean chunky 16-bit game pixel art sprite on a single coarse pixel grid, visible square pixel clusters at display size, deliberately stepped silhouettes, hard unaliased edges, broad coherent blocks of pixels. Amber candlelit rim against indigo and purple shadow, saturated ruby accents. Limited 16-color palette. Render a clean intentional crispy low-resolution hand-placed sprite enlarged with nearest-neighbor. Re-render the form, shading and edges in the stated medium. The gray image supplies silhouette and layout. Image 2 is a visual medium and color reference only. Ignore the placement and objects in image 2. ",
+      "seed": 27131,
+      "width": 960,
+      "height": 640,
+      "sampler": "euler",
+      "cfg": 1,
+      "steps": 4,
+      "bindings": [
+        {
+          "role": "geometry",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-ai-style-studies/inputs/items-guide.png",
+          "sha256": "20701e34c6a494f82f6300caf77162cc4dc772c22aff3dd8f219c53abb4c3a1f"
+        },
+        {
+          "role": "style",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-ai-style-studies/inputs/s08-texture.png",
+          "sha256": "ac181c17da6a9dc07ecf686202728b54d1f71e3f27e4b503c7ccfcce1fbd66fe"
+        }
+      ],
+      "output": "workspaces/audiovisual-interaction/art/style-cards/s08-candlelit-pixel/runs/t019-ai-style-study/items.png",
+      "outputSha256": "b011d652ed40ca08fc37c5688b86dabf01c010983c7e91a85bbe80343a10ead8",
+      "seconds": 21.45,
+      "style": "S08",
+      "subject": "items"
+    }
+  ]
+}

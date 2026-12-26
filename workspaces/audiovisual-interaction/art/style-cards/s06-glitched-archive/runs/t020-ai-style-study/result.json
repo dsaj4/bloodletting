@@ -1,0 +1,93 @@
+{
+  "executionPolicy": "local-only",
+  "runId": "t020-ai-style-study",
+  "images": [
+    {
+      "model": "FLUX.2 Klein 4B q4_0",
+      "backend": "vulkan1",
+      "engine": "stable-diffusion.cpp master-1221-9e2415c",
+      "prompt": "Game art concept. A single full front view of a suspended anatomically shaped potion-pump heart, all of its silhouette visible, with a tall hooked aortic arch rising above and behind the muscle, three stub branches across the arch, the asymmetrical left and right lobes, and one unmistakable pointed downward nozzle on center. A single small red droplet below the point. Use image 1 for exact subject and general angle. Place the one floating object centrally and large against a simple near-black backdrop, with generous margin. Game visual development beauty shot, object only. No bottle, no furniture, no writing, no borders. Analog fault-monitor archive with a dark near-black cathode-ray screen. Signal scarlet with tiny muted phosphor olive and amber dashes, tiny mechanical halftone, chopped red scanning traces and brief horizontal channel displacement at the contour. A sterile equipment readout mood. Emphasize interrupted scan lines and faint coarse print-dot texture across the subject, instead of ritual rays or mystical etching. Keep the underlying silhouette clear and legible; rare glitch streaks on the edges. No words, logos or data blocks. Re-render the form, shading and edges in the stated medium. The gray image supplies silhouette and layout. Image 2 is a visual medium and color reference only. Ignore the placement and objects in image 2. ",
+      "seed": 27115,
+      "width": 768,
+      "height": 768,
+      "sampler": "euler",
+      "cfg": 1,
+      "steps": 4,
+      "bindings": [
+        {
+          "role": "geometry",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-ai-style-studies/inputs/heart-guide.png",
+          "sha256": "1aed4219e6b51ed288cdc62493846c6d667e8803e73863ca8ff9a5dda3792d95"
+        },
+        {
+          "role": "style",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-full-style-comparison/inputs/s06-texture.png",
+          "sha256": "53081954e0bb7391e5ee5bfb8667a27fee422c2e1777c1163e86e0af9aa7cf20"
+        }
+      ],
+      "output": "workspaces/audiovisual-interaction/art/style-cards/s06-glitched-archive/runs/t020-ai-style-study/heart.png",
+      "outputSha256": "37555dbcfe6367e6edeb725ed5d75c1633f23901fb6bb30bcff7ad222fdba18a",
+      "seconds": 16.42,
+      "style": "S06",
+      "subject": "heart"
+    },
+    {
+      "model": "FLUX.2 Klein 4B q4_0",
+      "backend": "vulkan1",
+      "engine": "stable-diffusion.cpp master-1221-9e2415c",
+      "prompt": "Game art concept. A single upright square-shouldered alchemist reservoir jar in a dead-on frontal view, visible in full, short neck and very wide round open mouth with separate front and rear rim, deep thick transparent bulbous wall and glass foot. Thin regular shelf and column divisions are visible through the empty jar. One low and clearly horizontal wine-red liquid level near the bottom fifth; most of the jar is empty and transparent. Use image 1 to keep the same proportions and liquid position. Centered on a simple near-black backdrop; no stopper, tools, props, hearts, text or numbers. Analog fault-monitor archive with a dark near-black cathode-ray screen. Signal scarlet with tiny muted phosphor olive and amber dashes, tiny mechanical halftone, chopped red scanning traces and brief horizontal channel displacement at the contour. A sterile equipment readout mood. Emphasize interrupted scan lines and faint coarse print-dot texture across the subject, instead of ritual rays or mystical etching. Keep the underlying silhouette clear and legible; rare glitch streaks on the edges. No words, logos or data blocks. Re-render the form, shading and edges in the stated medium. The gray image supplies silhouette and layout. Image 2 is a visual medium and color reference only. Ignore the placement and objects in image 2. ",
+      "seed": 27123,
+      "width": 768,
+      "height": 768,
+      "sampler": "euler",
+      "cfg": 1,
+      "steps": 4,
+      "bindings": [
+        {
+          "role": "geometry",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-ai-style-studies/inputs/bottle-guide.png",
+          "sha256": "7c859c2079c96e814cbb77cb3c256e77228edf26ebcbc0435b27262b4e134d07"
+        },
+        {
+          "role": "style",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-full-style-comparison/inputs/s06-texture.png",
+          "sha256": "53081954e0bb7391e5ee5bfb8667a27fee422c2e1777c1163e86e0af9aa7cf20"
+        }
+      ],
+      "output": "workspaces/audiovisual-interaction/art/style-cards/s06-glitched-archive/runs/t020-ai-style-study/bottle.png",
+      "outputSha256": "a6292d1d7cfdff1e23225f78a28dde5668c5dce68d1475681f225f5e096b1bb8",
+      "seconds": 19.26,
+      "style": "S06",
+      "subject": "bottle"
+    },
+    {
+      "model": "FLUX.2 Klein 4B q4_0",
+      "backend": "vulkan1",
+      "engine": "stable-diffusion.cpp master-1221-9e2415c",
+      "prompt": "Game art concept. An inventory prop design sheet of exactly six distinct small alchemy-game objects, in a rigorous three-column, two-row layout with generous separation, following image 1. From left to right on top: a short broad clear cup with two opposing spill spouts; a small round glass dish with a single long right-pointing spout; a two-unit horizontal rectangular glass trough with a pale bone hammer inside. On the bottom row: an opaque diamond-cross holy sigil with no cavity; a dark one-cell cup holding a pale curled bone claw; and a small thick glass ward cup with a shield emblem. One fixed front angle, each specimen isolated, same visual scale, not touching. No words, no item names, no card frames, matte dark background. Analog fault-monitor archive with a dark near-black cathode-ray screen. Signal scarlet with tiny muted phosphor olive and amber dashes, tiny mechanical halftone, chopped red scanning traces and brief horizontal channel displacement at the contour. A sterile equipment readout mood. Emphasize interrupted scan lines and faint coarse print-dot texture across the subject, instead of ritual rays or mystical etching. Keep the underlying silhouette clear and legible; rare glitch streaks on the edges. No words, logos or data blocks. Re-render the form, shading and edges in the stated medium. The gray image supplies silhouette and layout. Image 2 is a visual medium and color reference only. Ignore the placement and objects in image 2.  Read the six guide silhouettes in their fixed positions. The center-bottom object is a small cup containing clearly articulated pale skeletal fingers with black hooked claws. The upper middle has a short hollow pour spout formed into the cup lip. Keep all six objects; omit extra hearts, handles and labels. In the bottom right, the ward cup is an open outward-flared bowl with a wide exposed rim, no narrow neck or stopper, a visible shield glyph on the front face. In the top right show one ivory hammer lying fully within the horizontal trough.",
+      "seed": 27131,
+      "width": 960,
+      "height": 640,
+      "sampler": "euler",
+      "cfg": 1,
+      "steps": 4,
+      "bindings": [
+        {
+          "role": "geometry",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-ai-style-studies/inputs/items-guide.png",
+          "sha256": "20701e34c6a494f82f6300caf77162cc4dc772c22aff3dd8f219c53abb4c3a1f"
+        },
+        {
+          "role": "style",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-full-style-comparison/inputs/s06-rim-items-texture.png",
+          "sha256": "bafdef28d1b6750621380ad0cbbe875c71eaf75b75c65b1f077747c4f9f9bb3a"
+        }
+      ],
+      "output": "workspaces/audiovisual-interaction/art/style-cards/s06-glitched-archive/runs/t020-ai-style-study/items.png",
+      "outputSha256": "2dea29e1834f80c672b0b39ebc80f40d9470d170fb490f46d9a27d43abaa1e7b",
+      "seconds": 19.76,
+      "style": "S06",
+      "subject": "items"
+    }
+  ]
+}

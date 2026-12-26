@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "styleId": "S09",
+  "title": "剪纸影戏",
+  "representative": "b-cut-paper-shadow",
+  "defaultStyleReference": "b-cut-paper-shadow",
+  "files": [
+    {
+      "id": "b-cut-paper-shadow",
+      "path": "assets/b-cut-paper-shadow.png",
+      "kind": "output",
+      "roles": [
+        "style",
+        "identity",
+        "target"
+      ],
+      "sha256": "cf5df7d1e589a143afa8bcc79c0ac6d4ea31ec2ee88ae7a5b1a88e98a7681597",
+      "provenance": {
+        "task": "docs/development/tasks/T-010-single-vessel-style-trial/task.md"
+      }
+    }
+  ]
+}

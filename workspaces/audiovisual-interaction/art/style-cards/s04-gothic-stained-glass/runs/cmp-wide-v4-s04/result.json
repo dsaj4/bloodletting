@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "run": "cmp-wide-v4-s04",
+  "styleId": "S04",
+  "mode": "compare",
+  "status": "generated",
+  "engine": "Antigravity image-generator subagent (generate_image)",
+  "model": "gemini-nano-banana-3",
+  "seed": "未暴露",
+  "parameters": {
+    "aspectRatio": "16:9",
+    "outputDimensions": "1344x756",
+    "sampler": "未暴露",
+    "steps": "未暴露",
+    "cfgScale": "未暴露",
+    "comparableNote": "与首轮 S01/S03/S08 共用同一 baseline.png、同一简报、同一 16:9 比例与 gemini-nano-banana-3 引擎。"
+  },
+  "bindings": [
+    {
+      "role": "composition",
+      "id": "prep-a-wide",
+      "path": "workspaces/audiovisual-interaction/art/composition/baseline.png",
+      "inputSlot": "ImagePaths[0]",
+      "expectedSha256": "ac7ab35a70d9ad7f2a8c04510eb2e5ae0dacda2c17395757e0ffb48e848ee8e5",
+      "verifiedSha256": "ac7ab35a70d9ad7f2a8c04510eb2e5ae0dacda2c17395757e0ffb48e848ee8e5",
+      "sha256Match": true
+    },
+    {
+      "role": "style",
+      "id": "d-gothic-stained-glass",
+      "path": "workspaces/audiovisual-interaction/art/style-cards/s04-gothic-stained-glass/assets/d-gothic-stained-glass.png",
+      "inputSlot": "ImagePaths[1]",
+      "expectedSha256": "86b4fa4611f4b3e103880f4b68a6bb64c26a1aee4061a2d5672ea6426a92e475",
+      "verifiedSha256": "86b4fa4611f4b3e103880f4b68a6bb64c26a1aee4061a2d5672ea6426a92e475",
+      "sha256Match": true
+    }
+  ],
+  "files": [
+    {
+      "path": "workspaces/audiovisual-interaction/art/style-cards/s04-gothic-stained-glass/runs/cmp-wide-v4-s04/output-s04.jpg",
+      "width": 1344,
+      "height": 756,
+      "format": "jpeg",
+      "sha256": "028e54eb05cfddb756d2396467e33aa699b7a1a01f7bdf3bea230700bff5a4b7"
+    }
+  ],
+  "checks": {
+    "compositionAlignment": "通过：双宽口铅条玻璃瓶、巨型红金彩窗心脏、5×5 网格、双格淡绿高亮与中缝、守恒双劈红流、中轴纯黑净空及退景敌瓶均精准对齐 baseline.png。",
+    "readabilityAtThumbnail": "通过：教堂尖拱彩窗被严格压至最左右两侧暗边，中轴与瓶内保持高反差，20% 缩略图下双格与溢流依然清晰可辨。",
+    "styleFidelity": "通过：粗黑铅条、背光宝石红与熔金切面极具哥特彩窗辨识度，同时未切碎 5×5 网格。",
+    "minorDefects": "己侧小字存在轻微生成字形偏差（60/6B、2.8/s、48L），仅属局部 UI 小字细节，不影响本轮风格方向评估；后续若采纳需由程序渲染字体。"
+  }
+}

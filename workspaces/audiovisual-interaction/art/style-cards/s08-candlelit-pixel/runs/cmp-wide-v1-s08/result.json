@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "run": "cmp-wide-v1-s08",
+  "styleId": "S08",
+  "mode": "compare",
+  "status": "generated",
+  "engine": "Antigravity image-generator subagent (generate_image)",
+  "model": "未暴露（用户要求 nanobanana3；宿主内置 generate_image 未对外暴露具体模型版本字符串）",
+  "seed": "未暴露",
+  "parameters": {
+    "aspectRatio": "16:9",
+    "outputDimensions": "1344x756",
+    "sampler": "未暴露",
+    "steps": "未暴露",
+    "cfgScale": "未暴露",
+    "comparableNote": "三张卡均通过同一宿主 generate_image 工具、同一 16:9 比例、同一 baseline.png（composition）与各自 defaultStyleReference（style）并行执行，确保同构图横向可比。"
+  },
+  "bindings": [
+    {
+      "role": "composition",
+      "id": "prep-a-wide",
+      "path": "workspaces/audiovisual-interaction/art/composition/baseline.png",
+      "inputSlot": "ImagePaths[0]",
+      "expectedSha256": "ac7ab35a70d9ad7f2a8c04510eb2e5ae0dacda2c17395757e0ffb48e848ee8e5",
+      "verifiedSha256": "ac7ab35a70d9ad7f2a8c04510eb2e5ae0dacda2c17395757e0ffb48e848ee8e5",
+      "sha256Match": true
+    },
+    {
+      "role": "style",
+      "id": "a-candlelit-pixel",
+      "path": "workspaces/audiovisual-interaction/art/style-cards/s08-candlelit-pixel/assets/a-candlelit-pixel.png",
+      "inputSlot": "ImagePaths[1]",
+      "expectedSha256": "c13bc615bab2494f6489d4a8ba848464bbc2d9a9a443e5e797914f78d7583b0f",
+      "verifiedSha256": "c13bc615bab2494f6489d4a8ba848464bbc2d9a9a443e5e797914f78d7583b0f",
+      "sha256Match": true
+    }
+  ],
+  "files": [
+    {
+      "path": "workspaces/audiovisual-interaction/art/style-cards/s08-candlelit-pixel/runs/cmp-wide-v1-s08/output-s08.jpg",
+      "width": 1344,
+      "height": 756,
+      "format": "jpeg",
+      "sha256": "112b9c6fe3cd9503172120132dfe1d1cceaec3bbea2a2b24e631a2b7e3e93bf9"
+    }
+  ],
+  "checks": {
+    "compositionAlignment": "通过：双宽口玻璃瓶、巨型像素解剖心脏、木台底座、5×5 网格、双格落点、双劈流路与底栏完整忠实 baseline.png。",
+    "readabilityAtThumbnail": "通过：靛紫暗壁压底，暖琥珀侧光点亮左肩与木台，宝石红流路与淡绿双格中缝在缩略图下跳脱极强，水下金环/碑可读。",
+    "styleFidelity": "通过：心脏、宽口玻璃、木台与瓶内器物均落成扎实相连像素簇与阶梯高光；顶/底栏小字与心侧数字仍偏平滑字体，采纳后需统一为固定像素栅格点阵字。"
+  }
+}

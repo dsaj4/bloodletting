@@ -1,0 +1,280 @@
+{
+  "executionPolicy": "local-only",
+  "baselineId": "prep-a-wide",
+  "baselineSha256": "ac7ab35a70d9ad7f2a8c04510eb2e5ae0dacda2c17395757e0ffb48e848ee8e5",
+  "weights": {
+    "repository": "https://huggingface.co/manishdashsharma/flux2-klein-4b-gguf/tree/37899b123f28719962abcbd2a259eef6fd28c787",
+    "files": {
+      "flux-2-klein-4b-q4_0.gguf": "9c5939d55e3ac76e3a700029770fcc5e1b873d12c2a6d22c6c3fec217488e718",
+      "Qwen3-4B-Q4_K_S.gguf": "78cea0ccfd5fd7af5761f7dfdeebd2ec8f04328be0f1e6f70e2213a6f1309bc9",
+      "flux2-vae.safetensors": "868fe7b343cc8f3a19dbcfcafbc3d5f888802be3f89bd81b65b3621a066ce8f3"
+    }
+  },
+  "compositionLocks": [
+    "保持正面 16:9（1600×900）机位、左己右敌双瓶对峙、中轴约 18%（289px）完全净空，以及底部低亮度操作栏（左 4 槽 STASH + [R] ROTATE、右 START BATTLE）。",
+    "保持巨型解剖心脏与宽口厚玻璃标本瓶共为双视觉中心：己方巨心（约 205×246）直挂宽口己瓶（外唇宽 284px 横跨 C2–C4）正上方，敌方巨心（约 166×204）与宽口敌瓶按约 83.5% 尺度退景且整体明度明显低于己方；血量与流速标签紧贴各自心侧。",
+    "保持己瓶厚玻璃腔体内的严格正方 5×5 网格与外壁 50L–10L 刻度，所有器物立体安放于瓶内搁架；光标拖持半透明横向 2×1 槽悬停于 (R2, C3) 与 (R2, C4) 上方，下方恰好高亮这两格且两格中缝清晰可辨，其余 23 格不得误亮。",
+    "保持己方巨心心尖 → 宽口内腔（宽弧前唇压住主血柱）→ 穿过空格 (R1, C3) → 落入 (R2, C3–C4) 悬停槽 → 守恒双劈溢流（左落 C2 斜嘴导流杯并续导至下方重击骨锤槽，右沿畅通 C5 泄水道直坠瓶底液面激起水花）的完整流路；(R3, C3–C4) 保持空位不误合并，底部液面半透明透出第 5 行网格与两件高反差沉底圣物。",
+    "严格锁定为战前整备悬停确认前这一帧（PREPARE），底栏与敌瓶维持低亮度，严禁新增战中跨瓶飞线、弹道特效、跳伤数字或遮挡格子的悬停浮层。"
+  ],
+  "images": [
+    {
+      "model": "FLUX.2 Klein 4B q4_0",
+      "backend": "vulkan1",
+      "engine": "stable-diffusion.cpp master-1221-9e2415c",
+      "prompt": "Game art concept. Create a finished wide 16:9 single-screen image of the exact Bloodletting PREPARATION phase. Image 1 is the full approved grayscale layout and takes priority over the style image. Trace the frontal layout at the given sizes and screen positions. Two giant anatomically shaped hearts hang directly over the mouths of separate thick-walled open glass jars. Player on the left, enemy on the right, with the right pair smaller, dimmer and lower. Keep a broad dark corridor between the jars, and keep a slim four-slot stash and a game-start button at the bottom, leaving the original HUD label locations and margins. The left jar has five horizontal rows and five square columns, a visible shallow level of red liquid near the bottom, and small props fitted inside. Exactly two side-by-side adjacent cells in the second row are highlighted, with a visible dividing line between them and a transparent horizontal tray and mouse pointer over them. A vertical red dashed flow runs from the player's heart through its jar opening into the tray, splits left into a side-spouted dish with continuation to a horizontal bone-hammer trough, and goes right down a clear vertical channel to make ripples at the bottom. The seat, gold relic, reservoir line and every prop anchor stay in their original cells. Maintain the same PREPARATION interaction state, crisp functional overlays and front perspective. One image, no collage, no combat projectile, no fog covering the grid, no large writing or inserted UI. Restyle the supplied grayscale image with an exact redraw of all its contours, placement, grid, silhouette and flow topology. Change only the visual medium, palette and texture within the shapes. Background remains almost blank matte-black, no vignettes or environments, no added scenery or props. Preserve bottom control presence and its thin format; keep numerals understated. The main animation path, precisely two placement cells and their central seam have the greatest contrast.  Fine old-silver copperplate engraving on rich matte ink black. Thin contour-controlled crosshatching, broken ivory highlights, sparse vermilion blood. Glass fronts remain very transparent while short engraved strokes concentrate on the outer walls and shoulder transitions. Re-render the form, shading and edges in the stated medium. The gray image supplies silhouette and layout. Image 2 is a visual medium and color reference only. Ignore the placement and objects in image 2.  Make a literal 2D texture-and-color transfer over the layout reference. Preserve the exact arrangement of every primitive in both jars. Enemy is in reserve, and its four simple dry pieces are a hanging cross, a cup and a shallow tray, another tray below, and one slim vertical cylinder. Keep its jar dark with only the baseline's short quiet dashed mark just above the lip. No falling lines, streams or ripples inside the enemy jar. No new item silhouettes, wires, test apparatus, or geometric emblems. Keep the player's vacant grid cells vacant, even the cells adjacent to the spout. Reserve the matte empty middle. The left blood stays a consistent scarlet across both branches. The hearts are muted red flesh rather than metal. Repeat the exact legible UI labels from Image 1.",
+      "seed": 27143,
+      "width": 1280,
+      "height": 720,
+      "sampler": "euler",
+      "cfg": 1,
+      "steps": 4,
+      "bindings": [
+        {
+          "role": "geometry",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-preferred-style-full-scenes/inputs/grayscale-full-reference.png",
+          "sha256": "8c837e70462e7efd16b42f4750a0fc221e418e6531d7a7e0d91dcf3f54a1dcce",
+          "source": "workspaces/audiovisual-interaction/art/composition/baseline.png",
+          "sourceSha256": "ac7ab35a70d9ad7f2a8c04510eb2e5ae0dacda2c17395757e0ffb48e848ee8e5"
+        },
+        {
+          "role": "style",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-preferred-style-full-scenes/inputs/s01-strict-texture.png",
+          "sha256": "ec3e81ba3cf7eab6284e63be4ad15f63518813cd2a47601e6259d09dbb63c16d",
+          "source": "workspaces/audiovisual-interaction/art/style-cards/s01-silver-copperplate/assets/b-darkroom-etching.png",
+          "sourceSha256": "f3121b49704ca9000b35bf7b6c7fbf058d1134aae8f6884f11a46aca3d06dc01",
+          "referenceId": "b-darkroom-etching",
+          "cropFraction": [
+            0.037,
+            0.42,
+            0.1,
+            0.61
+          ],
+          "textureSha256": "ec3e81ba3cf7eab6284e63be4ad15f63518813cd2a47601e6259d09dbb63c16d",
+          "promptFile": "workspaces/audiovisual-interaction/art/style-cards/s01-silver-copperplate/style-prompt.txt"
+        }
+      ],
+      "output": "workspaces/audiovisual-interaction/art/style-cards/s01-silver-copperplate/runs/t021-full-scene/a-grayscale.png",
+      "outputSha256": "77722d9f6d0c48f8cbef3b4db5e6240ac4a5a60813c9d45bcf05a8ba59565ae9",
+      "seconds": 28.15,
+      "style": "S01",
+      "mode": "strict",
+      "label": "灰度还原"
+    },
+    {
+      "model": "FLUX.2 Klein 4B q4_0",
+      "backend": "vulkan1",
+      "engine": "stable-diffusion.cpp master-1221-9e2415c",
+      "prompt": "Game art concept. Create a finished wide 16:9 single-screen image of the exact Bloodletting PREPARATION phase. Image 1 is the full approved grayscale layout and takes priority over the style image. Trace the frontal layout at the given sizes and screen positions. Two giant anatomically shaped hearts hang directly over the mouths of separate thick-walled open glass jars. Player on the left, enemy on the right, with the right pair smaller, dimmer and lower. Keep a broad dark corridor between the jars, and keep a slim four-slot stash and a game-start button at the bottom, leaving the original HUD label locations and margins. The left jar has five horizontal rows and five square columns, a visible shallow level of red liquid near the bottom, and small props fitted inside. Exactly two side-by-side adjacent cells in the second row are highlighted, with a visible dividing line between them and a transparent horizontal tray and mouse pointer over them. A vertical red dashed flow runs from the player's heart through its jar opening into the tray, splits left into a side-spouted dish with continuation to a horizontal bone-hammer trough, and goes right down a clear vertical channel to make ripples at the bottom. The seat, gold relic, reservoir line and every prop anchor stay in their original cells. Maintain the same PREPARATION interaction state, crisp functional overlays and front perspective. One image, no collage, no combat projectile, no fog covering the grid, no large writing or inserted UI. Create an expanded production-quality concept of this same full preparation view. Actively invent a coherent environment and high-quality item craftsmanship in the style below. Keep the positions of the two heart-jar pairs, the action states, inventory cells, paths and HUD hierarchy from image 1. Place new environmental details at the outer edges, low background shelves and the tabletop, with visibly deep atmosphere and spare central negative space. Refine the existing props, including the bone hammer, side-spouted cup, two relics and tray. Add a few readable details such as fasteners, carved edges, baked highlights and translucent layers without covering the grid, changing which cell any object occupies or blocking the fall path.  Fine old-silver copperplate engraving on rich matte ink black. Thin contour-controlled crosshatching, broken ivory highlights, sparse vermilion blood. Glass fronts remain very transparent while short engraved strokes concentrate on the outer walls and shoulder transitions. Re-render the form, shading and edges in the stated medium. The gray image supplies silhouette and layout. Image 2 is a visual medium and color reference only. Ignore the placement and objects in image 2. A dark engraved surgical-alchemy atelier with heavy walnut shelving in the far left and far right shadows, etched instrument racks and carefully cut parchment on the workbench margins. Elaborate old-silver rims and flowing hairline parallel engravings, little chiseled metal clasp on the bone-hammer tray, embossed glass cup spout, tiny pewter stamp and faded silverwork. Strong foreground-to-background hierarchy. Keep all engraving secondary to the dashed vermilion flow and tray corners. Keep both bottle bodies square-shouldered as in the composition image and preserve their same interior objects and cells; do not add tubing, circles, instruments or emblems inside either jar. All new shelf decorations stay outside the glass and dark. Sharply separate white etched glass from the matte dark background, copperplate ink relief all across the environment and jars rather than photorealism. Rustic engraved pewter cuffs and old silver details on all existing contents, no new controls at bottom. The enemy jar and its blood pool remain quiet.",
+      "seed": 27143,
+      "width": 1280,
+      "height": 720,
+      "sampler": "euler",
+      "cfg": 1,
+      "steps": 4,
+      "bindings": [
+        {
+          "role": "geometry",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-preferred-style-full-scenes/inputs/grayscale-full-reference.png",
+          "sha256": "8c837e70462e7efd16b42f4750a0fc221e418e6531d7a7e0d91dcf3f54a1dcce",
+          "source": "workspaces/audiovisual-interaction/art/composition/baseline.png",
+          "sourceSha256": "ac7ab35a70d9ad7f2a8c04510eb2e5ae0dacda2c17395757e0ffb48e848ee8e5"
+        },
+        {
+          "role": "style",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-preferred-style-full-scenes/inputs/s01-rich-texture.png",
+          "sha256": "ec3e81ba3cf7eab6284e63be4ad15f63518813cd2a47601e6259d09dbb63c16d",
+          "source": "workspaces/audiovisual-interaction/art/style-cards/s01-silver-copperplate/assets/b-darkroom-etching.png",
+          "sourceSha256": "f3121b49704ca9000b35bf7b6c7fbf058d1134aae8f6884f11a46aca3d06dc01",
+          "referenceId": "b-darkroom-etching",
+          "cropFraction": [
+            0.037,
+            0.42,
+            0.1,
+            0.61
+          ],
+          "textureSha256": "ec3e81ba3cf7eab6284e63be4ad15f63518813cd2a47601e6259d09dbb63c16d",
+          "promptFile": "workspaces/audiovisual-interaction/art/style-cards/s01-silver-copperplate/style-prompt.txt"
+        }
+      ],
+      "output": "workspaces/audiovisual-interaction/art/style-cards/s01-silver-copperplate/runs/t021-full-scene/b-enriched.png",
+      "outputSha256": "1c1028fab44f2a7d35eb0418b87d6db92376c9fc842a7ab027ba25bc16991908",
+      "seconds": 29.7,
+      "style": "S01",
+      "mode": "rich",
+      "label": "细节扩展"
+    },
+    {
+      "model": "FLUX.2 Klein 4B q4_0",
+      "backend": "vulkan1",
+      "engine": "stable-diffusion.cpp master-1221-9e2415c",
+      "prompt": "Game art concept. Create a finished wide 16:9 single-screen image of the exact Bloodletting PREPARATION phase. Image 1 is the full approved grayscale layout and takes priority over the style image. Trace the frontal layout at the given sizes and screen positions. Two giant anatomically shaped hearts hang directly over the mouths of separate thick-walled open glass jars. Player on the left, enemy on the right, with the right pair smaller, dimmer and lower. Keep a broad dark corridor between the jars, and keep a slim four-slot stash and a game-start button at the bottom, leaving the original HUD label locations and margins. The left jar has five horizontal rows and five square columns, a visible shallow level of red liquid near the bottom, and small props fitted inside. Exactly two side-by-side adjacent cells in the second row are highlighted, with a visible dividing line between them and a transparent horizontal tray and mouse pointer over them. A vertical red dashed flow runs from the player's heart through its jar opening into the tray, splits left into a side-spouted dish with continuation to a horizontal bone-hammer trough, and goes right down a clear vertical channel to make ripples at the bottom. The seat, gold relic, reservoir line and every prop anchor stay in their original cells. Maintain the same PREPARATION interaction state, crisp functional overlays and front perspective. One image, no collage, no combat projectile, no fog covering the grid, no large writing or inserted UI. Restyle the supplied grayscale image with an exact redraw of all its contours, placement, grid, silhouette and flow topology. Change only the visual medium, palette and texture within the shapes. Background remains almost blank matte-black, no vignettes or environments, no added scenery or props. Preserve bottom control presence and its thin format; keep numerals understated. The main animation path, precisely two placement cells and their central seam have the greatest contrast.  Analog fault-monitor archive, blood-red signal phosphor with coarse printed dot screening, thin red horizontal scan fragments and a few subdued olive or amber microticks. Unambiguously digital sterile lab monitor, nearly black. Emphasize the CRT half-tone edge language and clean readout contours. Locate severe glitches only at the very distant screen edges. Re-render the form, shading and edges in the stated medium. The gray image supplies silhouette and layout. Image 2 is a visual medium and color reference only. Ignore the placement and objects in image 2.  Make a literal 2D texture-and-color transfer over the layout reference. Preserve the exact arrangement of every primitive in both jars. Enemy is in reserve, and its four simple dry pieces are a hanging cross, a cup and a shallow tray, another tray below, and one slim vertical cylinder. Keep its jar dark with only the baseline's short quiet dashed mark just above the lip. No falling lines, streams or ripples inside the enemy jar. No new item silhouettes, wires, test apparatus, or geometric emblems. Keep the player's vacant grid cells vacant, even the cells adjacent to the spout. Reserve the matte empty middle. The left blood stays a consistent scarlet across both branches. The hearts are muted red flesh rather than metal. Repeat the exact legible UI labels from Image 1.",
+      "seed": 27143,
+      "width": 1280,
+      "height": 720,
+      "sampler": "euler",
+      "cfg": 1,
+      "steps": 4,
+      "bindings": [
+        {
+          "role": "geometry",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-preferred-style-full-scenes/inputs/grayscale-full-reference.png",
+          "sha256": "8c837e70462e7efd16b42f4750a0fc221e418e6531d7a7e0d91dcf3f54a1dcce",
+          "source": "workspaces/audiovisual-interaction/art/composition/baseline.png",
+          "sourceSha256": "ac7ab35a70d9ad7f2a8c04510eb2e5ae0dacda2c17395757e0ffb48e848ee8e5"
+        },
+        {
+          "role": "style",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-preferred-style-full-scenes/inputs/s06-texture.png",
+          "sha256": "4bf256112d3d46470bf9cfb841de7af5429bf4624bbf58cd45383c60161e9d2c",
+          "source": "workspaces/audiovisual-interaction/art/style-cards/s06-glitched-archive/assets/02-glitched-archive.png",
+          "sourceSha256": "08f5c29708f4f99a8fd15b7b2fe0d29e0def20d48f5a3b62c3e839b957b857b1",
+          "referenceId": "02-glitched-archive",
+          "cropFraction": [
+            0.19,
+            0.025,
+            0.83,
+            0.98
+          ],
+          "textureSha256": "4bf256112d3d46470bf9cfb841de7af5429bf4624bbf58cd45383c60161e9d2c",
+          "promptFile": "workspaces/audiovisual-interaction/art/style-cards/s06-glitched-archive/style-prompt.txt"
+        }
+      ],
+      "output": "workspaces/audiovisual-interaction/art/style-cards/s06-glitched-archive/runs/t021-full-scene/a-grayscale.png",
+      "outputSha256": "57bf99ecbcdbe336f67f9afab49dbf01964ffdc931da60c69597c508e1e6fdfa",
+      "seconds": 28.8,
+      "style": "S06",
+      "mode": "strict",
+      "label": "灰度还原"
+    },
+    {
+      "model": "FLUX.2 Klein 4B q4_0",
+      "backend": "vulkan1",
+      "engine": "stable-diffusion.cpp master-1221-9e2415c",
+      "prompt": "Game art concept. Create a finished wide 16:9 single-screen image of the exact Bloodletting PREPARATION phase. Image 1 is the full approved grayscale layout and takes priority over the style image. Trace the frontal layout at the given sizes and screen positions. Two giant anatomically shaped hearts hang directly over the mouths of separate thick-walled open glass jars. Player on the left, enemy on the right, with the right pair smaller, dimmer and lower. Keep a broad dark corridor between the jars, and keep a slim four-slot stash and a game-start button at the bottom, leaving the original HUD label locations and margins. The left jar has five horizontal rows and five square columns, a visible shallow level of red liquid near the bottom, and small props fitted inside. Exactly two side-by-side adjacent cells in the second row are highlighted, with a visible dividing line between them and a transparent horizontal tray and mouse pointer over them. A vertical red dashed flow runs from the player's heart through its jar opening into the tray, splits left into a side-spouted dish with continuation to a horizontal bone-hammer trough, and goes right down a clear vertical channel to make ripples at the bottom. The seat, gold relic, reservoir line and every prop anchor stay in their original cells. Maintain the same PREPARATION interaction state, crisp functional overlays and front perspective. One image, no collage, no combat projectile, no fog covering the grid, no large writing or inserted UI. Create an expanded production-quality concept of this same full preparation view. Actively invent a coherent environment and high-quality item craftsmanship in the style below. Keep the positions of the two heart-jar pairs, the action states, inventory cells, paths and HUD hierarchy from image 1. Place new environmental details at the outer edges, low background shelves and the tabletop, with visibly deep atmosphere and spare central negative space. Refine the existing props, including the bone hammer, side-spouted cup, two relics and tray. Add a few readable details such as fasteners, carved edges, baked highlights and translucent layers without covering the grid, changing which cell any object occupies or blocking the fall path.  Analog fault-monitor archive, blood-red signal phosphor with coarse printed dot screening, thin red horizontal scan fragments and a few subdued olive or amber microticks. Unambiguously digital sterile lab monitor, nearly black. Emphasize the CRT half-tone edge language and clean readout contours. Locate severe glitches only at the very distant screen edges. Re-render the form, shading and edges in the stated medium. The gray image supplies silhouette and layout. Image 2 is a visual medium and color reference only. Ignore the placement and objects in image 2. A decayed analog bio-diagnostic bench interpreted as a CRT instrument readout. Build a slim rack bezel and oxidized rails near the two edges, small dot-matrix service bands, deep black ventilation slots and faint distant traces and connectors. Give the already-placed props translucent sensor jackets, sparse red halftone, dark ceramic cuffs, microtick masks and pale green probe contacts. Strictly keep active vermilion flow and two real highlight cells brighter than all monitor noise. No simulated text blocks. The entire screen from corner to corner is a single flat pixelated CRT diagnostic display rendered black, red and tiny muted olive only. The bio-lab scene is drawn as an abstract screen schematic, dark trace lines and stipple patterns in the background, not a photograph of any room. Keep all lighting as phosphor dots, no realistic global illumination, no ambient white lights, no gray walls or reflections. Use a subtle square-corner monitor frame, diagnostic probe details and old screen grit, keep central lane black and the action overlay crisp. The enemy jar holds five quiet original props, no falling flow from the enemy heart. Exactly four dim stash slots at bottom.",
+      "seed": 27143,
+      "width": 1280,
+      "height": 720,
+      "sampler": "euler",
+      "cfg": 1,
+      "steps": 4,
+      "bindings": [
+        {
+          "role": "geometry",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-preferred-style-full-scenes/inputs/grayscale-full-reference.png",
+          "sha256": "8c837e70462e7efd16b42f4750a0fc221e418e6531d7a7e0d91dcf3f54a1dcce",
+          "source": "workspaces/audiovisual-interaction/art/composition/baseline.png",
+          "sourceSha256": "ac7ab35a70d9ad7f2a8c04510eb2e5ae0dacda2c17395757e0ffb48e848ee8e5"
+        },
+        {
+          "role": "style",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-preferred-style-full-scenes/inputs/s06-texture.png",
+          "sha256": "4bf256112d3d46470bf9cfb841de7af5429bf4624bbf58cd45383c60161e9d2c",
+          "source": "workspaces/audiovisual-interaction/art/style-cards/s06-glitched-archive/assets/02-glitched-archive.png",
+          "sourceSha256": "08f5c29708f4f99a8fd15b7b2fe0d29e0def20d48f5a3b62c3e839b957b857b1",
+          "referenceId": "02-glitched-archive",
+          "cropFraction": [
+            0.19,
+            0.025,
+            0.83,
+            0.98
+          ],
+          "textureSha256": "4bf256112d3d46470bf9cfb841de7af5429bf4624bbf58cd45383c60161e9d2c",
+          "promptFile": "workspaces/audiovisual-interaction/art/style-cards/s06-glitched-archive/style-prompt.txt"
+        }
+      ],
+      "output": "workspaces/audiovisual-interaction/art/style-cards/s06-glitched-archive/runs/t021-full-scene/b-enriched.png",
+      "outputSha256": "00509da681c58584ca14f222584a84b54cfd1ad1869efdf4a28216dbb67d6714",
+      "seconds": 30.13,
+      "style": "S06",
+      "mode": "rich",
+      "label": "细节扩展"
+    },
+    {
+      "model": "FLUX.2 Klein 4B q4_0",
+      "backend": "vulkan1",
+      "engine": "stable-diffusion.cpp master-1221-9e2415c",
+      "prompt": "Game art concept. Create a finished wide 16:9 single-screen image of the exact Bloodletting PREPARATION phase. Image 1 is the full approved grayscale layout and takes priority over the style image. Trace the frontal layout at the given sizes and screen positions. Two giant anatomically shaped hearts hang directly over the mouths of separate thick-walled open glass jars. Player on the left, enemy on the right, with the right pair smaller, dimmer and lower. Keep a broad dark corridor between the jars, and keep a slim four-slot stash and a game-start button at the bottom, leaving the original HUD label locations and margins. The left jar has five horizontal rows and five square columns, a visible shallow level of red liquid near the bottom, and small props fitted inside. Exactly two side-by-side adjacent cells in the second row are highlighted, with a visible dividing line between them and a transparent horizontal tray and mouse pointer over them. A vertical red dashed flow runs from the player's heart through its jar opening into the tray, splits left into a side-spouted dish with continuation to a horizontal bone-hammer trough, and goes right down a clear vertical channel to make ripples at the bottom. The seat, gold relic, reservoir line and every prop anchor stay in their original cells. Maintain the same PREPARATION interaction state, crisp functional overlays and front perspective. One image, no collage, no combat projectile, no fog covering the grid, no large writing or inserted UI. Restyle the supplied grayscale image with an exact redraw of all its contours, placement, grid, silhouette and flow topology. Change only the visual medium, palette and texture within the shapes. Background remains almost blank matte-black, no vignettes or environments, no added scenery or props. Preserve bottom control presence and its thin format; keep numerals understated. The main animation path, precisely two placement cells and their central seam have the greatest contrast.  Purposeful hand-placed chunky 16-bit game pixel art, large square pixels on one coherent grid, sharply stair-stepped outlines and coherent shading clusters, no smooth airbrush. Tungsten amber glints, indigo-violet shade and ruby blood with crisply stepped glass reflections. The hearts and jars retain first-read silhouettes in a quiet blue-black background. Re-render the form, shading and edges in the stated medium. The gray image supplies silhouette and layout. Image 2 is a visual medium and color reference only. Ignore the placement and objects in image 2.  ",
+      "seed": 27143,
+      "width": 1280,
+      "height": 720,
+      "sampler": "euler",
+      "cfg": 1,
+      "steps": 4,
+      "bindings": [
+        {
+          "role": "geometry",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-preferred-style-full-scenes/inputs/grayscale-full-reference.png",
+          "sha256": "8c837e70462e7efd16b42f4750a0fc221e418e6531d7a7e0d91dcf3f54a1dcce",
+          "source": "workspaces/audiovisual-interaction/art/composition/baseline.png",
+          "sourceSha256": "ac7ab35a70d9ad7f2a8c04510eb2e5ae0dacda2c17395757e0ffb48e848ee8e5"
+        },
+        {
+          "role": "style",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-preferred-style-full-scenes/inputs/s08-texture.png",
+          "sha256": "f1886a794911550570b85d847af69a91808e2f8e547719bbf5768e405eeb75cc",
+          "source": "workspaces/audiovisual-interaction/art/style-cards/s08-candlelit-pixel/assets/a-candlelit-pixel.png",
+          "sourceSha256": "c13bc615bab2494f6489d4a8ba848464bbc2d9a9a443e5e797914f78d7583b0f",
+          "referenceId": "a-candlelit-pixel",
+          "cropFraction": [
+            0.17,
+            0.04,
+            0.83,
+            0.98
+          ],
+          "textureSha256": "f1886a794911550570b85d847af69a91808e2f8e547719bbf5768e405eeb75cc",
+          "promptFile": "workspaces/audiovisual-interaction/art/style-cards/s08-candlelit-pixel/style-prompt.txt"
+        }
+      ],
+      "output": "workspaces/audiovisual-interaction/art/style-cards/s08-candlelit-pixel/runs/t021-full-scene/a-grayscale.png",
+      "outputSha256": "e7f49824632c2c402516b30cc6de7e7db337be500385792a42e753ffbdd8382f",
+      "seconds": 25.13,
+      "style": "S08",
+      "mode": "strict",
+      "label": "灰度还原"
+    },
+    {
+      "model": "FLUX.2 Klein 4B q4_0",
+      "backend": "vulkan1",
+      "engine": "stable-diffusion.cpp master-1221-9e2415c",
+      "prompt": "Game art concept. Create a finished wide 16:9 single-screen image of the exact Bloodletting PREPARATION phase. Image 1 is the full approved grayscale layout and takes priority over the style image. Trace the frontal layout at the given sizes and screen positions. Two giant anatomically shaped hearts hang directly over the mouths of separate thick-walled open glass jars. Player on the left, enemy on the right, with the right pair smaller, dimmer and lower. Keep a broad dark corridor between the jars, and keep a slim four-slot stash and a game-start button at the bottom, leaving the original HUD label locations and margins. The left jar has five horizontal rows and five square columns, a visible shallow level of red liquid near the bottom, and small props fitted inside. Exactly two side-by-side adjacent cells in the second row are highlighted, with a visible dividing line between them and a transparent horizontal tray and mouse pointer over them. A vertical red dashed flow runs from the player's heart through its jar opening into the tray, splits left into a side-spouted dish with continuation to a horizontal bone-hammer trough, and goes right down a clear vertical channel to make ripples at the bottom. The seat, gold relic, reservoir line and every prop anchor stay in their original cells. Maintain the same PREPARATION interaction state, crisp functional overlays and front perspective. One image, no collage, no combat projectile, no fog covering the grid, no large writing or inserted UI. Create an expanded production-quality concept of this same full preparation view. Actively invent a coherent environment and high-quality item craftsmanship in the style below. Keep the positions of the two heart-jar pairs, the action states, inventory cells, paths and HUD hierarchy from image 1. Place new environmental details at the outer edges, low background shelves and the tabletop, with visibly deep atmosphere and spare central negative space. Refine the existing props, including the bone hammer, side-spouted cup, two relics and tray. Add a few readable details such as fasteners, carved edges, baked highlights and translucent layers without covering the grid, changing which cell any object occupies or blocking the fall path.  Purposeful hand-placed chunky 16-bit game pixel art, large square pixels on one coherent grid, sharply stair-stepped outlines and coherent shading clusters, no smooth airbrush. Tungsten amber glints, indigo-violet shade and ruby blood with crisply stepped glass reflections. The hearts and jars retain first-read silhouettes in a quiet blue-black background. Re-render the form, shading and edges in the stated medium. The gray image supplies silhouette and layout. Image 2 is a visual medium and color reference only. Ignore the placement and objects in image 2. A dim candlelit alchemist's workbench, with a few warm candle clusters at the extreme edges, low-detail cool brick arches and dark wooden shelves in the distant corners. Crisp stepped jars in brass and indigo; hand-placed pixel clusters show the cut glass rims, punched clasps, engraved blood gauges, amber rim light on the cup spout, a carved bone hammer handle and embossed metal relics. Keep large shadow blocks in the center lane and precise grid and path visibility. No bloom over the user interface. ",
+      "seed": 27143,
+      "width": 1280,
+      "height": 720,
+      "sampler": "euler",
+      "cfg": 1,
+      "steps": 4,
+      "bindings": [
+        {
+          "role": "geometry",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-preferred-style-full-scenes/inputs/grayscale-full-reference.png",
+          "sha256": "8c837e70462e7efd16b42f4750a0fc221e418e6531d7a7e0d91dcf3f54a1dcce",
+          "source": "workspaces/audiovisual-interaction/art/composition/baseline.png",
+          "sourceSha256": "ac7ab35a70d9ad7f2a8c04510eb2e5ae0dacda2c17395757e0ffb48e848ee8e5"
+        },
+        {
+          "role": "style",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-preferred-style-full-scenes/inputs/s08-texture.png",
+          "sha256": "f1886a794911550570b85d847af69a91808e2f8e547719bbf5768e405eeb75cc",
+          "source": "workspaces/audiovisual-interaction/art/style-cards/s08-candlelit-pixel/assets/a-candlelit-pixel.png",
+          "sourceSha256": "c13bc615bab2494f6489d4a8ba848464bbc2d9a9a443e5e797914f78d7583b0f",
+          "referenceId": "a-candlelit-pixel",
+          "cropFraction": [
+            0.17,
+            0.04,
+            0.83,
+            0.98
+          ],
+          "textureSha256": "f1886a794911550570b85d847af69a91808e2f8e547719bbf5768e405eeb75cc",
+          "promptFile": "workspaces/audiovisual-interaction/art/style-cards/s08-candlelit-pixel/style-prompt.txt"
+        }
+      ],
+      "output": "workspaces/audiovisual-interaction/art/style-cards/s08-candlelit-pixel/runs/t021-full-scene/b-enriched.png",
+      "outputSha256": "160af36e0795bed7ef0203e33571669841be56cb663e758dfab24b9649bafa21",
+      "seconds": 28.06,
+      "style": "S08",
+      "mode": "rich",
+      "label": "细节扩展"
+    }
+  ]
+}

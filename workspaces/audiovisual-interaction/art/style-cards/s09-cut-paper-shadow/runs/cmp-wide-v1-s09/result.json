@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "run": "cmp-wide-v1-s09",
+  "styleId": "S09",
+  "mode": "compare",
+  "status": "blocked",
+  "reason": "内置 generate_image 生图配额耗尽（HTTP 429 RESOURCE_EXHAUSTED：quota will reset after ~3h15m15s）；保留任务单待配额恢复或切换可用后端后重跑（按规范重跑须使用新 run ID）。",
+  "engine": "Antigravity image-generator subagent (generate_image)",
+  "model": "未暴露",
+  "seed": "未暴露",
+  "parameters": {
+    "aspectRatio": "16:9",
+    "sampler": "未暴露",
+    "steps": "未暴露",
+    "cfgScale": "未暴露"
+  },
+  "bindings": [
+    {
+      "role": "composition",
+      "id": "prep-a-wide",
+      "path": "workspaces/audiovisual-interaction/art/composition/baseline.png",
+      "inputSlot": "ImagePaths[0]",
+      "expectedSha256": "ac7ab35a70d9ad7f2a8c04510eb2e5ae0dacda2c17395757e0ffb48e848ee8e5",
+      "verifiedSha256": "ac7ab35a70d9ad7f2a8c04510eb2e5ae0dacda2c17395757e0ffb48e848ee8e5",
+      "sha256Match": true
+    },
+    {
+      "role": "style",
+      "id": "b-cut-paper-shadow",
+      "path": "workspaces/audiovisual-interaction/art/style-cards/s09-cut-paper-shadow/assets/b-cut-paper-shadow.png",
+      "inputSlot": "ImagePaths[1]",
+      "expectedSha256": "cf5df7d1e589a143afa8bcc79c0ac6d4ea31ec2ee88ae7a5b1a88e98a7681597",
+      "verifiedSha256": "cf5df7d1e589a143afa8bcc79c0ac6d4ea31ec2ee88ae7a5b1a88e98a7681597",
+      "sha256Match": true
+    }
+  ],
+  "files": [],
+  "checks": {
+    "inputChecksums": "通过：所有输入文件 SHA-256 核验一致。",
+    "imageReview": "未运行（生图因配额阻塞未产出图像）"
+  }
+}

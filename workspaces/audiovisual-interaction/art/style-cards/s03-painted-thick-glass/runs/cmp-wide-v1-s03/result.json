@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "run": "cmp-wide-v1-s03",
+  "styleId": "S03",
+  "mode": "compare",
+  "status": "generated",
+  "engine": "Antigravity image-generator subagent (generate_image)",
+  "model": "未暴露（用户要求 nanobanana3；宿主内置 generate_image 未对外暴露具体模型版本字符串）",
+  "seed": "未暴露",
+  "parameters": {
+    "aspectRatio": "16:9",
+    "outputDimensions": "1344x756",
+    "sampler": "未暴露",
+    "steps": "未暴露",
+    "cfgScale": "未暴露",
+    "comparableNote": "三张卡均通过同一宿主 generate_image 工具、同一 16:9 比例、同一 baseline.png（composition）与各自 defaultStyleReference（style）并行执行，确保同构图横向可比。"
+  },
+  "bindings": [
+    {
+      "role": "composition",
+      "id": "prep-a-wide",
+      "path": "workspaces/audiovisual-interaction/art/composition/baseline.png",
+      "inputSlot": "ImagePaths[0]",
+      "expectedSha256": "ac7ab35a70d9ad7f2a8c04510eb2e5ae0dacda2c17395757e0ffb48e848ee8e5",
+      "verifiedSha256": "ac7ab35a70d9ad7f2a8c04510eb2e5ae0dacda2c17395757e0ffb48e848ee8e5",
+      "sha256Match": true
+    },
+    {
+      "role": "style",
+      "id": "c-painted-reliquaries",
+      "path": "workspaces/audiovisual-interaction/art/style-cards/s03-painted-thick-glass/assets/c-painted-reliquaries.png",
+      "inputSlot": "ImagePaths[1]",
+      "expectedSha256": "f3c4d180344da15dff12fe5da1d385d859ff561ec385fff473878bb8b4f40998",
+      "verifiedSha256": "f3c4d180344da15dff12fe5da1d385d859ff561ec385fff473878bb8b4f40998",
+      "sha256Match": true
+    }
+  ],
+  "files": [
+    {
+      "path": "workspaces/audiovisual-interaction/art/style-cards/s03-painted-thick-glass/runs/cmp-wide-v1-s03/output-s03.jpg",
+      "width": 1344,
+      "height": 756,
+      "format": "jpeg",
+      "sha256": "4dc907d6385b21099d7480877ffb983e9c7fd7351c4d488e3c958ad4f0732c4a"
+    }
+  ],
+  "checks": {
+    "compositionAlignment": "通过：宽口厚玻璃标本瓶、巨型金饰手绘心脏、5×5 网格、中轴净空、底栏与双格落点与 baseline.png 高度吻合。",
+    "readabilityAtThumbnail": "通过：玻璃搁架与暖暗焦褐底幕很好地托起淡绿双格高亮与宝石红流路，沉底金环与石碑穿透红液清晰可辨。",
+    "styleFidelity": "通过：连续手绘笔触、手吹厚玻璃折射、做旧铜件与风化骨锤极具暗黑炼金质感；流路虚线与底栏略带现代感，采纳后可融入做旧金属 UI 质感。"
+  }
+}

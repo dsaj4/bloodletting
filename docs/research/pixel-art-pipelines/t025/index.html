@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>斜嘴导流皿 · 像素工艺试样</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10121b;color:#e3ded2;font:15px 'Microsoft YaHei',sans-serif}
+main{max-width:1000px;margin:auto;padding:5vh 24px} header,.caption,section,footer{display:flex;justify-content:space-between;align-items:center;gap:20px}
+header{border-bottom:1px solid #393642;padding-bottom:22px}h1{font: bold 30px SimSun,serif;margin:9px 0 0}
+small,output{font:13px Consolas,monospace;color:#eaba83;letter-spacing:1px}p{color:#a8aabb;line-height:1.8}
+section{align-items:stretch;margin:24px 0}article{background:#171a28;display:grid;place-items:center;flex:1;border:1px solid #363645;position:relative}
+aside{width:340px;padding:6px 0}label{display:block;margin:19px 0}input{display:block;width:100%;accent-color:#e7ac74;margin:10px 0}output{float:right}
+button{background:#27293b;color:#e3ded2;border:1px solid #4d4957;padding:9px 14px;font:inherit;cursor:pointer}button:hover{background:#37394b}
+canvas{image-rendering:pixelated;max-width:100%}#view{width:384px}figure{margin:0;flex:1;text-align:center}figure canvas{width:144px}
+figcaption{color:#aaaebe;font-size:13px}footer{border-top:1px solid #393642;padding-top:18px;gap:5px}.caption{padding:12px 18px;position:absolute;inset:0 0 auto;color:#888fa9;font:13px Consolas}
+@media(max-width:750px){section{display:block}aside{width:auto}header{display:block}footer{flex-wrap:wrap}figure{flex-basis:30%}}
+</style>
+<main><header><div><small>BLOODLETTING　 /　 VSL–0003</small><h1>斜嘴导流皿</h1></div><p>结构试样　·　Blender 网格与实时像素着色</p></header>
+<section><article><div class="caption"><span id="resolution"></span><span id="dir">R</span></div><canvas id="view"></canvas></article>
+<aside><p>试着拉长玻璃嘴，再翻转方向。调整液面和侧光，观察轮廓、杯沿与冷蓝凝血珠。</p>
+<label>导嘴长度<output></output><input type="range" id="tip" value="80"></label>
+<label>蓄量示意<output></output><input type="range" id="fill" value="59"></label>
+<label>视角偏转<output></output><input type="range" id="turn" min="-60" max="60" value="0"></label>
+<label>侧光方向<output></output><input type="range" id="light" min="-85" max="85" value="-42"></label>
+<button id="flip">左右换向</button> <button id="size">切换像素尺寸</button> <button id="reset">还原</button></aside></section>
+<footer></footer><p>下排为同一网格的实时对照。蓄量仅作分层演示，未接入游戏仿真。试验色板与造型均可调整。</p></main>
+<script src="mesh.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let sign=1,size=48;
+const ramps={
+ Glass:['#242337','#333048','#403e59','#54607d','#7e9eb2','#aed2d2','#e5f1db'],
+ Rim:['#383751','#596181','#7896aa','#a6cbd1','#cef1e8','#fffae2'],
+ Brass:['#351e35','#603041','#8c4842','#c87b51','#f5ba6a','#fff1ae'],
+ Drop:['#151444','#202c79','#2855ad','#238ddd','#4be6f0','#ecfff3'],
+ Blood:['#470d2e','#721431','#ac1a36','#e33142','#fe644b','#ffb179']
+};
+function draw(el,tip,fill,side,turn,light,W=48) {
+ const N=W*W,unit=.89*W/48;
+ el.width=el.height=W;
+ const ctx=el.getContext('2d'),grid=Array(N),zbuf=new Float32Array(N).fill(-Infinity);
+ const co=Math.cos(turn),si=Math.sin(turn),lx=Math.sin(light)*.83,ly=-Math.cos(light)*.83;
+ for (const [mat,points,tris] of mesh){
+  const verts=points.map(([x,y,z,dx,dy,dz])=>{
+   x=side*(x+tip*dx);y+=tip*dy;z+=tip*dz;
+   const X=co*x-si*y,Y=si*x+co*y;
+   return [W/2+unit*(X-2*side*co),W/2-unit*(.263*Y+.965*z),-.965*Y+.263*z,z];
+  });
+  for (const [i,j,k] of tris){
+   const a=verts[i],b=verts[j],c=verts[k];
+   const ux=b[0]-a[0],uy=b[1]-a[1],uz=unit*(b[2]-a[2]),vx=c[0]-a[0],vy=c[1]-a[1],vz=unit*(c[2]-a[2]);
+   const det=ux*vy-uy*vx;
+   if(Math.abs(det)<1e-7)continue;
+   const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz;
+   const norm=Math.hypot(nx,ny,det)*Math.sign(det);
+   const lum=(nx*lx+ny*(-.56+.263*ly)-det*.965*ly)/norm;
+   const minY=Math.max(0,Math.floor(Math.min(a[1],b[1],c[1]))),maxY=Math.min(W,Math.ceil(Math.max(a[1],b[1],c[1])));
+   const minX=Math.max(0,Math.floor(Math.min(a[0],b[0],c[0]))),maxX=Math.min(W,Math.ceil(Math.max(a[0],b[0],c[0])));
+   for(let y=minY;y<maxY;y++)for(let x=minX;x<maxX;x++){
+    const s=((x+.5-a[0])*vy-(y+.5-a[1])*vx)/det,t=((y+.5-a[1])*ux-(x+.5-a[0])*uy)/det;
+    if(s<0||t<0||s+t>1)continue;
+    const p=x+W*y,depth=a[2]+(s*uz+t*vz)/unit;
+    if(depth<zbuf[p]&&mat!=='Drop')continue;
+    const h=a[3]+s*(b[3]-a[3])+t*(c[3]-a[3]);
+    zbuf[p]=depth;grid[p]={mat,lum,h,nx:nx/norm};
+   }
+  }
+ }
+ const img=ctx.createImageData(W,W);
+ for(let p=0;p<N;p++){
+  let g=grid[p],rgb;
+  const n=[p%W?grid[p-1]:null,p%W<W-1?grid[p+1]:null,grid[p-W],grid[p+W]];
+  if(!g){if(n.some(Boolean))rgb='#090c1d';else continue}
+  else{
+   const {mat,lum,h,nx}=g, outer=n.some(v=>!v);
+   let ramp=ramps[mat],v=.14+.62*lum+(lum>.88?.18:0);
+   if(mat==='Glass'){
+    const dx=((p%W+.5)*48/W-24+1.78*side*co)/12.7;
+    const level=(24-(Math.floor(p/W)+.5)*48/W)/.86;
+    const surface=-7+fill*16.5;
+    v=.05+lum*.42;
+    if(fill>0&&Math.abs(dx)<1&&level<surface+2.8*(1-dx*dx)&&level>-8){
+      ramp=ramps.Blood;
+      v=.32+.32*lum;
+      if(Math.abs(level-surface)<2.7*(1-dx*dx))v=.72;
+      if(Math.abs(level-surface+2.7*(1-dx*dx))<.62)v=.94;
+    }
+    if(outer||Math.abs(nx-lx*.95)<.07&&h>1){ramp=ramps.Glass;v=lum>.46?.95:.55}
+   }
+   if(mat==='Drop'&&n.some(q=>q?.mat!=='Drop'))v=lum>.78?.93:.04;
+   if(mat==='Rim'&&outer)v=Math.max(.5,v);
+   if(mat==='Brass'&&Math.abs(h+16)<.6)v+=.2;
+   rgb=ramp[Math.max(0,Math.min(ramp.length-1,Math.floor(v*ramp.length)))];
+  }
+  const hex=parseInt(rgb.slice(1),16);img.data.set([hex>>16,(hex>>8)&255,hex&255,255],p*4);
+ }
+ ctx.putImageData(img,0,0);
+}
+function refresh(){
+ for(const i of document.querySelectorAll('input'))i.previousElementSibling.value=i.value+(['turn','light'].includes(i.id)?'°':'%');
+ $('dir').textContent=sign>0?'R':'L';
+ $('resolution').textContent=size+' × '+size+'　/　'+384/size+'×';
+ draw($('view'),$('tip').value/100,$('fill').value/100,sign,$('turn').value*Math.PI/180,$('light').value*Math.PI/180,size)
+}
+for(const [label,...args] of [['空皿',.8,0,1,0],['半满',.8,.5,1,0],['满溢',.8,1,1,0],['短嘴',0,.5,1,0],['左倾',.8,.5,-1,0],['转面',.8,.5,1,.85]]){
+ const fig=document.createElement('figure');fig.innerHTML='<canvas></canvas><figcaption>'+label+'</figcaption>';
+ document.querySelector('footer').append(fig);draw(fig.firstChild,...args,-.73);
+}
+document.oninput=refresh;$('flip').onclick=()=>{sign=-sign;refresh()};
+$('size').onclick=()=>{size=size===48?32:size===32?24:48;refresh()};
+$('reset').onclick=()=>{for(const i of document.querySelectorAll('input'))i.value=i.defaultValue;sign=1;size=48;refresh()};refresh()
+</script></html>

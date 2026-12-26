@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "groups": [
+    {
+      "id": "style",
+      "label": "战前十风格、提示词和出图记录",
+      "documents": [
+        "workspaces/audiovisual-interaction/art/style-cards/README.md",
+        "workspaces/audiovisual-interaction/art/style-cards/s01-silver-copperplate/README.md",
+        "workspaces/audiovisual-interaction/art/style-cards/s02-cold-stone-pixel/README.md",
+        "workspaces/audiovisual-interaction/art/style-cards/s03-painted-thick-glass/README.md",
+        "workspaces/audiovisual-interaction/art/style-cards/s04-gothic-stained-glass/README.md",
+        "workspaces/audiovisual-interaction/art/style-cards/s05-red-black-sigil/README.md",
+        "workspaces/audiovisual-interaction/art/style-cards/s06-glitched-archive/README.md",
+        "workspaces/audiovisual-interaction/art/style-cards/s07-organic-instrument/README.md",
+        "workspaces/audiovisual-interaction/art/style-cards/s08-candlelit-pixel/README.md",
+        "workspaces/audiovisual-interaction/art/style-cards/s09-cut-paper-shadow/README.md",
+        "workspaces/audiovisual-interaction/art/style-cards/s10-riveted-leather-console/README.md"
+      ]
+    },
+    {
+      "id": "reviews",
+      "label": "六组既有审图",
+      "documents": [
+        "workspaces/audiovisual-interaction/reviews/2026-12-10-three-style-compare.md",
+        "workspaces/audiovisual-interaction/reviews/2026-12-11-ai-style-studies/README.md",
+        "workspaces/audiovisual-interaction/reviews/2026-12-11-full-style-comparison/README.md",
+        "workspaces/audiovisual-interaction/reviews/2026-12-11-preferred-style-full-scenes/README.md",
+        "workspaces/audiovisual-interaction/reviews/2026-12-11-preferred-text-scenes/README.md",
+        "workspaces/audiovisual-interaction/reviews/2026-12-11-s01-core-plates.md"
+      ]
+    },
+    {
+      "id": "brief",
+      "label": "T-017 出图简报",
+      "documents": [
+        "workspaces/audiovisual-interaction/ui/core-scene-visual-breakdown.md"
+      ]
+    },
+    {
+      "id": "layout",
+      "label": "药师窗、刻时机和环颚",
+      "documents": [
+        "explorations/EXP-006-ui-directions/README.md"
+      ]
+    }
+  ]
+}

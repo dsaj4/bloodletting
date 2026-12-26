@@ -4,9 +4,10 @@ kind: index
 subtype: workspace
 status: 生效
 review: 待审阅
-updated: 2026-12-08
-summary: Bloodletting 美术资产基准、通用 UI 视觉标准、页面交互规格与审图台账的统一目录入口。
-recent_change: 初始化视听与交互工作区入口与 art/ui/reviews 三大子目录骨架。
+updated: 2026-12-15
+summary: 视听与交互入口，先查美术基准和可编辑资产，再按用途查看界面规则、战前构图、参考与归档。
+recent_change: 战中设计改从一页基准和按对象查询进入，分离战前同构图与历史出图研究。
+change_record: docs/development/tasks/T-060-art-baseline/records/2026-12-15-art.md
 ---
 
 # 视听与交互（`workspaces/audiovisual-interaction/`）
@@ -23,7 +24,11 @@ recent_change: 初始化视听与交互工作区入口与 art/ui/reviews 三大�
 
 ## 导航入口
 
-- （暂无视听与交互正文；后续文档按序挂载 `wiki_line: audiovisual`）
+先读[美术基准](art/baseline.md)，再按对象查源件、约束和验收画面。历史稿只在复查对应阶段时读取。
+
+- [美术工作区](art/README.md) · [改稿方法](art/agent-workflow.md) · [战中与开场图录](art/combat-atlas/index.html)。
+- [信息与交互契约](../gameplay-content/rules/07-combat-information-and-interaction-contract.md) · [战前灰度比较](art/composition/README.md)。
+- [旧设计归档](art/archive/README.md) · [实机画面参考](art/reference-cards/README.md)。
 
 ## 跨区关联
 

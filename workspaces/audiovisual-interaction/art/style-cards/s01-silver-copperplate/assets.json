@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 1,
+  "styleId": "S01",
+  "title": "银白铜版蚀刻",
+  "representative": "b-darkroom-etching",
+  "defaultStyleReference": "b-darkroom-etching",
+  "files": [
+    {
+      "id": "b-darkroom-etching",
+      "path": "assets/b-darkroom-etching.png",
+      "kind": "output",
+      "roles": [
+        "style",
+        "identity",
+        "target"
+      ],
+      "sha256": "f3121b49704ca9000b35bf7b6c7fbf058d1134aae8f6884f11a46aca3d06dc01",
+      "provenance": {
+        "task": "docs/development/tasks/T-004-four-art-directions/task.md"
+      }
+    },
+    {
+      "id": "e-occult-ink-and-copper",
+      "path": "assets/e-occult-ink-and-copper.png",
+      "kind": "output",
+      "roles": [
+        "style",
+        "identity",
+        "target"
+      ],
+      "sha256": "bded580e6f75ce635fdba1222f9897b99ecdf124cfac3f60c9a854e1da042903",
+      "provenance": {
+        "task": "docs/development/tasks/T-006-pixel-reference-studies/task.md"
+      }
+    },
+    {
+      "id": "03-gothic-engraving",
+      "path": "assets/03-gothic-engraving.png",
+      "kind": "output",
+      "roles": [
+        "style",
+        "identity",
+        "target"
+      ],
+      "sha256": "c457d0791aaeefc3f3228e3889ba3d3634b7962d2f99872baf12e13ea2097489",
+      "provenance": {
+        "task": "docs/development/tasks/T-008-pinterest-pixel-concepts/task.md"
+      }
+    },
+    {
+      "id": "probe-b-copperplate",
+      "path": "assets/probe-B-copperplate.jpg",
+      "kind": "probe",
+      "roles": [],
+      "sha256": "5b7bf4a9874af64dd86942bf357d0a746bd46eef840739ab14dab070a943edce",
+      "provenance": {
+        "note": "仓库既有探针，原始生成任务未登记。"
+      }
+    },
+    {
+      "id": "pixel-etching-preparation",
+      "path": "assets/pixel-etching-preparation.png",
+      "kind": "output",
+      "roles": [
+        "style",
+        "identity",
+        "target"
+      ],
+      "sha256": "4d3fbe3590e429d53eb76b377b3a3dd8d6e7783f7e6b3b12fbec99afc0c19bc6",
+      "provenance": {
+        "task": "docs/development/tasks/T-007-bottle-inventory-ui/task.md"
+      }
+    },
+    {
+      "id": "pin-04",
+      "path": "references/pin-04.jpg",
+      "kind": "reference",
+      "roles": [
+        "style"
+      ],
+      "sha256": "3dbc6562115a2dfce2be091bac697c054e803163713c7a63cad3675e449fccd7",
+      "provenance": {
+        "task": "docs/development/tasks/T-008-pinterest-pixel-concepts/task.md",
+        "url": "https://i.pinimg.com/originals/59/c3/03/59c3032423e6dc0da3379ac48d62a907.jpg"
+      }
+    },
+    {
+      "id": "pin-08",
+      "path": "references/pin-08.png",
+      "kind": "reference",
+      "roles": [
+        "style"
+      ],
+      "sha256": "800648fae0c713162ceaa0ce8613b903c5577f7e4406e7eb2746783462bfc045",
+      "provenance": {
+        "task": "docs/development/tasks/T-008-pinterest-pixel-concepts/task.md",
+        "url": "https://i.pinimg.com/originals/69/38/3d/69383d7fb3c0966475ba34bdced6d6f2.png"
+      }
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "styleId": "S04",
+  "title": "哥特铅条彩窗",
+  "representative": "d-gothic-stained-glass",
+  "defaultStyleReference": "d-gothic-stained-glass",
+  "files": [
+    {
+      "id": "d-gothic-stained-glass",
+      "path": "assets/d-gothic-stained-glass.png",
+      "kind": "output",
+      "roles": [
+        "style",
+        "identity",
+        "target"
+      ],
+      "sha256": "86b4fa4611f4b3e103880f4b68a6bb64c26a1aee4061a2d5672ea6426a92e475",
+      "provenance": {
+        "task": "docs/development/tasks/T-004-four-art-directions/task.md"
+      }
+    }
+  ]
+}

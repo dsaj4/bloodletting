@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "styleId": "S03",
+  "title": "暗黑手绘厚玻璃",
+  "representative": "c-painted-reliquaries",
+  "defaultStyleReference": "c-painted-reliquaries",
+  "files": [
+    {
+      "id": "c-painted-reliquaries",
+      "path": "assets/c-painted-reliquaries.png",
+      "kind": "output",
+      "roles": [
+        "style",
+        "identity",
+        "target"
+      ],
+      "sha256": "f3c4d180344da15dff12fe5da1d385d859ff561ec385fff473878bb8b4f40998",
+      "provenance": {
+        "task": "docs/development/tasks/T-004-four-art-directions/task.md"
+      }
+    }
+  ]
+}

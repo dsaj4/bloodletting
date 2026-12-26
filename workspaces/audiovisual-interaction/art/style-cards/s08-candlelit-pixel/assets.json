@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "styleId": "S08",
+  "title": "烛光炼金像素",
+  "representative": "a-candlelit-pixel",
+  "defaultStyleReference": "a-candlelit-pixel",
+  "files": [
+    {
+      "id": "a-candlelit-pixel",
+      "path": "assets/a-candlelit-pixel.png",
+      "kind": "output",
+      "roles": [
+        "style",
+        "identity",
+        "target"
+      ],
+      "sha256": "c13bc615bab2494f6489d4a8ba848464bbc2d9a9a443e5e797914f78d7583b0f",
+      "provenance": {
+        "task": "docs/development/tasks/T-010-single-vessel-style-trial/task.md"
+      }
+    },
+    {
+      "id": "05-candlelit-alchemy",
+      "path": "assets/05-candlelit-alchemy.png",
+      "kind": "output",
+      "roles": [
+        "style",
+        "identity",
+        "target"
+      ],
+      "sha256": "65b456f35877d7ac3ac03f9ea2463bd5be657565ca5420f3adf2eaff2a8eb307",
+      "provenance": {
+        "task": "docs/development/tasks/T-008-pinterest-pixel-concepts/task.md"
+      }
+    },
+    {
+      "id": "pin-10",
+      "path": "references/pin-10.jpg",
+      "kind": "reference",
+      "roles": [
+        "style"
+      ],
+      "sha256": "c24e87920600e1f0f452dfbbbd89d5553db9dc352065f5ddfb9de4ee764b842b",
+      "provenance": {
+        "task": "docs/development/tasks/T-008-pinterest-pixel-concepts/task.md",
+        "url": "https://i.pinimg.com/originals/96/32/42/96324261f875b95048842b209c9d85fe.jpg"
+      }
+    }
+  ]
+}

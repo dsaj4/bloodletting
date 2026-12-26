@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "styleId": "S06",
+  "title": "故障监测档案",
+  "representative": "02-glitched-archive",
+  "defaultStyleReference": "02-glitched-archive",
+  "files": [
+    {
+      "id": "02-glitched-archive",
+      "path": "assets/02-glitched-archive.png",
+      "kind": "output",
+      "roles": [
+        "style",
+        "identity",
+        "target"
+      ],
+      "sha256": "08f5c29708f4f99a8fd15b7b2fe0d29e0def20d48f5a3b62c3e839b957b857b1",
+      "provenance": {
+        "task": "docs/development/tasks/T-008-pinterest-pixel-concepts/task.md"
+      }
+    },
+    {
+      "id": "pin-02",
+      "path": "references/pin-02.jpg",
+      "kind": "reference",
+      "roles": [
+        "style"
+      ],
+      "sha256": "6235194c1500cf8046a7ff9c1197e17f2488577167e58c0e9cce62ea1d369a32",
+      "provenance": {
+        "task": "docs/development/tasks/T-008-pinterest-pixel-concepts/task.md",
+        "url": "https://i.pinimg.com/originals/5c/cf/ab/5ccfab8e01fb1f47c0d1a18ca50666d7.jpg"
+      }
+    },
+    {
+      "id": "pin-03",
+      "path": "references/pin-03.jpg",
+      "kind": "reference",
+      "roles": [
+        "style"
+      ],
+      "sha256": "7acb4ea23d77e5baea06c721579237b13475c4bce8dedf20cc083ae5a769f405",
+      "provenance": {
+        "task": "docs/development/tasks/T-008-pinterest-pixel-concepts/task.md",
+        "url": "https://i.pinimg.com/originals/df/e3/78/dfe378bc1105caaff449ef8ff8c85380.jpg"
+      }
+    },
+    {
+      "id": "pin-05",
+      "path": "references/pin-05.jpg",
+      "kind": "reference",
+      "roles": [
+        "style"
+      ],
+      "sha256": "0d77a0db665a97cbecbe311cf139be735de84bcb2c2f58e8547866939304ad14",
+      "provenance": {
+        "task": "docs/development/tasks/T-008-pinterest-pixel-concepts/task.md",
+        "url": "https://i.pinimg.com/originals/c6/e9/22/c6e9228067c8125e2d1b27a320cdbd75.jpg"
+      }
+    },
+    {
+      "id": "pin-09",
+      "path": "references/pin-09.jpg",
+      "kind": "reference",
+      "roles": [
+        "style"
+      ],
+      "sha256": "2bb36a12bb588c979b4a3168094d066ccb4a6630c04e54546de6aa35d89ac84d",
+      "provenance": {
+        "task": "docs/development/tasks/T-008-pinterest-pixel-concepts/task.md",
+        "url": "https://i.pinimg.com/originals/04/b0/c1/04b0c1a6c5b00bcabfdee577fe374ced.jpg"
+      }
+    },
+    {
+      "id": "pin-11",
+      "path": "references/pin-11.png",
+      "kind": "reference",
+      "roles": [
+        "style"
+      ],
+      "sha256": "e41d92006dc09189b9c5a37b8ac2e9c59c7772d9abba2fa71f7efcd341551a6b",
+      "provenance": {
+        "task": "docs/development/tasks/T-008-pinterest-pixel-concepts/task.md",
+        "url": "https://i.pinimg.com/originals/da/13/a7/da13a74611567f8d34f1cfc07fa61bba.png"
+      }
+    }
+  ]
+}

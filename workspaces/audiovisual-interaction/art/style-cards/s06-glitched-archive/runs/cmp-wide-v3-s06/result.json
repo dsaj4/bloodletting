@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "run": "cmp-wide-v3-s06",
+  "styleId": "S06",
+  "mode": "compare",
+  "status": "blocked",
+  "reason": "同批先导单路 S04 立即返回 HTTP 503 UNAVAILABLE（gemini-nano-banana-3 服务端暂无容量），为避免无效重试暂停派发，保留任务单。",
+  "engine": "Antigravity image-generator subagent (generate_image)",
+  "model": "gemini-nano-banana-3",
+  "seed": "未暴露",
+  "parameters": {
+    "aspectRatio": "16:9",
+    "sampler": "未暴露",
+    "steps": "未暴露",
+    "cfgScale": "未暴露"
+  },
+  "bindings": [
+    {
+      "role": "composition",
+      "id": "prep-a-wide",
+      "path": "workspaces/audiovisual-interaction/art/composition/baseline.png",
+      "inputSlot": "ImagePaths[0]",
+      "expectedSha256": "ac7ab35a70d9ad7f2a8c04510eb2e5ae0dacda2c17395757e0ffb48e848ee8e5",
+      "verifiedSha256": "ac7ab35a70d9ad7f2a8c04510eb2e5ae0dacda2c17395757e0ffb48e848ee8e5",
+      "sha256Match": true
+    },
+    {
+      "role": "style",
+      "id": "02-glitched-archive",
+      "path": "workspaces/audiovisual-interaction/art/style-cards/s06-glitched-archive/assets/02-glitched-archive.png",
+      "inputSlot": "ImagePaths[1]",
+      "expectedSha256": "08f5c29708f4f99a8fd15b7b2fe0d29e0def20d48f5a3b62c3e839b957b857b1",
+      "verifiedSha256": "08f5c29708f4f99a8fd15b7b2fe0d29e0def20d48f5a3b62c3e839b957b857b1",
+      "sha256Match": true
+    }
+  ],
+  "files": [],
+  "checks": {
+    "inputChecksums": "通过：所有输入文件 SHA-256 核验一致。",
+    "imageReview": "未运行（gemini-nano-banana-3 服务端 503 无容量，未产出图像）"
+  }
+}

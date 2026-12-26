@@ -1,0 +1,93 @@
+{
+  "executionPolicy": "local-only",
+  "runId": "t020-ai-style-study",
+  "images": [
+    {
+      "model": "FLUX.2 Klein 4B q4_0",
+      "backend": "vulkan1",
+      "engine": "stable-diffusion.cpp master-1221-9e2415c",
+      "prompt": "Game art concept. A single full front view of a suspended anatomically shaped potion-pump heart, all of its silhouette visible, with a tall hooked aortic arch rising above and behind the muscle, three stub branches across the arch, the asymmetrical left and right lobes, and one unmistakable pointed downward nozzle on center. A single small red droplet below the point. Use image 1 for exact subject and general angle. Place the one floating object centrally and large against a simple near-black backdrop, with generous margin. Game visual development beauty shot, object only. No bottle, no furniture, no writing, no borders. Organic bio-mechanical alchemy tools in a stylized chunky sprite-illustration. Softly bulging fleshlike coral and wine-red outer shell, curved pink highlights, rib-like pieces and a soft translucent rosy glass center. Restrained muted blue-gray contrast, with thick sculptural wine-red contours. Form language rounded and tactile, made of broad opaque blocks, a few deliberately pixel-stepped shading bands. Glass interior remains open and readable, rim has a distinct coral organic cuff, keep a clean outline. Avoid spines, cables, military chrome or photorealism. Re-render the form, shading and edges in the stated medium. The gray image supplies silhouette and layout. Image 2 is a visual medium and color reference only. Ignore the placement and objects in image 2. ",
+      "seed": 27115,
+      "width": 768,
+      "height": 768,
+      "sampler": "euler",
+      "cfg": 1,
+      "steps": 4,
+      "bindings": [
+        {
+          "role": "geometry",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-ai-style-studies/inputs/heart-guide.png",
+          "sha256": "1aed4219e6b51ed288cdc62493846c6d667e8803e73863ca8ff9a5dda3792d95"
+        },
+        {
+          "role": "style",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-full-style-comparison/inputs/s07-texture.png",
+          "sha256": "65329fc97b285dcdb431089e3a30dc6566021e8157c30e45be145fd8f85ab8a0"
+        }
+      ],
+      "output": "workspaces/audiovisual-interaction/art/style-cards/s07-organic-instrument/runs/t020-ai-style-study/heart.png",
+      "outputSha256": "c993ec3f1e901965acadd35407e622d4f932dc22c84518af7a3af9840f75c2f5",
+      "seconds": 17.03,
+      "style": "S07",
+      "subject": "heart"
+    },
+    {
+      "model": "FLUX.2 Klein 4B q4_0",
+      "backend": "vulkan1",
+      "engine": "stable-diffusion.cpp master-1221-9e2415c",
+      "prompt": "Game art concept. A single upright square-shouldered alchemist reservoir jar in a dead-on frontal view, visible in full, short neck and very wide round open mouth with separate front and rear rim, deep thick transparent bulbous wall and glass foot. Thin regular shelf and column divisions are visible through the empty jar. One low and clearly horizontal wine-red liquid level near the bottom fifth; most of the jar is empty and transparent. Use image 1 to keep the same proportions and liquid position. Centered on a simple near-black backdrop; no stopper, tools, props, hearts, text or numbers. Organic bio-mechanical alchemy tools in a stylized chunky sprite-illustration. Softly bulging fleshlike coral and wine-red outer shell, curved pink highlights, rib-like pieces and a soft translucent rosy glass center. Restrained muted blue-gray contrast, with thick sculptural wine-red contours. Form language rounded and tactile, made of broad opaque blocks, a few deliberately pixel-stepped shading bands. Glass interior remains open and readable, rim has a distinct coral organic cuff, keep a clean outline. Avoid spines, cables, military chrome or photorealism. Re-render the form, shading and edges in the stated medium. The gray image supplies silhouette and layout. Image 2 is a visual medium and color reference only. Ignore the placement and objects in image 2. ",
+      "seed": 27123,
+      "width": 768,
+      "height": 768,
+      "sampler": "euler",
+      "cfg": 1,
+      "steps": 4,
+      "bindings": [
+        {
+          "role": "geometry",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-ai-style-studies/inputs/bottle-guide.png",
+          "sha256": "7c859c2079c96e814cbb77cb3c256e77228edf26ebcbc0435b27262b4e134d07"
+        },
+        {
+          "role": "style",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-full-style-comparison/inputs/s07-texture.png",
+          "sha256": "65329fc97b285dcdb431089e3a30dc6566021e8157c30e45be145fd8f85ab8a0"
+        }
+      ],
+      "output": "workspaces/audiovisual-interaction/art/style-cards/s07-organic-instrument/runs/t020-ai-style-study/bottle.png",
+      "outputSha256": "1c628c15c34d8cf29e609c25a72b98c7d49723adf7a743f039b81d9f0decefc6",
+      "seconds": 19.12,
+      "style": "S07",
+      "subject": "bottle"
+    },
+    {
+      "model": "FLUX.2 Klein 4B q4_0",
+      "backend": "vulkan1",
+      "engine": "stable-diffusion.cpp master-1221-9e2415c",
+      "prompt": "Game art concept. An inventory prop design sheet of exactly six distinct small alchemy-game objects, in a rigorous three-column, two-row layout with generous separation, following image 1. From left to right on top: a short broad clear cup with two opposing spill spouts; a small round glass dish with a single long right-pointing spout; a two-unit horizontal rectangular glass trough with a pale bone hammer inside. On the bottom row: an opaque diamond-cross holy sigil with no cavity; a dark one-cell cup holding a pale curled bone claw; and a small thick glass ward cup with a shield emblem. One fixed front angle, each specimen isolated, same visual scale, not touching. No words, no item names, no card frames, matte dark background. Organic bio-mechanical alchemy tools in a stylized chunky sprite-illustration. Softly bulging fleshlike coral and wine-red outer shell, curved pink highlights, rib-like pieces and a soft translucent rosy glass center. Restrained muted blue-gray contrast, with thick sculptural wine-red contours. Form language rounded and tactile, made of broad opaque blocks, a few deliberately pixel-stepped shading bands. Glass interior remains open and readable, rim has a distinct coral organic cuff, keep a clean outline. Avoid spines, cables, military chrome or photorealism. Re-render the form, shading and edges in the stated medium. The gray image supplies silhouette and layout. Image 2 is a visual medium and color reference only. Ignore the placement and objects in image 2.  Read the six guide silhouettes in their fixed positions. The center-bottom object is a small cup containing clearly articulated pale skeletal fingers with black hooked claws. The upper middle has a short hollow pour spout formed into the cup lip. Keep all six objects; omit extra hearts, handles and labels.",
+      "seed": 27131,
+      "width": 960,
+      "height": 640,
+      "sampler": "euler",
+      "cfg": 1,
+      "steps": 4,
+      "bindings": [
+        {
+          "role": "geometry",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-ai-style-studies/inputs/items-guide.png",
+          "sha256": "20701e34c6a494f82f6300caf77162cc4dc772c22aff3dd8f219c53abb4c3a1f"
+        },
+        {
+          "role": "style",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-full-style-comparison/inputs/s07-items-texture.png",
+          "sha256": "b027a7bf6deea653d559e1fb1dc0bb1304b7ff951cbb029eb52d4275330a4cd1"
+        }
+      ],
+      "output": "workspaces/audiovisual-interaction/art/style-cards/s07-organic-instrument/runs/t020-ai-style-study/items.png",
+      "outputSha256": "acb6260da332400f2594cd770c3d050c6c298075739625db2e98b8a669b7d9c4",
+      "seconds": 20.57,
+      "style": "S07",
+      "subject": "items"
+    }
+  ]
+}

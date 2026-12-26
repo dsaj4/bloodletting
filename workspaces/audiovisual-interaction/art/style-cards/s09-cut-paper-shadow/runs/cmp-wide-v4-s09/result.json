@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "run": "cmp-wide-v4-s09",
+  "styleId": "S09",
+  "mode": "compare",
+  "status": "blocked",
+  "reason": "同批 S04 成功产出后，紧随单路派发本卡再次遇到服务端算力不足：HTTP 503 UNAVAILABLE — No capacity available for model gemini-nano-banana-3 on the server。保留任务单待下次以新 run ID 重试。",
+  "engine": "Antigravity image-generator subagent (generate_image)",
+  "model": "gemini-nano-banana-3",
+  "seed": "未暴露",
+  "parameters": {
+    "aspectRatio": "16:9",
+    "sampler": "未暴露",
+    "steps": "未暴露",
+    "cfgScale": "未暴露"
+  },
+  "bindings": [
+    {
+      "role": "composition",
+      "id": "prep-a-wide",
+      "path": "workspaces/audiovisual-interaction/art/composition/baseline.png",
+      "inputSlot": "ImagePaths[0]",
+      "expectedSha256": "ac7ab35a70d9ad7f2a8c04510eb2e5ae0dacda2c17395757e0ffb48e848ee8e5",
+      "verifiedSha256": "ac7ab35a70d9ad7f2a8c04510eb2e5ae0dacda2c17395757e0ffb48e848ee8e5",
+      "sha256Match": true
+    },
+    {
+      "role": "style",
+      "id": "b-cut-paper-shadow",
+      "path": "workspaces/audiovisual-interaction/art/style-cards/s09-cut-paper-shadow/assets/b-cut-paper-shadow.png",
+      "inputSlot": "ImagePaths[1]",
+      "expectedSha256": "cf5df7d1e589a143afa8bcc79c0ac6d4ea31ec2ee88ae7a5b1a88e98a7681597",
+      "verifiedSha256": "cf5df7d1e589a143afa8bcc79c0ac6d4ea31ec2ee88ae7a5b1a88e98a7681597",
+      "sha256Match": true
+    }
+  ],
+  "files": [],
+  "checks": {
+    "inputChecksums": "通过：所有输入文件 SHA-256 核验一致。",
+    "imageReview": "未运行（gemini-nano-banana-3 服务端 503 无容量，未产出图像）"
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "styleId": "S02",
+  "title": "冷石地牢像素",
+  "representative": "a-abyssal-pixel",
+  "defaultStyleReference": "a-abyssal-pixel",
+  "files": [
+    {
+      "id": "a-abyssal-pixel",
+      "path": "assets/a-abyssal-pixel.png",
+      "kind": "output",
+      "roles": [
+        "style",
+        "identity",
+        "target"
+      ],
+      "sha256": "ba7efe616ceef3100e4717b4f0a238fff8a7b32049a4057f38fd34d51baafc0a",
+      "provenance": {
+        "task": "docs/development/tasks/T-004-four-art-directions/task.md"
+      }
+    },
+    {
+      "id": "f-stone-and-faceted-glass",
+      "path": "assets/f-stone-and-faceted-glass.png",
+      "kind": "output",
+      "roles": [
+        "style",
+        "identity",
+        "target"
+      ],
+      "sha256": "c671d7c3511dd64bbd5cb17580825cec30e24ce6611a976c63fc6a992ea96246",
+      "provenance": {
+        "task": "docs/development/tasks/T-006-pixel-reference-studies/task.md"
+      }
+    },
+    {
+      "id": "g-dungeon-trajectory",
+      "path": "assets/g-dungeon-trajectory.png",
+      "kind": "output",
+      "roles": [
+        "style",
+        "identity",
+        "target"
+      ],
+      "sha256": "e10aaf134e175313bd96d1fb1ba2ad0a3e96fa42144a9db09cce0166ffe78da2",
+      "provenance": {
+        "task": "docs/development/tasks/T-006-pixel-reference-studies/task.md"
+      }
+    },
+    {
+      "id": "probe-a-hibit-pixel",
+      "path": "assets/probe-A-hibit-pixel.jpg",
+      "kind": "probe",
+      "roles": [],
+      "sha256": "45d4a8011532d89a69b25b3588d70cbd8c27b0222725be3c8c66d8184c72c809",
+      "provenance": {
+        "note": "仓库既有探针，原始生成任务未登记。"
+      }
+    }
+  ]
+}

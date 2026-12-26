@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bloodletting · 同构图四风格对比审阅（S01 / S03 / S04 / S08）</title>
+  <style>
+    :root {
+      --bg: #07080a;
+      --panel: #101217;
+      --border: #252a34;
+      --text: #e2e7f0;
+      --muted: #8a92a1;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 16px;
+      padding: 12px 22px;
+      background: rgba(11, 13, 18, 0.96);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(8px);
+    }
+    h1 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: 0.03em; }
+    .sub { font-size: 12px; color: var(--muted); margin-left: 10px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 6px; }
+    button {
+      border: 1px solid var(--border);
+      background: #0d1015;
+      color: var(--muted);
+      padding: 6px 11px;
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    button:hover { color: var(--text); background: #181c24; }
+    button.active { background: #262c38; color: #fff; border-color: #6b7485; font-weight: 600; }
+    main { max-width: 1680px; margin: 0 auto; padding: 18px 22px 32px; }
+    .grid-view {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 18px;
+    }
+    .grid-view.single-mode {
+      grid-template-columns: 1fr;
+      max-width: 1440px;
+      margin: 0 auto;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .card.hidden { display: none; }
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: 10px 14px;
+      border-bottom: 1px solid #1c2029;
+      gap: 10px;
+    }
+    .card-title { font-size: 13px; font-weight: 600; color: #f2f5fa; }
+    .card-tag { font-size: 11px; color: var(--muted); }
+    .img-wrap {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #060709;
+      overflow: hidden;
+    }
+    .img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .card-note {
+      padding: 10px 14px;
+      font-size: 12px;
+      line-height: 1.6;
+      color: #b7bfcb;
+      border-top: 1px solid #1c2029;
+    }
+    .thumb-section {
+      margin-top: 22px;
+      padding: 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .thumb-section h2 {
+      margin: 0 0 12px;
+      font-size: 13px;
+      color: #eef2f8;
+      letter-spacing: 0.03em;
+    }
+    .thumb-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+    .thumb-item {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .thumb-item span { font-size: 11px; color: var(--muted); }
+    .thumb-item img {
+      width: 300px;
+      height: 169px;
+      object-fit: cover;
+      border: 1px solid #2d3340;
+      border-radius: 4px;
+      display: block;
+      cursor: pointer;
+    }
+    .thumb-item img:hover { border-color: #9aa3b2; }
+    @media (max-width: 1024px) {
+      .grid-view { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Bloodletting · 同构图四风格对比审阅（S01 / S03 / S04 / S08）</h1>
+      <span class="sub">共用已确认灰度基准 prep-a-wide（1600×900）｜键盘 G / 1 / 2 / 3 / 4 / 0 快速切换</span>
+    </div>
+    <div class="controls">
+      <button type="button" id="btnGrid" class="active">2×2 四风格同屏 (G)</button>
+      <button type="button" id="btn1">1 · S01 银白铜版蚀刻</button>
+      <button type="button" id="btn2">2 · S03 暗黑手绘厚玻璃</button>
+      <button type="button" id="btn3">3 · S04 哥特铅条彩窗</button>
+      <button type="button" id="btn4">4 · S08 烛光炼金像素</button>
+      <button type="button" id="btn0">0 · 灰度基准</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="grid-view" id="gridView">
+      <article class="card" data-key="1">
+        <div class="card-head">
+          <span class="card-title">S01 · 银白铜版蚀刻（Silver Copperplate Etching）</span>
+          <span class="card-tag">cmp-wide-v1-s01 · 1344×756</span>
+        </div>
+        <div class="img-wrap">
+          <img src="../art/style-cards/s01-silver-copperplate/runs/cmp-wide-v1-s01/output-s01.jpg" alt="S01 银白铜版蚀刻" />
+        </div>
+        <div class="card-note">
+          <strong>优势</strong>：纯黑留空 + 银白排线反差最干净，5×5 网格、双格中缝、朱红双劈流路与沉底金物可读性最高，独立游戏气质鲜明。<br />
+          <strong>后续收口</strong>：若采纳，可将底栏 UI 框体与标签字同步升级为铜版刻线饰边。
+        </div>
+      </article>
+
+      <article class="card" data-key="2">
+        <div class="card-head">
+          <span class="card-title">S03 · 暗黑手绘厚玻璃（Dark Painted Thick Glass）</span>
+          <span class="card-tag">cmp-wide-v1-s03 · 1344×756</span>
+        </div>
+        <div class="img-wrap">
+          <img src="../art/style-cards/s03-painted-thick-glass/runs/cmp-wide-v1-s03/output-s03.jpg" alt="S03 暗黑手绘厚玻璃" />
+        </div>
+        <div class="card-note">
+          <strong>优势</strong>：手吹厚玻璃体积、金饰暗红巨心、风化骨锤与做旧铜杯的实体质感最强，玻璃搁架与暖暗底幕让器物像真实圣物箱。<br />
+          <strong>后续收口</strong>：若采纳，可将底栏与流路虚线的现代平滑感融入暗铜/羊皮纸手绘 UI。
+        </div>
+      </article>
+
+      <article class="card" data-key="3">
+        <div class="card-head">
+          <span class="card-title">S04 · 哥特铅条彩窗（Gothic Stained Glass）</span>
+          <span class="card-tag">cmp-wide-v4-s04 · 1344×756</span>
+        </div>
+        <div class="img-wrap">
+          <img src="../art/style-cards/s04-gothic-stained-glass/runs/cmp-wide-v4-s04/output-s04.jpg" alt="S04 哥特铅条彩窗" />
+        </div>
+        <div class="card-note">
+          <strong>优势</strong>：粗黑铅条与背光宝石红/熔金切面极具哥特教堂仪式感，暗色尖拱彩窗克制退至外缘，中轴纯黑净空且 5×5 格与双格中缝保持清晰。<br />
+          <strong>局部微瑕</strong>：己侧小字有轻微字形瑕疵（60/6B、2.8/s、48L），采纳后由程序渲染字体即可解决。
+        </div>
+      </article>
+
+      <article class="card" data-key="4">
+        <div class="card-head">
+          <span class="card-title">S08 · 烛光炼金像素（Candlelit Alchemy Pixel）</span>
+          <span class="card-tag">cmp-wide-v1-s08 · 1344×756</span>
+        </div>
+        <div class="img-wrap">
+          <img src="../art/style-cards/s08-candlelit-pixel/runs/cmp-wide-v1-s08/output-s08.jpg" alt="S08 烛光炼金像素" />
+        </div>
+        <div class="card-note">
+          <strong>优势</strong>：靛紫冷暗壁面 + 暖琥珀烛光侧沿 + 宝石红血液的冷暖层次与木台炼金氛围极强，相连像素簇体积感扎实，适配像素管线。<br />
+          <strong>后续收口</strong>：若采纳，需将顶/底栏和心侧小字统一为严格对齐的像素点阵字。
+        </div>
+      </article>
+
+      <article class="card hidden" data-key="0">
+        <div class="card-head">
+          <span class="card-title">已确认灰度基准 · prep-a-wide（对照组）</span>
+          <span class="card-tag">composition/baseline.png · 1600×900</span>
+        </div>
+        <div class="img-wrap">
+          <img src="../art/composition/baseline.png" alt="灰度构图基准 baseline.png" />
+        </div>
+        <div class="card-note">
+          <strong>构图锁定对照</strong>：用于核验四张风格成图是否严格保持双宽口瓶、巨型心脏、5×5 网格、双格分界缝、守恒双劈溢流与中轴净空。
+        </div>
+      </article>
+    </section>
+
+    <section class="thumb-section">
+      <h2>缩略图横向可读性对照（300×169 · 点击任意缩略图切换全图；按 G 回到四风格 2×2 同屏）</h2>
+      <div class="thumb-row">
+        <div class="thumb-item">
+          <span>S01 · 银白铜版蚀刻</span>
+          <img src="../art/style-cards/s01-silver-copperplate/runs/cmp-wide-v1-s01/output-s01.jpg" alt="S01 缩略图" data-jump="1" />
+        </div>
+        <div class="thumb-item">
+          <span>S03 · 暗黑手绘厚玻璃</span>
+          <img src="../art/style-cards/s03-painted-thick-glass/runs/cmp-wide-v1-s03/output-s03.jpg" alt="S03 缩略图" data-jump="2" />
+        </div>
+        <div class="thumb-item">
+          <span>S04 · 哥特铅条彩窗</span>
+          <img src="../art/style-cards/s04-gothic-stained-glass/runs/cmp-wide-v4-s04/output-s04.jpg" alt="S04 缩略图" data-jump="3" />
+        </div>
+        <div class="thumb-item">
+          <span>S08 · 烛光炼金像素</span>
+          <img src="../art/style-cards/s08-candlelit-pixel/runs/cmp-wide-v1-s08/output-s08.jpg" alt="S08 缩略图" data-jump="4" />
+        </div>
+        <div class="thumb-item">
+          <span>灰度基准（对照）</span>
+          <img src="../art/composition/baseline.png" alt="灰度基准缩略图" data-jump="0" />
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const gridView = document.getElementById('gridView');
+    const cards = [...document.querySelectorAll('.card')];
+    const buttons = {
+      G: document.getElementById('btnGrid'),
+      1: document.getElementById('btn1'),
+      2: document.getElementById('btn2'),
+      3: document.getElementById('btn3'),
+      4: document.getElementById('btn4'),
+      0: document.getElementById('btn0'),
+    };
+    function show(mode) {
+      Object.values(buttons).forEach(b => b.classList.remove('active'));
+      buttons[mode].classList.add('active');
+      if (mode === 'G') {
+        gridView.classList.remove('single-mode');
+        cards.forEach(c => c.classList.toggle('hidden', c.dataset.key === '0'));
+      } else {
+        gridView.classList.add('single-mode');
+        cards.forEach(c => c.classList.toggle('hidden', c.dataset.key !== String(mode)));
+      }
+    }
+    buttons.G.onclick = () => show('G');
+    buttons[1].onclick = () => show('1');
+    buttons[2].onclick = () => show('2');
+    buttons[3].onclick = () => show('3');
+    buttons[4].onclick = () => show('4');
+    buttons[0].onclick = () => show('0');
+    document.querySelectorAll('[data-jump]').forEach(el => {
+      el.onclick = () => show(el.dataset.jump);
+    });
+    window.addEventListener('keydown', e => {
+      const k = e.key.toUpperCase();
+      if (buttons[k]) show(k);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,349 @@
+{
+  "version": 1,
+  "baseline": "workspaces/audiovisual-interaction/art/baseline.md",
+  "layers": "workspaces/audiovisual-interaction/art/combat-rendering.md",
+  "atlas": "workspaces/audiovisual-interaction/art/combat-atlas/index.html",
+  "record": "docs/development/tasks/T-041-ritual-table/task.md",
+  "files": {
+    "battle": {
+      "path": "explorations/EXP-008-ritual-table/battle-study.js",
+      "role": "源件",
+      "info": "连续分流、三次施法、战中场景。浏览器 createBattleStudy(canvas)。"
+    },
+    "opening": {
+      "path": "explorations/EXP-008-ritual-table/opening.mjs",
+      "role": "源件",
+      "info": "开场含独立心瓶实现。浏览器模块 createOpening(canvas)。"
+    },
+    "fx": {
+      "path": "explorations/EXP-008-ritual-table/ritual-fx.mjs",
+      "role": "源件",
+      "info": "独立阵纹与盾片。整桌中有平行实现。"
+    },
+    "openingVideo": {
+      "path": "explorations/EXP-008-ritual-table/opening.mp4",
+      "role": "通过原片",
+      "info": "6.4 秒，60 帧每秒，无声，整备前结束。",
+      "size": [1024, 576],
+      "sha256": "604c2ea34c003cc66d5ae69aa3ef8f7cdc8c53586d44d75a03748c34506fd06c"
+    },
+    "reel": {
+      "path": "workspaces/audiovisual-interaction/art/combat-atlas/reel.mp4",
+      "role": "审阅合辑",
+      "info": "开场、分流、穿心、护盾、召物各自计时。",
+      "size": [1024, 576],
+      "sha256": "e256857f6156795ccb7f9d5aa236962b58b6e7f3c9b2893b528c51c1d6fa5135"
+    },
+    "sheet": {
+      "path": "explorations/EXP-008-ritual-table/ritual-fx.png",
+      "role": "透明图集",
+      "info": "每格 176 × 128。前三行是阵纹，末两行是盾片后层与前层。",
+      "size": [1232, 640],
+      "sha256": "0ef5d7785a5ca24a117720742b44b78e26e461f08f36fbbc760c5dcba9be1bbf"
+    },
+    "palette": {
+      "path": "explorations/EXP-008-ritual-table/ritual-table.gpl",
+      "role": "试色",
+      "info": "30 色试用色板，不固定战中调色。",
+      "sha256": "a6bc9819523e4667c9bcb05e6a061c9c131419e4847a2fed16cac94c86a846b6"
+    },
+    "duel": {
+      "path": "workspaces/audiovisual-interaction/art/combat-atlas/plates/duel.png",
+      "role": "样帧",
+      "info": "战中整桌，静止构图对照。",
+      "size": [1024, 576],
+      "sha256": "4ebf89d7be35073d75aef4642b9d638948e7a3ec90bb760ae494f22e0bdb6384"
+    },
+    "hands": {
+      "path": "workspaces/audiovisual-interaction/art/combat-atlas/plates/hands.png",
+      "role": "样帧",
+      "info": "翻掌托心，空钩与金属环对位。",
+      "size": [1024, 576],
+      "sha256": "01723d72f54999eda8e367c56782e44c432dbe2511cf2995ff61056d2f237f11"
+    },
+    "depth": {
+      "path": "workspaces/audiovisual-interaction/art/combat-atlas/plates/depth.png",
+      "role": "结构参考",
+      "info": "早期侧转与隐壁对照。只看空间和承托。",
+      "size": [1728, 552],
+      "sha256": "01837020075ad406d365f5ec99dda8dcd772813e90efe583ea1ffff1546d6c3f"
+    },
+    "vessels": {
+      "path": "workspaces/audiovisual-interaction/art/combat-atlas/plates/vessels.png",
+      "role": "造型试画",
+      "info": "六件器物。上中下三排看色块、笔触与剪影。",
+      "size": [1872, 720],
+      "sha256": "53a263eeb21a2dd2322a3e965c47c73b0c60f46e5abe900869c63bc3536cdda8"
+    },
+    "flow": {
+      "path": "workspaces/audiovisual-interaction/art/combat-atlas/plates/flow.png",
+      "role": "样帧",
+      "info": "两层分流。角标是当轮提示样式。",
+      "size": [1024, 576],
+      "sha256": "f9c095ee89ab297745a962aa701b5d14de605750a213c576a744c7cda5c9b8aa"
+    },
+    "bone": {
+      "path": "workspaces/audiovisual-interaction/art/combat-atlas/plates/bone.png",
+      "role": "样帧",
+      "info": "獠牙杯与敌心受击。",
+      "size": [1024, 456],
+      "sha256": "c890b88536da9a3db6492bb48238a323814184648f6c11ce3df78851cb9aedff"
+    },
+    "ward": {
+      "path": "workspaces/audiovisual-interaction/art/combat-atlas/plates/ward.png",
+      "role": "样帧",
+      "info": "盾杯与己心护盾。",
+      "size": [1024, 456],
+      "sha256": "e11c08bb8cdba41c6714cc8fb29b4838c0f9343d231f4bd86abd68212ab7b222"
+    },
+    "claw": {
+      "path": "workspaces/audiovisual-interaction/art/combat-atlas/plates/claw.png",
+      "role": "样帧",
+      "info": "骨爪与召物位置。生物本体未定。",
+      "size": [1024, 456],
+      "sha256": "fc27f5d23c536dbcea2466cdaa66b826057bbc9927793ac9082a9806ab1ef90a"
+    }
+  },
+  "samples": {
+    "hands": {
+      "source": "opening",
+      "pose": 4.04,
+      "times": [0, 1.46, 1.7, 3.82, 4.04, 4.72, 6.4]
+    },
+    "duel": {
+      "source": "battle",
+      "effect": "ward",
+      "view": "table",
+      "pose": 0,
+      "times": [0]
+    },
+    "flow": {
+      "source": "battle",
+      "effect": "flow",
+      "view": "detail",
+      "pose": 6.21,
+      "times": [0.94, 1.64, 4.92, 6.21]
+    },
+    "bone": {
+      "source": "battle",
+      "effect": "bone",
+      "view": "detail",
+      "pose": 1.46,
+      "times": [0.71, 1.46, 1.65, 2.58]
+    },
+    "ward": {
+      "source": "battle",
+      "effect": "ward",
+      "view": "detail",
+      "pose": 1.94,
+      "times": [0.71, 1.94, 2.51, 3.17]
+    },
+    "claw": {
+      "source": "battle",
+      "effect": "claw",
+      "view": "detail",
+      "pose": 2.11,
+      "times": [0.71, 1.53, 2.11, 3.77]
+    },
+    "sheet": {
+      "source": "fx",
+      "fn": "ritualSheet"
+    }
+  },
+  "categories": {
+    "BTL": "glass",
+    "HRT": "heart",
+    "VSL": "vessels",
+    "RLC": "relic",
+    "ENM": "enemy"
+  },
+  "studies": {
+    "VSL-0003": {
+      "column": 1,
+      "fn": "crow",
+      "read": "长喙指向出口，根部有冷色凝珠。"
+    },
+    "VSL-0004": {
+      "column": 2,
+      "fn": "bells",
+      "read": "铜铃悬在杯外，和向内的獠牙分开。"
+    },
+    "VSL-0008": {
+      "column": 3,
+      "fn": "fangs",
+      "read": "杯沿的牙齿向内，咬合仍能看清杯口。",
+      "example": "bone"
+    },
+    "VSL-0007": {
+      "column": 4,
+      "fn": "abyss",
+      "read": "竖罐的暗枝固定，液面上升时空隙如张口。"
+    },
+    "VSL-0012": {
+      "column": 5,
+      "fn": "claw",
+      "read": "骨爪向杯内卷曲，缩小后检查指缝。",
+      "example": "claw"
+    },
+    "VSL-0002": {
+      "column": 6,
+      "fn": "ward",
+      "read": "厚壁口沿，杯内白金弧片，与悬心外的盾片分开。",
+      "example": "ward"
+    }
+  },
+  "sketches": "explorations/EXP-008-ritual-table/vessels.md",
+  "subjects": {
+    "scene": {
+      "name": "仪式桌与光色",
+      "decision": "方向已确认",
+      "source": {
+        "battle": ["geometry", "backdrop", "grainWood"],
+        "opening": ["geometry", "backdrop", "grainWood"]
+      },
+      "proof": ["duel", "hands", "palette", "reel"],
+      "keep": "长边正看桌面，左己右敌。暖光只照出器物和暗木，周围沉入黑暗。",
+      "tune": "木纹、光池大小、压暗范围。试色板只供取样。",
+      "verify": "缩小后先看到两组心瓶。手撤离后，桌面能直接接回战中构图。"
+    },
+    "glass": {
+      "name": "瓶身与玻璃",
+      "decision": "方向已确认",
+      "source": {
+        "battle": ["shellMesh", "neck", "glassPass", "handMark"],
+        "opening": ["shellMesh", "neck", "glassPass", "handMark"]
+      },
+      "proof": ["duel", "depth", "hands"],
+      "keep": "灰阶厚壁，碎亮外边，角落积污。透过正面能看清器物与血面。",
+      "tune": "折光宽窄、污迹分布、可见侧面。",
+      "verify": "侧转能辨前后，正面不吞格位。交叉核对开场瓶底、战中瓶口和内壁。"
+    },
+    "heart": {
+      "name": "悬心与吊点",
+      "decision": "3D 实体",
+      "source": {
+        "battle": ["myocardium", "heartPass", "heartKick"],
+        "opening": ["myocardium", "hook", "install"]
+      },
+      "proof": ["duel", "hands", "ward", "bone"],
+      "keep": "像素色阶包住立体心肌，轻搏时受光随之变化。悬在各自瓶口正上方。",
+      "tune": "红色层次、搏幅、金属环的画法。",
+      "verify": "挂住才离手。受击时有前后遮挡，起盾后仍能看见心尖。"
+    },
+    "vessels": {
+      "name": "瓶内容器与承托",
+      "decision": "3D 实体，逐件造型试画",
+      "source": {
+        "battle": ["items", "stand", "sculpt"],
+        "opening": ["items", "stand", "sculpt"]
+      },
+      "proof": ["vessels", "depth", "duel", "flow"],
+      "keep": "占格和承托同时可读。开口与导流有方向，暗色块、粗黑轮廓与少量怪相。",
+      "tune": "异形托臂、咬合、器壁纹饰和负形。",
+      "verify": "缩到整桌可区分器物，放大能解释它如何站住、接血、流出。"
+    },
+    "relic": {
+      "name": "圣物",
+      "decision": "器物分工已定，逐件造型未定",
+      "source": {
+        "battle": ["relic"],
+        "opening": ["relic"]
+      },
+      "proof": ["duel", "depth"],
+      "keep": "圣物属于实体。样稿的通用形状不绑定到某件圣物。",
+      "tune": "依内容卡试剪影、装配和局部受光。",
+      "verify": "对照内容卡与相邻容器，确认特征可区分，未因画法增加接血口或新效果。"
+    },
+    "hands": {
+      "name": "开场手部与接触",
+      "decision": "开场 2D 已通过",
+      "source": {
+        "opening": ["cues", "grip", "cradle", "digit", "clasp", "offering", "hook", "install"]
+      },
+      "proof": ["hands", "openingVideo", "duel"],
+      "keep": "两侧入画，放瓶松指，翻掌托心，钩环承重再退。收尾无供血。",
+      "tune": "指节、袖口、两边时差和停顿。换心变手暂搁。",
+      "verify": "逐帧看抓握与遮挡、压桌、挂扣、退手。末帧与战中整桌对齐。"
+    },
+    "flow": {
+      "name": "供血与分流",
+      "decision": "方向已确认",
+      "source": {
+        "battle": ["wetMetal", "nextDrop", "dose", "drawPendant", "feed", "charge"]
+      },
+      "proof": ["flow", "duel"],
+      "keep": "心尖连续供血。沿杯口或短托臂淌下，聚珠拉细，脱开滚落。",
+      "tune": "淌与滴的比例、拖尾、节奏和反光。",
+      "verify": "从上杯追到各下杯与汇合点。血流不成喷泉，托臂不伪造路径。"
+    },
+    "seal": {
+      "name": "器物触发阵",
+      "decision": "2D 像素特效",
+      "source": {
+        "battle": ["engravedSeal", "printBehindCup", "stampOnPlane"],
+        "fx": ["engravedSeal", "sealFrame"]
+      },
+      "proof": ["bone", "ward", "claw", "sheet"],
+      "keep": "手绘阵纹在器物后显现，器物遮阵心，落点同形响应。",
+      "tune": "残笔、符号形状、错帧、色值。",
+      "verify": "杯内液面可见，仍能分出触发与可点或预警。单独图层与战中画法一致。"
+    },
+    "bone": {
+      "name": "穿心骨刺",
+      "decision": "2D 像素特效",
+      "source": {
+        "battle": ["flatThorn", "flatSplinter", "heartPass"]
+      },
+      "proof": ["bone", "duel"],
+      "keep": "敌心附近起阵，刺身中段被心挡住，入刺与露尖都清楚。",
+      "tune": "刺形、破片、停顿。",
+      "verify": "暂停命中帧，心体前后关系明确。切回整桌能指出起手器物和受击方。"
+    },
+    "ward": {
+      "name": "悬浮六角盾",
+      "decision": "2D 像素特效",
+      "source": {
+        "battle": ["hexes", "hexTile", "heartPass"],
+        "fx": ["hexes", "hexTile", "shieldFrame"]
+      },
+      "proof": ["ward", "sheet", "duel"],
+      "keep": "稀疏六角片分前后绕己心悬浮，心尖和心搏可见。",
+      "tune": "片数、色相、明灭与命中时的收缩。",
+      "verify": "受击处响应清楚。图集前后层与战中吻合，缺口和片数不暗示方向及层数。"
+    },
+    "claw": {
+      "name": "召唤阵与抓痕",
+      "decision": "2D 像素特效",
+      "source": {
+        "battle": ["tableMark", "scratchPaths", "scratchAt", "trackAt"]
+      },
+      "proof": ["claw", "duel"],
+      "keep": "阵纹贴桌，抓痕留在敌瓶。召唤物的实体画法单列。",
+      "tune": "抓痕长短、间隔和褪去速度。",
+      "verify": "整桌可读落点，抓痕能与原有污迹区分，瓶内仍可读。"
+    },
+    "creature": {
+      "name": "召唤生物本体",
+      "decision": "待定",
+      "source": {
+        "battle": ["flatCreature"]
+      },
+      "proof": ["claw"],
+      "keep": "现有小兽仅示范站位、出场和抓挠接触。",
+      "tune": "可独立试验立体或平面画法。",
+      "verify": "单独展示本体与接触帧。示例和召唤阵的维度不决定本体维度。"
+    },
+    "enemy": {
+      "name": "对手与画外存在",
+      "decision": "人物身份待定",
+      "source": {
+        "battle": ["waitingHand", "handOnTable"],
+        "opening": ["sleeve", "digit"]
+      },
+      "proof": ["hands", "duel"],
+      "keep": "敌人在暗处。用手的剪影和动作暗示存在，心瓶保持主位。",
+      "tune": "出手节奏、指形、袖口。长爪为开场样式。",
+      "verify": "遮去远景仍能辨敌我，形象没有转移注意力或暗示未定玩法。"
+    }
+  }
+}

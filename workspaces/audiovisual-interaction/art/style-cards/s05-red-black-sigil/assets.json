@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "styleId": "S05",
+  "title": "红黑咒印",
+  "representative": "01-red-black-sigil",
+  "defaultStyleReference": "01-red-black-sigil",
+  "files": [
+    {
+      "id": "01-red-black-sigil",
+      "path": "assets/01-red-black-sigil.png",
+      "kind": "output",
+      "roles": [
+        "style",
+        "identity",
+        "target"
+      ],
+      "sha256": "af14bc6c90451023f61de845982a425fc6d7749ca2ff22f2af867cbca1539ac8",
+      "provenance": {
+        "task": "docs/development/tasks/T-008-pinterest-pixel-concepts/task.md"
+      }
+    },
+    {
+      "id": "pin-01",
+      "path": "references/pin-01.jpg",
+      "kind": "reference",
+      "roles": [
+        "style"
+      ],
+      "sha256": "34b875ee0759f291d37cf1caef4ec11d00e6c9621251b770ab699bcc469292ba",
+      "provenance": {
+        "task": "docs/development/tasks/T-008-pinterest-pixel-concepts/task.md",
+        "url": "https://i.pinimg.com/originals/9c/fd/16/9cfd1616158ca7887c2877d77d31e40b.jpg"
+      }
+    },
+    {
+      "id": "pin-07",
+      "path": "references/pin-07.jpg",
+      "kind": "reference",
+      "roles": [
+        "style"
+      ],
+      "sha256": "4e27b78e865812c62fbf7ecbcac6a67c25c1c9a2499271c49155edf2e685ca12",
+      "provenance": {
+        "task": "docs/development/tasks/T-008-pinterest-pixel-concepts/task.md",
+        "url": "https://i.pinimg.com/originals/1a/7f/6d/1a7f6d0cf82097d8f24a111598868ab5.jpg"
+      }
+    }
+  ]
+}

@@ -1,0 +1,1578 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bloodletting · 1600×900 双瓶对峙灰度构图候选稿（A 改稿）</title>
+  <style>
+    :root {
+      --ui-bg: #07080a;
+      --ui-panel: #101216;
+      --ui-border: #232730;
+      --ui-text: #d7dce4;
+      --ui-muted: #848c99;
+      --ui-active: #eef2f7;
+      --ui-active-bg: #252a34;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--ui-bg);
+      color: var(--ui-text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body.clean-mode {
+      overflow: hidden;
+      background: #090a0d;
+    }
+
+    body.clean-mode .toolbar,
+    body.clean-mode .review-dock {
+      display: none !important;
+    }
+
+    body.clean-mode .stage-shell {
+      padding: 0;
+      max-width: none;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    body.clean-mode .stage-grid {
+      width: 100%;
+      max-width: 1600px;
+    }
+
+    body.clean-mode .canvas-frame {
+      width: 100%;
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
+    }
+
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 16px;
+      padding: 10px 20px;
+      background: rgba(11, 13, 17, 0.95);
+      border-bottom: 1px solid var(--ui-border);
+      backdrop-filter: blur(8px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--ui-active);
+    }
+
+    .brand .meta {
+      font-size: 12px;
+      color: var(--ui-muted);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-group {
+      display: inline-flex;
+      border: 1px solid var(--ui-border);
+      border-radius: 6px;
+      overflow: hidden;
+      background: #0c0e12;
+    }
+
+    button {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--ui-muted);
+      font-size: 12px;
+      padding: 6px 11px;
+      cursor: pointer;
+      transition: background 120ms ease, color 120ms ease;
+      white-space: nowrap;
+    }
+
+    button:hover {
+      background: #1a1e26;
+      color: var(--ui-text);
+    }
+
+    button.active {
+      background: var(--ui-active-bg);
+      color: var(--ui-active);
+      font-weight: 600;
+    }
+
+    button.standalone {
+      border: 1px solid var(--ui-border);
+      border-radius: 6px;
+      background: #0c0e12;
+    }
+
+    button.standalone.active {
+      border-color: #6b7485;
+    }
+
+    .stage-shell {
+      max-width: 1640px;
+      margin: 0 auto;
+      padding: 16px 20px 14px;
+    }
+
+    .stage-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    .stage-grid.compare-active {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .canvas-card {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .canvas-card-header {
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--ui-muted);
+      padding: 0 2px;
+    }
+
+    .stage-grid.compare-active .canvas-card-header {
+      display: flex;
+    }
+
+    .canvas-frame {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #090a0d;
+      border: 1px solid var(--ui-border);
+      border-radius: 6px;
+      overflow: hidden;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+    }
+
+    .canvas-frame svg,
+    .canvas-frame img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      user-select: none;
+    }
+
+    .canvas-frame.squint svg,
+    .canvas-frame.squint img {
+      filter: blur(3.2px) contrast(1.06);
+    }
+
+    .compare-panel {
+      display: none;
+    }
+
+    .stage-grid.compare-active .compare-panel {
+      display: flex;
+    }
+
+    .review-dock {
+      max-width: 1640px;
+      margin: 0 auto;
+      padding: 0 20px 28px;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .thumb-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      padding: 14px;
+      background: var(--ui-panel);
+      border: 1px solid var(--ui-border);
+      border-radius: 8px;
+    }
+
+    .thumb-box {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .thumb-box .label {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 11px;
+      color: var(--ui-muted);
+    }
+
+    .thumb-viewport {
+      border: 1px solid #2b303a;
+      border-radius: 4px;
+      overflow: hidden;
+      background: #090a0d;
+    }
+
+    .thumb-viewport.t320 { width: 320px; height: 180px; }
+    .thumb-viewport.t480 { width: 480px; height: 270px; }
+
+    .thumb-viewport svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .thumb-viewport.squint svg {
+      filter: blur(1.4px) contrast(1.08);
+    }
+
+    .checklist-card {
+      padding: 14px 16px;
+      background: var(--ui-panel);
+      border: 1px solid var(--ui-border);
+      border-radius: 8px;
+      font-size: 12px;
+      line-height: 1.65;
+    }
+
+    .checklist-card h2 {
+      margin: 0 0 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ui-active);
+      letter-spacing: 0.03em;
+    }
+
+    .checklist-card ul {
+      margin: 0;
+      padding-left: 18px;
+      color: #b7bfcb;
+    }
+
+    .checklist-card li {
+      margin-bottom: 5px;
+    }
+
+    .checklist-card strong {
+      color: var(--ui-active);
+    }
+
+    .value-scale {
+      display: flex;
+      gap: 6px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid #1e222a;
+      flex-wrap: wrap;
+    }
+
+    .swatch {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 8px;
+      border: 1px solid #262b34;
+      border-radius: 4px;
+      font-size: 11px;
+      color: var(--ui-muted);
+      background: #0c0e12;
+    }
+
+    .swatch i {
+      width: 12px;
+      height: 12px;
+      border-radius: 2px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      display: inline-block;
+    }
+
+    /* Class-based layer toggles so cloned thumbnail SVGs mirror active view identically */
+    svg.mode-blocks .layer-detailed-scene { opacity: 0.12; }
+    svg.mode-blocks .layer-value-blocks { display: inline; }
+    svg:not(.mode-blocks) .layer-value-blocks { display: none; }
+
+    svg.show-guides .layer-guides { display: inline; }
+    svg:not(.show-guides) .layer-guides { display: none; }
+
+    .floating-exit {
+      display: none;
+      position: fixed;
+      top: 10px;
+      right: 12px;
+      z-index: 30;
+      background: rgba(15, 17, 22, 0.9);
+      border: 1px solid #3c4352;
+      color: #dce1ea;
+      border-radius: 5px;
+      padding: 5px 10px;
+      font-size: 11px;
+      opacity: 0;
+      transition: opacity 150ms ease;
+    }
+
+    body.clean-mode .floating-exit {
+      display: block;
+    }
+
+    body.clean-mode .floating-exit:hover,
+    body.clean-mode .floating-exit:focus-visible {
+      opacity: 1;
+    }
+
+    @media (max-width: 1220px) {
+      .review-dock {
+        grid-template-columns: 1fr;
+      }
+      .stage-grid.compare-active {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <button class="floating-exit" id="btnExitClean" type="button">退出纯净预览 (Esc)</button>
+
+  <header class="toolbar">
+    <div class="brand">
+      <h1>Bloodletting · 1600×900 双瓶对峙灰度构图候选稿（基于 A 改稿）</h1>
+      <span class="meta">巨心 + 宽口厚玻璃瓶双视觉中心 · 战前悬停落位帧 · 纯灰阶构图 v5</span>
+    </div>
+    <div class="controls">
+      <div class="btn-group" role="group" aria-label="视图模式">
+        <button type="button" id="btnModeFinal" class="active">完整灰度稿</button>
+        <button type="button" id="btnModeBlocks">大灰阶块面</button>
+      </div>
+      <button type="button" id="btnGuides" class="standalone">锁定标注线</button>
+      <button type="button" id="btnSquint" class="standalone">眯眼明度检查</button>
+      <button type="button" id="btnCompare" class="standalone">对照现有 A</button>
+      <button type="button" id="btnClean" class="standalone">纯净 16:9 画布</button>
+      <button type="button" id="btnExport" class="standalone">导出 1600×900 PNG</button>
+    </div>
+  </header>
+
+  <main class="stage-shell">
+    <div class="stage-grid" id="stageGrid">
+      <section class="canvas-card">
+        <div class="canvas-card-header">
+          <span><strong>候选稿 A-v5</strong>（巨型解剖心脏 + 宽口厚玻璃瓶双视觉中心 + 双格分明落点 + 守恒双劈）</span>
+          <span>1600 × 900</span>
+        </div>
+        <div class="canvas-frame" id="mainFrame">
+          <!-- EXACT 1600x900 PURE GRAYSCALE COMPOSITION SVG -->
+          <svg id="compositionSvg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" role="img" aria-label="Bloodletting 1600x900 双瓶对峙灰度构图候选稿">
+            <defs>
+              <!-- Backdrop & Stage Gradients -->
+              <radialGradient id="arenaBg" cx="32%" cy="44%" r="74%">
+                <stop offset="0%" stop-color="#17191e" />
+                <stop offset="46%" stop-color="#0f1115" />
+                <stop offset="100%" stop-color="#08090b" />
+              </radialGradient>
+
+              <!-- Unified Vertical Spotlight Linking Giant Player Heart + Bottle as ONE Centerpiece! -->
+              <radialGradient id="playerStageGlow" cx="50%" cy="46%" r="52%">
+                <stop offset="0%" stop-color="#313742" stop-opacity="0.50" />
+                <stop offset="56%" stop-color="#181c23" stop-opacity="0.22" />
+                <stop offset="100%" stop-color="#0a0b0e" stop-opacity="0" />
+              </radialGradient>
+
+              <radialGradient id="heartHaloGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#cfd6e2" stop-opacity="0.16" />
+                <stop offset="52%" stop-color="#767e8c" stop-opacity="0.06" />
+                <stop offset="100%" stop-color="#0a0b0e" stop-opacity="0" />
+              </radialGradient>
+
+              <linearGradient id="tableSurface" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#1b1e24" />
+                <stop offset="28%" stop-color="#13151a" />
+                <stop offset="100%" stop-color="#0a0b0e" />
+              </linearGradient>
+
+              <radialGradient id="contactShadow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#020304" stop-opacity="0.94" />
+                <stop offset="68%" stop-color="#040507" stop-opacity="0.58" />
+                <stop offset="100%" stop-color="#07080a" stop-opacity="0" />
+              </radialGradient>
+
+              <!-- Player Bottle Glass Gradients -->
+              <linearGradient id="pGlassShell" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#656c78" />
+                <stop offset="6.5%" stop-color="#a2a9b6" />
+                <stop offset="13.5%" stop-color="#3c424c" />
+                <stop offset="26%" stop-color="#1e222a" />
+                <stop offset="74%" stop-color="#191c23" />
+                <stop offset="87%" stop-color="#323741" />
+                <stop offset="94%" stop-color="#767d89" />
+                <stop offset="100%" stop-color="#4b515c" />
+              </linearGradient>
+
+              <linearGradient id="pCavityGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#0e1014" />
+                <stop offset="11%" stop-color="#181b22" />
+                <stop offset="48%" stop-color="#1f232c" />
+                <stop offset="89%" stop-color="#15181e" />
+                <stop offset="100%" stop-color="#0c0e12" />
+              </linearGradient>
+
+              <linearGradient id="pBackWallGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#101217" />
+                <stop offset="52%" stop-color="#161920" />
+                <stop offset="100%" stop-color="#0e1014" />
+              </linearGradient>
+
+              <linearGradient id="pGlassBase" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#2a2e37" />
+                <stop offset="30%" stop-color="#5d6470" />
+                <stop offset="62%" stop-color="#8b929f" />
+                <stop offset="100%" stop-color="#3a3f49" />
+              </linearGradient>
+
+              <linearGradient id="pNeckGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#7e8693" />
+                <stop offset="18%" stop-color="#d2d8e2" />
+                <stop offset="34%" stop-color="#424853" />
+                <stop offset="68%" stop-color="#282c35" />
+                <stop offset="86%" stop-color="#8b93a0" />
+                <stop offset="100%" stop-color="#505662" />
+              </linearGradient>
+
+              <linearGradient id="pFrontSheenLeft" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.22" />
+                <stop offset="44%" stop-color="#e4e8ef" stop-opacity="0.08" />
+                <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+              </linearGradient>
+
+              <linearGradient id="pFrontSheenRight" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="0" />
+                <stop offset="66%" stop-color="#cfd5df" stop-opacity="0.07" />
+                <stop offset="100%" stop-color="#e8ecf2" stop-opacity="0.15" />
+              </linearGradient>
+
+              <!-- Enemy Bottle Glass Gradients (Capped <= 48% Luminance) -->
+              <linearGradient id="eGlassShell" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#3c414a" />
+                <stop offset="8%" stop-color="#5a606b" />
+                <stop offset="16%" stop-color="#262a32" />
+                <stop offset="50%" stop-color="#16181e" />
+                <stop offset="86%" stop-color="#23272f" />
+                <stop offset="94%" stop-color="#484d58" />
+                <stop offset="100%" stop-color="#30343d" />
+              </linearGradient>
+
+              <linearGradient id="eCavityGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#0c0e12" />
+                <stop offset="18%" stop-color="#13151b" />
+                <stop offset="50%" stop-color="#171a21" />
+                <stop offset="84%" stop-color="#12141a" />
+                <stop offset="100%" stop-color="#0b0d11" />
+              </linearGradient>
+
+              <linearGradient id="eGlassBase" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#1d2027" />
+                <stop offset="45%" stop-color="#3f444e" />
+                <stop offset="72%" stop-color="#535964" />
+                <stop offset="100%" stop-color="#262a32" />
+              </linearGradient>
+
+              <!-- Sculptural High-Relief Monumental Heart Gradients -->
+              <radialGradient id="pHeartGrad" cx="28%" cy="26%" r="74%">
+                <stop offset="0%" stop-color="#eef2f8" />
+                <stop offset="22%" stop-color="#c0c8d4" />
+                <stop offset="54%" stop-color="#6c7380" />
+                <stop offset="84%" stop-color="#383d47" />
+                <stop offset="100%" stop-color="#21252d" />
+              </radialGradient>
+
+              <linearGradient id="pAortaGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#cfd6e2" />
+                <stop offset="44%" stop-color="#7c8492" />
+                <stop offset="100%" stop-color="#323741" />
+              </linearGradient>
+
+              <radialGradient id="eHeartGrad" cx="30%" cy="28%" r="72%">
+                <stop offset="0%" stop-color="#7a818f" />
+                <stop offset="34%" stop-color="#525864" />
+                <stop offset="72%" stop-color="#30343d" />
+                <stop offset="100%" stop-color="#191c22" />
+              </radialGradient>
+
+              <!-- 3D Vessel Shading Gradients -->
+              <linearGradient id="vesselGlassBody" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#8b93a0" />
+                <stop offset="14%" stop-color="#b8c0cd" />
+                <stop offset="30%" stop-color="#585f6b" />
+                <stop offset="70%" stop-color="#3d434d" />
+                <stop offset="88%" stop-color="#6b727f" />
+                <stop offset="100%" stop-color="#454b56" />
+              </linearGradient>
+
+              <linearGradient id="vesselActiveCatchBody" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#a2aab8" />
+                <stop offset="15%" stop-color="#d2d8e2" />
+                <stop offset="32%" stop-color="#666e7b" />
+                <stop offset="70%" stop-color="#464d58" />
+                <stop offset="88%" stop-color="#828a98" />
+                <stop offset="100%" stop-color="#505764" />
+              </linearGradient>
+
+              <linearGradient id="vesselHoveredGlass" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#e8edf5" stop-opacity="0.56" />
+                <stop offset="14%" stop-color="#ffffff" stop-opacity="0.48" />
+                <stop offset="32%" stop-color="#a6aebc" stop-opacity="0.24" />
+                <stop offset="68%" stop-color="#828a98" stop-opacity="0.22" />
+                <stop offset="88%" stop-color="#e2e7f0" stop-opacity="0.44" />
+                <stop offset="100%" stop-color="#c0c8d4" stop-opacity="0.50" />
+              </linearGradient>
+
+              <linearGradient id="vesselLiquidDark" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#545a65" />
+                <stop offset="22%" stop-color="#2e323b" />
+                <stop offset="100%" stop-color="#171a20" />
+              </linearGradient>
+
+              <linearGradient id="boneSculpt" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#cfd6e2" />
+                <stop offset="48%" stop-color="#969eab" />
+                <stop offset="100%" stop-color="#5b626e" />
+              </linearGradient>
+
+              <linearGradient id="enemyItemBody" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#505661" />
+                <stop offset="20%" stop-color="#666d7a" />
+                <stop offset="55%" stop-color="#343841" />
+                <stop offset="88%" stop-color="#474c57" />
+                <stop offset="100%" stop-color="#2c3038" />
+              </linearGradient>
+
+              <!-- Bottom Ambient Pool Gradients -->
+              <linearGradient id="pPoolBody" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#3c414b" stop-opacity="0.46" />
+                <stop offset="28%" stop-color="#20242c" stop-opacity="0.54" />
+                <stop offset="100%" stop-color="#0d0f13" stop-opacity="0.68" />
+              </linearGradient>
+
+              <linearGradient id="ePoolBody" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#2a2e36" stop-opacity="0.50" />
+                <stop offset="32%" stop-color="#171a20" stop-opacity="0.64" />
+                <stop offset="100%" stop-color="#0b0c10" stop-opacity="0.78" />
+              </linearGradient>
+
+              <!-- Individual Legal Target Tile Luminance Fill -->
+              <linearGradient id="targetTileFill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.44" />
+                <stop offset="50%" stop-color="#edf1f8" stop-opacity="0.32" />
+                <stop offset="100%" stop-color="#d8dfe9" stop-opacity="0.40" />
+              </linearGradient>
+
+              <!-- Clip Paths for Wide-Mouth Bottle Interior Chambers -->
+              <!-- Player Wide-Mouth Jar: Outer x=248..696 (w=448), Wide Neck Inner x=356..588 (w=232), Mouth y=310, Grid y=384..754 -->
+              <clipPath id="pInnerClip">
+                <path d="M 356 318 L 356 340 C 356 364 266 356 266 388 L 266 742 C 266 758 278 762 298 762 L 646 762 C 666 762 678 758 678 742 L 678 388 C 678 356 588 364 588 340 L 588 318 Z" />
+              </clipPath>
+
+              <!-- Enemy Wide-Mouth Jar: Outer x=985..1359 (w=374), Wide Neck Inner x=1076..1268 (w=192), Mouth y=368, Grid y=438..738 -->
+              <clipPath id="eInnerClip">
+                <path d="M 1076 375 L 1076 394 C 1076 414 1001 408 1001 438 L 1001 728 C 1001 740 1012 744 1028 744 L 1316 744 C 1332 744 1343 740 1343 728 L 1343 438 C 1343 408 1268 414 1268 394 L 1268 375 Z" />
+              </clipPath>
+
+              <!-- Filters -->
+              <filter id="hoverLiftShadow" x="-20%" y="-20%" width="140%" height="150%">
+                <feDropShadow dx="3" dy="7" stdDeviation="3.5" flood-color="#030406" flood-opacity="0.65" />
+              </filter>
+
+              <filter id="heartDepthShadow" x="-25%" y="-20%" width="150%" height="150%">
+                <feDropShadow dx="0" dy="14" stdDeviation="12" flood-color="#020305" flood-opacity="0.78" />
+              </filter>
+
+              <filter id="tileCrispGlow" x="-16%" y="-16%" width="132%" height="132%">
+                <feGaussianBlur stdDeviation="2.6" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+
+              <filter id="underwaterGlow" x="-30%" y="-30%" width="160%" height="160%">
+                <feGaussianBlur stdDeviation="2.8" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </defs>
+
+            <!-- ===================================================================== -->
+            <!-- LAYER 1: COMPLETE GRAYSCALE COMPOSITION (DETAILED SCENE)              -->
+            <!-- ===================================================================== -->
+            <g class="layer-detailed-scene">
+              <!-- 1.1 Deep Arena Backdrop & Alchemy Tabletop Plane -->
+              <rect x="0" y="0" width="1600" height="900" fill="url(#arenaBg)" />
+
+              <!-- Unified atmospheric column spotlight wrapping BOTH Giant Player Heart AND Bottle as ONE visual centerpiece! -->
+              <ellipse cx="472" cy="405" rx="340" ry="390" fill="url(#playerStageGlow)" />
+
+              <!-- Grounded dark stone tabletop surface beneath both bottles (y=750..794) -->
+              <path d="M 0 750 L 1600 750 L 1600 794 L 0 794 Z" fill="url(#tableSurface)" />
+              <line x1="72" y1="750" x2="1528" y2="750" stroke="#2c313b" stroke-width="1" opacity="0.68" />
+              <!-- Subtle confrontational tabletop axis groove linking both bottle footings (keeps air corridor clean!) -->
+              <line x1="690" y1="770" x2="994" y2="770" stroke="#262b34" stroke-width="1.2" opacity="0.55" />
+              <polygon points="840,766 846,770 840,774 834,770" fill="#323844" opacity="0.7" />
+
+              <!-- Restrained perimeter frame & top phase strip -->
+              <path d="M 28 34 L 28 20 L 68 20 M 1532 20 L 1572 20 L 1572 34" fill="none" stroke="#2f343e" stroke-width="1.2" />
+              <line x1="68" y1="20" x2="722" y2="20" stroke="#20242c" stroke-width="1" />
+              <line x1="878" y1="20" x2="1532" y2="20" stroke="#20242c" stroke-width="1" />
+              <g font-family="Georgia, 'Times New Roman', serif" font-size="14" letter-spacing="5" text-anchor="middle" fill="#828996">
+                <text x="800" y="26">PREPARE</text>
+              </g>
+              <polygon points="734,20 740,16 746,20 740,24" fill="#484e5b" />
+              <polygon points="854,20 860,16 866,20 860,24" fill="#484e5b" />
+
+              <!-- ================================================================= -->
+              <!-- 1.2 RIGHT SIDE: MONUMENTAL ENEMY HEART + ENEMY BOTTLE             -->
+              <!-- Center X = 1172, Bottle X = 985..1359 (374px), Grid = 300x300     -->
+              <!-- ================================================================= -->
+              <g id="enemy-zone">
+                <!-- Ground shadow on table -->
+                <ellipse cx="1172" cy="762" rx="194" ry="16" fill="url(#contactShadow)" opacity="0.82" />
+
+                <!-- MONUMENTAL ENEMY ANATOMICAL HEART (~1.85x scale: ~166px wide x ~204px tall, capped <= 48% luminance!) -->
+                <!-- Center (1172, 234), top arterial tips y ≈ 134, apex y ≈ 325, drip y ≈ 334 -> Enemy Mouth y = 366 -->
+                <g id="enemy-heart" transform="translate(1172, 234) scale(1.85)" filter="url(#heartDepthShadow)">
+                  <!-- Superior vena cava (mirror-angled to face Player across the center corridor) -->
+                  <path d="M 15 -23 L 22 -42 L 32 -38 L 24 -18 Z" fill="#2b2f38" stroke="#535964" stroke-width="0.95" />
+                  <ellipse cx="27" cy="-40" rx="5.2" ry="1.9" transform="rotate(20 27 -40)" fill="#14161b" stroke="#585f6b" stroke-width="0.8" />
+                  <!-- Ascending aortic arch + 3 sculpted severed arterial stubs -->
+                  <path d="M -5 -26 C -4 -45 7 -52 18 -46 C 24 -43 25 -34 21 -26 L 12 -24 C 13 -32 12 -39 6 -40 C 0 -40 -1 -32 0 -23 Z"
+                        fill="#393e48" stroke="#626976" stroke-width="1" />
+                  <path d="M 1 -47 L -1 -54 L 4 -55 L 6 -48 M 8 -47 L 9 -54 L 14 -53 L 13 -45 M 15 -44 L 19 -50 L 23 -48 L 20 -40"
+                        fill="#323740" stroke="#595f6b" stroke-width="0.8" />
+                  <!-- Pulmonary artery trunk crossing upper-left -->
+                  <path d="M -4 -22 C -15 -28 -27 -27 -33 -19 L -27 -12 C -19 -17 -11 -18 -4 -13 Z" fill="#2f333c" stroke="#575d69" stroke-width="0.95" />
+                  <ellipse cx="-30" cy="-15.5" rx="2.7" ry="4.8" transform="rotate(-30 -30 -15.5)" fill="#121419" stroke="#5a616e" stroke-width="0.8" />
+                  <!-- Main sculpted asymmetric ventricular body tapering down to apex at (0, +48) -->
+                  <path d="M 13 -25 C 28 -22 37 -9 35 7 C 32 23 15 37 2.5 48 C 0.5 50 -0.5 50 -2.5 48 C -18 36 -37 18 -39 -3 C -40 -20 -27 -30 -10 -27 C -2 -26 6 -26 13 -25 Z"
+                        fill="url(#eHeartGrad)" stroke="#686f7c" stroke-width="1.15" />
+                  <!-- Anatomical auricle ridge, deep interventricular sulcus & branching coronary furrows -->
+                  <path d="M 27 -11 C 19 -15 10 -13 6 -6" fill="none" stroke="#1c1f26" stroke-width="1.4" stroke-linecap="round" />
+                  <path d="M 5 -23 C 3 -5 -4 14 -12 33" fill="none" stroke="#1b1e25" stroke-width="1.8" stroke-linecap="round" opacity="0.85" />
+                  <path d="M -1 3 C 10 6 19 13 24 22 M -4 12 C -15 12 -25 7 -31 -1 M 2 -8 C -9 -10 -19 -14 -26 -20"
+                        fill="none" stroke="#21252d" stroke-width="1.05" stroke-linecap="round" opacity="0.72" />
+                  <!-- Subtle upper-left ventricular key plane + subtle right rim separation -->
+                  <path d="M -27 -12 C -29 2 -22 16 -12 27" fill="none" stroke="#858c99" stroke-width="1.5" stroke-linecap="round" opacity="0.34" />
+                  <ellipse cx="-16" cy="-11" rx="8" ry="5" transform="rotate(20 -16 -11)" fill="#929aa8" opacity="0.16" />
+                  <path d="M 28 -7 C 31 5 25 18 14 29" fill="none" stroke="#666d7a" stroke-width="1" stroke-linecap="round" opacity="0.32" />
+                  <!-- Dripping lower apex cone -->
+                  <path d="M -5 46 C -3 51 -1.5 54 0 57 C 1.5 54 3 51 5 46 Z" fill="#636a77" />
+                </g>
+
+                <!-- Enemy Integrated HUD Pill (carries OPPONENT header cleanly beside enlarged heart!) -->
+                <g transform="translate(1254, 188)" opacity="0.74">
+                  <polyline points="-18,30 0,14 10,14" fill="none" stroke="#4a505c" stroke-width="1.2" />
+                  <text x="12" y="-12" font-size="10.5" letter-spacing="2.4" fill="#636a77" font-weight="600">OPPONENT</text>
+                  <rect x="10" y="-4" width="90" height="40" rx="4" fill="#111318" stroke="#333843" stroke-width="1.15" />
+                  <text x="22" y="13" font-size="11.5" fill="#7c8390" font-family="Consolas, monospace" font-weight="600">60 / 60</text>
+                  <text x="22" y="28" font-size="10" fill="#5b626e" font-family="Consolas, monospace">&gt;&gt; 1.8/s</text>
+                </g>
+
+                <!-- Quiet pre-battle drip thread from Giant Enemy Heart into Enemy Wide Mouth -->
+                <line x1="1172" y1="336" x2="1172" y2="375" stroke="#5b626e" stroke-width="2.6" stroke-dasharray="6 5" opacity="0.75" />
+
+                <!-- Enemy Wide-Mouth Jar Outer Thick Glass Shell (x=985..1359, Wide Neck x=1065..1279, y=368..758) -->
+                <path d="M 1065 368 L 1065 392 C 1065 412 985 406 985 442 L 985 734 C 985 750 1000 758 1022 758 L 1322 758 C 1344 758 1359 750 1359 734 L 1359 442 C 1359 406 1279 412 1279 392 L 1279 368 Z"
+                      fill="url(#eGlassShell)" stroke="#505662" stroke-width="2" />
+
+                <!-- Enemy Wide-Mouth Jar Recessed Inner Cavity -->
+                <path d="M 1076 375 L 1076 394 C 1076 414 1001 408 1001 438 L 1001 728 C 1001 740 1012 744 1028 744 L 1316 744 C 1332 744 1343 740 1343 728 L 1343 438 C 1343 408 1268 414 1268 394 L 1268 375 Z"
+                      fill="url(#eCavityGrad)" stroke="#2e333c" stroke-width="1.2" />
+
+                <!-- Enemy Thick Glass Base Punt -->
+                <path d="M 995 736 C 997 748 1009 752 1026 752 L 1318 752 C 1335 752 1347 748 1349 736 L 1349 744 C 1347 754 1334 758 1316 758 L 1028 758 C 1010 758 997 754 995 744 Z"
+                      fill="url(#eGlassBase)" opacity="0.85" />
+
+                <!-- Enemy 5x5 Inner Grid & Distinct Enemy Loadout (x=1022..1322, y=438..738, cell=60) -->
+                <g id="enemy-grid" clip-path="url(#eInnerClip)">
+                  <rect x="1032" y="446" width="280" height="282" fill="#0d0f14" opacity="0.65" stroke="#22262f" stroke-width="0.9" />
+                  <g stroke="#22262f" stroke-width="0.9" opacity="0.65">
+                    <line x1="1022" y1="438" x2="1032" y2="446" />
+                    <line x1="1322" y1="438" x2="1312" y2="446" />
+                    <line x1="1022" y1="738" x2="1032" y2="728" />
+                    <line x1="1322" y1="738" x2="1312" y2="728" />
+                  </g>
+
+                  <!-- Vertical cell lines -->
+                  <g stroke="#282c35" stroke-width="1">
+                    <line x1="1022" y1="438" x2="1022" y2="738" />
+                    <line x1="1082" y1="438" x2="1082" y2="738" />
+                    <line x1="1142" y1="438" x2="1142" y2="738" />
+                    <line x1="1202" y1="438" x2="1202" y2="738" />
+                    <line x1="1262" y1="438" x2="1262" y2="738" />
+                    <line x1="1322" y1="438" x2="1322" y2="738" />
+                  </g>
+                  <!-- Horizontal glass shelf ledges -->
+                  <g>
+                    <line x1="1022" y1="438" x2="1322" y2="438" stroke="#282c35" stroke-width="1" />
+                    <line x1="1022" y1="498" x2="1322" y2="498" stroke="#303540" stroke-width="1.2" />
+                    <line x1="1022" y1="558" x2="1322" y2="558" stroke="#303540" stroke-width="1.2" />
+                    <line x1="1022" y1="618" x2="1322" y2="618" stroke="#303540" stroke-width="1.2" />
+                    <line x1="1022" y1="678" x2="1322" y2="678" stroke="#303540" stroke-width="1.2" />
+                    <line x1="1022" y1="738" x2="1322" y2="738" stroke="#353b46" stroke-width="1.4" />
+                  </g>
+
+                  <!-- DISTINCT ENEMY BUILD -->
+                  <!-- Enemy (R1, C5): Clean Relic Cross -->
+                  <g transform="translate(1292, 468)" opacity="0.66">
+                    <line x1="0" y1="-30" x2="0" y2="-14" stroke="#4f5561" stroke-width="1" />
+                    <polygon points="-4.5,-14 4.5,-14 5.5,-5.5 14,-4.5 14,4.5 5.5,5.5 4.5,14 -4.5,14 -5.5,5.5 -14,4.5 -14,-4.5 -5.5,-5.5" fill="#636a76" stroke="#7d8492" stroke-width="1" />
+                    <circle cx="0" cy="0" r="2.6" fill="#282c34" />
+                  </g>
+
+                  <!-- Enemy (R2, C2..C3): Horizontal 2x1 Heavy Dam Vat -->
+                  <g transform="translate(1089, 507)">
+                    <ellipse cx="53" cy="46" rx="48" ry="4.5" fill="#060709" opacity="0.7" />
+                    <path d="M 5 10 L 101 10 L 96 42 C 94 46 86 48 53 48 C 20 48 12 46 10 42 Z" fill="url(#enemyItemBody)" stroke="#5c6370" stroke-width="1.25" />
+                    <ellipse cx="53" cy="10" rx="48" ry="6.2" fill="#1e222a" stroke="#6b7280" stroke-width="1.15" />
+                    <rect x="18" y="24" width="70" height="12" rx="2.5" fill="#21252e" opacity="0.82" />
+                  </g>
+
+                  <!-- Enemy (R3..R4, C5): VERTICAL 1x2 Tall Pillar Vessel -->
+                  <g transform="translate(1271, 565)">
+                    <ellipse cx="21" cy="107" rx="19" ry="3.8" fill="#060709" opacity="0.72" />
+                    <path d="M 5 9 L 37 9 L 39 100 C 39 105 34 108 21 108 C 8 108 3 105 3 100 Z" fill="url(#enemyItemBody)" stroke="#5c6370" stroke-width="1.25" />
+                    <ellipse cx="21" cy="9" rx="16" ry="4.8" fill="#1c2027" stroke="#6b7280" stroke-width="1.15" />
+                    <path d="M 8 49 L 34 49 L 35 98 C 35 102 29 104 21 104 C 13 104 7 102 7 98 Z" fill="#20242c" opacity="0.85" />
+                    <line x1="10" y1="22" x2="10" y2="90" stroke="#767d8b" stroke-width="1.3" opacity="0.38" />
+                  </g>
+
+                  <!-- Enemy (R3, C1): Small 1x1 Beaker -->
+                  <g transform="translate(1032, 568)">
+                    <ellipse cx="20" cy="44" rx="16" ry="3.6" fill="#060709" opacity="0.68" />
+                    <path d="M 4 9 L 36 9 L 32 41 C 31 44 26 46 20 46 C 14 46 9 44 8 41 Z" fill="url(#enemyItemBody)" stroke="#565d6a" stroke-width="1.15" />
+                    <ellipse cx="20" cy="9" rx="16" ry="4.3" fill="#1d2129" stroke="#666d7a" stroke-width="1.05" />
+                  </g>
+
+                  <!-- Enemy (R4, C2..C3): Horizontal 2x1 Cannon Trough -->
+                  <g transform="translate(1089, 628)">
+                    <ellipse cx="53" cy="44" rx="48" ry="4.5" fill="#060709" opacity="0.7" />
+                    <path d="M 5 9 L 101 9 L 96 41 C 94 44 86 46 53 46 C 20 46 12 44 10 41 Z" fill="url(#enemyItemBody)" stroke="#59606d" stroke-width="1.25" />
+                    <ellipse cx="53" cy="9" rx="48" ry="5.8" fill="#1c2028" stroke="#666d7a" stroke-width="1.1" />
+                    <path d="M 13 22 L 93 22 L 90 39 C 88 42 80 43 53 43 C 26 43 18 42 16 39 Z" fill="#20242d" />
+                  </g>
+
+                  <!-- Enemy Bottom Translucent Dark Liquid Pool (y ≈ 674..746) -->
+                  <path d="M 1001 674 Q 1086 670 1172 674 T 1343 674 L 1343 746 L 1001 746 Z" fill="url(#ePoolBody)" />
+                  <path d="M 1001 674 Q 1086 670 1172 674 T 1343 674" fill="none" stroke="#626976" stroke-width="1.6" opacity="0.68" />
+
+                  <!-- Enemy (R5, C2) & (R5, C4): Submerged Relics -->
+                  <g transform="translate(1112, 709)" opacity="0.72">
+                    <ellipse cx="0" cy="12" rx="14" ry="3.2" fill="#050608" />
+                    <ellipse cx="0" cy="3.5" rx="13.5" ry="7.8" fill="none" stroke="#535965" stroke-width="4" />
+                    <ellipse cx="0" cy="2" rx="13.5" ry="7.8" fill="none" stroke="#7d8492" stroke-width="1.3" />
+                  </g>
+                  <g transform="translate(1232, 709)" opacity="0.72">
+                    <ellipse cx="0" cy="12" rx="13.5" ry="3.2" fill="#050608" />
+                    <path d="M -9.5 11 L -8 -9.5 L 0 -15 L 8 -9.5 L 9.5 11 Z" fill="#323740" stroke="#6e7583" stroke-width="1.2" />
+                    <line x1="0" y1="-8" x2="0" y2="6.5" stroke="#858d9b" stroke-width="1.5" />
+                  </g>
+                </g>
+
+                <!-- Enemy Wide-Mouth Lip (3D Wide Elliptical Flared Rim, width 236px cradling the Enemy Heart!) -->
+                <g id="enemy-mouth">
+                  <path d="M 1065 386 Q 1172 397 1279 386" fill="none" stroke="#555b67" stroke-width="1.4" opacity="0.68" />
+                  <ellipse cx="1172" cy="368" rx="118" ry="15" fill="#363b44" stroke="#686f7c" stroke-width="1.8" />
+                  <ellipse cx="1172" cy="368" rx="102" ry="9.5" fill="#0d0f13" stroke="#484e59" stroke-width="1.2" />
+                  <!-- Dimmed drip passing behind the front wide lip -->
+                  <line x1="1172" y1="358" x2="1172" y2="374" stroke="#5e6573" stroke-width="2.4" stroke-dasharray="5 4" opacity="0.72" />
+                  <path d="M 1054 368 A 118 15 0 0 0 1290 368" fill="none" stroke="#6f7684" stroke-width="1.9" />
+                </g>
+
+                <!-- Enemy Subtle Front Glass Reflection along Wide-Mouth Shoulder -->
+                <path d="M 1001 438 C 1001 416 1030 410 1060 400 L 1052 418 C 1026 425 1014 432 1014 452 L 1014 724 L 1001 724 Z"
+                      fill="#ffffff" opacity="0.06" />
+              </g>
+
+              <!-- ================================================================= -->
+              <!-- 1.3 LEFT SIDE: MONUMENTAL PLAYER HEART + PLAYER BOTTLE            -->
+              <!-- Co-Equal Visual Centerpiece!                                      -->
+              <!-- Center X = 472, Heart ~205x246px, Bottle X = 248..696 (448px)     -->
+              <!-- ================================================================= -->
+              <g id="player-zone">
+                <!-- Ground shadow on table -->
+                <ellipse cx="472" cy="781" rx="236" ry="18" fill="url(#contactShadow)" />
+
+                <!-- Soft Luminous Halo Backing the Giant Heart as Upper Centerpiece -->
+                <ellipse cx="472" cy="166" rx="146" ry="138" fill="url(#heartHaloGlow)" />
+
+                <!-- MONUMENTAL PLAYER ANATOMICAL HEART (~2.10x scale: ~205px wide x ~246px tall!) -->
+                <!-- Center (472, 160), top aortic stubs y ≈ 38, muscular apex y ≈ 271, drip cone y ≈ 284 -> Bottle Mouth y = 308 -->
+                <g id="player-heart" transform="translate(472, 160) scale(2.10)" filter="url(#heartDepthShadow)">
+                  <!-- Superior Vena Cava (sculpted tubular venous trunk, upper-left) -->
+                  <path d="M -30 -21 L -38 -42 L -23 -46 L -17 -24 Z" fill="#5b626f" stroke="#c4ccd8" stroke-width="0.95" />
+                  <path d="M -33 -41 L -26 -24" stroke="#dce2ec" stroke-width="1.2" opacity="0.45" />
+                  <ellipse cx="-30.5" cy="-44" rx="7.2" ry="2.3" transform="rotate(-15 -30.5 -44)" fill="#181b22" stroke="#d0d7e3" stroke-width="0.85" />
+
+                  <!-- Ascending Aortic Arch + 3 crisp sculpted severed superior arterial trunks -->
+                  <path d="M -15 -26 C -16 -48 -2 -56 13 -50 C 22 -46 25 -35 21 -25 L 9 -23 C 11 -33 9 -40 1 -41 C -6 -42 -8 -34 -7 -24 Z"
+                        fill="url(#pAortaGrad)" stroke="#e4e9f2" stroke-width="1.05" />
+                  <!-- Three distinct arterial branches with hollow dark top rims -->
+                  <path d="M -7 -50 L -10 -58 L -3.5 -59 L -0.5 -51 M 3 -52 L 4 -60 L 10.5 -59 L 9.5 -50 M 14 -48 L 19 -55 L 24 -52 L 19 -43"
+                        fill="#78808e" stroke="#d4dbe6" stroke-width="0.8" />
+                  <ellipse cx="-6.8" cy="-58.5" rx="3.2" ry="1.1" transform="rotate(-8 -6.8 -58.5)" fill="#191c23" stroke="#dce2ec" stroke-width="0.6" />
+                  <ellipse cx="7.2" cy="-59.5" rx="3.2" ry="1.1" transform="rotate(6 7.2 -59.5)" fill="#191c23" stroke="#dce2ec" stroke-width="0.6" />
+                  <ellipse cx="21.5" cy="-53.5" rx="2.9" ry="1.1" transform="rotate(28 21.5 -53.5)" fill="#191c23" stroke="#dce2ec" stroke-width="0.6" />
+
+                  <!-- Descending / Right Pulmonary Trunk emerging cleanly from upper-right base -->
+                  <path d="M 10 -24 C 22 -30 35 -29 43 -21 L 36 -12 C 28 -18 19 -18 10 -14 Z" fill="#636a77" stroke="#cbd2de" stroke-width="0.95" />
+                  <ellipse cx="39.5" cy="-16.5" rx="3" ry="5.5" transform="rotate(30 39.5 -16.5)" fill="#171a21" stroke="#d4dbe6" stroke-width="0.8" />
+
+                  <!-- Main Monumental Sculpted Asymmetric Ventricular Mass (powerfully sweeping down to apex at (0, +53)) -->
+                  <path d="M -17 -27 C -34 -24 -45 -9 -42 10 C -39 29 -19 43 -3 53 C -1 55 1 55 3 53 C 22 40 43 20 45 -4 C 47 -22 32 -33 13 -30 C 3 -29 -7 -29 -17 -27 Z"
+                        fill="url(#pHeartGrad)" stroke="#eef2f8" stroke-width="1.35" />
+
+                  <!-- Soft Sculpted Upper-Left Auricle Crease (organic collar fold, no eye-like oval) -->
+                  <path d="M -39 -12 C -31 -19 -20 -23 -10 -22" fill="none" stroke="#363c48" stroke-width="1.4" stroke-linecap="round" opacity="0.72" />
+                  <path d="M -35 -6 C -27 -11 -18 -13 -11 -12" fill="none" stroke="#4c5361" stroke-width="0.95" stroke-linecap="round" opacity="0.55" />
+
+                  <!-- Deep Sculpted Anterior Interventricular Sulcus + Descending Coronary Vessels -->
+                  <path d="M -6 -25 C -4 -5 4 17 14 37" fill="none" stroke="#232730" stroke-width="2" stroke-linecap="round" opacity="0.86" />
+                  <path d="M -4 -23 C -2 -4 6 17 15 36" fill="none" stroke="#9ea6b4" stroke-width="0.7" stroke-linecap="round" opacity="0.45" />
+                  <!-- Branching Coronary Artery Furrows -->
+                  <path d="M 0 3 C -12 7 -23 15 -29 25 M 3 13 C 16 13 27 8 35 -1 M -2 -8 C 11 -10 22 -14 31 -20 M 8 24 C -2 29 -11 35 -17 41"
+                        fill="none" stroke="#2f3540" stroke-width="1.1" stroke-linecap="round" opacity="0.72" />
+                  <!-- Subtle anatomical muscle striation curves -->
+                  <path d="M -29 14 C -21 25 -12 35 -3 43 M 19 -9 C 24 3 23 17 15 29"
+                        fill="none" stroke="#444b57" stroke-width="0.75" stroke-linecap="round" opacity="0.45" />
+
+                  <!-- Bold Sculptural Key-Light Planes on Upper-Left Ventricular Dome -->
+                  <path d="M -31 -9 C -34 5 -25 21 -12 34" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" opacity="0.68" />
+                  <ellipse cx="-21" cy="-9" rx="10" ry="6.2" transform="rotate(-24 -21 -9)" fill="#ffffff" opacity="0.34" />
+                  <path d="M -11 -45 C -6 -50 2 -50 10 -46" fill="none" stroke="#ffffff" stroke-width="1.3" stroke-linecap="round" opacity="0.52" />
+                  <!-- Subtle reflected back-rim light on shadowed lower-right curve -->
+                  <path d="M 38 -5 C 40 9 32 23 18 35" fill="none" stroke="#cfd6e2" stroke-width="1.15" stroke-linecap="round" opacity="0.40" />
+
+                  <!-- Glistening Blood-Conduit Apex Funnel pointing straight into bottle mouth -->
+                  <path d="M -6.5 49 C -4.2 55 -2 58.5 0 61.5 C 2 58.5 4.2 55 6.5 49 Z" fill="#ffffff" />
+                </g>
+
+                <!-- Player Integrated Heart HUD Plate (carries PLAYER header cleanly beside the giant heart!) -->
+                <g transform="translate(580, 122)">
+                  <polyline points="-18,34 0,14 10,14" fill="none" stroke="#88909f" stroke-width="1.4" />
+                  <text x="12" y="-14" font-size="11.5" letter-spacing="2.8" fill="#a8b0be" font-weight="600">PLAYER</text>
+                  <rect x="10" y="-4" width="106" height="44" rx="5" fill="#12151b" stroke="#5b6372" stroke-width="1.4" />
+                  <path d="M 24 6 C 24 6 29 12 29 15 A 5 5 0 1 1 19 15 C 19 12 24 6 24 6 Z" fill="#dce2ec" />
+                  <text x="36" y="16" font-size="13" fill="#e8edf5" font-family="Consolas, monospace" font-weight="700">60 / 60</text>
+                  <text x="20" y="33" font-size="11" fill="#a2aab8" font-family="Consolas, monospace" font-weight="600">&gt;&gt;&gt; 2.0/s</text>
+                </g>
+
+                <!-- PLAYER WIDE-MOUTH JAR OUTER THICK GLASS BODY (x=248..696, Wide Neck x=344..600 = 256px, y=310..778) -->
+                <path d="M 344 312 L 344 338 C 344 360 248 352 248 390 L 248 748 C 248 770 266 778 296 778 L 648 778 C 678 778 696 770 696 748 L 696 390 C 696 352 600 360 600 338 L 600 312 Z"
+                      fill="url(#pGlassShell)" stroke="#a6aebc" stroke-width="2.4" />
+
+                <!-- Inner Thick Glass Wall Bevel Highlight -->
+                <path d="M 351 316 L 351 340 C 351 363 258 355 258 390 L 258 744 C 258 764 274 770 298 770 L 646 770 C 670 770 686 764 686 744 L 686 390 C 686 355 593 363 593 340 L 593 316"
+                      fill="none" stroke="#d8dee8" stroke-width="1.2" opacity="0.45" />
+
+                <!-- Heavy Optical Glass Base Punt (y = 752..778) -->
+                <path d="M 260 752 C 262 764 276 769 298 769 L 646 769 C 668 769 682 764 684 752 L 686 762 C 682 774 668 777 646 777 L 298 777 C 276 777 262 774 258 762 Z"
+                      fill="url(#pGlassBase)" opacity="0.92" />
+                <path d="M 290 772 Q 472 777 654 772" fill="none" stroke="#e4e9f2" stroke-width="1.4" opacity="0.52" />
+
+                <!-- Player Wide-Mouth Jar Recessed Inner Cavity (Z1) -->
+                <path d="M 356 318 L 356 340 C 356 364 266 356 266 388 L 266 742 C 266 758 278 762 298 762 L 646 762 C 666 762 678 758 678 742 L 678 388 C 678 356 588 364 588 340 L 588 318 Z"
+                      fill="url(#pCavityGrad)" stroke="#4a515e" stroke-width="1.4" />
+
+                <!-- External Etched Volume Scale Ticks (BTL-0001: 50L / 40L / 30L / 20L / 10L) -->
+                <g id="bottle-graduations" font-family="Consolas, monospace" font-size="9.5" fill="#777f8d" opacity="0.78">
+                  <line x1="252" y1="384" x2="269" y2="384" stroke="#88909e" stroke-width="1.4" />
+                  <text x="242" y="388" text-anchor="end">50L</text>
+                  <line x1="252" y1="458" x2="266" y2="458" stroke="#767e8b" stroke-width="1.2" />
+                  <text x="242" y="462" text-anchor="end">40L</text>
+                  <line x1="252" y1="532" x2="266" y2="532" stroke="#767e8b" stroke-width="1.2" />
+                  <text x="242" y="536" text-anchor="end">30L</text>
+                  <line x1="252" y1="606" x2="266" y2="606" stroke="#767e8b" stroke-width="1.2" />
+                  <text x="242" y="610" text-anchor="end">20L</text>
+                  <line x1="252" y1="680" x2="269" y2="680" stroke="#a0a8b6" stroke-width="1.5" />
+                  <text x="242" y="684" text-anchor="end" fill="#a0a8b6">10L</text>
+                </g>
+
+                <!-- =============================================================== -->
+                <!-- PLAYER INNER CHAMBER CONTENT (CLIPPED TO INNER GLASS CAVITY)    -->
+                <!-- 5x5 Exact Square Grid: x = 287..657, y = 384..754, cell = 74px  -->
+                <!-- =============================================================== -->
+                <g id="player-interior" clip-path="url(#pInnerClip)">
+                  <!-- 3D RECESSED REAR GLASS CHAMBER DEPTH -->
+                  <rect x="300" y="393" width="344" height="348" fill="url(#pBackWallGrad)" stroke="#2c313b" stroke-width="1" />
+                  <g stroke="#333945" stroke-width="1.1" opacity="0.72">
+                    <line x1="287" y1="384" x2="300" y2="393" />
+                    <line x1="657" y1="384" x2="644" y2="393" />
+                    <line x1="287" y1="754" x2="300" y2="741" />
+                    <line x1="657" y1="754" x2="644" y2="741" />
+                  </g>
+                  <ellipse cx="472" cy="752" rx="180" ry="11" fill="#232832" opacity="0.45" />
+
+                  <!-- Delicate Blown-Glass Internal Shelf Ledges + Etched 5x5 Grid -->
+                  <g id="player-grid-rack">
+                    <g stroke="#393f4b" stroke-width="1.15" opacity="0.82">
+                      <line x1="287" y1="384" x2="287" y2="754" />
+                      <line x1="361" y1="384" x2="361" y2="754" />
+                      <line x1="435" y1="384" x2="435" y2="754" />
+                      <line x1="509" y1="384" x2="509" y2="754" />
+                      <line x1="583" y1="384" x2="583" y2="754" />
+                      <line x1="657" y1="384" x2="657" y2="754" />
+                    </g>
+                    <g>
+                      <line x1="287" y1="384" x2="657" y2="384" stroke="#454c5a" stroke-width="1.2" />
+                      <!-- Row 1 shelf (y=458) -->
+                      <polygon points="300,453 644,453 657,458 287,458" fill="#272c36" opacity="0.42" />
+                      <line x1="287" y1="458" x2="657" y2="458" stroke="#586070" stroke-width="1.5" />
+                      <line x1="287" y1="460" x2="657" y2="460" stroke="#090b0f" stroke-width="1.6" opacity="0.78" />
+                      <!-- Row 2 shelf (y=532) -->
+                      <polygon points="300,527 644,527 657,532 287,532" fill="#272c36" opacity="0.42" />
+                      <line x1="287" y1="532" x2="657" y2="532" stroke="#586070" stroke-width="1.5" />
+                      <line x1="287" y1="534" x2="657" y2="534" stroke="#090b0f" stroke-width="1.6" opacity="0.78" />
+                      <!-- Row 3 shelf (y=606) -->
+                      <polygon points="300,601 644,601 657,606 287,606" fill="#272c36" opacity="0.42" />
+                      <line x1="287" y1="606" x2="657" y2="606" stroke="#586070" stroke-width="1.5" />
+                      <line x1="287" y1="608" x2="657" y2="608" stroke="#090b0f" stroke-width="1.6" opacity="0.78" />
+                      <!-- Row 4 shelf (y=680) -->
+                      <polygon points="300,675 644,675 657,680 287,680" fill="#272c36" opacity="0.35" />
+                      <line x1="287" y1="680" x2="657" y2="680" stroke="#5a6373" stroke-width="1.4" />
+                      <!-- Row 5 floor (y=754) -->
+                      <line x1="287" y1="754" x2="657" y2="754" stroke="#5d6676" stroke-width="1.8" />
+                    </g>
+                    <g stroke="#6c7484" stroke-width="1" opacity="0.45">
+                      <path d="M 357 458 L 365 458 M 361 454 L 361 462" />
+                      <path d="M 431 458 L 439 458 M 435 454 L 435 462" />
+                      <path d="M 505 458 L 513 458 M 509 454 L 509 462" />
+                      <path d="M 579 458 L 587 458 M 583 454 L 583 462" />
+                      <path d="M 357 532 L 365 532 M 361 528 L 361 536" />
+                      <path d="M 431 532 L 439 532 M 435 528 L 435 536" />
+                      <path d="M 505 532 L 513 532 M 509 528 L 509 536" />
+                      <path d="M 579 532 L 587 532 M 583 528 L 583 536" />
+                      <path d="M 357 606 L 365 606 M 361 602 L 361 610" />
+                      <path d="M 431 606 L 439 606 M 435 602 L 435 610" />
+                      <path d="M 505 606 L 513 606 M 509 602 L 509 610" />
+                      <path d="M 579 606 L 587 606 M 583 602 L 583 610" />
+                    </g>
+                  </g>
+
+                  <!-- =========================================================== -->
+                  <!-- PLACED 3D OBJECTS INSIDE PLAYER BOTTLE (LAYER Z2)           -->
+                  <!-- =========================================================== -->
+
+                  <!-- (R1, C1) RLC-0001 Clean Sanctum Sigil (center 324, 421) -->
+                  <g id="item-r1c1-clean-sigil" transform="translate(324, 421)">
+                    <line x1="0" y1="-58" x2="0" y2="-18" stroke="#6f7786" stroke-width="1.25" stroke-dasharray="3 2" />
+                    <circle cx="0" cy="-18" r="2.4" fill="#929aa8" stroke="#313640" stroke-width="1" />
+                    <circle cx="0" cy="0" r="23" fill="#cfd6e2" opacity="0.08" />
+                    <g transform="translate(4, 5)" opacity="0.58">
+                      <polygon points="-4.5,-17.5 4.5,-17.5 6.5,-6.5 17.5,-4.5 17.5,4.5 6.5,6.5 4.5,17.5 -4.5,17.5 -6.5,6.5 -17.5,4.5 -17.5,-4.5 -6.5,-6.5" fill="#06070a" />
+                    </g>
+                    <polygon points="-4.5,-17.5 4.5,-17.5 6.5,-6.5 17.5,-4.5 17.5,4.5 6.5,6.5 4.5,17.5 -4.5,17.5 -6.5,6.5 -17.5,4.5 -17.5,-4.5 -6.5,-6.5"
+                             fill="#b6becb" stroke="#dce2ec" stroke-width="1.25" />
+                    <polygon points="0,0 4.5,-17.5 6.5,-6.5 17.5,-4.5 17.5,4.5 6.5,6.5 4.5,17.5 0,0" fill="#7c8492" opacity="0.5" />
+                    <polygon points="0,-8 8,0 0,8 -8,0" fill="#dce2ec" stroke="#5d6472" stroke-width="0.95" />
+                    <circle cx="0" cy="0" r="2.5" fill="#3a404b" />
+                  </g>
+
+                  <!-- (R2, C1) VSL-0002 Clotting Ward Cup (x=287..361, y=458..532) -->
+                  <g id="item-r2c1-ward-cup" transform="translate(294, 466)">
+                    <ellipse cx="34" cy="58" rx="23" ry="6.5" fill="#050608" opacity="0.55" />
+                    <ellipse cx="30" cy="62" rx="25" ry="5" fill="#040507" opacity="0.86" />
+                    <path d="M 11 54 L 49 54 L 53 61 C 53 64 44 65 30 65 C 16 65 7 64 7 61 Z" fill="#525965" stroke="#8b93a0" stroke-width="1.05" />
+                    <path d="M 7 13 L 53 13 L 48 54 C 47 58 40 60 30 60 C 20 60 13 58 12 54 Z" fill="url(#vesselGlassBody)" stroke="#aeb6c4" stroke-width="1.35" />
+                    <path d="M 9 30 Q 30 35 51 30 L 50 37 Q 30 42 10 37 Z" fill="#343943" opacity="0.76" />
+                    <path d="M 9 30 Q 30 35 51 30" fill="none" stroke="#b6becb" stroke-width="0.95" opacity="0.58" />
+                    <ellipse cx="30" cy="13" rx="23" ry="6.2" fill="#181c23" stroke="#c8d0dc" stroke-width="1.5" />
+                    <ellipse cx="30" cy="14" rx="18" ry="4" fill="#0e1116" />
+                    <path d="M 14 19 L 17 51" stroke="#e4e9f2" stroke-width="2" stroke-linecap="round" opacity="0.42" />
+                  </g>
+
+                  <!-- (R3, C2) VSL-0003 Spouted Funnel Chalice (x=361..435, y=532..606, center X=398) -->
+                  <g id="item-r3c2-spouted-chalice" transform="translate(366, 538)">
+                    <ellipse cx="35" cy="61" rx="22" ry="5.5" fill="#050608" opacity="0.58" />
+                    <ellipse cx="32" cy="64" rx="23" ry="4.6" fill="#040507" opacity="0.88" />
+                    <path d="M 14 58 L 50 58 L 53 64 C 53 66 44 67 32 67 C 20 67 11 66 11 64 Z" fill="#636a77" stroke="#a6aebc" stroke-width="1.05" />
+                    <rect x="25" y="48" width="14" height="11" rx="2" fill="#525864" stroke="#929aa8" stroke-width="0.95" />
+                    <path d="M 4 14 L 59 14 L 69 17 L 59 23 C 56 38 48 49 32 50 C 15 49 6 32 4 14 Z"
+                          fill="url(#vesselActiveCatchBody)" stroke="#d4dbe6" stroke-width="1.5" />
+                    <path d="M 9 21 L 55 21 C 52 35 45 46 32 47 C 19 46 11 35 9 21 Z" fill="url(#vesselLiquidDark)" opacity="0.84" />
+                    <ellipse cx="32" cy="14" rx="28" ry="6.5" fill="#20252e" stroke="#e4e9f2" stroke-width="1.7" />
+                    <path d="M 55 13 L 69 17 L 57 20" fill="#3a404c" stroke="#e4e9f2" stroke-width="1.4" stroke-linejoin="round" />
+                    <ellipse cx="32" cy="16.5" rx="22" ry="4.3" fill="#464d59" stroke="#cfd6e2" stroke-width="1.05" />
+                    <!-- Splash catch ripple at Col 2 center (x=398 -> local x=32) -->
+                    <ellipse cx="32" cy="16.5" rx="10" ry="2.4" fill="none" stroke="#ffffff" stroke-width="1.5" opacity="0.92" />
+                    <path d="M 11 22 C 13 31 18 39 23 43" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.5" />
+                  </g>
+
+                  <!-- (R4, C1) 1x1 Bone-Collared Alchemical Crucible (x=287..361, y=606..680) -->
+                  <g id="item-r4c1-bone-crucible" transform="translate(293, 614)">
+                    <ellipse cx="35" cy="59" rx="23" ry="5.5" fill="#050608" opacity="0.55" />
+                    <ellipse cx="31" cy="62" rx="25" ry="4.6" fill="#040507" opacity="0.86" />
+                    <path d="M 13 18 C 5 29 5 49 13 58 C 19 63 44 63 50 58 C 57 49 57 29 50 18 Z" fill="url(#vesselGlassBody)" stroke="#9ca4b2" stroke-width="1.35" />
+                    <path d="M 9 34 C 17 42 46 42 54 34 C 55 40 53 46 50 49 C 42 53 20 53 13 49 C 9 46 7 40 9 34 Z" fill="url(#boneSculpt)" stroke="#c8d0dc" stroke-width="1.05" />
+                    <circle cx="9" cy="39" r="4.1" fill="#b4bcc9" stroke="#535a67" stroke-width="0.95" />
+                    <circle cx="54" cy="39" r="4.1" fill="#88909e" stroke="#454b56" stroke-width="0.95" />
+                    <ellipse cx="31" cy="17.5" rx="18.5" ry="5.4" fill="#181c23" stroke="#c0c8d4" stroke-width="1.45" />
+                    <ellipse cx="31" cy="18.5" rx="14" ry="3.2" fill="#0e1116" />
+                    <path d="M 15 24 C 13 28 13 32 15 36" fill="none" stroke="#dce2ec" stroke-width="1.7" stroke-linecap="round" opacity="0.42" />
+                  </g>
+
+                  <!-- (R4, C3..C4) VSL-0005 Heavy Bone-Maul Trough (x=435..583, y=606..680) -->
+                  <g id="item-r4c34-heavy-trough" transform="translate(442, 616)">
+                    <ellipse cx="70" cy="57" rx="62" ry="7.2" fill="#050608" opacity="0.58" />
+                    <ellipse cx="67" cy="60" rx="64" ry="5.8" fill="#040507" opacity="0.90" />
+                    <path d="M 4 11 L 130 11 L 124 54 C 122 59 114 61 67 61 C 20 61 12 59 10 54 Z"
+                          fill="url(#vesselGlassBody)" stroke="#bcc4d0" stroke-width="1.5" />
+                    <path d="M 10 30 L 124 30 L 120 52 C 118 56 110 58 67 58 C 24 58 16 56 14 52 Z"
+                          fill="url(#vesselLiquidDark)" opacity="0.90" />
+                    <!-- Carved Gothic Bone-Maul resting obliquely inside glass trough -->
+                    <g transform="translate(67, 40) rotate(-4)" opacity="0.86">
+                      <path d="M -27 -3.5 L 40 -2.5 L 44 0 L 40 2.5 L -27 4.5 Z" fill="url(#boneSculpt)" stroke="#484e5a" stroke-width="0.95" />
+                      <rect x="-11" y="-4.5" width="4.5" height="9" rx="1" fill="#464d59" stroke="#9aa2b0" stroke-width="0.75" />
+                      <rect x="23" y="-3.5" width="4.5" height="7" rx="1" fill="#464d59" stroke="#9aa2b0" stroke-width="0.75" />
+                      <path d="M -46 -7.5 L -39 -12 L -23 -10 L -19 -3.5 L -19 4.5 L -23 10 L -40 11 L -46 6.5 Z"
+                            fill="url(#boneSculpt)" stroke="#d4dbe6" stroke-width="1" />
+                      <line x1="-39" y1="-11" x2="-39" y2="10" stroke="#5b626f" stroke-width="0.95" />
+                      <polygon points="40,-3.5 50,0 40,3.5" fill="#9ca4b2" stroke="#484e5a" stroke-width="0.85" />
+                    </g>
+                    <ellipse cx="67" cy="30" rx="57" ry="4.5" fill="#555c68" fill-opacity="0.32" stroke="#aeb6c4" stroke-width="1.15" />
+                    <ellipse cx="22" cy="13" rx="7.5" ry="2" fill="none" stroke="#dce2ec" stroke-width="1.15" opacity="0.8" />
+                    <ellipse cx="67" cy="11" rx="63" ry="7.5" fill="#1c2028" fill-opacity="0.72" stroke="#d4dbe6" stroke-width="1.7" />
+                    <ellipse cx="67" cy="12" rx="57" ry="4.8" fill="#101318" fill-opacity="0.76" />
+                    <line x1="17" y1="19" x2="20" y2="51" stroke="#eef2f8" stroke-width="2" stroke-linecap="round" opacity="0.40" />
+                    <line x1="115" y1="19" x2="112" y2="50" stroke="#cfd6e2" stroke-width="1.2" stroke-linecap="round" opacity="0.26" />
+                  </g>
+
+                  <!-- =========================================================== -->
+                  <!-- LAYER Z3: TRANSLUCENT BOTTOM AMBIENT LIQUID POOL (Row 5)    -->
+                  <!-- Meniscus at y ≈ 675; underwater relics keep V4 legibility!  -->
+                  <!-- =========================================================== -->
+                  <g id="player-bottom-pool">
+                    <path d="M 266 671 Q 472 666 678 671" fill="none" stroke="#767e8c" stroke-width="1.25" opacity="0.55" />
+                    <path d="M 266 673 Q 368 679 472 675 T 678 673 L 678 762 L 266 762 Z" fill="url(#pPoolBody)" />
+                    <g stroke="#707888" stroke-width="1" opacity="0.34">
+                      <line x1="361" y1="680" x2="361" y2="754" />
+                      <line x1="435" y1="680" x2="435" y2="754" />
+                      <line x1="509" y1="680" x2="509" y2="754" />
+                      <line x1="583" y1="680" x2="583" y2="754" />
+                    </g>
+
+                    <!-- (R5, C2) RLC-0003 Sunken Blood Stele (center 398, 719) -->
+                    <g id="item-r5c2-sunken-stele" transform="translate(398, 720)">
+                      <ellipse cx="0" cy="27" rx="23" ry="4.5" fill="#030406" opacity="0.92" />
+                      <path d="M -18.5 26 L -16 -13 L 0 -24 L 16 -13 L 18.5 26 Z" fill="#2d323c" stroke="#c8d0dc" stroke-width="1.7" />
+                      <path d="M -16 -13 L 0 -24 L 0 26 L -18.5 26 Z" fill="#464d5a" opacity="0.45" />
+                      <path d="M 0 -15.5 L 0 18.5 M -8.5 -3.5 L 0 -10.5 L 8.5 -3.5 M -7.8 8 L 0 15.5 L 7.8 8"
+                            fill="none" stroke="#dce2ec" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" filter="url(#underwaterGlow)" />
+                    </g>
+
+                    <!-- (R5, C4) Submerged Antique Ring Relic (center 546, 722) -->
+                    <g id="item-r5c4-sunken-ring" transform="translate(546, 722)">
+                      <ellipse cx="0" cy="24" rx="23" ry="5" fill="#030406" opacity="0.92" />
+                      <ellipse cx="0" cy="3.5" rx="20.5" ry="13.5" transform="rotate(-12)" fill="none" stroke="#484f5c" stroke-width="8.4" />
+                      <ellipse cx="0" cy="1.8" rx="20.5" ry="13.5" transform="rotate(-12)" fill="none" stroke="#c8d0dc" stroke-width="3.4" filter="url(#underwaterGlow)" />
+                      <path d="M -17.5 -3.5 A 20.5 13.5 -12 0 1 14 -8" fill="none" stroke="#e4e9f2" stroke-width="1.9" stroke-linecap="round" />
+                    </g>
+
+                    <!-- Front capillary meniscus -->
+                    <path d="M 266 673 Q 368 679 472 675 T 678 673 L 678 693 L 266 693 Z" fill="#2b303a" opacity="0.22" />
+                    <path d="M 266 670 C 276 676 308 677 368 677 C 442 677 526 673 614 676 C 654 677 670 675 678 670"
+                          fill="none" stroke="#d4dbe6" stroke-width="2.3" opacity="0.90" />
+                    <path d="M 292 678 Q 472 682 648 677" fill="none" stroke="#ffffff" stroke-width="1.05" opacity="0.48" />
+
+                    <!-- OVERFLOW SPLASH RIPPLES AT (R5, C5) x=620, y=675 -->
+                    <g id="pool-impact-ripples" transform="translate(620, 675)">
+                      <ellipse cx="0" cy="0" rx="26" ry="6.2" fill="none" stroke="#dfe5f0" stroke-width="1.5" opacity="0.68" />
+                      <ellipse cx="0" cy="0" rx="15.5" ry="3.7" fill="none" stroke="#ffffff" stroke-width="2.2" opacity="0.96" />
+                      <ellipse cx="0" cy="0" rx="5.8" ry="1.7" fill="#ffffff" />
+                      <circle cx="-12" cy="-8.5" r="2.2" fill="#f0f4fa" />
+                      <circle cx="10" cy="-10" r="2" fill="#f0f4fa" />
+                      <circle cx="2.5" cy="-13.5" r="1.5" fill="#ffffff" />
+                    </g>
+                  </g>
+
+                  <!-- =========================================================== -->
+                  <!-- LAYER Z4: FOCAL PEAK (V5 88%–100%)                          -->
+                  <!-- 1) TWO UNMISTAKABLY SEPARATE LEGAL DROP TILES (R2,C3)&(R2,C4)-->
+                  <!-- 2) CONTINUOUS HYDRAULIC FLOW CHAIN                          -->
+                  <!-- 3) TRANSLUCENT GHOST-PREVIEW 2x1 VESSEL (divider visible!)  -->
+                  <!-- =========================================================== -->
+
+                  <!-- 4A. TWO CRISP SEPARATE BRIGHT LEGAL TARGET TILES: (R2,C3) & (R2,C4) -->
+                  <!-- Cell 1: x=438..505 (w=67) | 8px DARK SEAM x=505..513 | Cell 2: x=513..580 (w=67) -->
+                  <g id="dual-target-cells">
+                    <!-- LEFT TARGET TILE (R2, C3) -->
+                    <rect x="438" y="461" width="67" height="68" rx="3" fill="url(#targetTileFill)" stroke="#ffffff" stroke-width="2.8" filter="url(#tileCrispGlow)" />
+                    <path d="M 444 473 L 444 467 L 451 467 M 492 467 L 499 467 L 499 473 M 444 517 L 444 523 L 451 523 M 492 523 L 499 523 L 499 517"
+                          fill="none" stroke="#ffffff" stroke-width="2" />
+                    <rect x="467" y="521" width="9" height="3.2" rx="1" fill="#ffffff" opacity="0.92" />
+
+                    <!-- RIGHT TARGET TILE (R2, C4) -->
+                    <rect x="513" y="461" width="67" height="68" rx="3" fill="url(#targetTileFill)" stroke="#ffffff" stroke-width="2.8" filter="url(#tileCrispGlow)" />
+                    <path d="M 519 473 L 519 467 L 526 467 M 567 467 L 574 467 L 574 473 M 519 517 L 519 523 L 526 523 M 567 523 L 574 523 L 574 517"
+                          fill="none" stroke="#ffffff" stroke-width="2" />
+                    <rect x="542" y="521" width="9" height="3.2" rx="1" fill="#ffffff" opacity="0.92" />
+
+                    <!-- 8px HIGH-CONTRAST DARK SEPARATION SEAM AT x=509 -->
+                    <rect x="506.2" y="457" width="5.6" height="76" fill="#090b0f" />
+                    <polygon points="509,452.5 514.5,458.5 509,464.5 503.5,458.5" fill="#ffffff" stroke="#090b0f" stroke-width="1.25" />
+                    <polygon points="509,525.5 514.5,531.5 509,537.5 503.5,531.5" fill="#ffffff" stroke="#090b0f" stroke-width="1.25" />
+                  </g>
+
+                  <!-- 4B. CONTINUOUS HYDRAULIC FLOW PATH (STITCHES GIANT HEART & BOTTLE INTO ONE VERTICAL SPINE!) -->
+                  <g id="hydraulic-flow-preview">
+                    <!-- STAGE 1 & 2: HEART -> MOUTH -> NECK -> (R1,C3) -> HOVERED 2x1 VESSEL -->
+                    <path d="M 472 314 L 472 480" fill="none" stroke="#080a0d" stroke-width="11.5" stroke-linecap="round" opacity="0.76" />
+                    <path d="M 472 314 L 472 478" fill="none" stroke="#ffffff" stroke-width="5.4" stroke-dasharray="13 7.5" stroke-linecap="round" />
+                    <path d="M 463 368 L 472 379 L 481 368" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+                    <path d="M 463 425 L 472 436 L 481 425" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+
+                    <!-- STAGE 3A: RIGHT OVERFLOW (R+1 = C5 OPEN SPILLWAY -> BOTTOM POOL SPLASH) -->
+                    <path d="M 578 480 C 605 480 620 494 620 516 L 620 673"
+                          fill="none" stroke="#080a0d" stroke-width="10.2" stroke-linecap="round" opacity="0.78" />
+                    <path d="M 578 480 C 605 480 620 494 620 516 L 620 671"
+                          fill="none" stroke="#f8fafe" stroke-width="4.7" stroke-dasharray="11.5 6.8" stroke-linecap="round" />
+                    <path d="M 612 556 L 620 566 L 628 556" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+                    <path d="M 612 622 L 620 632 L 628 622" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+
+                    <!-- STAGE 3B: LEFT OVERFLOW (L-1 = C2 CASCADE -> SPOUTED CHALICE AT R3 C2) -->
+                    <path d="M 441 480 C 414 480 398 494 398 516 L 398 553"
+                          fill="none" stroke="#080a0d" stroke-width="10.2" stroke-linecap="round" opacity="0.78" />
+                    <path d="M 441 480 C 414 480 398 494 398 516 L 398 552"
+                          fill="none" stroke="#f8fafe" stroke-width="4.7" stroke-dasharray="10.5 6.5" stroke-linecap="round" />
+                    <path d="M 390 520 L 398 530 L 406 520" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+
+                    <!-- SECONDARY SINGLE-SPOUT CASCADE FROM VSL-0003 (R3,C2) -> HEAVY TROUGH (R4,C3..C4) -->
+                    <path d="M 435 555 C 452 555 464 566 464 584 L 464 628"
+                          fill="none" stroke="#090b0f" stroke-width="6.5" stroke-linecap="round" opacity="0.62" />
+                    <path d="M 435 555 C 452 555 464 566 464 584 L 464 627"
+                          fill="none" stroke="#d4dbe6" stroke-width="2.7" stroke-dasharray="6.5 5.5" stroke-linecap="round" opacity="0.86" />
+                  </g>
+
+                  <!-- 4C. TRANSLUCENT GHOST-PREVIEW HOVERED 2x1 VESSEL (VSL-0006 Sanctum Bulwark Vat) -->
+                  <g id="hovered-2x1-vessel" transform="translate(443, 469)" filter="url(#hoverLiftShadow)">
+                    <path d="M 4 10 L 128 10 L 123 42 C 121 46 114 48 66 48 C 18 48 11 46 9 42 Z"
+                          fill="url(#vesselHoveredGlass)" stroke="#ffffff" stroke-width="2.2" />
+                    <path d="M 4 10 L -3 12 L 5 18" fill="#eef2f8" stroke="#ffffff" stroke-width="1.25" />
+                    <path d="M 128 10 L 135 12 L 127 18" fill="#eef2f8" stroke="#ffffff" stroke-width="1.25" />
+                    <!-- Center dark cell seam visible straight THROUGH translucent glass -->
+                    <line x1="66" y1="16" x2="66" y2="46" stroke="#0b0d12" stroke-width="3.6" opacity="0.74" />
+                    <line x1="66" y1="16" x2="66" y2="46" stroke="#dce2ec" stroke-width="1" stroke-dasharray="3 3" opacity="0.65" />
+                    <line x1="19" y1="19" x2="21" y2="41" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.58" />
+                    <line x1="113" y1="19" x2="111" y2="41" stroke="#e4e9f2" stroke-width="1.3" stroke-linecap="round" opacity="0.4" />
+                    <ellipse cx="66" cy="10" rx="62" ry="7.2" fill="#1e222b" fill-opacity="0.52" stroke="#ffffff" stroke-width="2.2" />
+                    <ellipse cx="66" cy="11" rx="55" ry="4.6" fill="#101318" fill-opacity="0.42" />
+                    <!-- Bright impact ripple at Column 3 entry point (x = 472 - 443 = 29) -->
+                    <ellipse cx="29" cy="11" rx="12" ry="2.9" fill="none" stroke="#ffffff" stroke-width="2" />
+                    <ellipse cx="29" cy="11" rx="4.5" ry="1.3" fill="#ffffff" />
+                  </g>
+                </g>
+
+                <!-- =============================================================== -->
+                <!-- LAYER Z5: FRONT GLASS WALL SPECULAR & WIDE-MOUTH LIP OVERLAY    -->
+                <!-- =============================================================== -->
+                <g id="player-front-glass">
+                  <!-- Front curved glass reflections hugging the wide-mouth shoulders & vertical walls -->
+                  <path d="M 264 388 C 264 362 302 357 340 347 L 332 365 C 298 373 280 380 278 402 L 278 742 C 278 750 284 756 296 758 L 276 758 C 268 754 264 748 264 740 Z"
+                        fill="url(#pFrontSheenLeft)" />
+                  <path d="M 680 388 C 680 364 646 358 610 349 L 618 366 C 646 373 664 380 666 402 L 666 742 C 666 750 660 756 650 758 L 668 758 C 676 754 680 748 680 740 Z"
+                        fill="url(#pFrontSheenRight)" />
+                  <path d="M 268 378 C 278 362 306 356 340 345" fill="none" stroke="#eef2f8" stroke-width="2.4" stroke-linecap="round" opacity="0.56" />
+                  <path d="M 676 378 C 666 363 640 356 606 346" fill="none" stroke="#cfd6e2" stroke-width="1.5" stroke-linecap="round" opacity="0.36" />
+
+                  <!-- Wide-Mouth Thick Glass Collar & Broad 3D Flared Elliptical Lip (rx=142, width 284px spanning C2-C3-C4!) -->
+                  <path d="M 344 333 Q 472 348 600 333" fill="none" stroke="#cfd6e2" stroke-width="2.1" opacity="0.68" />
+                  <path d="M 344 337 Q 472 352 600 337" fill="none" stroke="#1b1f27" stroke-width="1.6" opacity="0.72" />
+                  <!-- Outer flared thick glass rim -->
+                  <ellipse cx="472" cy="310" rx="142" ry="18" fill="url(#pNeckGrad)" stroke="#eef2f8" stroke-width="2.4" />
+                  <!-- Inner optical glass rim bevel -->
+                  <ellipse cx="472" cy="310" rx="132" ry="14.5" fill="none" stroke="#c8d0dc" stroke-width="1.1" opacity="0.55" />
+                  <!-- Wide open dark throat cavity -->
+                  <ellipse cx="472" cy="310" rx="124" ry="11.5" fill="#0d1015" stroke="#8b93a2" stroke-width="1.4" />
+
+                  <!-- CONTINUOUS BOLD POURING STREAM FROM GIANT HEART APEX (y=284) INTO WIDE GLASS MOUTH (y=316) -->
+                  <path d="M 472 284 L 472 325" fill="none" stroke="#080a0d" stroke-width="12.5" stroke-linecap="round" opacity="0.74" />
+                  <path d="M 472 284 L 472 324" fill="none" stroke="#ffffff" stroke-width="6.4" stroke-linecap="round" />
+                  <!-- Luminous throat entry catch ring inside wide mouth -->
+                  <ellipse cx="472" cy="312" rx="16" ry="3.8" fill="none" stroke="#ffffff" stroke-width="1.7" opacity="0.92" />
+                  <!-- Wide curved front glass lip arc sweeping IN FRONT OF the pouring blood stream for instant 3D hollow depth! -->
+                  <path d="M 330 310 A 142 18 0 0 0 614 310" fill="none" stroke="#181c24" stroke-width="5.2" opacity="0.55" />
+                  <path d="M 330 310 A 142 18 0 0 0 614 310" fill="none" stroke="#f2f5fa" stroke-width="2.6" />
+                </g>
+
+                <!-- HIGH-CONTRAST CURSOR POINTER -->
+                <g id="player-cursor" transform="translate(568, 511)">
+                  <path d="M 0 0 L 0 30 L 7.5 22.5 L 13 34 L 18 31 L 12.5 19.5 L 22.5 19.5 Z"
+                        fill="#ffffff" stroke="#090b0f" stroke-width="2.5" stroke-linejoin="round" />
+                </g>
+              </g>
+
+              <!-- ================================================================= -->
+              <!-- 1.4 BOTTOM BAR (LOW-LUMINANCE GROUNDED HUD DOCK, y = 794..900)    -->
+              <!-- ================================================================= -->
+              <g id="bottom-bar">
+                <rect x="0" y="794" width="1600" height="106" fill="#0d0f13" />
+                <line x1="88" y1="794" x2="1512" y2="794" stroke="#282d37" stroke-width="1.2" />
+
+                <!-- Left: STASH 4-slot tray aligned cleanly under Player Bottle (x=248..696) -->
+                <g id="stash-tray" transform="translate(248, 809)">
+                  <text x="0" y="9" font-size="10.5" letter-spacing="2.4" fill="#636b78" font-weight="600">STASH</text>
+
+                  <!-- Slot 1: Occupied (1x1 Vial + 1-cell footprint dot) -->
+                  <g transform="translate(0, 15)">
+                    <rect x="0" y="0" width="60" height="60" rx="5" fill="#14171d" stroke="#424856" stroke-width="1.4" />
+                    <path d="M 20 20 L 40 20 L 37 43 C 36 46 33 47 30 47 C 27 47 24 46 23 43 Z" fill="#747c8a" stroke="#adb5c2" stroke-width="1.1" />
+                    <ellipse cx="30" cy="20" rx="10" ry="3" fill="#20252d" stroke="#bcc4d0" stroke-width="1.1" />
+                    <rect x="47" y="48" width="4.8" height="4.8" rx="1" fill="#9ea6b4" />
+                  </g>
+
+                  <!-- Slot 2: Occupied (2x1 Trough + 2-cell footprint dots) -->
+                  <g transform="translate(72, 15)">
+                    <rect x="0" y="0" width="60" height="60" rx="5" fill="#14171d" stroke="#424856" stroke-width="1.4" />
+                    <path d="M 9 23 L 51 23 L 48 40 C 47 42 43 43 30 43 C 17 43 13 42 12 40 Z" fill="#747c8a" stroke="#adb5c2" stroke-width="1.1" />
+                    <ellipse cx="30" cy="23" rx="21" ry="3.7" fill="#20252d" stroke="#bcc4d0" stroke-width="1.1" />
+                    <rect x="40" y="48" width="4.8" height="4.8" rx="1" fill="#9ea6b4" />
+                    <rect x="47" y="48" width="4.8" height="4.8" rx="1" fill="#9ea6b4" />
+                  </g>
+
+                  <!-- Slot 3: Empty recessed slot -->
+                  <g transform="translate(144, 15)">
+                    <rect x="0" y="0" width="60" height="60" rx="5" fill="#101217" stroke="#2c313b" stroke-width="1.2" />
+                    <rect x="6" y="6" width="48" height="48" rx="3" fill="none" stroke="#1f232c" stroke-width="1" stroke-dasharray="4 4" />
+                  </g>
+
+                  <!-- Slot 4: Empty recessed slot -->
+                  <g transform="translate(216, 15)">
+                    <rect x="0" y="0" width="60" height="60" rx="5" fill="#101217" stroke="#2c313b" stroke-width="1.2" />
+                    <rect x="6" y="6" width="48" height="48" rx="3" fill="none" stroke="#1f232c" stroke-width="1" stroke-dasharray="4 4" />
+                  </g>
+
+                  <!-- [R] ROTATE keycap hint -->
+                  <g transform="translate(298, 29)">
+                    <rect x="0" y="0" width="30" height="30" rx="5" fill="#15181f" stroke="#4d5462" stroke-width="1.3" />
+                    <text x="15" y="20" text-anchor="middle" font-size="13.5" font-weight="700" fill="#aeb6c4" font-family="Consolas, monospace">R</text>
+                    <text x="40" y="20" font-size="11.5" letter-spacing="2" fill="#727a88" font-weight="600">ROTATE</text>
+                  </g>
+                </g>
+
+                <!-- Right: Restrained START BATTLE button aligned to Enemy Bottle right flank (x=1143..1359) -->
+                <g id="start-battle-btn" transform="translate(1143, 826)">
+                  <rect x="0" y="0" width="216" height="48" rx="5" fill="#191d24" stroke="#4d5462" stroke-width="1.5" />
+                  <rect x="4" y="4" width="208" height="40" rx="3" fill="none" stroke="#2e333e" stroke-width="1" />
+                  <text x="108" y="30" text-anchor="middle" font-size="13.5" letter-spacing="2.8" fill="#9ea6b4" font-weight="600">START BATTLE</text>
+                </g>
+              </g>
+            </g>
+
+            <!-- ===================================================================== -->
+            <!-- LAYER 2: BIG GRAYSCALE VALUE BLOCKS (大灰阶块面规划模式)                -->
+            <!-- ===================================================================== -->
+            <g class="layer-value-blocks">
+              <rect x="0" y="0" width="1600" height="794" fill="#101217" opacity="0.90" />
+              <!-- Center Axis Void Corridor (x=696..985, width=289px / 18.1%) -->
+              <rect x="696" y="42" width="289" height="752" fill="#07080b" stroke="#434a57" stroke-width="1.5" stroke-dasharray="8 6" />
+              <text x="840" y="410" text-anchor="middle" font-size="20" fill="#727a89" font-weight="700" letter-spacing="2">中轴留空</text>
+              <text x="840" y="438" text-anchor="middle" font-size="13" fill="#555c69">289px · 18.1%</text>
+
+              <!-- V2: Bottom Bar Block -->
+              <rect x="0" y="794" width="1600" height="106" fill="#181b21" stroke="#4b5260" stroke-width="1.5" />
+              <rect x="248" y="824" width="276" height="60" rx="4" fill="#2a2f38" />
+              <rect x="1143" y="826" width="216" height="48" rx="4" fill="#2d323d" />
+              <text x="800" y="854" text-anchor="middle" font-size="16" fill="#848c9a" font-weight="600" letter-spacing="2">底栏低亮度区（106px · 11.8%）</text>
+
+              <!-- V3: Enemy Monumental Heart + Wide-Mouth Jar Secondary Mass -->
+              <g>
+                <ellipse cx="1172" cy="234" rx="84" ry="102" fill="#525866" stroke="#747c8a" stroke-width="1.8" />
+                <path d="M 1065 368 L 1279 368 L 1279 392 C 1279 412 1359 406 1359 442 L 1359 734 C 1359 750 1344 758 1322 758 L 1022 758 C 1000 758 985 750 985 734 L 985 442 C 985 406 1065 412 1065 392 Z"
+                      fill="#2b3039" stroke="#646b79" stroke-width="2" />
+                <rect x="1022" y="438" width="300" height="300" fill="#20242c" stroke="#4e5563" stroke-width="1.2" />
+                <rect x="1022" y="674" width="300" height="64" fill="#16191f" />
+                <text x="1172" y="238" text-anchor="middle" font-size="16" fill="#9ea6b4" font-weight="700">敌心</text>
+                <text x="1172" y="576" text-anchor="middle" font-size="19" fill="#929aa8" font-weight="700">敌方宽口瓶退景块面</text>
+                <text x="1172" y="602" text-anchor="middle" font-size="12.5" fill="#747c8a">83% 尺度 · 明度 ≤48%</text>
+              </g>
+
+              <!-- V4 & V5: Player Monumental Heart + Wide-Mouth Jar CO-CENTERPIECE -->
+              <g>
+                <ellipse cx="472" cy="160" rx="102" ry="122" fill="#bcc4d2" stroke="#eef2f8" stroke-width="2.4" />
+                <path d="M 344 310 L 600 310 L 600 338 C 600 360 696 352 696 390 L 696 748 C 696 770 678 778 648 778 L 296 778 C 266 778 248 770 248 748 L 248 390 C 248 352 344 360 344 338 Z"
+                      fill="#424955" stroke="#cfd6e2" stroke-width="2.5" />
+                <rect x="287" y="384" width="370" height="370" fill="#292e37" stroke="#929aa8" stroke-width="1.5" />
+                <rect x="287" y="675" width="370" height="79" fill="#191d25" />
+                <!-- Focal peak: Dual target + pouring spine -->
+                <rect x="438" y="461" width="67" height="68" fill="#ffffff" />
+                <rect x="513" y="461" width="67" height="68" fill="#ffffff" />
+                <path d="M 472 282 L 472 461 M 580 482 L 620 516 L 620 675 M 438 482 L 398 516 L 398 553"
+                      fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" />
+                <text x="472" y="156" text-anchor="middle" font-size="18" fill="#13161c" font-weight="700">己方巨心</text>
+                <text x="472" y="178" text-anchor="middle" font-size="12" fill="#232832">共为视觉中心</text>
+                <text x="472" y="592" text-anchor="middle" font-size="19" fill="#eef2f8" font-weight="700">己方宽口主操作瓶</text>
+                <text x="472" y="616" text-anchor="middle" font-size="12.5" fill="#cfd6e2">V5 焦距：心→宽口→双格→溢流</text>
+              </g>
+            </g>
+
+            <!-- ===================================================================== -->
+            <!-- LAYER 3: STRUCTURAL GUIDES & LOCKED PROPORTION ANNOTATIONS            -->
+            <!-- ===================================================================== -->
+            <g class="layer-guides" font-family="Consolas, 'PingFang SC', sans-serif">
+              <!-- Player 5x5 column & row indices -->
+              <g font-size="11" fill="#e6ebf2" text-anchor="middle">
+                <text x="324" y="376">C1</text>
+                <text x="398" y="376">C2 (左溢流)</text>
+                <text x="472" y="376" font-weight="700">C3 (主注入)</text>
+                <text x="546" y="376">C4</text>
+                <text x="620" y="376" font-weight="700">C5 (泄水道)</text>
+              </g>
+              <g font-size="11" fill="#cfd6e2" text-anchor="start">
+                <text x="663" y="425">R1</text>
+                <text x="663" y="499" fill="#ffffff" font-weight="700">R2 ★双格</text>
+                <text x="663" y="573">R3</text>
+                <text x="663" y="647">R4</text>
+                <text x="663" y="721">R5 (浸没)</text>
+              </g>
+
+              <!-- Vertical Spine Axis on Player & Enemy -->
+              <line x1="472" y1="32" x2="472" y2="784" stroke="#ffffff" stroke-width="1" stroke-dasharray="4 4" opacity="0.45" />
+              <line x1="1172" y1="120" x2="1172" y2="764" stroke="#9aa2b0" stroke-width="1" stroke-dasharray="4 4" opacity="0.4" />
+
+              <!-- Center Corridor Reserved Combat Lanes -->
+              <rect x="696" y="42" width="289" height="744" fill="none" stroke="#7f8796" stroke-width="1.2" stroke-dasharray="6 5" opacity="0.7" />
+              <path d="M 696 156 Q 840 120 1070 218" fill="none" stroke="#d4dbe6" stroke-width="1.4" stroke-dasharray="5 5" opacity="0.65" />
+              <text x="840" y="148" text-anchor="middle" font-size="11" fill="#d4dbe6">预留：攻心上轨（战中）</text>
+              <path d="M 696 584 Q 768 556 840 584 T 985 584" fill="none" stroke="#9aa2b0" stroke-width="1.4" stroke-dasharray="5 5" opacity="0.65" />
+              <text x="840" y="608" text-anchor="middle" font-size="11" fill="#9aa2b0">预留：攻瓶下轨（战中）</text>
+
+              <!-- Reading Chain Callout Badges 1 -> 2 -> 3 -> 4 -->
+              <g font-size="11" font-weight="700">
+                <circle cx="352" cy="160" r="11" fill="#101318" stroke="#ffffff" stroke-width="1.6" />
+                <text x="352" y="164" text-anchor="middle" fill="#ffffff">1</text>
+
+                <circle cx="308" cy="310" r="11" fill="#101318" stroke="#ffffff" stroke-width="1.6" />
+                <text x="308" y="314" text-anchor="middle" fill="#ffffff">2</text>
+
+                <circle cx="420" cy="476" r="11" fill="#101318" stroke="#ffffff" stroke-width="1.6" />
+                <text x="420" y="480" text-anchor="middle" fill="#ffffff">3</text>
+
+                <circle cx="642" cy="596" r="11" fill="#101318" stroke="#ffffff" stroke-width="1.6" />
+                <text x="642" y="600" text-anchor="middle" fill="#ffffff">4</text>
+              </g>
+
+              <!-- Dimension Ticks -->
+              <g font-size="11" fill="#a8b0be">
+                <text x="124" y="510" text-anchor="middle">左留白 248px</text>
+                <text x="472" y="790" text-anchor="middle">己心 205×246 + 己瓶 448×470 (5×5=74px)</text>
+                <text x="840" y="790" text-anchor="middle">中轴 289px (18.1%)</text>
+                <text x="1172" y="790" text-anchor="middle">敌心 166×204 + 敌瓶 374×392 (5×5=60px)</text>
+                <text x="1480" y="510" text-anchor="middle">右留白 241px</text>
+              </g>
+            </g>
+          </svg>
+        </div>
+      </section>
+
+      <!-- Side-by-Side Comparison with Existing Baseline A -->
+      <section class="canvas-card compare-panel">
+        <div class="canvas-card-header">
+          <span><strong>现有基准 A</strong>（<code>baseline.png</code> · 原 Blender 平面线框稿）</span>
+          <span>1600 × 900</span>
+        </div>
+        <div class="canvas-frame" id="baselineFrame">
+          <img src="baseline.png" alt="现有构图基准 A (baseline.png)" />
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <section class="review-dock" aria-label="缩略图预览与审阅清单">
+    <div class="thumb-strip">
+      <div class="thumb-box">
+        <div class="label">
+          <span>缩略检查 · 20%（320×180）</span>
+          <span>心瓶双视觉中心 / 双格 / 读流测试</span>
+        </div>
+        <div class="thumb-viewport t320" id="thumb320"></div>
+      </div>
+      <div class="thumb-box">
+        <div class="label">
+          <span>缩略检查 · 30%（480×270）</span>
+          <span>巨型心脏体量 / 敌我主次对照</span>
+        </div>
+        <div class="thumb-viewport t480" id="thumb480"></div>
+      </div>
+    </div>
+
+    <aside class="checklist-card">
+      <h2>缩略图与构图自检结论（v5 巨心 + 宽口瓶版）</h2>
+      <ul>
+        <li><strong>宽口厚玻璃瓶承托巨型心脏</strong>：双瓶均改为宽口标本瓶形制——己瓶口外唇宽 <code>284px</code>（内口宽 <code>248px</code>，横跨 <code>C2–C4</code> 三列，占瓶宽 <code>63%</code>），敌瓶口外唇宽 <code>236px</code>；既物理契合多注水口心脏（如双瓣裂心同时落 <code>C2/C4</code>）的规则设定，也让 <code>205×246px</code> 巨心与瓶身视觉咬合更稳重舒展。</li>
+        <li><strong>心脏与宽口瓶共为视觉中心</strong>：己方巨心与宽口主瓶在左侧构成纵贯双视觉核心，敌方巨心（<code>166×204px</code>）与宽口敌瓶在右侧以 <code>≤48%</code> 明度形成沉稳对峙，中轴留空保持 <code>289px (18.1%)</code>。</li>
+        <li><strong>20% 缩略图仍一眼分辨恰好两格可落位</strong>：<code>(R2, C3)</code> 与 <code>(R2, C4)</code> 维持两块独立 <code>V5</code> 亮格 + <code>8px</code> 深暗分界缝与上下菱形缺口，半透明悬停 <code>2×1</code> 槽体不遮挡中缝。</li>
+        <li><strong>从巨心、宽瓶口、器物一路读到溢流</strong>：巨型心尖垂下主血柱穿入宽口内腔（宽大前口唇弧线压住血柱建立强烈前后纵深），经 <code>C3</code> 虚流落入悬停双格槽后守恒双劈——左落斜嘴导流杯续导骨锤槽，右沿 <code>C5</code> 泄水道直坠瓶底液面激起水花。</li>
+      </ul>
+      <div class="value-scale">
+        <span class="swatch"><i style="background:#0c0e12"></i>V1 暗幕/中轴 (5–11%)</span>
+        <span class="swatch"><i style="background:#262a33"></i>V2 底栏/退景腔体 (13–26%)</span>
+        <span class="swatch"><i style="background:#646b78"></i>V3 瓶壁/静置器物/敌方心瓶上限 (30–48%)</span>
+        <span class="swatch"><i style="background:#bfc6d2"></i>V4 己方巨心/液面/水下高反差圣物 (60–86%)</span>
+        <span class="swatch"><i style="background:#ffffff"></i>V5 双格落点/主血柱与溢流/悬停槽 (88–100%)</span>
+      </div>
+    </aside>
+  </section>
+
+  <script>
+    const svg = document.getElementById('compositionSvg');
+    const mainFrame = document.getElementById('mainFrame');
+    const baselineFrame = document.getElementById('baselineFrame');
+    const stageGrid = document.getElementById('stageGrid');
+    const thumb320 = document.getElementById('thumb320');
+    const thumb480 = document.getElementById('thumb480');
+
+    const btnModeFinal = document.getElementById('btnModeFinal');
+    const btnModeBlocks = document.getElementById('btnModeBlocks');
+    const btnGuides = document.getElementById('btnGuides');
+    const btnSquint = document.getElementById('btnSquint');
+    const btnCompare = document.getElementById('btnCompare');
+    const btnClean = document.getElementById('btnClean');
+    const btnExitClean = document.getElementById('btnExitClean');
+    const btnExport = document.getElementById('btnExport');
+
+    function makeScopedSvg(prefix) {
+      let html = svg.outerHTML.replace(/id="compositionSvg"/, '');
+      const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]);
+      for (const id of new Set(ids)) {
+        const next = `${prefix}_${id}`;
+        html = html.split(`id="${id}"`).join(`id="${next}"`);
+        html = html.split(`url(#${id})`).join(`url(#${next})`);
+      }
+      return html;
+    }
+
+    function syncThumbnails() {
+      thumb320.innerHTML = makeScopedSvg('t320');
+      thumb480.innerHTML = makeScopedSvg('t480');
+      const isSquint = mainFrame.classList.contains('squint');
+      thumb320.classList.toggle('squint', isSquint);
+      thumb480.classList.toggle('squint', isSquint);
+    }
+
+    function setMode(mode) {
+      svg.classList.toggle('mode-blocks', mode === 'blocks');
+      btnModeFinal.classList.toggle('active', mode === 'final');
+      btnModeBlocks.classList.toggle('active', mode === 'blocks');
+      syncThumbnails();
+    }
+
+    btnModeFinal.addEventListener('click', () => setMode('final'));
+    btnModeBlocks.addEventListener('click', () => setMode('blocks'));
+
+    btnGuides.addEventListener('click', () => {
+      const next = !svg.classList.contains('show-guides');
+      svg.classList.toggle('show-guides', next);
+      btnGuides.classList.toggle('active', next);
+      syncThumbnails();
+    });
+
+    btnSquint.addEventListener('click', () => {
+      const next = !mainFrame.classList.contains('squint');
+      mainFrame.classList.toggle('squint', next);
+      baselineFrame.classList.toggle('squint', next);
+      btnSquint.classList.toggle('active', next);
+      syncThumbnails();
+    });
+
+    btnCompare.addEventListener('click', () => {
+      const next = !stageGrid.classList.contains('compare-active');
+      stageGrid.classList.toggle('compare-active', next);
+      btnCompare.classList.toggle('active', next);
+    });
+
+    function toggleClean(force) {
+      const next = typeof force === 'boolean' ? force : !document.body.classList.contains('clean-mode');
+      document.body.classList.toggle('clean-mode', next);
+      btnClean.classList.toggle('active', next);
+    }
+
+    btnClean.addEventListener('click', () => toggleClean());
+    btnExitClean.addEventListener('click', () => toggleClean(false));
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && document.body.classList.contains('clean-mode')) {
+        toggleClean(false);
+      }
+    });
+
+    // URL query presets (?view=clean, ?mode=blocks, ?guides=1, ?compare=1)
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('view') === 'clean') toggleClean(true);
+    if (params.get('mode') === 'blocks') setMode('blocks');
+    if (params.get('guides') === '1') {
+      svg.classList.add('show-guides');
+      btnGuides.classList.add('active');
+    }
+    if (params.get('compare') === '1') {
+      stageGrid.classList.add('compare-active');
+      btnCompare.classList.add('active');
+    }
+
+    // Export exact 1600x900 clean grayscale PNG directly from the detailed SVG layer
+    btnExport.addEventListener('click', () => {
+      const clone = svg.cloneNode(true);
+      clone.classList.remove('mode-blocks', 'show-guides');
+      clone.querySelectorAll('.layer-value-blocks, .layer-guides').forEach(el => el.remove());
+      const serialized = new XMLSerializer().serializeToString(clone);
+      const blob = new Blob([serialized], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 1600;
+        canvas.height = 900;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, 1600, 900);
+        URL.revokeObjectURL(url);
+        const link = document.createElement('a');
+        link.download = 'bloodletting-composition-candidate-1600x900.png';
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+      };
+      img.src = url;
+    });
+
+    syncThumbnails();
+  </script>
+</body>
+</html>

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <meta name="color-scheme" content="dark">
+ <title>战中美术图录 · Bloodletting</title>
+ <link rel="stylesheet" href="atlas.css">
+ <script defer src="../../../../explorations/EXP-008-ritual-table/battle-study.js"></script>
+ <script defer src="viewer.js"></script>
+</head>
+<body>
+ <header>
+  <div class="mark"><span aria-hidden="true">✦</span> BLOODLETTING</div>
+  <h1>战中美术图录</h1>
+  <nav aria-label="总览">
+   <a href="../baseline.md">美术基准</a>
+   <a id="watch" href="reel.mp4"><span aria-hidden="true">▶</span> 连看五段　00:29</a>
+  </nav>
+ </header>
+ <main>
+  <section class="spread" aria-label="美术样稿">
+   <div class="image-column">
+    <div class="stage">
+     <a id="sheet" href="plates/duel.png"><img id="picture" alt="两只黑白厚壁玻璃瓶、红色悬心及瓶内器物的正面对峙全景" src="plates/duel.png"></a>
+     <canvas hidden id="screen" width="1024" height="576" role="img" aria-label="动作试画"></canvas>
+     <video hidden id="film" playsinline muted preload="auto" controls aria-label="开场动画" poster="plates/hands.png" src="../../../../explorations/EXP-008-ritual-table/opening.mp4"></video>
+    </div>
+    <div id="player" hidden>
+     <button id="play" type="button">播放</button>
+     <button id="rewind" type="button">从头</button>
+     <input type="range" min="0" max="960" step="1" value="0" id="time" aria-label="试画秒数">
+     <output for="time" id="timing"></output>
+     <button id="slow" type="button" aria-pressed="false">慢放</button>
+    </div>
+    <div class="caption"><span id="legend">左侧为玩家，右侧为对手。两颗心分别悬在自己的瓶口上方。</span><a id="original" href="plates/duel.png">原图 ↗</a></div>
+   </div>
+   <aside>
+    <div id="number"><span id="position">01 / 08</span><span id="verdict">已采用</span></div>
+    <h2 id="heading">暗桌对峙</h2>
+    <p id="note">只让一线暖光照出桌沿。先看悬心与厚玻璃，再从心尖向下，沿着血流辨认器物和落点。</p>
+    <div id="switches" hidden></div>
+    <div id="keys" hidden></div>
+    <p id="detail"></p>
+    <div id="paths"></div>
+   </aside>
+  </section>
+  <nav id="strip" aria-label="图录选页"></nav>
+  <footer>
+   <p>2026.12.14　/　美术审阅</p>
+   <nav aria-label="参考资料">
+    <a href="../combat-rendering.md">画法分工</a>
+    <a href="../../../../explorations/EXP-008-ritual-table/README.md">设计沿革</a>
+    <a href="../reference-cards/index.html">实机参考</a>
+    <a href="../../../../explorations/EXP-007-ui-wireframes/index.html">界面灰度稿</a>
+   </nav>
+  </footer>
+  <span id="live" class="sr" role="status"></span>
+  <noscript>可直接打开上方的无声合辑和美术基准，查看样稿与画面要求。</noscript>
+ </main>
+</body>
+</html>

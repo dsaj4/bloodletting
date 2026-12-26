@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "styleId": "S10",
+  "title": "铆钉皮革仪表",
+  "representative": "h-iron-and-leather-console",
+  "defaultStyleReference": "h-iron-and-leather-console",
+  "files": [
+    {
+      "id": "h-iron-and-leather-console",
+      "path": "assets/h-iron-and-leather-console.png",
+      "kind": "output",
+      "roles": [
+        "style",
+        "identity",
+        "target"
+      ],
+      "sha256": "fafebcdd17ad5ebffc4b6943389d09f6511c0b467b344a9bf6460e7664483d73",
+      "provenance": {
+        "task": "docs/development/tasks/T-006-pixel-reference-studies/task.md"
+      }
+    }
+  ]
+}

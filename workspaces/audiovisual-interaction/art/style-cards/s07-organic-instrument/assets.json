@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "styleId": "S07",
+  "title": "血肉器械",
+  "representative": "04-organic-instrument",
+  "defaultStyleReference": "04-organic-instrument",
+  "files": [
+    {
+      "id": "04-organic-instrument",
+      "path": "assets/04-organic-instrument.png",
+      "kind": "output",
+      "roles": [
+        "style",
+        "identity",
+        "target"
+      ],
+      "sha256": "4716d0d642c16cf90668beb9f2280cda8894efd77b49f8a58277763d13039c1e",
+      "provenance": {
+        "task": "docs/development/tasks/T-008-pinterest-pixel-concepts/task.md"
+      }
+    },
+    {
+      "id": "pin-06",
+      "path": "references/pin-06.png",
+      "kind": "reference",
+      "roles": [
+        "style"
+      ],
+      "sha256": "ead129234b3f29bf359cd3add9becf6b9a1e120a291b64877f72912faf4ac293",
+      "provenance": {
+        "task": "docs/development/tasks/T-008-pinterest-pixel-concepts/task.md",
+        "url": "https://i.pinimg.com/originals/c5/97/90/c597902f203c045d3d27a91d73a11d94.png"
+      }
+    }
+  ]
+}

@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "run": "t018-core-sheets-s01",
+  "style": "S01",
+  "status": "generated",
+  "engine": "local SVG / Microsoft Edge 158.0.4370.61",
+  "model": null,
+  "seed": null,
+  "execution": {
+    "policy": "local-only",
+    "networkRequests": "blocked"
+  },
+  "bindings": [
+    {
+      "role": "composition",
+      "path": "workspaces/audiovisual-interaction/art/composition/baseline.png",
+      "sha256": "ac7ab35a70d9ad7f2a8c04510eb2e5ae0dacda2c17395757e0ffb48e848ee8e5",
+      "direction": "目视对齐战前双瓶、主次和双格流路"
+    },
+    {
+      "role": "style",
+      "path": "workspaces/audiovisual-interaction/art/style-cards/s01-silver-copperplate/style-prompt.txt",
+      "sha256": "cfd392c1c9c5665c72049afbcbb1e0ddac938063429252b725d294111838e5f2",
+      "direction": "提取银白排线、朱红和暗底"
+    },
+    {
+      "role": "style",
+      "path": "workspaces/audiovisual-interaction/art/style-cards/s01-silver-copperplate/runs/cmp-wide-v1-s01/output-s01.jpg",
+      "sha256": "3d1423628bdab52e245d5843c9117c28fad956b807d95012cd5828b9ee14287f",
+      "direction": "目视对照 S01 已有同构图稿"
+    }
+  ],
+  "parameters": {
+    "palette": "S01",
+    "stagedComposition": "prep-a-wide",
+    "combat": "static storyboards, no engine simulation"
+  },
+  "source": {
+    "path": "draw_plates.py",
+    "sha256": "1806d87f511bd3243f51e7da6ec5ee619d56c0caca19bdae911f7bd9e92daa44"
+  },
+  "files": [
+    {
+      "path": "01a-heart-studies.png",
+      "width": 1600,
+      "height": 960,
+      "sha256": "c98cdb372162f8a6c9efc2e5f48cd12488c1c6ed200535fce7f6f46cf7833251"
+    },
+    {
+      "path": "01b-bottle-studies.png",
+      "width": 1600,
+      "height": 960,
+      "sha256": "f8d49138a8349fc141a0cfb3119126e71b6de20ee49056b99f5a42152993ee88"
+    },
+    {
+      "path": "02-vessel-studies.png",
+      "width": 1600,
+      "height": 1140,
+      "sha256": "3ef19063db36d3f4c83dab9dc1f7c711053278202a897aaf188a8acba48a237a"
+    },
+    {
+      "path": "03-prep-flow.png",
+      "width": 1600,
+      "height": 1020,
+      "sha256": "d21e7ad73bca679fb8d49e2df76c7e5960ec147dbdd0d202239c7a24b72e6b81"
+    },
+    {
+      "path": "05-combat-telegraph.png",
+      "width": 1600,
+      "height": 1090,
+      "sha256": "1eb13d7f8d5c81629677f938e460f0c9844820d8926b3332bf18a59a53c8826a"
+    }
+  ],
+  "checks": {
+    "pngDecode": "passed",
+    "dimensions": "passed",
+    "manualReview": "full size and reduced panel review",
+    "runtimeTiming": "not tested"
+  }
+}

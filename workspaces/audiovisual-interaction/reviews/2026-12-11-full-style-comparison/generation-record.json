@@ -1,0 +1,875 @@
+{
+  "executionPolicy": "local-only",
+  "weights": {
+    "repository": "https://huggingface.co/manishdashsharma/flux2-klein-4b-gguf/tree/37899b123f28719962abcbd2a259eef6fd28c787",
+    "files": {
+      "flux-2-klein-4b-q4_0.gguf": "9c5939d55e3ac76e3a700029770fcc5e1b873d12c2a6d22c6c3fec217488e718",
+      "Qwen3-4B-Q4_K_S.gguf": "78cea0ccfd5fd7af5761f7dfdeebd2ec8f04328be0f1e6f70e2213a6f1309bc9",
+      "flux2-vae.safetensors": "868fe7b343cc8f3a19dbcfcafbc3d5f888802be3f89bd81b65b3621a066ce8f3"
+    }
+  },
+  "precedingGenerationRecord": "workspaces/audiovisual-interaction/reviews/2026-12-11-ai-style-studies/generation-record.json",
+  "newImages": [
+    {
+      "model": "FLUX.2 Klein 4B q4_0",
+      "backend": "vulkan1",
+      "engine": "stable-diffusion.cpp master-1221-9e2415c",
+      "prompt": "Game art concept. A single full front view of a suspended anatomically shaped potion-pump heart, all of its silhouette visible, with a tall hooked aortic arch rising above and behind the muscle, three stub branches across the arch, the asymmetrical left and right lobes, and one unmistakable pointed downward nozzle on center. A single small red droplet below the point. Use image 1 for exact subject and general angle. Place the one floating object centrally and large against a simple near-black backdrop, with generous margin. Game visual development beauty shot, object only. No bottle, no furniture, no writing, no borders. Cool stone dungeon high-bit pixel art for a classic dark fantasy game. Cohesive pixel clusters with purposely stepped hard edges and restrained fine details on a fixed pixel grid. Slate blue, cool black stone, hard narrow cold-white glass glints; blood stays a bright accent red. Crisp angular facets, almost no warm rim light, no amber candlelight, minimal old stone environment. Distinguish the snowy glass glints and ink-blue shadows from warm pixel art. Re-render the form, shading and edges in the stated medium. The gray image supplies silhouette and layout. Image 2 is a visual medium and color reference only. Ignore the placement and objects in image 2. ",
+      "seed": 27115,
+      "width": 768,
+      "height": 768,
+      "sampler": "euler",
+      "cfg": 1,
+      "steps": 4,
+      "bindings": [
+        {
+          "role": "geometry",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-ai-style-studies/inputs/heart-guide.png",
+          "sha256": "1aed4219e6b51ed288cdc62493846c6d667e8803e73863ca8ff9a5dda3792d95"
+        },
+        {
+          "role": "style",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-full-style-comparison/inputs/s02-texture.png",
+          "sha256": "d57bdacebe35705544b7a649eefbff14187dbad2dcd9aabc714f578a6b5a77fc"
+        }
+      ],
+      "output": "workspaces/audiovisual-interaction/art/style-cards/s02-cold-stone-pixel/runs/t020-ai-style-study/heart.png",
+      "outputSha256": "6e30f30967691bf4320fe33c9bc907d80758cf4622c09a74d5deaa970df2c63b",
+      "seconds": 15.84,
+      "style": "S02",
+      "subject": "heart"
+    },
+    {
+      "model": "FLUX.2 Klein 4B q4_0",
+      "backend": "vulkan1",
+      "engine": "stable-diffusion.cpp master-1221-9e2415c",
+      "prompt": "Game art concept. A single upright square-shouldered alchemist reservoir jar in a dead-on frontal view, visible in full, short neck and very wide round open mouth with separate front and rear rim, deep thick transparent bulbous wall and glass foot. Thin regular shelf and column divisions are visible through the empty jar. One low and clearly horizontal wine-red liquid level near the bottom fifth; most of the jar is empty and transparent. Use image 1 to keep the same proportions and liquid position. Centered on a simple near-black backdrop; no stopper, tools, props, hearts, text or numbers. Cool stone dungeon high-bit pixel art for a classic dark fantasy game. Cohesive pixel clusters with purposely stepped hard edges and restrained fine details on a fixed pixel grid. Slate blue, cool black stone, hard narrow cold-white glass glints; blood stays a bright accent red. Crisp angular facets, almost no warm rim light, no amber candlelight, minimal old stone environment. Distinguish the snowy glass glints and ink-blue shadows from warm pixel art. Re-render the form, shading and edges in the stated medium. The gray image supplies silhouette and layout. Image 2 is a visual medium and color reference only. Ignore the placement and objects in image 2. ",
+      "seed": 27123,
+      "width": 768,
+      "height": 768,
+      "sampler": "euler",
+      "cfg": 1,
+      "steps": 4,
+      "bindings": [
+        {
+          "role": "geometry",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-ai-style-studies/inputs/bottle-guide.png",
+          "sha256": "7c859c2079c96e814cbb77cb3c256e77228edf26ebcbc0435b27262b4e134d07"
+        },
+        {
+          "role": "style",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-full-style-comparison/inputs/s02-texture.png",
+          "sha256": "d57bdacebe35705544b7a649eefbff14187dbad2dcd9aabc714f578a6b5a77fc"
+        }
+      ],
+      "output": "workspaces/audiovisual-interaction/art/style-cards/s02-cold-stone-pixel/runs/t020-ai-style-study/bottle.png",
+      "outputSha256": "70f38ba2641ecf4e163239a90a4346ce2afe544140791be3248ee66f5fc70aaf",
+      "seconds": 17.14,
+      "style": "S02",
+      "subject": "bottle"
+    },
+    {
+      "model": "FLUX.2 Klein 4B q4_0",
+      "backend": "vulkan1",
+      "engine": "stable-diffusion.cpp master-1221-9e2415c",
+      "prompt": "Game art concept. An inventory prop design sheet of exactly six distinct small alchemy-game objects, in a rigorous three-column, two-row layout with generous separation, following image 1. From left to right on top: a short broad clear cup with two opposing spill spouts; a small round glass dish with a single long right-pointing spout; a two-unit horizontal rectangular glass trough with a pale bone hammer inside. On the bottom row: an opaque diamond-cross holy sigil with no cavity; a dark one-cell cup holding a pale curled bone claw; and a small thick glass ward cup with a shield emblem. One fixed front angle, each specimen isolated, same visual scale, not touching. No words, no item names, no card frames, matte dark background. Cool stone dungeon high-bit pixel art for a classic dark fantasy game. Cohesive pixel clusters with purposely stepped hard edges and restrained fine details on a fixed pixel grid. Slate blue, cool black stone, hard narrow cold-white glass glints; blood stays a bright accent red. Crisp angular facets, almost no warm rim light, no amber candlelight, minimal old stone environment. Distinguish the snowy glass glints and ink-blue shadows from warm pixel art. Re-render the form, shading and edges in the stated medium. The gray image supplies silhouette and layout. Image 2 is a visual medium and color reference only. Ignore the placement and objects in image 2.  Read the six guide silhouettes in their fixed positions. The center-bottom object is a small cup containing clearly articulated pale skeletal fingers with black hooked claws. The upper middle has a short hollow pour spout formed into the cup lip. Keep all six objects; omit extra hearts, handles and labels.",
+      "seed": 27131,
+      "width": 960,
+      "height": 640,
+      "sampler": "euler",
+      "cfg": 1,
+      "steps": 4,
+      "bindings": [
+        {
+          "role": "geometry",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-ai-style-studies/inputs/items-guide.png",
+          "sha256": "20701e34c6a494f82f6300caf77162cc4dc772c22aff3dd8f219c53abb4c3a1f"
+        },
+        {
+          "role": "style",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-full-style-comparison/inputs/s02-items-texture.png",
+          "sha256": "92699758e8040738ff0b6c791e1067c36c245efb3ea490f1b037744aad873368"
+        }
+      ],
+      "output": "workspaces/audiovisual-interaction/art/style-cards/s02-cold-stone-pixel/runs/t020-ai-style-study/items.png",
+      "outputSha256": "4dee7f5c614ddd81558e2ad3be64e80830a9068bc6fff9cf36c45d18c75a9bbe",
+      "seconds": 19.84,
+      "style": "S02",
+      "subject": "items"
+    },
+    {
+      "model": "FLUX.2 Klein 4B q4_0",
+      "backend": "vulkan1",
+      "engine": "stable-diffusion.cpp master-1221-9e2415c",
+      "prompt": "Game art concept. A single full front view of a suspended anatomically shaped potion-pump heart, all of its silhouette visible, with a tall hooked aortic arch rising above and behind the muscle, three stub branches across the arch, the asymmetrical left and right lobes, and one unmistakable pointed downward nozzle on center. A single small red droplet below the point. Use image 1 for exact subject and general angle. Place the one floating object centrally and large against a simple near-black backdrop, with generous margin. Game visual development beauty shot, object only. No bottle, no furniture, no writing, no borders. Authentic medieval Gothic leaded stained glass, as an object-shaped window piece on black. Emphatic thick black lead cames split the silhouette into broad crisp angular hand-cut panes. Transmitted ruby, warm gold and saturated violet; sharp white transmitted glints. Use stylized flat glass facets bounded by lead, tiny light variation inside the panes, predominantly hard edges. Keep glass clearly open where the reference shows empty space. Avoid an added circular frame, chapel architecture and decorative window surround. Re-render the form, shading and edges in the stated medium. The gray image supplies silhouette and layout. Image 2 is a visual medium and color reference only. Ignore the placement and objects in image 2. ",
+      "seed": 27115,
+      "width": 768,
+      "height": 768,
+      "sampler": "euler",
+      "cfg": 1,
+      "steps": 4,
+      "bindings": [
+        {
+          "role": "geometry",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-ai-style-studies/inputs/heart-guide.png",
+          "sha256": "1aed4219e6b51ed288cdc62493846c6d667e8803e73863ca8ff9a5dda3792d95"
+        },
+        {
+          "role": "style",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-full-style-comparison/inputs/s04-texture.png",
+          "sha256": "b212ca6631103ff43e2870913cd37795cdd4b37f643f8d6352c08ca945a89816"
+        }
+      ],
+      "output": "workspaces/audiovisual-interaction/art/style-cards/s04-gothic-stained-glass/runs/t020-ai-style-study/heart.png",
+      "outputSha256": "b67331235ef92ba194152050bebd9b903edd601cb87b2db34101f23347b38be0",
+      "seconds": 15.61,
+      "style": "S04",
+      "subject": "heart"
+    },
+    {
+      "model": "FLUX.2 Klein 4B q4_0",
+      "backend": "vulkan1",
+      "engine": "stable-diffusion.cpp master-1221-9e2415c",
+      "prompt": "Game art concept. A single upright square-shouldered alchemist reservoir jar in a dead-on frontal view, visible in full, short neck and very wide round open mouth with separate front and rear rim, deep thick transparent bulbous wall and glass foot. Thin regular shelf and column divisions are visible through the empty jar. One low and clearly horizontal wine-red liquid level near the bottom fifth; most of the jar is empty and transparent. Use image 1 to keep the same proportions and liquid position. Centered on a simple near-black backdrop; no stopper, tools, props, hearts, text or numbers. Authentic medieval Gothic leaded stained glass, as an object-shaped window piece on black. Emphatic thick black lead cames split the silhouette into broad crisp angular hand-cut panes. Transmitted ruby, warm gold and saturated violet; sharp white transmitted glints. Use stylized flat glass facets bounded by lead, tiny light variation inside the panes, predominantly hard edges. Keep glass clearly open where the reference shows empty space. Avoid an added circular frame, chapel architecture and decorative window surround. Re-render the form, shading and edges in the stated medium. The gray image supplies silhouette and layout. Image 2 is a visual medium and color reference only. Ignore the placement and objects in image 2. ",
+      "seed": 27123,
+      "width": 768,
+      "height": 768,
+      "sampler": "euler",
+      "cfg": 1,
+      "steps": 4,
+      "bindings": [
+        {
+          "role": "geometry",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-ai-style-studies/inputs/bottle-guide.png",
+          "sha256": "7c859c2079c96e814cbb77cb3c256e77228edf26ebcbc0435b27262b4e134d07"
+        },
+        {
+          "role": "style",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-full-style-comparison/inputs/s04-texture.png",
+          "sha256": "b212ca6631103ff43e2870913cd37795cdd4b37f643f8d6352c08ca945a89816"
+        }
+      ],
+      "output": "workspaces/audiovisual-interaction/art/style-cards/s04-gothic-stained-glass/runs/t020-ai-style-study/bottle.png",
+      "outputSha256": "e2f11cf9e199df06cb071ee409a49225a9a81bfa776da1ed833c4b370560ab5d",
+      "seconds": 18.84,
+      "style": "S04",
+      "subject": "bottle"
+    },
+    {
+      "model": "FLUX.2 Klein 4B q4_0",
+      "backend": "vulkan1",
+      "engine": "stable-diffusion.cpp master-1221-9e2415c",
+      "prompt": "Game art concept. An inventory prop design sheet of exactly six distinct small alchemy-game objects, in a rigorous three-column, two-row layout with generous separation, following image 1. From left to right on top: a short broad clear cup with two opposing spill spouts; a small round glass dish with a single long right-pointing spout; a two-unit horizontal rectangular glass trough with a pale bone hammer inside. On the bottom row: an opaque diamond-cross holy sigil with no cavity; a dark one-cell cup holding a pale curled bone claw; and a small thick glass ward cup with a shield emblem. One fixed front angle, each specimen isolated, same visual scale, not touching. No words, no item names, no card frames, matte dark background. Authentic medieval Gothic leaded stained glass, as an object-shaped window piece on black. Emphatic thick black lead cames split the silhouette into broad crisp angular hand-cut panes. Transmitted ruby, warm gold and saturated violet; sharp white transmitted glints. Use stylized flat glass facets bounded by lead, tiny light variation inside the panes, predominantly hard edges. Keep glass clearly open where the reference shows empty space. Avoid an added circular frame, chapel architecture and decorative window surround. Re-render the form, shading and edges in the stated medium. The gray image supplies silhouette and layout. Image 2 is a visual medium and color reference only. Ignore the placement and objects in image 2.  Read the six guide silhouettes in their fixed positions. The center-bottom object is a small cup containing clearly articulated pale skeletal fingers with black hooked claws. The upper middle has a short hollow pour spout formed into the cup lip. Keep all six objects; omit extra hearts, handles and labels.",
+      "seed": 27131,
+      "width": 960,
+      "height": 640,
+      "sampler": "euler",
+      "cfg": 1,
+      "steps": 4,
+      "bindings": [
+        {
+          "role": "geometry",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-ai-style-studies/inputs/items-guide.png",
+          "sha256": "20701e34c6a494f82f6300caf77162cc4dc772c22aff3dd8f219c53abb4c3a1f"
+        },
+        {
+          "role": "style",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-full-style-comparison/inputs/s04-items-texture.png",
+          "sha256": "ca73c88c4b708b601efdfc22796975b4ca11aa09f04769ccf16a1df16ac7fbf9"
+        }
+      ],
+      "output": "workspaces/audiovisual-interaction/art/style-cards/s04-gothic-stained-glass/runs/t020-ai-style-study/items.png",
+      "outputSha256": "c7f3d07dd6a825eef1ce8a96ac202f8cffd3b88d627ef10e37ddc4e78cad6bf6",
+      "seconds": 20.11,
+      "style": "S04",
+      "subject": "items"
+    },
+    {
+      "model": "FLUX.2 Klein 4B q4_0",
+      "backend": "vulkan1",
+      "engine": "stable-diffusion.cpp master-1221-9e2415c",
+      "prompt": "Game art concept. A single full front view of a suspended anatomically shaped potion-pump heart, all of its silhouette visible, with a tall hooked aortic arch rising above and behind the muscle, three stub branches across the arch, the asymmetrical left and right lobes, and one unmistakable pointed downward nozzle on center. A single small red droplet below the point. Use image 1 for exact subject and general angle. Place the one floating object centrally and large against a simple near-black backdrop, with generous margin. Game visual development beauty shot, object only. No bottle, no furniture, no writing, no borders. A red-on-black occult sigil print, sparse nocturnal charcoal negative space and razor-thin vermilion incisions. The silhouette is dark and stark with hard red rim edges and fragments of incised scarlet rays kept immediately around the object. Tonal range mostly pitch black with one strong vermilion contrast and a few ash-gray highlights. Flat ritual graphic, selective rough graven scoring, large uninterrupted shadows. Keep functional mouth and waterline clear, and minimize background rings. Re-render the form, shading and edges in the stated medium. The gray image supplies silhouette and layout. Image 2 is a visual medium and color reference only. Ignore the placement and objects in image 2. ",
+      "seed": 27115,
+      "width": 768,
+      "height": 768,
+      "sampler": "euler",
+      "cfg": 1,
+      "steps": 4,
+      "bindings": [
+        {
+          "role": "geometry",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-ai-style-studies/inputs/heart-guide.png",
+          "sha256": "1aed4219e6b51ed288cdc62493846c6d667e8803e73863ca8ff9a5dda3792d95"
+        },
+        {
+          "role": "style",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-full-style-comparison/inputs/s05-texture.png",
+          "sha256": "79445ace61273fd7e8404c2baf839333ca35f63c86427ef9f5b8ad43db8d81b9"
+        }
+      ],
+      "output": "workspaces/audiovisual-interaction/art/style-cards/s05-red-black-sigil/runs/t020-ai-style-study/heart.png",
+      "outputSha256": "9711725fbf4c9be125e49217a452bb7d0a18bd69c6ed74e63578a2990d399c0e",
+      "seconds": 16.28,
+      "style": "S05",
+      "subject": "heart"
+    },
+    {
+      "model": "FLUX.2 Klein 4B q4_0",
+      "backend": "vulkan1",
+      "engine": "stable-diffusion.cpp master-1221-9e2415c",
+      "prompt": "Game art concept. A single upright square-shouldered alchemist reservoir jar in a dead-on frontal view, visible in full, short neck and very wide round open mouth with separate front and rear rim, deep thick transparent bulbous wall and glass foot. Thin regular shelf and column divisions are visible through the empty jar. One low and clearly horizontal wine-red liquid level near the bottom fifth; most of the jar is empty and transparent. Use image 1 to keep the same proportions and liquid position. Centered on a simple near-black backdrop; no stopper, tools, props, hearts, text or numbers. A red-on-black occult sigil print, sparse nocturnal charcoal negative space and razor-thin vermilion incisions. The silhouette is dark and stark with hard red rim edges and fragments of incised scarlet rays kept immediately around the object. Tonal range mostly pitch black with one strong vermilion contrast and a few ash-gray highlights. Flat ritual graphic, selective rough graven scoring, large uninterrupted shadows. Keep functional mouth and waterline clear, and minimize background rings. Re-render the form, shading and edges in the stated medium. The gray image supplies silhouette and layout. Image 2 is a visual medium and color reference only. Ignore the placement and objects in image 2. ",
+      "seed": 27123,
+      "width": 768,
+      "height": 768,
+      "sampler": "euler",
+      "cfg": 1,
+      "steps": 4,
+      "bindings": [
+        {
+          "role": "geometry",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-ai-style-studies/inputs/bottle-guide.png",
+          "sha256": "7c859c2079c96e814cbb77cb3c256e77228edf26ebcbc0435b27262b4e134d07"
+        },
+        {
+          "role": "style",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-full-style-comparison/inputs/s05-texture.png",
+          "sha256": "79445ace61273fd7e8404c2baf839333ca35f63c86427ef9f5b8ad43db8d81b9"
+        }
+      ],
+      "output": "workspaces/audiovisual-interaction/art/style-cards/s05-red-black-sigil/runs/t020-ai-style-study/bottle.png",
+      "outputSha256": "8bb86ba82ba45dc855fe991afa8b5716de4e37e4a83d8b72582d4e02612542ee",
+      "seconds": 18.04,
+      "style": "S05",
+      "subject": "bottle"
+    },
+    {
+      "model": "FLUX.2 Klein 4B q4_0",
+      "backend": "vulkan1",
+      "engine": "stable-diffusion.cpp master-1221-9e2415c",
+      "prompt": "Game art concept. An inventory prop design sheet of exactly six distinct small alchemy-game objects, in a rigorous three-column, two-row layout with generous separation, following image 1. From left to right on top: a short broad clear cup with two opposing spill spouts; a small round glass dish with a single long right-pointing spout; a two-unit horizontal rectangular glass trough with a pale bone hammer inside. On the bottom row: an opaque diamond-cross holy sigil with no cavity; a dark one-cell cup holding a pale curled bone claw; and a small thick glass ward cup with a shield emblem. One fixed front angle, each specimen isolated, same visual scale, not touching. No words, no item names, no card frames, matte dark background. A red-on-black occult sigil print, sparse nocturnal charcoal negative space and razor-thin vermilion incisions. The silhouette is dark and stark with hard red rim edges and fragments of incised scarlet rays kept immediately around the object. Tonal range mostly pitch black with one strong vermilion contrast and a few ash-gray highlights. Flat ritual graphic, selective rough graven scoring, large uninterrupted shadows. Keep functional mouth and waterline clear, and minimize background rings. Re-render the form, shading and edges in the stated medium. The gray image supplies silhouette and layout. Image 2 is a visual medium and color reference only. Ignore the placement and objects in image 2.  Read the six guide silhouettes in their fixed positions. The center-bottom object is a small cup containing clearly articulated pale skeletal fingers with black hooked claws. The upper middle has a short hollow pour spout formed into the cup lip. Keep all six objects; omit extra hearts, handles and labels. In the bottom right, the ward cup is an open outward-flared bowl with a wide exposed rim, no narrow neck or stopper, a visible shield glyph on the front face. In the top right show one ivory hammer lying fully within the horizontal trough.",
+      "seed": 27131,
+      "width": 960,
+      "height": 640,
+      "sampler": "euler",
+      "cfg": 1,
+      "steps": 4,
+      "bindings": [
+        {
+          "role": "geometry",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-ai-style-studies/inputs/items-guide.png",
+          "sha256": "20701e34c6a494f82f6300caf77162cc4dc772c22aff3dd8f219c53abb4c3a1f"
+        },
+        {
+          "role": "style",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-full-style-comparison/inputs/s05-rim-items-texture.png",
+          "sha256": "6b3283777cd798993011e3c491b229bbb88d258a42399ae036a5d07c32e5dbd1"
+        }
+      ],
+      "output": "workspaces/audiovisual-interaction/art/style-cards/s05-red-black-sigil/runs/t020-ai-style-study/items.png",
+      "outputSha256": "69a98549101d797cad2d9774d7df9a01b90e74fb209f5fccaa244de72326ee2e",
+      "seconds": 19.72,
+      "style": "S05",
+      "subject": "items"
+    },
+    {
+      "model": "FLUX.2 Klein 4B q4_0",
+      "backend": "vulkan1",
+      "engine": "stable-diffusion.cpp master-1221-9e2415c",
+      "prompt": "Game art concept. A single full front view of a suspended anatomically shaped potion-pump heart, all of its silhouette visible, with a tall hooked aortic arch rising above and behind the muscle, three stub branches across the arch, the asymmetrical left and right lobes, and one unmistakable pointed downward nozzle on center. A single small red droplet below the point. Use image 1 for exact subject and general angle. Place the one floating object centrally and large against a simple near-black backdrop, with generous margin. Game visual development beauty shot, object only. No bottle, no furniture, no writing, no borders. Analog fault-monitor archive with a dark near-black cathode-ray screen. Signal scarlet with tiny muted phosphor olive and amber dashes, tiny mechanical halftone, chopped red scanning traces and brief horizontal channel displacement at the contour. A sterile equipment readout mood. Emphasize interrupted scan lines and faint coarse print-dot texture across the subject, instead of ritual rays or mystical etching. Keep the underlying silhouette clear and legible; rare glitch streaks on the edges. No words, logos or data blocks. Re-render the form, shading and edges in the stated medium. The gray image supplies silhouette and layout. Image 2 is a visual medium and color reference only. Ignore the placement and objects in image 2. ",
+      "seed": 27115,
+      "width": 768,
+      "height": 768,
+      "sampler": "euler",
+      "cfg": 1,
+      "steps": 4,
+      "bindings": [
+        {
+          "role": "geometry",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-ai-style-studies/inputs/heart-guide.png",
+          "sha256": "1aed4219e6b51ed288cdc62493846c6d667e8803e73863ca8ff9a5dda3792d95"
+        },
+        {
+          "role": "style",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-full-style-comparison/inputs/s06-texture.png",
+          "sha256": "53081954e0bb7391e5ee5bfb8667a27fee422c2e1777c1163e86e0af9aa7cf20"
+        }
+      ],
+      "output": "workspaces/audiovisual-interaction/art/style-cards/s06-glitched-archive/runs/t020-ai-style-study/heart.png",
+      "outputSha256": "37555dbcfe6367e6edeb725ed5d75c1633f23901fb6bb30bcff7ad222fdba18a",
+      "seconds": 16.42,
+      "style": "S06",
+      "subject": "heart"
+    },
+    {
+      "model": "FLUX.2 Klein 4B q4_0",
+      "backend": "vulkan1",
+      "engine": "stable-diffusion.cpp master-1221-9e2415c",
+      "prompt": "Game art concept. A single upright square-shouldered alchemist reservoir jar in a dead-on frontal view, visible in full, short neck and very wide round open mouth with separate front and rear rim, deep thick transparent bulbous wall and glass foot. Thin regular shelf and column divisions are visible through the empty jar. One low and clearly horizontal wine-red liquid level near the bottom fifth; most of the jar is empty and transparent. Use image 1 to keep the same proportions and liquid position. Centered on a simple near-black backdrop; no stopper, tools, props, hearts, text or numbers. Analog fault-monitor archive with a dark near-black cathode-ray screen. Signal scarlet with tiny muted phosphor olive and amber dashes, tiny mechanical halftone, chopped red scanning traces and brief horizontal channel displacement at the contour. A sterile equipment readout mood. Emphasize interrupted scan lines and faint coarse print-dot texture across the subject, instead of ritual rays or mystical etching. Keep the underlying silhouette clear and legible; rare glitch streaks on the edges. No words, logos or data blocks. Re-render the form, shading and edges in the stated medium. The gray image supplies silhouette and layout. Image 2 is a visual medium and color reference only. Ignore the placement and objects in image 2. ",
+      "seed": 27123,
+      "width": 768,
+      "height": 768,
+      "sampler": "euler",
+      "cfg": 1,
+      "steps": 4,
+      "bindings": [
+        {
+          "role": "geometry",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-ai-style-studies/inputs/bottle-guide.png",
+          "sha256": "7c859c2079c96e814cbb77cb3c256e77228edf26ebcbc0435b27262b4e134d07"
+        },
+        {
+          "role": "style",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-full-style-comparison/inputs/s06-texture.png",
+          "sha256": "53081954e0bb7391e5ee5bfb8667a27fee422c2e1777c1163e86e0af9aa7cf20"
+        }
+      ],
+      "output": "workspaces/audiovisual-interaction/art/style-cards/s06-glitched-archive/runs/t020-ai-style-study/bottle.png",
+      "outputSha256": "a6292d1d7cfdff1e23225f78a28dde5668c5dce68d1475681f225f5e096b1bb8",
+      "seconds": 19.26,
+      "style": "S06",
+      "subject": "bottle"
+    },
+    {
+      "model": "FLUX.2 Klein 4B q4_0",
+      "backend": "vulkan1",
+      "engine": "stable-diffusion.cpp master-1221-9e2415c",
+      "prompt": "Game art concept. An inventory prop design sheet of exactly six distinct small alchemy-game objects, in a rigorous three-column, two-row layout with generous separation, following image 1. From left to right on top: a short broad clear cup with two opposing spill spouts; a small round glass dish with a single long right-pointing spout; a two-unit horizontal rectangular glass trough with a pale bone hammer inside. On the bottom row: an opaque diamond-cross holy sigil with no cavity; a dark one-cell cup holding a pale curled bone claw; and a small thick glass ward cup with a shield emblem. One fixed front angle, each specimen isolated, same visual scale, not touching. No words, no item names, no card frames, matte dark background. Analog fault-monitor archive with a dark near-black cathode-ray screen. Signal scarlet with tiny muted phosphor olive and amber dashes, tiny mechanical halftone, chopped red scanning traces and brief horizontal channel displacement at the contour. A sterile equipment readout mood. Emphasize interrupted scan lines and faint coarse print-dot texture across the subject, instead of ritual rays or mystical etching. Keep the underlying silhouette clear and legible; rare glitch streaks on the edges. No words, logos or data blocks. Re-render the form, shading and edges in the stated medium. The gray image supplies silhouette and layout. Image 2 is a visual medium and color reference only. Ignore the placement and objects in image 2.  Read the six guide silhouettes in their fixed positions. The center-bottom object is a small cup containing clearly articulated pale skeletal fingers with black hooked claws. The upper middle has a short hollow pour spout formed into the cup lip. Keep all six objects; omit extra hearts, handles and labels. In the bottom right, the ward cup is an open outward-flared bowl with a wide exposed rim, no narrow neck or stopper, a visible shield glyph on the front face. In the top right show one ivory hammer lying fully within the horizontal trough.",
+      "seed": 27131,
+      "width": 960,
+      "height": 640,
+      "sampler": "euler",
+      "cfg": 1,
+      "steps": 4,
+      "bindings": [
+        {
+          "role": "geometry",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-ai-style-studies/inputs/items-guide.png",
+          "sha256": "20701e34c6a494f82f6300caf77162cc4dc772c22aff3dd8f219c53abb4c3a1f"
+        },
+        {
+          "role": "style",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-full-style-comparison/inputs/s06-rim-items-texture.png",
+          "sha256": "bafdef28d1b6750621380ad0cbbe875c71eaf75b75c65b1f077747c4f9f9bb3a"
+        }
+      ],
+      "output": "workspaces/audiovisual-interaction/art/style-cards/s06-glitched-archive/runs/t020-ai-style-study/items.png",
+      "outputSha256": "2dea29e1834f80c672b0b39ebc80f40d9470d170fb490f46d9a27d43abaa1e7b",
+      "seconds": 19.76,
+      "style": "S06",
+      "subject": "items"
+    },
+    {
+      "model": "FLUX.2 Klein 4B q4_0",
+      "backend": "vulkan1",
+      "engine": "stable-diffusion.cpp master-1221-9e2415c",
+      "prompt": "Game art concept. A single full front view of a suspended anatomically shaped potion-pump heart, all of its silhouette visible, with a tall hooked aortic arch rising above and behind the muscle, three stub branches across the arch, the asymmetrical left and right lobes, and one unmistakable pointed downward nozzle on center. A single small red droplet below the point. Use image 1 for exact subject and general angle. Place the one floating object centrally and large against a simple near-black backdrop, with generous margin. Game visual development beauty shot, object only. No bottle, no furniture, no writing, no borders. Organic bio-mechanical alchemy tools in a stylized chunky sprite-illustration. Softly bulging fleshlike coral and wine-red outer shell, curved pink highlights, rib-like pieces and a soft translucent rosy glass center. Restrained muted blue-gray contrast, with thick sculptural wine-red contours. Form language rounded and tactile, made of broad opaque blocks, a few deliberately pixel-stepped shading bands. Glass interior remains open and readable, rim has a distinct coral organic cuff, keep a clean outline. Avoid spines, cables, military chrome or photorealism. Re-render the form, shading and edges in the stated medium. The gray image supplies silhouette and layout. Image 2 is a visual medium and color reference only. Ignore the placement and objects in image 2. ",
+      "seed": 27115,
+      "width": 768,
+      "height": 768,
+      "sampler": "euler",
+      "cfg": 1,
+      "steps": 4,
+      "bindings": [
+        {
+          "role": "geometry",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-ai-style-studies/inputs/heart-guide.png",
+          "sha256": "1aed4219e6b51ed288cdc62493846c6d667e8803e73863ca8ff9a5dda3792d95"
+        },
+        {
+          "role": "style",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-full-style-comparison/inputs/s07-texture.png",
+          "sha256": "65329fc97b285dcdb431089e3a30dc6566021e8157c30e45be145fd8f85ab8a0"
+        }
+      ],
+      "output": "workspaces/audiovisual-interaction/art/style-cards/s07-organic-instrument/runs/t020-ai-style-study/heart.png",
+      "outputSha256": "c993ec3f1e901965acadd35407e622d4f932dc22c84518af7a3af9840f75c2f5",
+      "seconds": 17.03,
+      "style": "S07",
+      "subject": "heart"
+    },
+    {
+      "model": "FLUX.2 Klein 4B q4_0",
+      "backend": "vulkan1",
+      "engine": "stable-diffusion.cpp master-1221-9e2415c",
+      "prompt": "Game art concept. A single upright square-shouldered alchemist reservoir jar in a dead-on frontal view, visible in full, short neck and very wide round open mouth with separate front and rear rim, deep thick transparent bulbous wall and glass foot. Thin regular shelf and column divisions are visible through the empty jar. One low and clearly horizontal wine-red liquid level near the bottom fifth; most of the jar is empty and transparent. Use image 1 to keep the same proportions and liquid position. Centered on a simple near-black backdrop; no stopper, tools, props, hearts, text or numbers. Organic bio-mechanical alchemy tools in a stylized chunky sprite-illustration. Softly bulging fleshlike coral and wine-red outer shell, curved pink highlights, rib-like pieces and a soft translucent rosy glass center. Restrained muted blue-gray contrast, with thick sculptural wine-red contours. Form language rounded and tactile, made of broad opaque blocks, a few deliberately pixel-stepped shading bands. Glass interior remains open and readable, rim has a distinct coral organic cuff, keep a clean outline. Avoid spines, cables, military chrome or photorealism. Re-render the form, shading and edges in the stated medium. The gray image supplies silhouette and layout. Image 2 is a visual medium and color reference only. Ignore the placement and objects in image 2. ",
+      "seed": 27123,
+      "width": 768,
+      "height": 768,
+      "sampler": "euler",
+      "cfg": 1,
+      "steps": 4,
+      "bindings": [
+        {
+          "role": "geometry",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-ai-style-studies/inputs/bottle-guide.png",
+          "sha256": "7c859c2079c96e814cbb77cb3c256e77228edf26ebcbc0435b27262b4e134d07"
+        },
+        {
+          "role": "style",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-full-style-comparison/inputs/s07-texture.png",
+          "sha256": "65329fc97b285dcdb431089e3a30dc6566021e8157c30e45be145fd8f85ab8a0"
+        }
+      ],
+      "output": "workspaces/audiovisual-interaction/art/style-cards/s07-organic-instrument/runs/t020-ai-style-study/bottle.png",
+      "outputSha256": "1c628c15c34d8cf29e609c25a72b98c7d49723adf7a743f039b81d9f0decefc6",
+      "seconds": 19.12,
+      "style": "S07",
+      "subject": "bottle"
+    },
+    {
+      "model": "FLUX.2 Klein 4B q4_0",
+      "backend": "vulkan1",
+      "engine": "stable-diffusion.cpp master-1221-9e2415c",
+      "prompt": "Game art concept. An inventory prop design sheet of exactly six distinct small alchemy-game objects, in a rigorous three-column, two-row layout with generous separation, following image 1. From left to right on top: a short broad clear cup with two opposing spill spouts; a small round glass dish with a single long right-pointing spout; a two-unit horizontal rectangular glass trough with a pale bone hammer inside. On the bottom row: an opaque diamond-cross holy sigil with no cavity; a dark one-cell cup holding a pale curled bone claw; and a small thick glass ward cup with a shield emblem. One fixed front angle, each specimen isolated, same visual scale, not touching. No words, no item names, no card frames, matte dark background. Organic bio-mechanical alchemy tools in a stylized chunky sprite-illustration. Softly bulging fleshlike coral and wine-red outer shell, curved pink highlights, rib-like pieces and a soft translucent rosy glass center. Restrained muted blue-gray contrast, with thick sculptural wine-red contours. Form language rounded and tactile, made of broad opaque blocks, a few deliberately pixel-stepped shading bands. Glass interior remains open and readable, rim has a distinct coral organic cuff, keep a clean outline. Avoid spines, cables, military chrome or photorealism. Re-render the form, shading and edges in the stated medium. The gray image supplies silhouette and layout. Image 2 is a visual medium and color reference only. Ignore the placement and objects in image 2.  Read the six guide silhouettes in their fixed positions. The center-bottom object is a small cup containing clearly articulated pale skeletal fingers with black hooked claws. The upper middle has a short hollow pour spout formed into the cup lip. Keep all six objects; omit extra hearts, handles and labels.",
+      "seed": 27131,
+      "width": 960,
+      "height": 640,
+      "sampler": "euler",
+      "cfg": 1,
+      "steps": 4,
+      "bindings": [
+        {
+          "role": "geometry",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-ai-style-studies/inputs/items-guide.png",
+          "sha256": "20701e34c6a494f82f6300caf77162cc4dc772c22aff3dd8f219c53abb4c3a1f"
+        },
+        {
+          "role": "style",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-full-style-comparison/inputs/s07-items-texture.png",
+          "sha256": "b027a7bf6deea653d559e1fb1dc0bb1304b7ff951cbb029eb52d4275330a4cd1"
+        }
+      ],
+      "output": "workspaces/audiovisual-interaction/art/style-cards/s07-organic-instrument/runs/t020-ai-style-study/items.png",
+      "outputSha256": "acb6260da332400f2594cd770c3d050c6c298075739625db2e98b8a669b7d9c4",
+      "seconds": 20.57,
+      "style": "S07",
+      "subject": "items"
+    },
+    {
+      "model": "FLUX.2 Klein 4B q4_0",
+      "backend": "vulkan1",
+      "engine": "stable-diffusion.cpp master-1221-9e2415c",
+      "prompt": "Game art concept. A single full front view of a suspended anatomically shaped potion-pump heart, all of its silhouette visible, with a tall hooked aortic arch rising above and behind the muscle, three stub branches across the arch, the asymmetrical left and right lobes, and one unmistakable pointed downward nozzle on center. A single small red droplet below the point. Use image 1 for exact subject and general angle. Place the one floating object centrally and large against a simple near-black backdrop, with generous margin. Game visual development beauty shot, object only. No bottle, no furniture, no writing, no borders. Hand-cut paper shadow theatre illustration. Layered matte vermilion and dark red paper strips, with intentional cutout negative space, clean ivory cut-paper silhouettes, translucency made with sparse overlapped tinted paper sheets. Broad flat constructions, dry paper fiber only very faintly, small offset contact shadows from stacked layers. Navy and blue-green dark contrast. Keep an open cavity for glass, represented by translucent teal paper and a single ivory seam. No glossy metal, 3D render, etched hatching or fine texture. Re-render the form, shading and edges in the stated medium. The gray image supplies silhouette and layout. Image 2 is a visual medium and color reference only. Ignore the placement and objects in image 2. ",
+      "seed": 27115,
+      "width": 768,
+      "height": 768,
+      "sampler": "euler",
+      "cfg": 1,
+      "steps": 4,
+      "bindings": [
+        {
+          "role": "geometry",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-ai-style-studies/inputs/heart-guide.png",
+          "sha256": "1aed4219e6b51ed288cdc62493846c6d667e8803e73863ca8ff9a5dda3792d95"
+        },
+        {
+          "role": "style",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-full-style-comparison/inputs/s09-texture.png",
+          "sha256": "52d2f81604d96a43d54f29c1610bf5c879b66fd761b3ffa1b714782d023cda3e"
+        }
+      ],
+      "output": "workspaces/audiovisual-interaction/art/style-cards/s09-cut-paper-shadow/runs/t020-ai-style-study/heart.png",
+      "outputSha256": "8b67234ca9e803041d19ca917b0c35a505037d755979c7d9c4fa7f5900cdc2c0",
+      "seconds": 17.57,
+      "style": "S09",
+      "subject": "heart"
+    },
+    {
+      "model": "FLUX.2 Klein 4B q4_0",
+      "backend": "vulkan1",
+      "engine": "stable-diffusion.cpp master-1221-9e2415c",
+      "prompt": "Game art concept. A single upright square-shouldered alchemist reservoir jar in a dead-on frontal view, visible in full, short neck and very wide round open mouth with separate front and rear rim, deep thick transparent bulbous wall and glass foot. Thin regular shelf and column divisions are visible through the empty jar. One low and clearly horizontal wine-red liquid level near the bottom fifth; most of the jar is empty and transparent. Use image 1 to keep the same proportions and liquid position. Centered on a simple near-black backdrop; no stopper, tools, props, hearts, text or numbers. Hand-cut paper shadow theatre illustration. Layered matte vermilion and dark red paper strips, with intentional cutout negative space, clean ivory cut-paper silhouettes, translucency made with sparse overlapped tinted paper sheets. Broad flat constructions, dry paper fiber only very faintly, small offset contact shadows from stacked layers. Navy and blue-green dark contrast. Keep an open cavity for glass, represented by translucent teal paper and a single ivory seam. No glossy metal, 3D render, etched hatching or fine texture. Re-render the form, shading and edges in the stated medium. The gray image supplies silhouette and layout. Image 2 is a visual medium and color reference only. Ignore the placement and objects in image 2. ",
+      "seed": 27123,
+      "width": 768,
+      "height": 768,
+      "sampler": "euler",
+      "cfg": 1,
+      "steps": 4,
+      "bindings": [
+        {
+          "role": "geometry",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-ai-style-studies/inputs/bottle-guide.png",
+          "sha256": "7c859c2079c96e814cbb77cb3c256e77228edf26ebcbc0435b27262b4e134d07"
+        },
+        {
+          "role": "style",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-full-style-comparison/inputs/s09-texture.png",
+          "sha256": "52d2f81604d96a43d54f29c1610bf5c879b66fd761b3ffa1b714782d023cda3e"
+        }
+      ],
+      "output": "workspaces/audiovisual-interaction/art/style-cards/s09-cut-paper-shadow/runs/t020-ai-style-study/bottle.png",
+      "outputSha256": "4929c904cee2c12b6f3720e764cb0590520fdffd758b54adbd1b0cdb98a8608f",
+      "seconds": 18.81,
+      "style": "S09",
+      "subject": "bottle"
+    },
+    {
+      "model": "FLUX.2 Klein 4B q4_0",
+      "backend": "vulkan1",
+      "engine": "stable-diffusion.cpp master-1221-9e2415c",
+      "prompt": "Game art concept. An inventory prop design sheet of exactly six distinct small alchemy-game objects, in a rigorous three-column, two-row layout with generous separation, following image 1. From left to right on top: a short broad clear cup with two opposing spill spouts; a small round glass dish with a single long right-pointing spout; a two-unit horizontal rectangular glass trough with a pale bone hammer inside. On the bottom row: an opaque diamond-cross holy sigil with no cavity; a dark one-cell cup holding a pale curled bone claw; and a small thick glass ward cup with a shield emblem. One fixed front angle, each specimen isolated, same visual scale, not touching. No words, no item names, no card frames, matte dark background. Hand-cut paper shadow theatre illustration. Layered matte vermilion and dark red paper strips, with intentional cutout negative space, clean ivory cut-paper silhouettes, translucency made with sparse overlapped tinted paper sheets. Broad flat constructions, dry paper fiber only very faintly, small offset contact shadows from stacked layers. Navy and blue-green dark contrast. Keep an open cavity for glass, represented by translucent teal paper and a single ivory seam. No glossy metal, 3D render, etched hatching or fine texture. Re-render the form, shading and edges in the stated medium. The gray image supplies silhouette and layout. Image 2 is a visual medium and color reference only. Ignore the placement and objects in image 2.  Read the six guide silhouettes in their fixed positions. The center-bottom object is a small cup containing clearly articulated pale skeletal fingers with black hooked claws. The upper middle has a short hollow pour spout formed into the cup lip. Keep all six objects; omit extra hearts, handles and labels.",
+      "seed": 27131,
+      "width": 960,
+      "height": 640,
+      "sampler": "euler",
+      "cfg": 1,
+      "steps": 4,
+      "bindings": [
+        {
+          "role": "geometry",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-ai-style-studies/inputs/items-guide.png",
+          "sha256": "20701e34c6a494f82f6300caf77162cc4dc772c22aff3dd8f219c53abb4c3a1f"
+        },
+        {
+          "role": "style",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-full-style-comparison/inputs/s09-items-texture.png",
+          "sha256": "62e95925148d86734ce3075a48d4c2ad06a59f0a193fd17f5eacaac74079b267"
+        }
+      ],
+      "output": "workspaces/audiovisual-interaction/art/style-cards/s09-cut-paper-shadow/runs/t020-ai-style-study/items.png",
+      "outputSha256": "c3516f83fe092f9cc579182dd95d01aca06070430a4c33d250e541ce70c5a84a",
+      "seconds": 20.65,
+      "style": "S09",
+      "subject": "items"
+    },
+    {
+      "model": "FLUX.2 Klein 4B q4_0",
+      "backend": "vulkan1",
+      "engine": "stable-diffusion.cpp master-1221-9e2415c",
+      "prompt": "Game art concept. A single full front view of a suspended anatomically shaped potion-pump heart, all of its silhouette visible, with a tall hooked aortic arch rising above and behind the muscle, three stub branches across the arch, the asymmetrical left and right lobes, and one unmistakable pointed downward nozzle on center. A single small red droplet below the point. Use image 1 for exact subject and general angle. Place the one floating object centrally and large against a simple near-black backdrop, with generous margin. Game visual development beauty shot, object only. No bottle, no furniture, no writing, no borders. Gothic industrial alchemical instrument in aged dark copper, riveted black iron, burgundy bookbinding leather and transparent thick amber glass. Exposed seam and embossed leather bands, straight construction brackets with repeating small round rivet heads. Small warm metallic specular flecks, dark incised seams and brutal utilitarian thick frames. Dense old instrument detailing kept close to the contours, matte quiet background, no extra pipes or mechanical foreground objects. Maintain the jar cavity, mouth and low liquid visibly separate. Re-render the form, shading and edges in the stated medium. The gray image supplies silhouette and layout. Image 2 is a visual medium and color reference only. Ignore the placement and objects in image 2. ",
+      "seed": 27115,
+      "width": 768,
+      "height": 768,
+      "sampler": "euler",
+      "cfg": 1,
+      "steps": 4,
+      "bindings": [
+        {
+          "role": "geometry",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-ai-style-studies/inputs/heart-guide.png",
+          "sha256": "1aed4219e6b51ed288cdc62493846c6d667e8803e73863ca8ff9a5dda3792d95"
+        },
+        {
+          "role": "style",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-full-style-comparison/inputs/s10-texture.png",
+          "sha256": "19fd4144a769eaf4c337b09cbd67da582b003cf587760416f5d1dc577abb11e1"
+        }
+      ],
+      "output": "workspaces/audiovisual-interaction/art/style-cards/s10-riveted-leather-console/runs/t020-ai-style-study/heart.png",
+      "outputSha256": "b54d49d6a5109d1f0b3e8c556b230e9fd812c8cdf10d97aadcf7bb4a4889a237",
+      "seconds": 17.05,
+      "style": "S10",
+      "subject": "heart"
+    },
+    {
+      "model": "FLUX.2 Klein 4B q4_0",
+      "backend": "vulkan1",
+      "engine": "stable-diffusion.cpp master-1221-9e2415c",
+      "prompt": "Game art concept. A single upright square-shouldered alchemist reservoir jar in a dead-on frontal view, visible in full, short neck and very wide round open mouth with separate front and rear rim, deep thick transparent bulbous wall and glass foot. Thin regular shelf and column divisions are visible through the empty jar. One low and clearly horizontal wine-red liquid level near the bottom fifth; most of the jar is empty and transparent. Use image 1 to keep the same proportions and liquid position. Centered on a simple near-black backdrop; no stopper, tools, props, hearts, text or numbers. Gothic industrial alchemical instrument in aged dark copper, riveted black iron, burgundy bookbinding leather and transparent thick amber glass. Exposed seam and embossed leather bands, straight construction brackets with repeating small round rivet heads. Small warm metallic specular flecks, dark incised seams and brutal utilitarian thick frames. Dense old instrument detailing kept close to the contours, matte quiet background, no extra pipes or mechanical foreground objects. Maintain the jar cavity, mouth and low liquid visibly separate. Re-render the form, shading and edges in the stated medium. The gray image supplies silhouette and layout. Image 2 is a visual medium and color reference only. Ignore the placement and objects in image 2. ",
+      "seed": 27123,
+      "width": 768,
+      "height": 768,
+      "sampler": "euler",
+      "cfg": 1,
+      "steps": 4,
+      "bindings": [
+        {
+          "role": "geometry",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-ai-style-studies/inputs/bottle-guide.png",
+          "sha256": "7c859c2079c96e814cbb77cb3c256e77228edf26ebcbc0435b27262b4e134d07"
+        },
+        {
+          "role": "style",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-full-style-comparison/inputs/s10-texture.png",
+          "sha256": "19fd4144a769eaf4c337b09cbd67da582b003cf587760416f5d1dc577abb11e1"
+        }
+      ],
+      "output": "workspaces/audiovisual-interaction/art/style-cards/s10-riveted-leather-console/runs/t020-ai-style-study/bottle.png",
+      "outputSha256": "7eaa01cb892b14bac8884b9e9dab1635f0efd2ed24fea24b2fb36f00c553923b",
+      "seconds": 18.92,
+      "style": "S10",
+      "subject": "bottle"
+    },
+    {
+      "model": "FLUX.2 Klein 4B q4_0",
+      "backend": "vulkan1",
+      "engine": "stable-diffusion.cpp master-1221-9e2415c",
+      "prompt": "Game art concept. An inventory prop design sheet of exactly six distinct small alchemy-game objects, in a rigorous three-column, two-row layout with generous separation, following image 1. From left to right on top: a short broad clear cup with two opposing spill spouts; a small round glass dish with a single long right-pointing spout; a two-unit horizontal rectangular glass trough with a pale bone hammer inside. On the bottom row: an opaque diamond-cross holy sigil with no cavity; a dark one-cell cup holding a pale curled bone claw; and a small thick glass ward cup with a shield emblem. One fixed front angle, each specimen isolated, same visual scale, not touching. No words, no item names, no card frames, matte dark background. Gothic industrial alchemical instrument in aged dark copper, riveted black iron, burgundy bookbinding leather and transparent thick amber glass. Exposed seam and embossed leather bands, straight construction brackets with repeating small round rivet heads. Small warm metallic specular flecks, dark incised seams and brutal utilitarian thick frames. Dense old instrument detailing kept close to the contours, matte quiet background, no extra pipes or mechanical foreground objects. Maintain the jar cavity, mouth and low liquid visibly separate. Re-render the form, shading and edges in the stated medium. The gray image supplies silhouette and layout. Image 2 is a visual medium and color reference only. Ignore the placement and objects in image 2.  Read the six guide silhouettes in their fixed positions. The center-bottom object is a small cup containing clearly articulated pale skeletal fingers with black hooked claws. The upper middle has a short hollow pour spout formed into the cup lip. Keep all six objects; omit extra hearts, handles and labels.",
+      "seed": 27131,
+      "width": 960,
+      "height": 640,
+      "sampler": "euler",
+      "cfg": 1,
+      "steps": 4,
+      "bindings": [
+        {
+          "role": "geometry",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-ai-style-studies/inputs/items-guide.png",
+          "sha256": "20701e34c6a494f82f6300caf77162cc4dc772c22aff3dd8f219c53abb4c3a1f"
+        },
+        {
+          "role": "style",
+          "path": "workspaces/audiovisual-interaction/reviews/2026-12-11-full-style-comparison/inputs/s10-items-texture.png",
+          "sha256": "31383e070f646ad49b5df33ca2a2da53f9112627af473cda1973be40ba3ed3d8"
+        }
+      ],
+      "output": "workspaces/audiovisual-interaction/art/style-cards/s10-riveted-leather-console/runs/t020-ai-style-study/items.png",
+      "outputSha256": "91660d9b4678be1b7a5abf61414049db3ede70f5f768c81b267e9e42e6122c2d",
+      "seconds": 20.05,
+      "style": "S10",
+      "subject": "items"
+    }
+  ],
+  "allComparisonFiles": [
+    {
+      "style": "S01",
+      "subjects": {
+        "heart": "workspaces/audiovisual-interaction/art/style-cards/s01-silver-copperplate/runs/t019-ai-style-study/heart.png",
+        "bottle": "workspaces/audiovisual-interaction/art/style-cards/s01-silver-copperplate/runs/t019-ai-style-study/bottle.png",
+        "items": "workspaces/audiovisual-interaction/art/style-cards/s01-silver-copperplate/runs/t019-ai-style-study/items.png"
+      }
+    },
+    {
+      "style": "S02",
+      "subjects": {
+        "heart": "workspaces/audiovisual-interaction/art/style-cards/s02-cold-stone-pixel/runs/t020-ai-style-study/heart.png",
+        "bottle": "workspaces/audiovisual-interaction/art/style-cards/s02-cold-stone-pixel/runs/t020-ai-style-study/bottle.png",
+        "items": "workspaces/audiovisual-interaction/art/style-cards/s02-cold-stone-pixel/runs/t020-ai-style-study/items.png"
+      }
+    },
+    {
+      "style": "S03",
+      "subjects": {
+        "heart": "workspaces/audiovisual-interaction/art/style-cards/s03-painted-thick-glass/runs/t019-ai-style-study/heart.png",
+        "bottle": "workspaces/audiovisual-interaction/art/style-cards/s03-painted-thick-glass/runs/t019-ai-style-study/bottle.png",
+        "items": "workspaces/audiovisual-interaction/art/style-cards/s03-painted-thick-glass/runs/t019-ai-style-study/items.png"
+      }
+    },
+    {
+      "style": "S04",
+      "subjects": {
+        "heart": "workspaces/audiovisual-interaction/art/style-cards/s04-gothic-stained-glass/runs/t020-ai-style-study/heart.png",
+        "bottle": "workspaces/audiovisual-interaction/art/style-cards/s04-gothic-stained-glass/runs/t020-ai-style-study/bottle.png",
+        "items": "workspaces/audiovisual-interaction/art/style-cards/s04-gothic-stained-glass/runs/t020-ai-style-study/items.png"
+      }
+    },
+    {
+      "style": "S05",
+      "subjects": {
+        "heart": "workspaces/audiovisual-interaction/art/style-cards/s05-red-black-sigil/runs/t020-ai-style-study/heart.png",
+        "bottle": "workspaces/audiovisual-interaction/art/style-cards/s05-red-black-sigil/runs/t020-ai-style-study/bottle.png",
+        "items": "workspaces/audiovisual-interaction/art/style-cards/s05-red-black-sigil/runs/t020-ai-style-study/items.png"
+      }
+    },
+    {
+      "style": "S06",
+      "subjects": {
+        "heart": "workspaces/audiovisual-interaction/art/style-cards/s06-glitched-archive/runs/t020-ai-style-study/heart.png",
+        "bottle": "workspaces/audiovisual-interaction/art/style-cards/s06-glitched-archive/runs/t020-ai-style-study/bottle.png",
+        "items": "workspaces/audiovisual-interaction/art/style-cards/s06-glitched-archive/runs/t020-ai-style-study/items.png"
+      }
+    },
+    {
+      "style": "S07",
+      "subjects": {
+        "heart": "workspaces/audiovisual-interaction/art/style-cards/s07-organic-instrument/runs/t020-ai-style-study/heart.png",
+        "bottle": "workspaces/audiovisual-interaction/art/style-cards/s07-organic-instrument/runs/t020-ai-style-study/bottle.png",
+        "items": "workspaces/audiovisual-interaction/art/style-cards/s07-organic-instrument/runs/t020-ai-style-study/items.png"
+      }
+    },
+    {
+      "style": "S08",
+      "subjects": {
+        "heart": "workspaces/audiovisual-interaction/art/style-cards/s08-candlelit-pixel/runs/t019-ai-style-study/heart.png",
+        "bottle": "workspaces/audiovisual-interaction/art/style-cards/s08-candlelit-pixel/runs/t019-ai-style-study/bottle.png",
+        "items": "workspaces/audiovisual-interaction/art/style-cards/s08-candlelit-pixel/runs/t019-ai-style-study/items.png"
+      }
+    },
+    {
+      "style": "S09",
+      "subjects": {
+        "heart": "workspaces/audiovisual-interaction/art/style-cards/s09-cut-paper-shadow/runs/t020-ai-style-study/heart.png",
+        "bottle": "workspaces/audiovisual-interaction/art/style-cards/s09-cut-paper-shadow/runs/t020-ai-style-study/bottle.png",
+        "items": "workspaces/audiovisual-interaction/art/style-cards/s09-cut-paper-shadow/runs/t020-ai-style-study/items.png"
+      }
+    },
+    {
+      "style": "S10",
+      "subjects": {
+        "heart": "workspaces/audiovisual-interaction/art/style-cards/s10-riveted-leather-console/runs/t020-ai-style-study/heart.png",
+        "bottle": "workspaces/audiovisual-interaction/art/style-cards/s10-riveted-leather-console/runs/t020-ai-style-study/bottle.png",
+        "items": "workspaces/audiovisual-interaction/art/style-cards/s10-riveted-leather-console/runs/t020-ai-style-study/items.png"
+      }
+    }
+  ],
+  "croppedStyleReferences": {
+    "workspaces/audiovisual-interaction/reviews/2026-12-11-full-style-comparison/inputs/s02-texture.png": {
+      "origin": "workspaces/audiovisual-interaction/art/style-cards/s02-cold-stone-pixel/assets/a-abyssal-pixel.png",
+      "sourceSha256": "ba7efe616ceef3100e4717b4f0a238fff8a7b32049a4057f38fd34d51baafc0a",
+      "extension": "texture",
+      "cropFraction": [
+        0.06,
+        0.25,
+        0.32,
+        0.89
+      ],
+      "outputSha256": "d57bdacebe35705544b7a649eefbff14187dbad2dcd9aabc714f578a6b5a77fc"
+    },
+    "workspaces/audiovisual-interaction/reviews/2026-12-11-full-style-comparison/inputs/s02-items-texture.png": {
+      "origin": "workspaces/audiovisual-interaction/art/style-cards/s02-cold-stone-pixel/assets/a-abyssal-pixel.png",
+      "sourceSha256": "ba7efe616ceef3100e4717b4f0a238fff8a7b32049a4057f38fd34d51baafc0a",
+      "extension": "items-texture",
+      "cropFraction": [
+        0.075,
+        0.46,
+        0.31,
+        0.83
+      ],
+      "outputSha256": "92699758e8040738ff0b6c791e1067c36c245efb3ea490f1b037744aad873368"
+    },
+    "workspaces/audiovisual-interaction/reviews/2026-12-11-full-style-comparison/inputs/s04-texture.png": {
+      "origin": "workspaces/audiovisual-interaction/art/style-cards/s04-gothic-stained-glass/assets/d-gothic-stained-glass.png",
+      "sourceSha256": "86b4fa4611f4b3e103880f4b68a6bb64c26a1aee4061a2d5672ea6426a92e475",
+      "extension": "texture",
+      "cropFraction": [
+        0.08,
+        0.12,
+        0.33,
+        0.99
+      ],
+      "outputSha256": "b212ca6631103ff43e2870913cd37795cdd4b37f643f8d6352c08ca945a89816"
+    },
+    "workspaces/audiovisual-interaction/reviews/2026-12-11-full-style-comparison/inputs/s04-items-texture.png": {
+      "origin": "workspaces/audiovisual-interaction/art/style-cards/s04-gothic-stained-glass/assets/d-gothic-stained-glass.png",
+      "sourceSha256": "86b4fa4611f4b3e103880f4b68a6bb64c26a1aee4061a2d5672ea6426a92e475",
+      "extension": "items-texture",
+      "cropFraction": [
+        0.075,
+        0.4,
+        0.34,
+        0.95
+      ],
+      "outputSha256": "ca73c88c4b708b601efdfc22796975b4ca11aa09f04769ccf16a1df16ac7fbf9"
+    },
+    "workspaces/audiovisual-interaction/reviews/2026-12-11-full-style-comparison/inputs/s05-texture.png": {
+      "origin": "workspaces/audiovisual-interaction/art/style-cards/s05-red-black-sigil/assets/01-red-black-sigil.png",
+      "sourceSha256": "af14bc6c90451023f61de845982a425fc6d7749ca2ff22f2af867cbca1539ac8",
+      "extension": "texture",
+      "cropFraction": [
+        0.35,
+        0.015,
+        0.65,
+        0.59
+      ],
+      "outputSha256": "79445ace61273fd7e8404c2baf839333ca35f63c86427ef9f5b8ad43db8d81b9"
+    },
+    "workspaces/audiovisual-interaction/reviews/2026-12-11-full-style-comparison/inputs/s05-rim-items-texture.png": {
+      "origin": "workspaces/audiovisual-interaction/art/style-cards/s05-red-black-sigil/assets/01-red-black-sigil.png",
+      "sourceSha256": "af14bc6c90451023f61de845982a425fc6d7749ca2ff22f2af867cbca1539ac8",
+      "extension": "items-texture-crop",
+      "cropFraction": [
+        0.06,
+        0.16,
+        0.36,
+        0.53
+      ],
+      "outputSha256": "6b3283777cd798993011e3c491b229bbb88d258a42399ae036a5d07c32e5dbd1"
+    },
+    "workspaces/audiovisual-interaction/reviews/2026-12-11-full-style-comparison/inputs/s06-texture.png": {
+      "origin": "workspaces/audiovisual-interaction/art/style-cards/s06-glitched-archive/assets/02-glitched-archive.png",
+      "sourceSha256": "08f5c29708f4f99a8fd15b7b2fe0d29e0def20d48f5a3b62c3e839b957b857b1",
+      "extension": "texture",
+      "cropFraction": [
+        0.33,
+        0.02,
+        0.65,
+        0.95
+      ],
+      "outputSha256": "53081954e0bb7391e5ee5bfb8667a27fee422c2e1777c1163e86e0af9aa7cf20"
+    },
+    "workspaces/audiovisual-interaction/reviews/2026-12-11-full-style-comparison/inputs/s06-rim-items-texture.png": {
+      "origin": "workspaces/audiovisual-interaction/art/style-cards/s06-glitched-archive/assets/02-glitched-archive.png",
+      "sourceSha256": "08f5c29708f4f99a8fd15b7b2fe0d29e0def20d48f5a3b62c3e839b957b857b1",
+      "extension": "items-texture-crop",
+      "cropFraction": [
+        0.015,
+        0.45,
+        0.32,
+        0.88
+      ],
+      "outputSha256": "bafdef28d1b6750621380ad0cbbe875c71eaf75b75c65b1f077747c4f9f9bb3a"
+    },
+    "workspaces/audiovisual-interaction/reviews/2026-12-11-full-style-comparison/inputs/s07-texture.png": {
+      "origin": "workspaces/audiovisual-interaction/art/style-cards/s07-organic-instrument/assets/04-organic-instrument.png",
+      "sourceSha256": "4716d0d642c16cf90668beb9f2280cda8894efd77b49f8a58277763d13039c1e",
+      "extension": "texture",
+      "cropFraction": [
+        0.365,
+        0.02,
+        0.638,
+        0.99
+      ],
+      "outputSha256": "65329fc97b285dcdb431089e3a30dc6566021e8157c30e45be145fd8f85ab8a0"
+    },
+    "workspaces/audiovisual-interaction/reviews/2026-12-11-full-style-comparison/inputs/s07-items-texture.png": {
+      "origin": "workspaces/audiovisual-interaction/art/style-cards/s07-organic-instrument/assets/04-organic-instrument.png",
+      "sourceSha256": "4716d0d642c16cf90668beb9f2280cda8894efd77b49f8a58277763d13039c1e",
+      "extension": "items-texture",
+      "cropFraction": [
+        0.385,
+        0.56,
+        0.625,
+        0.98
+      ],
+      "outputSha256": "b027a7bf6deea653d559e1fb1dc0bb1304b7ff951cbb029eb52d4275330a4cd1"
+    },
+    "workspaces/audiovisual-interaction/reviews/2026-12-11-full-style-comparison/inputs/s09-texture.png": {
+      "origin": "workspaces/audiovisual-interaction/art/style-cards/s09-cut-paper-shadow/assets/b-cut-paper-shadow.png",
+      "sourceSha256": "cf5df7d1e589a143afa8bcc79c0ac6d4ea31ec2ee88ae7a5b1a88e98a7681597",
+      "extension": "texture",
+      "cropFraction": [
+        0.32,
+        0.02,
+        0.69,
+        0.98
+      ],
+      "outputSha256": "52d2f81604d96a43d54f29c1610bf5c879b66fd761b3ffa1b714782d023cda3e"
+    },
+    "workspaces/audiovisual-interaction/reviews/2026-12-11-full-style-comparison/inputs/s09-items-texture.png": {
+      "origin": "workspaces/audiovisual-interaction/art/style-cards/s09-cut-paper-shadow/assets/b-cut-paper-shadow.png",
+      "sourceSha256": "cf5df7d1e589a143afa8bcc79c0ac6d4ea31ec2ee88ae7a5b1a88e98a7681597",
+      "extension": "items-texture",
+      "cropFraction": [
+        0.34,
+        0.49,
+        0.68,
+        0.99
+      ],
+      "outputSha256": "62e95925148d86734ce3075a48d4c2ad06a59f0a193fd17f5eacaac74079b267"
+    },
+    "workspaces/audiovisual-interaction/reviews/2026-12-11-full-style-comparison/inputs/s10-texture.png": {
+      "origin": "workspaces/audiovisual-interaction/art/style-cards/s10-riveted-leather-console/assets/h-iron-and-leather-console.png",
+      "sourceSha256": "fafebcdd17ad5ebffc4b6943389d09f6511c0b467b344a9bf6460e7664483d73",
+      "extension": "texture",
+      "cropFraction": [
+        0.055,
+        0.24,
+        0.37,
+        0.97
+      ],
+      "outputSha256": "19fd4144a769eaf4c337b09cbd67da582b003cf587760416f5d1dc577abb11e1"
+    },
+    "workspaces/audiovisual-interaction/reviews/2026-12-11-full-style-comparison/inputs/s10-items-texture.png": {
+      "origin": "workspaces/audiovisual-interaction/art/style-cards/s10-riveted-leather-console/assets/h-iron-and-leather-console.png",
+      "sourceSha256": "fafebcdd17ad5ebffc4b6943389d09f6511c0b467b344a9bf6460e7664483d73",
+      "extension": "items-texture",
+      "cropFraction": [
+        0.05,
+        0.63,
+        0.39,
+        0.99
+      ],
+      "outputSha256": "31383e070f646ad49b5df33ca2a2da53f9112627af473cda1973be40ba3ed3d8"
+    }
+  }
+}
