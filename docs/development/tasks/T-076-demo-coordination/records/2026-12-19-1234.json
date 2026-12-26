@@ -1,0 +1,56 @@
+{
+  "checkedAt": "2026-12-19T04:35:47.892Z",
+  "ok": true,
+  "outputs": [
+    {
+      "name": "场景整局",
+      "file": "docs/development/tasks/T-066-scene-art/records/2026-12-18-pack/demo.html",
+      "sha256": "0bd4030de566ba00c6c7370f244f6eb0e1c1617c6198ce9549ab8bfa073d9966"
+    },
+    {
+      "name": "器物整局",
+      "file": "docs/development/tasks/T-066-scene-art/records/2026-12-18-ebb-tide-items/demo.html",
+      "sha256": "e60ba6e2c0090f70254ea3312af542620f12ce917d72917b504d73fdbc6f5eea"
+    },
+    {
+      "name": "场景有声",
+      "file": "workspaces/audiovisual-interaction/ui/audio/demo.html",
+      "sha256": "d55e3d4c14e7a562e3f8bdf0b02c29bc25101cdfaf6a91609051369ed1267dca",
+      "input": "0bd4030de566ba00c6c7370f244f6eb0e1c1617c6198ce9549ab8bfa073d9966"
+    },
+    {
+      "name": "器物有声",
+      "file": "workspaces/audiovisual-interaction/ui/audio/ebb-tide.html",
+      "sha256": "7bea36b97d487c83d530ea57fac7a4965a3ff58855a5bcf283e7a8793f4b66ad",
+      "input": "e60ba6e2c0090f70254ea3312af542620f12ce917d72917b504d73fdbc6f5eea"
+    }
+  ],
+  "runs": [
+    {
+      "name": "场景",
+      "file": "docs/development/tasks/T-066-scene-art/records/2026-12-18-iteration/verify.cjs",
+      "ok": true
+    },
+    {
+      "name": "器物",
+      "file": "docs/development/tasks/T-066-scene-art/records/2026-12-18-ebb-tide-items/build.cjs",
+      "ok": true
+    },
+    {
+      "name": "声音",
+      "file": "workspaces/audiovisual-interaction/ui/audio/assemble.cjs",
+      "ok": true
+    }
+  ],
+  "issues": [],
+  "snapshot": {
+    "capturedAt": "2026-12-19T12:34:51+08:00",
+    "gitHead": "a03c3fe94a93458a8fb99deac72d5a54ce563331",
+    "archive": "docs/development/tasks/T-076-demo-coordination/records/2026-12-19-1234.zip",
+    "sha256": "fe92932b2cae93cdb8a3a9063161c1eb609e6cfc175c2ba065c101f4b6d8cc19",
+    "sourceFiles": 287,
+    "outputs": 11,
+    "playable": "docs/development/tasks/T-076-demo-coordination/records/2026-12-19-1234.html",
+    "playableSha256": "7bea36b97d487c83d530ea57fac7a4965a3ff58855a5bcf283e7a8793f4b66ad"
+  }
+}

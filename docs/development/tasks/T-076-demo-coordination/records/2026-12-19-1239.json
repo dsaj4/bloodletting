@@ -1,0 +1,51 @@
+{
+  "checkedAt": "2026-12-19T04:40:07.967Z",
+  "ok": true,
+  "outputs": [
+    {
+      "name": "场景整局",
+      "file": "docs/development/tasks/T-066-scene-art/records/2026-12-18-pack/demo.html",
+      "sha256": "fb5d097e088bfcc67f62198ef04185f02b5122d6965c121e3ca60fb1df312342"
+    },
+    {
+      "name": "器物整局",
+      "file": "docs/development/tasks/T-066-scene-art/records/2026-12-18-ebb-tide-items/demo.html",
+      "sha256": "ef73aa60cad496e96f09b4d7a3f21225a7c385ee20e16538b072f4223acc0ac5"
+    },
+    {
+      "name": "场景有声",
+      "file": "workspaces/audiovisual-interaction/ui/audio/demo.html",
+      "sha256": "e2f139938ff93f2d00349fa700821112aa012265e37ce3e2b494862570186703",
+      "input": "fb5d097e088bfcc67f62198ef04185f02b5122d6965c121e3ca60fb1df312342"
+    },
+    {
+      "name": "器物有声",
+      "file": "workspaces/audiovisual-interaction/ui/audio/ebb-tide.html",
+      "sha256": "19f518f18ef15f18797ad7d62871eb03845c46b552fb9675379bfb7851795266",
+      "input": "ef73aa60cad496e96f09b4d7a3f21225a7c385ee20e16538b072f4223acc0ac5"
+    }
+  ],
+  "runs": [
+    {
+      "name": "场景",
+      "file": "docs/development/tasks/T-066-scene-art/records/2026-12-18-iteration/verify.cjs",
+      "ok": true
+    },
+    {
+      "name": "器物",
+      "file": "docs/development/tasks/T-066-scene-art/records/2026-12-18-ebb-tide-items/build.cjs",
+      "ok": true
+    },
+    {
+      "name": "声音",
+      "file": "workspaces/audiovisual-interaction/ui/audio/assemble.cjs",
+      "ok": true
+    }
+  ],
+  "issues": [],
+  "build": {
+    "capturedAt": "2026-12-19T12:39:30+08:00",
+    "gitHead": "a03c3fe94a93458a8fb99deac72d5a54ce563331",
+    "verifiedInWorkspaceAt": "2026-12-19T12:39:53+08:00"
+  }
+}

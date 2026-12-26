@@ -4,9 +4,10 @@ kind: index
 subtype: workspace
 status: 生效
 review: 待审阅
-updated: 2026-12-08
-summary: Bloodletting 可玩 Demo 的工程骨架、体验质感标尺、全流程剧本与交付总台账统筹入口。
-recent_change: 初始化 Demo 策划与工程统筹工作区入口。
+updated: 2026-12-19
+summary: Bloodletting 第一幕的固定试玩、开发稿、版本交接、需求蓝图与质量方向入口。
+recent_change: 增加 T-076 试玩、版本复查和场景与内容协作交接入口。
+change_record: docs/development/tasks/T-076-demo-coordination/records/2026-12-19-validation.md
 ---
 
 # Demo 策划与工程统筹（`workspaces/demo-planning/`）
@@ -17,7 +18,8 @@ recent_change: 初始化 Demo 策划与工程统筹工作区入口。
 
 ## 导航入口
 
-- （暂无 Demo 统筹蓝图；启动首个 Demo 策划时可按[设计 Wiki 模板](../../docs/templates/wiki.md)与[技术规格模板](../../docs/templates/spec.md)在此建档）
+- [第一幕 Demo · 固定试玩、开发入口与协作交接](02-demo-delivery.md) · [T-076 总控](../../docs/development/tasks/T-076-demo-coordination/task.md)
+- [首次可玩原型 · 一幕体验与成品质量](01-first-playable.md) · [T-023 需求确认](../../docs/development/tasks/T-023-first-playable/task.md)
 
 ## 跨区关联
 
