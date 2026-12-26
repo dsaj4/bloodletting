@@ -7,9 +7,9 @@ status: 进行中
 review: 不适用
 owner: 战外场景调整专项对话
 updated: 2026-12-26
-stage: 听潮远灯与近爪两层试稿待审阅，默认保留并列版
-summary: 听潮两层构图与并列版的实机对照，保留工坊、圣所、蜡百合和战外流程成果。
-recent_change: 骨爪右移，缩小石台并收为贴台一级低阶，实测中心、爪尖和底座点按，附两层版实录。
+stage: 听潮三块断阶两层试稿待审阅，默认保留并列版
+summary: 听潮三块断阶两层构图与并列版的实机对照，保留工坊、圣所、蜡百合和战外流程成果。
+recent_change: 按用户要求保留三块断阶，沿用右移的骨爪和缩小的石台。两档实测通过，同帧变化仅在断阶附近。
 baseline: act1-20261221-r1 · 87cae61 · 有声 1d76ce4dde04af8f
 branch: codex/outside-scenes
 change_record: docs/development/tasks/T-082-outside-scenes/task.md
@@ -263,3 +263,17 @@ check_rites.py 两档鼠标和模拟触控各 45 个共享状态通过，check.p
 重建后 `play.html` 的 SHA-256 为 `6510d7f879a1bec39a092dd051b3390bc6da95c324f30bc8f35b5265c55d168a`，`tide.html` 为 `c5094878a94d3852a03297a51689576e02ae8b190945bb8e80083547c33166b4`。4320 本地入口返回 HTTP 200，内容与生成页一致。`check.py` 和 `check_etch.py` 通过。未测实体触屏，未合并、推送或部署。
 
 `git diff --check` 通过。`npm run check` 改前改后均为 22/23，唯一失败为 T-024 历史 Markdown 断链。前后失效引用清单均为 282 处（含重复），无新增失败。
+
+### 2026-12-26 听潮两层构图保留三块断阶
+
+用户明确保留三块断阶。09:19（UTC+8）从 042f 独立树的干净提交 `4798dc6` 向 T-076 发送开工通知，返回 `01a2afee-8022-70e1-b015-ec8c08817f4a`。输入为 r1 有声页 `1d76ce4dde04af8f` 与上轮听潮页 `c5094878a94d3852`。
+
+仅改 EXP-019 的 `causeway.js` 绘制。参照 `050a64f` 恢复三块断阶，随前景石台按 79% 绘制，逐块向远处收窄，分开水线并降低亮边。骨爪位置、石台尺寸、远灯和原交互不变。试稿沿用 `tide=causeway`，默认并列版不变。
+
+[试玩和对照说明](../../../../explorations/EXP-019-outside-scenes/README.md) · [待机](../../../../explorations/EXP-019-outside-scenes/evidence/stag-three-steps.png) · [托起](../../../../explorations/EXP-019-outside-scenes/evidence/stag-three-steps-raised.png) · [正常动效无声实录](../../../../explorations/EXP-019-outside-scenes/evidence/stag-three-steps.webm)
+
+种子 24、减弱动效下，与 `4798dc6` 的 1280 × 720 待机和托起截图逐像素比较，两帧差异均限于断阶和水线区域（左上 496、429，宽 162、高 98）。并列版两帧与 `d8cc5fe` 证据逐字节一致。两版分别以 1280 × 720 鼠标、1024 × 576 模拟触控与 r1 对照，每档 45 个共享状态均通过。
+
+两档正常动效实测提灯托起、右爪尖放回、底座再托起、支付和领取。托起 0.73 秒，支付 3.42 秒，心血从 31 L 扣至 24 L，收到器物 12、17 并回图。已复查支付波纹与阶面，1280 × 720 实录长 14.56 秒，可解码。重建后 `play.html` 和 `tide.html` 的 SHA-256 前 16 位分别为 `f77eb40a6bcac070`、`671a8006eca1c19b`，本机 4320 听潮页返回 HTTP 200，内容与生成页一致。未测实体触屏，未合并、推送或部署。
+
+`node --check` 与 `git diff --check` 通过。改前改后 `npm run check` 均为 22/23，唯一未通过项为 Markdown 断链检查，首条在 T-024。前后失效引用清单一致，共 282 处（含重复），无新增失败。

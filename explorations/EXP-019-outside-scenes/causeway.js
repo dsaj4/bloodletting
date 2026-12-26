@@ -62,22 +62,29 @@
         if(n(j+88)>.74)dot(x,y+4+n(j+58)*6,'#000916',3+n(j+88)*6,3)
       }
     }
-    function lowStep(){
-      // The broken tread is part of the pier. Match the slope of its coping.
-      const lip=[693,617,723,623,732,630,753,630,797,642];
-      shape([...lip,802,665,749,655,730,650,718,651,693,644],
-        grad(691,619,776,647,'#584033','#161c25','#070e1a'),night,3);
-      shape([...lip,859,608,800,596,758,601,746,607,725,607],
-        grad(699,622,796,607,'#845638','#3d3632','#16202b'),night,3);
-      for(let i=0;i<49;i++){
-        const x=695+94*n(i+97),y=616+(x-693)*.24;
-        dot(x,y+6,i%4?'#020917ab':'#35677880',2+2*n(i),16*n(i+15));
-        dot(x,y-n(i+13)*13,i%4?'#18182399':'#ba8851',3+6*n(i+177),2)
+    // Keep a slim strip of open water between the three broken treads.
+    const steps=[
+      {x:568,y:535,w:98,h:19,seed:131},
+      {x:613,y:568,w:116,h:26,seed:178},
+      {x:654,y:611,w:130,h:34,seed:227}
+    ];
+    function brokenStep({x,y,w,h,seed}){
+      const top=[x,y,x+.4*w,y-8,x+.94*w,y-10,x+w,y-4,x+.7*w,y+4,x+.16*w,y+5];
+      fill([x,y,x+w,y-4,x+w-2,y+h-6,x+.74*w,y+h,x-4,y+h],
+        grad(x,y,x+w*.53,y+h,'#534037','#14202b','#050910','#0a131d'));
+      for(let j=0;j<w/4;j++){
+        const i=seed+j;
+        rect(x+n(i)*w,y+4,1+4*n(i+17),n(i+1)*(h-5),j%4?'#020917a0':'#35677859')
       }
-      for(let i=0;i<lip.length-2;i+=2)
-        rim(lip.slice(i,i+2),lip.slice(i+2,i+4),'#da9853',223+i);
-      rim([693,617],[732,606],'#6994a4',258);
-      stroke([694,617,695,642],'#c48045',3)
+      shape(top,grad(x,y,x+w,y,'#775337','#443934','#1a222b','#102234'),night,3);
+      rim([x,y],[x+w*.65,y+3],'#c48a4e',seed);
+      rim([x+.25*w,y-6],[x+w*.9,y-9],'#50778a',seed+33);
+      stroke([x,y,x-2,y+h-3],'#a06b3b',3);
+      for(let j=0;j<52;j++){
+        const i=j+seed;
+        dot(x+n(i)*w-8,y+h-4+n(i+2)*7,j%4?'#081320':'#557985',n(i+4)*14+3,2);
+        if(j%4===0)dot(x+n(i)*w*.56,y+h+2+n(i+6)*12,j%3?'#131d29':'#a26937',n(i+4)*11+3,2)
+      }
     }
     // A continuous pointed arcade. Both faces meet at the near corner.
     function arcade(a,b,ha,hb,count,lit){
@@ -119,19 +126,18 @@
       rim(a,b,trim,897,3);
       stroke([...a,...point(0,1)],trim,3)
     }
-    // Keep a single low tread against the front pier. Project its stonework,
-    // foam and reflected edges about the contact point of the claw.
+    // The three treads and their waterlines share the foreground pier scale.
     const clawX=990,contact=591,pierScale=.79;
     const left=[793,581],corner=[1199,687],right=[1530,563];
     const pierPoint=(x,y)=>[clawX+(x-1030)*pierScale,contact+(y-contact)*pierScale];
     const wetEdge=([x,y],height)=>pierPoint(x,y+height);
     const nearLeft=wetEdge(left,84),nearCorner=wetEdge(corner,99),nearRight=wetEdge(right,82);
-    const stepFoot=pierPoint(693,644);
+    const stepFeet=steps.map(({x,y,w,h,seed})=>[pierPoint(x,y+h),pierPoint(x+w,y+h-4),seed]);
     function causewayStone(){
       at(...pierPoint(0,0),stonework,pierScale)
     }
     function stonework(){
-      lowStep();
+      for(const step of steps)brokenStep(step);
       arcade(corner,right,99,82,3,false);
       arcade(left,corner,84,99,5,true);
       const top=[...left,900,553,991,548,1023,556,1181,544,1203,532,1345,540,1397,550,
@@ -228,7 +234,7 @@
         fade((1-u)*.83,()=>oval(x,waterline+1,52+u*114,4+12*u,null,i%2?amber:'#ffcb6a',1.8))
       }
       ripples(x,waterline,(t*.67)%1,120,red>.4?'#b32d2b':'#b07343');
-      // The offering's expanding ring passes behind the low tread and pier.
+      // The offering's expanding ring passes behind the treads and pier.
       if(p>.23)ripples(x,waterline,(p-.23)*1.4,622,'#c73928')
     }
     function edgeFoam(t,a,b,lightColor,seed){
@@ -319,7 +325,7 @@
             i%3?'#e5b885':'#91c3dd',4+20*n(i),2))
         }
       });
-      edgeFoam(t,stepFoot,nearLeft,'#8f8878',227);
+      for(const [a,b,seed] of stepFeet)edgeFoam(t,a,b,'#847f72',seed);
       edgeFoam(t,nearLeft,nearCorner,'#ccad7e',83);
       edgeFoam(t,nearCorner,nearRight,'#7297ad',57);
       at(108,282,()=>layer('prow',hull),.66,.69);
