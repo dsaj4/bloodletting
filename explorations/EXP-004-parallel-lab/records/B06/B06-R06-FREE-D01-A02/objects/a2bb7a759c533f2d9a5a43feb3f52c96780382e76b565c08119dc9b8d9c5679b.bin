@@ -1,0 +1,127 @@
+'use strict';
+const W=1920,H=1080, GRID=126, Y0=268, BASE=Y0+GRID*5, HALF=GRID*2.5, CX=[463,1457];
+const X=[CX[0],CX[0]-GRID,CX[0]+GRID,CX[1]],Y=[Y0+GRID*1.5,Y0+GRID*3.5,Y0+GRID*3.5,Y0+GRID*2];
+const stage=document.getElementById('stage');
+const screen=stage.getContext('2d',{alpha:false});
+let c=screen;
+const {sin,cos,abs,min,max,floor,ceil,sqrt,hypot,exp,pow}=Math, PI=Math.PI, TAU=PI*2;
+const ice='#9ef7ff', amber='#ffd383', red='#ff473c', lilac='#d9afff', cream='#fff1cd', ink='#07080e';
+const PAL=[ice,'#ff8775',lilac,'#ffa458'];
+const serif='Georgia,"Times New Roman","SimSun",serif';
+const song='"STZhongsong","Songti SC","SimSun",serif';
+const sans='"Microsoft YaHei UI","Microsoft YaHei",sans-serif';
+const clamp=(x,a=0,b=1)=>max(a,min(b,x)), mix=(a,b,t)=>a+(b-a)*t, ease=t=>t*t*(3-2*t);
+const smooth=(a,b,x)=>ease(clamp((x-a)/(b-a)));
+const fract=x=>x-floor(x);
+function random(seed){
+  return function(a=0,b=1){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return a+seed*2.3283064365386963e-10*(b-a)}
+}
+function mat(x,y,fn,sx=1,sy=sx,r=0){
+  c.save(); c.translate(x,y); if(r)c.rotate(r); if(sx!==1||sy!==1)c.scale(sx,sy);
+  fn(); c.restore();
+}
+function both(fn){for(const s of [-1,1])mat(0,0,()=>fn(s),s,1)}
+function alpha(a,fn){if(a<=0)return;let p=c.globalAlpha;c.globalAlpha=p*clamp(a);fn();c.globalAlpha=p}
+function blend(op,fn){let p=c.globalCompositeOperation;c.globalCompositeOperation=op;fn();c.globalCompositeOperation=p}
+function shadow(color,blur,dx=0,dy=0){c.shadowBlur=blur;c.shadowColor=color;c.shadowOffsetX=dx;c.shadowOffsetY=dy}
+function unshadow(){shadow('#0000',0)}
+function texture(w,h,fn,scale=1){
+  const q=document.createElement('canvas');q.width=w*scale;q.height=h*scale;
+  const prev=c;
+  c=q.getContext('2d',{willReadFrequently:true});
+  c.scale(scale,scale);c.lineJoin='round';c.lineCap='round';fn();
+  c=prev;return q;
+}
+function sprite(w,h,fn,scale=1){
+  const t=texture(w,h,()=>mat(w/2,h/2,fn),scale);
+  return(x=0,y=0)=>c.drawImage(t,x-w/2,y-h/2,w,h);
+}
+const P=d=>typeof d==='string'?new Path2D(d):d;
+function paint(d,f,s,w=1){
+  let p=P(d);
+  if(f){c.fillStyle=f;c.fill(p)}
+  if(s){c.strokeStyle=s;c.lineWidth=w;c.stroke(p)}
+  return p;
+}
+function line(d,s,w=1){return paint(d,null,s,w)}
+function clip(d,fn){c.save();c.clip(P(d));fn();c.restore()}
+function rect(x,y,w,h,f){c.fillStyle=f;c.fillRect(x,y,w,h)}
+function box(x,y,w,h,r,f,s,sw=1){
+  let p=new Path2D();p.roundRect(x,y,w,h,r);return paint(p,f,s,sw)
+}
+function oval(x,y,rx,ry,f,s,w,r=0){
+  let p=new Path2D();p.ellipse(x,y,max(.01,rx),max(.01,ry),r,0,TAU);return paint(p,f,s,w);
+}
+function dot(x,y,r,f,s,w){return oval(x,y,r,r,f,s,w)}
+function arc(x,y,r,a,b,col,w=1){let p=new Path2D();p.arc(x,y,r,a,b);line(p,col,w)}
+function poly(v,closed=true){
+  const p=new Path2D();p.moveTo(v[0],v[1]);
+  for(let i=2;i<v.length;i+=2)p.lineTo(v[i],v[i+1]);if(closed)p.closePath();return p
+}
+function seg(x,y,u,v,col,w=1){return line(poly([x,y,u,v],false),col,w)}
+function grad(g,stops){
+  let n=0;
+  for(let s of stops){if(typeof s==='string')g.addColorStop(n/(stops.length-1),s);else g.addColorStop(...s);n++}
+  return g
+}
+function lin(x,y,u,v,...cols){return grad(c.createLinearGradient(x,y,u,v),cols)}
+function rad(x,y,r,...cols){return grad(c.createRadialGradient(x,y,0,x,y,r),cols)}
+function glow(x,y,rx,ry,col,a=1){
+  if(a<=0||rx<=0||ry<=0)return;
+  c.save();c.translate(x,y);c.scale(rx,ry);
+  c.globalAlpha*=clamp(a);rect(-1,-1,2,2,rad(0,0,1,col,[.39,col+'69'],col+'00'));c.restore()
+}
+function shine(x,y,r,col='#fffad9',a=1,elong=1){
+  alpha(a,()=>{
+    glow(x,y,r*1.4,r*1.4,col,.6);
+    paint(poly([x-r,y,x-r*.12,y-r*.10,x,y-r*elong,x+r*.12,y-r*.10,x+r,y,x+r*.12,y+r*.1,x,y+r*elong,x-r*.12,y+r*.10]),col);
+    dot(x,y,1.2,'white')
+  });
+}
+function diamond(x,y,w,h,f,s,sw){return paint(poly([x,y-h,x+w,y,x,y+h,x-w,y]),f,s,sw)}
+function text(str,x,y,size,color=cream,font=sans,weight='500',align='center',outline=0,maxwidth=1800){
+  c.font=weight+' '+size+'px '+font;c.textAlign=align;c.textBaseline='middle';
+  if(outline){c.lineWidth=outline;c.strokeStyle='#090910db';c.strokeText(str,x,y,maxwidth)}
+  c.fillStyle=color;c.fillText(str,x,y,maxwidth)
+}
+function num(value,x,y,size,color,align='center',edge=0){text(value,x,y,size,color,serif,'bold',align,edge)}
+function word(str,x,y,size,color=cream,align='center',edge=0){text(str,x,y,size,color,song,'bold',align,edge)}
+function gradBronze(x,y,u,v,cool=false){
+  return cool?lin(x,y,u,v,'#1c2732','#a6c4c0','#f6f2cd','#626b75','#303747','#12131f','#697881','#f3c489','#715644','#141520'):
+    lin(x,y,u,v,'#392025','#936444','#ffeca2','#ba7541','#6a3c26','#261b20','#583326','#e6a962','#8a5030','#25151e')
+}
+function edge(d,w=4,col='#ecbd72',deep='#3d261e'){
+  line(d,'#080813',w+3.2);line(d,deep,w+1);line(d,col,w*.54);
+  mat(-.4,-.7,()=>line(d,'#fff2b997',max(.65,w*.13)))
+}
+function grain(power=8,stain=0,seed=497){
+  const w=c.canvas.width,h=c.canvas.height,im=c.getImageData(0,0,w,h),v=im.data;
+  let rnd=random(seed),count=0, m=new Float32Array(4096);
+  for(let i=0;i<4096;i++)m[i]=rnd(-1,1);
+  for(let y=0;y<h;y++){let off=y*w*4;for(let x=0;x<w;x++,off+=4){
+    if(!v[off+3])continue;
+    const a=v[off+1];
+    let n=(rnd()+rnd()-1)*power;
+    if(stain)n+=stain*(m[((x>>2)+((y>>2)<<6))&4095]*.44+m[((x>>4)+((y>>4)<<6))&4095]*.27+m[((x+y*2)>>3)&4095]*.19);
+    n*=min(1,.12+a/48);
+    v[off]+=n;v[off+1]+=n*.93;v[off+2]+=n*.86;
+  }}c.putImageData(im,0,0)
+}
+// Smooth deterministic noise fields used for cloud banks, stone and marble.
+const Noise=(()=>{
+  let rnd=random(765638),a=new Float32Array(65536);for(let i=0;i<a.length;i++)a[i]=rnd();
+  return (x,y)=>{
+    const ix=floor(x),iy=floor(y),u=ease(x-ix),v=ease(y-iy),j=(iy*256+ix)&65535;
+    return mix(mix(a[j],a[(j+1)&65535],u),mix(a[(j+256)&65535],a[(j+257)&65535],u),v)
+  }
+})();
+function fbm(x,y,n=5){
+  let s=0,amp=.53;
+  for(let i=0;i<n;i++){s+=Noise(x,y)*amp;let a=x*1.96+y*.61+7;y=y*1.99-x*.61+111;x=a;amp*=.5}
+  return s;
+}
+function twine(d,amplitude,colorMuted,colorLit){
+  line(d,'#060811',amplitude+4);line(d,colorMuted,amplitude+1);
+  mat(0,-1,()=>line(d,colorLit,max(1,amplitude*.45)));
+}
+screen.lineJoin='round';screen.lineCap='round';

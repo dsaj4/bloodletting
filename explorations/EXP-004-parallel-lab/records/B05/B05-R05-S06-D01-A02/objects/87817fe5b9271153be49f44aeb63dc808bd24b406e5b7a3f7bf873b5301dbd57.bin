@@ -1,0 +1,109 @@
+"use strict";
+let match=new Battle(),epoch=0,fxCursor=0;
+let cursor={x:-100,y:-100},inspect=false;
+const sound=new Sound();
+function toDevice(e){
+  const r=display.getBoundingClientRect();
+  cursor.x=W*(e.clientX-r.left)/r.width;
+  cursor.y=H*(e.clientY-r.top)/r.height;
+}
+function inside(x,y,w,h){
+  return cursor.x>=x&&cursor.x<x+w&&cursor.y>=y&&cursor.y<y+h;
+}
+function pick(){
+  for(let i=0;i<4;i++){
+    const h=i===3?50:25;
+    if(inside(PX[i]-25,PY[i]-h,50,h*2))return i;
+    if(i!==3&&match.list[i].v===C&&inside(PX[i]-25,PY[i]+25,50,26))return i;
+  }
+  return -1;
+}
+function isButton(){
+  if(match.phase==="live")return false;
+  return inside(BTN.x,match.phase==="ready"?BTN.y0:BTN.y1,BTN.w,BTN.h);
+}
+function reviewPick(){
+  for(let i=0;i<4;i++)if(inside(418,274+i*32,124,29))return i;
+  return -1;
+}
+function begin(now){
+  match=new Battle();
+  epoch=now;
+  fxCursor=0;
+  inspect=false;
+  sound.unlock();
+  match.start();
+}
+function update(now){
+  if(match.phase==="live")match.advance((now-epoch)*.001);
+  for(;fxCursor<match.events.length;fxCursor++){
+    const e=match.events[fxCursor];
+    if(match.now-e.at<.24)sound.play(e);
+  }
+  sound.follow(match);
+}
+display.addEventListener("pointermove",toDevice);
+display.addEventListener("pointerleave",()=>cursor={x:-100,y:-100});
+display.addEventListener("contextmenu",e=>e.preventDefault());
+window.addEventListener("blur",()=>{inspect=false;cursor={x:-100,y:-100}});
+display.addEventListener("mousedown",e=>{
+  e.preventDefault();toDevice(e);
+  const now=performance.now(),phase=match.phase;
+  update(now);
+  if(e.button===2){inspect=true;return}
+  if(e.button!==0||phase!==match.phase)return;
+  if(isButton())begin(now);
+  else if(match.phase==="live")match.activate(pick());
+  update(now);
+});
+window.addEventListener("mouseup",e=>{if(e.button===2)inspect=false});
+function draw(now){
+  const b=match,ready=b.phase==="ready",live=b.phase==="live",done=!ready&&!live;
+  const t=ready?now*.001:live?b.now:Math.min(b.now+1.09,(now-epoch)*.001);
+  const fx=b.events.filter(e=>t-e.at<=1.1);
+  const button=isButton(),target=pick(),row=done?reviewPick():-1;
+  display.style.cursor=button||live&&target>=0&&target<3&&b.list[target].v===C?"pointer":
+    target>=0&&!done?"crosshair":"default";
+  g.drawImage(backPlate,0,0);
+  for(let j=0;j<2;j++){
+    cardiacMonitor(b,j,t,fx);
+    pool(b,j,t,fx);
+  }
+  g.drawImage(frontPlate,0,0);
+  for(let j=0;j<2;j++){
+    nozzle(b,j,t);
+    if(!done||(j?b.them:b.us).hp>0)fillJets(b,j,t,fx);
+  }
+  for(let i=0;i<4;i++){
+    const hover=done?row===i:target===i;
+    if(row===i){
+      const h=i===3?60:35;
+      glow(PX[i],PY[i],69,h+17,"#cfebbd",.28);
+      corners(PX[i]-35,PY[i]-h,71,h*2+1,11,"#fff7bd",2);
+    }
+    if(row>=0&&i!==row)g.globalAlpha=.46;
+    vessel(b,i,t,hover,fx);
+    g.globalAlpha=1;
+    capsuleReadout(b,i,t,hover);
+  }
+  branchLamps(b,t);
+  blips(b,t,fx);
+  for(const e of fx)projectile(e,t);
+  titleMeter(b,t);
+  for(let j=0;j<2;j++){vitals(b,j,t,fx);poolMeter(b,j)}
+  sideMeters(b,t);
+  if(ready)startPanel(button);
+  else if(done)resultPanel(b,button,row);
+  else threat(b,t,fx);
+  footer(b,inspect,target);
+  finish();
+}
+let last=-1000;
+function frame(now){
+  update(now);
+  if(now-last>1000/60-1.1){
+    draw(now);last=now;
+  }
+  requestAnimationFrame(frame);
+}
+draw(0);requestAnimationFrame(frame);

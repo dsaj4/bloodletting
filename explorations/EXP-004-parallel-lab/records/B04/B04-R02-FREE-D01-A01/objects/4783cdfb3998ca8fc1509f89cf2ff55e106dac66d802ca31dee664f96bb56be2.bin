@@ -1,0 +1,687 @@
+// Original, editable 3D blood apparatus. Units are orthographic image pixels.
+// Node.js standard library only. Run from the task directory: node src/forge.cjs
+'use strict';
+
+const fs = require('node:fs');
+const path = require('node:path');
+const zlib = require('node:zlib');
+const TAU = Math.PI * 2;
+const clamp = (value, low = 0, high = 1) => Math.max(low, Math.min(high, value));
+const mix = (a, b, f) => a + (b - a) * f;
+const sum = (a, b) => a.map((value, i) => value + b[i]);
+const sub = (a, b) => a.map((value, i) => value - b[i]);
+const mul = (a, n) => a.map(value => value * n);
+const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
+const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+const norm = a => mul(a, 1 / (Math.hypot(...a) || 1));
+const rgb = hex => [0, 2, 4].map(at => parseInt(hex.slice(at, at + 2), 16));
+const front = [0, 0, 1];
+
+const materials = {};
+function finish(name, color, settings = {}) {
+  const material = { name, color: rgb(color), gloss: 22, metallic: 0, tooth: 0.045, alpha: 1, ...settings };
+  materials[name] = material;
+  return material;
+}
+
+const black   = finish('carbon_enamel', '172927', { gloss: 52, tooth: 0.075 });
+const dark    = finish('cast_iron', '283636', { metallic: .5, tooth: .1 });
+const gasket  = finish('rubber', '111915', { gloss: 4 });
+const jade    = finish('oxidised_jade', '355652', { metallic: .42, tooth: .11 });
+const copper  = finish('old_copper', '9b683f', { metallic: .68, gloss: 24, tooth: .16 });
+const gold    = finish('cut_brass', 'd1aa65', { metallic: .83, gloss: 46, tooth: .12 });
+const silver  = finish('silvered_edge', 'cbbf97', { metallic: .8, gloss: 50, tooth: .11 });
+const thread  = finish('hot_engraving', 'aa6853', { metallic: .69, gloss: 20 });
+const purple  = finish('amethyst_enamel', '6e527b', { metallic: .55, gloss: 41 });
+const blade   = finish('ruby_steel', 'a53635', { metallic: .68, gloss: 45 });
+const bone    = finish('fossil_ivory', 'cbb78f', { gloss: 17, tooth: .12, pores: .08 });
+const darkBone = finish('tarnished_ivory', '8d7c61', { gloss: 13, tooth: .16, pores: .13 });
+const heartM  = finish('lacquered_muscle', 'a73833', { gloss: 27, tooth: .06, pores: .063, red: .24, glaze: .82 });
+const artery  = finish('arterial_red', '9f382f', { gloss: 37, tooth: .042, red: .17, glaze: .51 });
+const bloodVein = finish('coronary_root', '54252a', { gloss: 32, tooth: .048, red: .13 });
+const bloodThread = finish('coronary_bright', 'a85848', { gloss: 32, tooth: .047, red: .09 });
+const arteryOpen = finish('arterial_channel', '392223', { gloss: 31, red: .11 });
+const wall    = finish('smoked_back', '1d3f37', { gloss: 19, tooth: .19, backplate: true });
+const floorGlass = finish('massive_floor_glass', '447c72', { alpha: .34, gloss: 35, glass: .50 });
+const glass   = finish('glass_wall', '85b6ae', { alpha: .19, gloss: 57, glass: .77 });
+const edge    = finish('ground_glass', 'a4cbc1', { alpha: .60, gloss: 44, glass: .91 });
+const cool    = finish('green_polished_glass', '507672', { alpha: .32, gloss: 38, glass: .61 });
+const lens    = finish('front_lens', '54887d', { alpha: .04, gloss: 90, coating: true });
+const cupLens = finish('cup_lens', '82b9b4', { alpha: .07, gloss: 72, coating: true });
+const cupWall = finish('cup_cast_glass', '6d9c8d', { alpha: .39, gloss: 39, glass: .85 });
+
+class Form {
+  constructor(name) {
+    this.name = name;
+    this.triangles = [];
+  }
+
+  tri(points, mat, normals) {
+    const flat = norm(cross(sub(points[1], points[0]), sub(points[2], points[0])));
+    this.triangles.push({ points, mat, normals: normals || [flat, flat, flat] });
+  }
+
+  quad(a,b,c,d, mat, normal) {
+    const normals = normal ? [normal, normal, normal] : undefined;
+    this.tri([a,b,c], mat, normals);
+    this.tri([a,c,d], mat, normals);
+  }
+
+  fan(points, mat, normal) {
+    const center = mul(points.reduce(sum, [0,0,0]), 1 / points.length);
+    const normals = normal ? [normal, normal, normal] : undefined;
+    for (let i=0; i<points.length; i++) {
+      this.tri([center, points[i], points[(i+1)%points.length]], mat, normals);
+    }
+  }
+}
+
+function rounded(hx, hy, radius, x = 0, y = 0, subdivisions = 3) {
+  const points = [];
+  const centers = [[hx-radius,hy-radius],[-hx+radius,hy-radius],[-hx+radius,-hy+radius],[hx-radius,-hy+radius]];
+  for (const [i, [cx, cy]] of centers.entries()) {
+    for (let j=0; j<=subdivisions; j++) {
+      const a = (i + j/subdivisions) * Math.PI / 2;
+      points.push([x+cx+radius*Math.cos(a), y+cy+radius*Math.sin(a)]);
+    }
+  }
+  return points;
+}
+
+function chamfer(hx, hy, cut, x = 0, y = 0) {
+  return [[hx,hy-cut],[hx-cut,hy],[-hx+cut,hy],[-hx,hy-cut],[-hx,-hy+cut],[-hx+cut,-hy],[hx-cut,-hy],[hx,-hy+cut]]
+    .map(([u,v]) => [u+x,v+y]);
+}
+
+function prism(mesh, outline, a, b, mat, face = mat) {
+  const z0 = outline.map(([x,y]) => [x,y,a]);
+  const z1 = outline.map(([x,y]) => [x,y,b]);
+  mesh.fan(z0.slice().reverse(), mat, [0,0,-1]);
+  mesh.fan(z1, face, front);
+  for (let i=0; i<outline.length; i++) {
+    const j = (i+1)%outline.length;
+    mesh.quad(z0[i],z0[j],z1[j],z1[i],mat);
+  }
+}
+
+function box(mesh, x, y, z, w, h, depth, mat, face = mat, bevel = 2) {
+  prism(mesh, chamfer(w/2,h/2,Math.min(bevel,Math.min(w,h)/3),x,y), z-depth/2,z+depth/2,mat,face);
+}
+
+function bridge(mesh, a, b, mat, inverted = false) {
+  for (let i=0; i<a.length; i++) {
+    const j = (i+1)%a.length;
+    if (inverted) mesh.quad(a[j],a[i],b[i],b[j],mat);
+    else mesh.quad(a[i],a[j],b[j],b[i],mat);
+  }
+}
+
+function shellXY(mesh, rings, mat) {
+  // Runs both around the outer wall and back along the inner wall, including the bevels.
+  const vertices = rings.map(([w,h,r,z,dy = 0]) => rounded(w,h,r,0,dy).map(([x,y]) => [x,y,z]));
+  for (let i=0; i<vertices.length-1; i++) {
+    bridge(mesh, vertices[i], vertices[i+1], Array.isArray(mat) ? mat[i] : mat);
+  }
+}
+
+function shellXZ(mesh, rings, mat) {
+  const vertices = rings.map(([w,d,r,y,z]) => rounded(w,d,r,0,z).map(([x,k]) => [x,y,k]));
+  for (let i=0; i<vertices.length-1; i++) {
+    bridge(mesh, vertices[i], vertices[i+1], Array.isArray(mat) ? mat[i] : mat, true);
+  }
+}
+
+function bevelShape(mesh, outline, back, face, thickness, mat, edgeMat) {
+  const center = mul(outline.reduce((s,[x,y]) => sum(s,[x,y,0]),[0,0,0]),1/outline.length);
+  const outer = outline.map(([x,y]) => [x,y,face-thickness]);
+  const inner = outline.map(([x,y]) => [mix(x,center[0],.14),mix(y,center[1],.14),face]);
+  const base = outline.map(([x,y]) => [mix(x,center[0],.075),mix(y,center[1],.075),back]);
+  bridge(mesh, base, outer, mat);
+  bridge(mesh, outer, inner, edgeMat);
+  mesh.fan(inner, mat, front);
+}
+
+function tube(mesh, knots, mat, options = {}) {
+  const count = options.sections || 14;
+  const rings = [];
+  let carried = null;
+  for (const [i, [p, radius]] of knots.entries()) {
+    const previous = knots[Math.max(0,i-1)][0];
+    const next = knots[Math.min(knots.length-1,i+1)][0];
+    const axis = norm(sub(next, previous));
+    const parallel = carried && sub(carried,mul(axis,dot(carried,axis)));
+    const u = parallel && Math.hypot(...parallel)>.04
+      ? norm(parallel)
+      : norm(cross(Math.abs(axis[1])>.9 ? [1,0,0] : [0,1,0],axis));
+    const v = norm(cross(axis,u));
+    carried = u;
+    const ring=[];
+    for (let j=0; j<count; j++) {
+      const a = TAU*j/count;
+      const n = sum(mul(u,Math.cos(a)),mul(v,Math.sin(a)));
+      ring.push({ pos: sum(p,mul(n,radius)), n });
+    }
+    rings.push(ring);
+  }
+  for (let i=0; i<rings.length-1; i++) {
+    for (let j=0; j<count; j++) {
+      const k = (j+1)%count;
+      const [a,b,c,d] = [rings[i][j],rings[i][k],rings[i+1][k],rings[i+1][j]];
+      const tri = (...vertices) => mesh.tri(vertices.map(p=>p.pos),mat,vertices.map(p=>p.n));
+      tri(a,b,c);
+      tri(a,c,d);
+    }
+  }
+  if (options.caps !== false) {
+    mesh.fan(rings[0].map(v=>v.pos).reverse(), mat, norm(sub(knots[0][0],knots[1][0])));
+    mesh.fan(rings.at(-1).map(v=>v.pos), mat, norm(sub(knots.at(-1)[0],knots.at(-2)[0])));
+  }
+}
+
+function cylinder(mesh, x,y,z, axis, profile, mat, sections=22) {
+  tube(mesh,profile.map(([height,radius])=>[sum([x,y,z],mul(axis,height)),radius]),mat,{sections});
+}
+
+function bolt(mesh,x,y,z, radius = 3.6, mat = gold) {
+  cylinder(mesh,x,y,z,[0,0,1], [[0,radius+1],[1.4,radius+1],[2.8,radius]], copper, 14);
+  cylinder(mesh,x,y,z+2,[0,0,1], [[0,radius],[1.4,radius],[2,radius-.6]], mat, 6);
+  box(mesh,x,y,z+4.01,radius*1.22,1.0,.12,gasket,gasket,.2);
+}
+
+function rod(mesh, points, radius, mat, sections = 10) {
+  tube(mesh, points.map(point=>[point,radius]),mat,{sections});
+}
+
+function torus(mesh,x,y,z,radius, thickness, mat, start=0,end=TAU) {
+  const knots=[];
+  const subdivisions = 36;
+  for(let i=0;i<=subdivisions;i++) {
+    const angle = mix(start,end,i/subdivisions);
+    knots.push([[x+radius*Math.cos(angle),y+radius*Math.sin(angle),z],thickness]);
+  }
+  tube(mesh,knots,mat,{sections:11,caps:false});
+}
+
+// 02. Pressure cabinet. The front glass is exported separately from the interior / back.
+function pressureCabinet() {
+  const frame = new Form('cabinet_back');
+  const clear = new Form('cabinet_front');
+  prism(frame,chamfer(168,177,16),-81,-70,dark);
+  prism(frame,rounded(159,169,12),-71,-63,black,wall);
+
+  for (const x of [-162,162]) {
+    box(frame,x,0,-61,12,350,17,copper,jade,4);
+    box(frame,x+(x<0 ? -4 : 4),0,-43,8,338,38,dark,black,2);
+    for (let y=-145; y<=150; y+=14) {
+      box(frame,x,y,-32,12,1.7,5,jade,copper,.3);
+    }
+  }
+
+  // Railed backplate and mounting slots are visible through the thick-walled glass.
+  for (const y of [-137,-69,-1,67,135]) {
+    box(frame,0,y,-60,300,3,8,jade,black,1);
+    for (const x of [-130,-58,0,58,130]) {
+      box(frame,x,y,-54,11,4,4,black,gasket,1);
+      box(frame,x,y,-51,6.7,1,1,jade,jade,.2);
+    }
+  }
+  for (const x of [-146,146]) {
+    box(frame,x,0,-48,11,330,14,jade,black,2);
+    for (const y of [-159,159]) bolt(frame,x,y,-38,3,copper);
+  }
+
+  shellXY(frame, [
+    [159,177,12,-66],[160,177,13,-61],[159,175,12,-3],[155,171,10,-1],
+    [150,166,8,-1],[154,171,10,-8],[154,171,9,-57],[151,169,8,-64],
+  ], [edge,glass,glass,cool,glass,glass,edge]);
+  // Bottom prism: its significant physical depth refracts the lower pool's highlights.
+  prism(frame,chamfer(154,6,3,0,-175),-54,2,cool,floorGlass);
+
+  for (const [y,height] of [[175,16],[-181,24]]) {
+    box(frame,0,y,-32,343,height,93,dark,black,12);
+    box(frame,0,y+height/2-2,-33,339,3.2,94,jade,gold,1);
+    box(frame,0,y-height/2+2,-32,342,2.4,94,copper,copper,1);
+    box(frame,0,y,-57,315,height-4,65,black,black,4);
+    for (const x of [-150,-130,130,150]) {
+      bolt(frame,x,y,14,3.7,x===-150||x===150?silver:gold);
+    }
+  }
+
+  // Two-foot pedestal, edge-bent rail and central faceplate.
+  box(frame,0,-200,-36,364,13,110,dark,black,5);
+  box(frame,0,-194,-35,354,3.2,107,jade,copper,2);
+  box(frame,0,-204,-35,363,2.4,111,black,jade,3);
+  for (const x of [-127,127]) {
+    box(frame,x,-210,-31,55,9.5,82,dark,black,5);
+    box(frame,x,-212,11,45,3,3,copper,gold,1);
+  }
+  box(frame,0,-182,15,124,18,4,copper,gold,7);
+  box(frame,0,-182,18,115,13,2,copper,black,5);
+  for (const x of [-51,51]) bolt(frame,x,-182,19,1.9);
+
+  // Sprung top collar and outlet lock. Their hole is centred on the optical axis.
+  box(frame,0,185,-25,95,11,66,dark,copper,6);
+  box(frame,0,193,-25,64,10,59,copper,gold,4);
+  box(frame,0,196,-27,55,4,53,black,jade,2);
+  for (const x of [-36,36]) bolt(frame,x,185,11,3.6);
+
+  // Side restraint clips and fine front wall.
+  shellXY(clear, [
+    [164,174,14,0],[163,174,14,7],[160,172,13,12],[153,167,10,13],
+    [150,164,10,12],[153,166,10,7],[157,170,11,-1],
+  ], [glass,edge,glass,edge,cool,glass]);
+  clear.fan(rounded(150,167,11).map(([x,y])=>[x,y,8]),lens,front);
+
+  for (const y of [-151,150]) {
+    for (const x of [-160,160]) {
+      box(clear,x,y,13,18,25,9,dark,jade,4);
+      box(clear,x,y+8,18,14,2.3,2,copper,gold,1);
+      bolt(clear,x,y-2,17,3.2);
+    }
+  }
+  for (const x of [-155,155]) {
+    for (let y=-145; y<142; y+=8.4) {
+      const wide = Math.abs(((y + 145) / 8.4) % 4) < .12 ? 6 : 2.5;
+      box(clear,x,y,13,wide,.7,.2,cool,edge,.22);
+    }
+  }
+
+  return [frame,clear];
+}
+
+// 03. Arterial clamp, and separate sculpted lacquer muscle.
+function heartSupport() {
+  const mesh = new Form('heart_support');
+  for (const side of [-1,1]) {
+    const x = side*78;
+    rod(mesh, [
+      [x,-69,-30],[x,-25,-30],[x,34,-30],[side*66,54,-29],
+      [side*47,70,-28],[side*25,77,-28],[side*8,78,-28],
+    ], 4.5, copper);
+    rod(mesh, [
+      [x+side*3,-74,-28],[x+side*3,-20,-28],[x+side*3,35,-28],
+    ], 1.3, silver);
+    box(mesh,x,-31,-27,15,29,13,dark,jade,3);
+    bolt(mesh,x,-22,-18,3.6);
+    bolt(mesh,x,-41,-18,2.4);
+    box(mesh,x,-76,-25,21,13,21,dark,copper,4);
+    rod(mesh, [[x,5,-32],[side*62,2,-21],[side*52,-5,-7]], 3.7, jade);
+    rod(mesh, [[x,-15,-27],[side*64,-11,-13],[side*55,-10,-4]], 2.1, copper);
+  }
+  box(mesh,0,70,-29,34,16,18,dark,jade,5);
+  box(mesh,0,83,-29,27,9,18,copper,gold,6);
+  bolt(mesh,0,72,-18,4.5);
+  rod(mesh,[[0,71,-13],[0,55,-9],[0,49,-5]],4,copper);
+  cylinder(mesh,0,-59,3,[0,1,0], [[-12,7],[-9,8.5],[-5,6],[4,7],[7,11],[12,11]], glass, 26);
+  cylinder(mesh,0,-61,3,[0,1,0], [[-7,5.4],[-4,6],[0,9],[3,9],[5,8]], copper, 22);
+  cylinder(mesh,0,-63,4,[0,1,0], [[-9,3],[-5,3.8],[-3,4.2],[1,4.2]], thread, 18);
+  return mesh;
+}
+
+const heartSections = [
+  [-55,13,-2,2.4,3.8],[-50,12,-1,9,7.8],[-41,9,0,17,13],[-29,5,1,28,20],
+  [-15,1,0,39,27],[-1,-1,1,45,32],[13,-2,0,48,32],[24,-3,-1,44,29],
+  [35,-6,-2,35,22],[43,-9,-3,22,16],[47,-11,-4,6,7],[48,-11,-4,1,1.5],
+];
+function heartPoint(y, a) {
+  const index = Math.max(0,heartSections.findIndex(row=>row[0]>=y)-1);
+  const start = heartSections[index];
+  const end = heartSections[Math.min(index+1,heartSections.length-1)];
+  const previous = heartSections[Math.max(0,index-1)];
+  const after = heartSections[Math.min(index+2,heartSections.length-1)];
+  const span = end[0]-start[0];
+  const f = clamp((y-start[0])/span);
+  const f2 = f*f, f3 = f2*f;
+  const s = start.map((value,i)=>{
+    const beforeSlope = (end[i]-previous[i])/(end[0]-previous[0]);
+    const afterSlope = (after[i]-start[i])/(after[0]-start[0]);
+    return (2*f3-3*f2+1)*value+(-2*f3+3*f2)*end[i]
+      +(f3-2*f2+f)*span*beforeSlope+(f3-f2)*span*afterSlope;
+  });
+  const ridge = (1 + .035*Math.sin(a*3+.04*y) + .05*Math.sin(a*2-.07*y));
+  const z = s[2] + s[4]*Math.sin(a)*ridge;
+  const x = s[1] + s[3]*Math.cos(a)*ridge;
+  const creased = .85*Math.exp(-Math.pow((a-1.57)/.21,2)) * 3*Math.exp(-Math.pow((y-7)/37,2));
+  return [x,y+1.1*Math.cos(a*3)*Math.sin(Math.PI * (y+55)/103),z-creased];
+}
+
+function arterySprig(mesh, points, mat, scale = 1, bulge = .7) {
+  const steps = 4;
+  const knots = [];
+  for (let i=0;i<points.length-1;i++) {
+    const [y,a,r] = points[i];
+    const [ny,na,nr] = points[i+1];
+    for (let step=0;step<steps;step++) {
+      const t = step/steps;
+      const p=heartPoint(mix(y,ny,t),mix(a,na,t));
+      p[2]+=bulge;
+      knots.push([p,mix(r,nr,t)*scale]);
+    }
+  }
+  const [y,a,r] = points.at(-1);
+  const p=heartPoint(y,a);
+  p[2]+=bulge;
+  knots.push([p,r*scale]);
+  tube(mesh,knots,mat,{sections:10});
+}
+
+function livingHeart() {
+  const mesh = new Form('arterial_heart');
+  // Rear arterial stumps and uneven cartilaginous collars.
+  tube(mesh, [
+    [[8,19,-13],9],[[13,32,-12],11],[[16,44,-12],12],[[15,55,-10],10],
+    [[8,63,-6],9],[[1,66,-3],8],[[-8,64,-1],8],
+  ],artery,{sections:24});
+  tube(mesh, [
+    [[-19,25,-6],10],[[-27,33,-3],10],[[-37,41,1],8.6],
+    [[-44,50,2],7.6],[[-45,58,5],6.8],[[-43,61,5],6.9],
+  ],heartM,{sections:18});
+  tube(mesh, [[[19,21,-7],7.3],[[25,32,-7],7.5],[[34,42,-6],7],[[43,45,-5],6.5]],artery,{sections:17});
+  cylinder(mesh,-42,59,5,norm([-.14,1,.05]),[[.9,7],[3.2,7],[4.7,5.9]],artery,20);
+  cylinder(mesh,-42,59,5,norm([-.14,1,.05]),[[4.8,4.3],[5,4.3]],arteryOpen,20);
+
+  const rows = 53;
+  const around = 64;
+  const rings=[];
+  for(let i=0;i<=rows;i++) {
+    const y=mix(-55,48,i/rows);
+    const ring=[];
+    for(let j=0;j<around;j++) {
+      const angle=TAU*j/around;
+      const p=heartPoint(y,angle);
+      const dy=sub(heartPoint(clamp(y+.12,-55,48),angle),heartPoint(clamp(y-.12,-55,48),angle));
+      const da=sub(heartPoint(y,angle+.016),heartPoint(y,angle-.016));
+      ring.push({p, n:norm(cross(dy,da))});
+    }
+    rings.push(ring);
+  }
+  for(let i=0;i<rows;i++) {
+    for(let j=0;j<around;j++) {
+      const k=(j+1)%around;
+      const [a,b,c,d]=[rings[i][j],rings[i][k],rings[i+1][k],rings[i+1][j]];
+      const put=(...vertices)=>mesh.tri(vertices.map(item=>item.p),heartM,vertices.map(item=>item.n));
+      put(a,b,c); put(a,c,d);
+    }
+  }
+
+  const arteries = [
+    [[37,1.14,2.8],[27,1.22,2.7],[15,1.18,2.65],[3,1.37,2.29],[-7,1.4,2.08],[-19,1.32,1.79],[-27,1.38,1.02],[-40,1.29,.31]],
+    [[18,1.23,2.0],[14,1.45,1.85],[11,1.63,1.59],[4,1.81,1.25],[-3,2.00,.9],[-10,2.17,.53],[-11,2.30,.22]],
+    [[3,1.34,1.5],[-5,1.05,1.48],[-12,.92,1.15],[-15,.77,.9],[-24,.66,.56],[-28,.47,.22]],
+    [[27,1.23,1.75],[25,1.02,1.64],[21,.89,1.22],[19,.63,.96],[14,.48,.51],[4,.3,.19]],
+    [[6,1.8,1.2],[6,2.0,1.1],[1,2.20,.87],[0,2.38,.58],[-7,2.71,.21]],
+    [[-15,1.39,1.17],[-20,1.59,1.01],[-23,1.79,.81],[-28,1.98,.48],[-36,2.07,.20]],
+    [[-3,2.02,1.1],[-12,1.99,.93],[-18,2.1,.76],[-27,2.3,.29]],
+    [[24,1.0,1.15],[30,.78,.96],[30,.51,.72],[33,.36,.23]],
+    [[-12,.92,.95],[-13,.61,.83],[-16,.34,.61],[-24,.20,.18]],
+  ];
+  for (const points of arteries) {
+    arterySprig(mesh, points, bloodVein, 1.17,.3);
+    arterySprig(mesh, points.map(([y,a,r])=>[y+.3,a-.012,r]),bloodThread,.50,.91);
+  }
+  tube(mesh, [[[12,-43,5],5],[[11,-47,5],5.1],[[6,-53,8],4.1],[[0,-57,7],3.2]],artery,{sections:16});
+  return mesh;
+}
+
+// 04. Four container fittings. The cavity is split between relief and clear face.
+function containerFrame(name) {
+  const rear = new Form(name+'_rear');
+  const face = new Form(name+'_face');
+  const tall = name === 'hammer';
+  const hi = tall ? 53 : 23;
+  const lo = tall ? -55 : -25;
+  const wide = tall ? 23 : 24;
+  shellXZ(rear, [
+    [wide-4,9,4,lo,-9],[wide-1,11,5,lo+5,-10],[wide,13,7,hi-5,-10],
+    [wide+1,13,7,hi,-10],[wide-3,10,6,hi,-10],[wide-4,10,6,lo+8,-10],
+  ], [edge,cool,cupWall,edge,glass]);
+  // Tinted cavity plate, behind the moving meniscus.
+  prism(rear,rounded(wide-3,(hi-lo)/2-2.5,6,0,(hi+lo)/2),-23,-21,glass,cool);
+  box(rear,0,lo,-7,wide*2-2,7,35,dark,jade,4);
+  box(rear,0,lo+3,-7,wide*2,1.5,34,gold,copper,1);
+  box(rear,0,hi+1,-9,wide*2+9,4.4,31,jade,copper,3);
+  const relief = tall ? 10.8 : 10.5;
+
+  // Exterior optical bands: an inset vertical face, embossed lower border and polished shoulders.
+  shellXY(face,[
+    [wide,(hi-lo)/2,7,-4,(hi+lo)/2],[wide,(hi-lo)/2+1,7,3,(hi+lo)/2],
+    [wide-1,(hi-lo)/2,6,8,(hi+lo)/2],[wide-3,(hi-lo)/2-2,6,9,(hi+lo)/2],
+  ],[cupWall,edge,glass]);
+  face.fan(rounded(wide-3,(hi-lo)/2-2,6,0,(hi+lo)/2).map(([x,y])=>[x,y,9]),cupLens,front);
+  for(const x of [-wide+1,wide-1]) {
+    for(const y of tall ? [lo+4,hi-3] : [lo+4]) bolt(face,x,y,8,1.8,silver);
+  }
+
+  if(name==='shield') {
+    const design = [[15,10],[12,16],[0,19],[-13,15],[-16,8],[-12,-5],[0,-16],[11,-5]];
+    bevelShape(face,design,relief-2,relief+5,3,bone,gold);
+    const stripe = [[8,7],[0,13],[-8,7],[-6,0],[0,-7],[6,0]];
+    bevelShape(face,stripe,relief+4,relief+6,.8,jade,silver);
+    box(face,0,2,relief+6.4,1.7,12,.7,gold,silver,.5);
+  }
+
+  if(name==='blade') {
+    const design = [[1,20],[-5,6],[-8,-9],[0,-19],[4,-7],[10,13]];
+    bevelShape(face,design,relief-1,relief+5,2.8,blade,silver);
+    rod(face,[[-9,-10,relief+5],[0,-9,relief+6],[9,-8,relief+5]],2,copper);
+    rod(face,[[1,-18,relief+5],[1,-24,relief+4]],2.4,darkBone);
+    rod(face,[[1,15,relief+5],[-1,12,relief+6],[-3,-9,relief+5]],.78,bloodThread);
+  }
+
+  if(name==='bell') {
+    torus(face,0,-1,relief+3,14.1,3.35,copper,.16,TAU-.16);
+    torus(face,0,-.5,relief+3.4,15.4,1.15,gold,.25,TAU-.25);
+    const design = [[7,8],[3,13],[-3,13],[-7,8],[-8,-3],[-11,-8],[10,-8],[7,-3]];
+    bevelShape(face,design,relief+1,relief+8,2.6,purple,silver);
+    bolt(face,0,-10,relief+6,2.5,gold);
+    rod(face,[[0,13,relief+4],[0,17,relief+1]],1.3,copper);
+  }
+
+  if(name==='hammer') {
+    const shaft = [[5,19],[2,25],[-5,24],[-9,13],[-6,5],[-3,-15],[-5,-24],[-1,-43],[6,-38],[6,-22],[4,-12],[7,4]];
+    bevelShape(face,shaft,relief-1,relief+8,3,bone,darkBone);
+    const mallet = [[19,35],[19,43],[11,50],[-4,47],[-13,50],[-19,46],[-20,36],[-16,26],[-9,29],[-3,26],[7,28],[13,24]];
+    bevelShape(face,mallet,relief+2,relief+11,4,bone,silver);
+    for(const [x,y] of [[-12,36],[-5,39],[3,38],[11,36]]) {
+      rod(face,[[x,y+6,relief+10],[x+1,y-2,relief+11]],.98,darkBone);
+    }
+    box(face,0,-34,relief+7,16,5,8,copper,gold,1.6);
+    box(face,0,-39,relief+6,13,2.5,4,dark,jade,.9);
+    bolt(face,0,-34,relief+12,2.5,silver);
+  }
+  return [rear,face];
+}
+
+const art = path.join('build','plates');
+const source = path.join('src','models');
+fs.mkdirSync(art,{recursive:true});
+fs.mkdirSync(source,{recursive:true});
+
+const forms = [
+  { meshes:pressureCabinet(), width:426, height:438, anchor:[200,212] },
+  { meshes:[heartSupport(),livingHeart()], width:208, height:184, anchor:[102,98] },
+  ...['shield','blade','bell','hammer'].map(name=>({
+    meshes:containerFrame(name), width:82, height:name==='hammer'?136:75,
+    anchor:[36,name==='hammer'?65:36],
+  })),
+];
+
+const lensDir = norm([.33,.213,1]);
+const key = norm([-.54,.72,.7]);
+const bounce = norm([.51,.25,-.65]);
+const windowLight = norm([.61,.18,.46]);
+const halfKey = norm(sum(key,lensDir));
+const halfWindow = norm(sum(windowLight,lensDir));
+
+function plate(mesh, width, height, anchor, scale) {
+  const w=Math.round(width*scale), h=Math.round(height*scale);
+  const pixels = new Uint8Array(w*h*4);
+  const depth = new Float32Array(w*h).fill(-Infinity);
+  const proj=([x,y,z])=>[(anchor[0]+x-z*.33)*scale,(anchor[1]-y+z*.213)*scale,z];
+  const opaque=mesh.triangles.filter(tri=>tri.mat.alpha===1);
+  const translucent=mesh.triangles.filter(tri=>tri.mat.alpha!==1)
+    .sort((a,b)=>a.points.reduce((s,v)=>s+v[2],0)-b.points.reduce((s,v)=>s+v[2],0));
+  for(const {points,mat,normals} of [...opaque,...translucent]) {
+    const [a,b,c] = points.map(proj);
+    const den=(b[1]-c[1])*(a[0]-c[0])+(c[0]-b[0])*(a[1]-c[1]);
+    if(Math.abs(den)<1e-5) continue;
+    const left=Math.max(0,Math.floor(Math.min(a[0],b[0],c[0])));
+    const right=Math.min(w-1,Math.ceil(Math.max(a[0],b[0],c[0])));
+    const top=Math.max(0,Math.floor(Math.min(a[1],b[1],c[1])));
+    const bot=Math.min(h-1,Math.ceil(Math.max(a[1],b[1],c[1])));
+    for(let y=top; y<=bot; y++) {
+      for(let x=left; x<=right; x++) {
+        const X=x+.5-c[0], Y=y+.5-c[1];
+        const f=((b[1]-c[1])*X+(c[0]-b[0])*Y)/den;
+        const g=((c[1]-a[1])*X+(a[0]-c[0])*Y)/den;
+        const k=1-f-g;
+        if(f<0||g<0||k<0) continue;
+        const z=f*a[2]+g*b[2]+k*c[2];
+        const offset=y*w+x;
+        if(z<depth[offset]) continue;
+        if(mat.alpha===1) depth[offset]=z;
+        const N=norm(normals[0].map((n,index)=>n*f+normals[1][index]*g+normals[2][index]*k));
+        const p=points[0].map((v,i)=>v*f+points[1][i]*g+points[2][i]*k);
+        const keyDot=clamp(dot(key,N)), fog=clamp(dot(bounce,N)), cold=clamp(dot(windowLight,N));
+        const spec=Math.pow(clamp(dot(halfKey,N)),mat.gloss);
+        const spec2=Math.pow(clamp(dot(halfWindow,N)),mat.gloss*.58);
+        const rim=Math.pow(1-clamp(Math.abs(dot(lensDir,N))),1.7);
+        let hash = Math.imul(x + 937, 13333333) ^ Math.imul(y + 631, 2356661);
+        hash = Math.imul(hash ^ (hash >>> 15), 2246822519);
+        const noise = ((hash ^ (hash >>> 13)) >>> 0) / 4294967295;
+        const machining=.78*noise+.22*(.5+.5*Math.sin(p[1]*3.91+p[2]*.37));
+        let illumination=.39+.58*keyDot+.14*cold+.19*fog + (machining-.38)*mat.tooth;
+        const pores=mat.pores ? mat.pores * (
+          .45*Math.sin(p[0]*.34+p[1]*.19+2.1*Math.sin(p[2]*.28)) *
+          Math.sin(p[1]*.27+p[2]*.61) + .34*(noise-.5)
+        ) : 0;
+        illumination+=pores;
+        if(mat.backplate) {
+          illumination*=.56+.46*Math.exp(-Math.pow((p[0]+34 - .23*p[1])/133,2))+.26*Math.exp(-Math.pow((p[1]-81)/140,2));
+        }
+        const goldRefl=spec*(mat.metallic*.9+.24)+spec2*.15;
+        const cyanRefl=spec2*(mat.metallic*.50+.15)+rim*.12*(fog+cold);
+        const tint=mat.red || 0;
+        const out=[
+          mat.color[0]*illumination+142*goldRefl+35*cyanRefl+255*tint*(.25+.68*rim),
+          mat.color[1]*illumination+118*goldRefl+102*cyanRefl+38*tint*rim,
+          mat.color[2]*illumination+67*goldRefl+130*cyanRefl+20*tint*rim,
+        ];
+        if(mat.glaze) {
+          const glossMask = clamp((p[2]+10)/34);
+          const streak = Math.exp(-Math.pow((p[0]+18-.26*p[1])/13,2));
+          const softSpot = Math.exp(-Math.pow((p[1]-14)/18,2));
+          const highlight = glossMask * (spec*.52+streak*.54*softSpot + spec2*.18);
+          const flesh = .60*Math.sin(p[1]*.092+Math.sin(p[0]*.17)*.78)
+            +.40*Math.sin(p[0]*.146+p[2]*.266);
+          out[0] += mat.glaze*(76*highlight+19*flesh);
+          out[1] += mat.glaze*(47*highlight+9*flesh);
+          out[2] += mat.glaze*(25*highlight+7*flesh);
+        }
+        let opacity=mat.alpha;
+        if(mat.glass) {
+          opacity=clamp(opacity+(rim*.28+spec*.35+spec2*.37)*mat.glass);
+          out[0]+=65*mat.glass*(rim*.5+spec+spec2);
+          out[1]+=88*mat.glass*(rim*.5+spec+spec2);
+          out[2]+=104*mat.glass*(rim*.5+spec+spec2);
+        }
+        if(mat.coating) {
+          // Fogged coating and side-lit diagonal reflections on the polished pane.
+          const band=(p[0]+.65*p[1]);
+          const stripe=(Math.exp(-Math.pow((band+96)/9,2))*.085+Math.exp(-Math.pow((band-122)/15,2))*.05);
+          opacity+=stripe+.024*Math.pow(1-clamp((p[0]+145)/290),2);
+          for(let i=0;i<3;i++) out[i]+=1500*stripe;
+        }
+        const at=offset*4;
+        const oldOpacity=(pixels[at+3]/255)*(1-opacity);
+        const total=opacity+oldOpacity;
+        for(let i=0;i<3;i++) {
+          pixels[at+i]=Math.round(clamp((clamp(out[i],0,255)*opacity+pixels[at+i]*oldOpacity)/total,0,255));
+        }
+        pixels[at+3]=Math.round(total*255);
+      }
+    }
+  }
+  return encodePng(w,h,pixels);
+}
+
+const crcTable=Uint32Array.from({length:256},(_,n)=>{
+  let crc=n;
+  for(let i=0;i<8;i++) crc=(crc&1)?(0xedb88320^(crc>>>1)):(crc>>>1);
+  return crc>>>0;
+});
+function chunk(name,data) {
+  const type=Buffer.from(name);
+  let crc=0xffffffff;
+  for(const byte of type) crc=crcTable[(crc^byte)&255]^(crc>>>8);
+  for(const byte of data) crc=crcTable[(crc^byte)&255]^(crc>>>8);
+  const buffer=Buffer.alloc(data.length+12);
+  buffer.writeUInt32BE(data.length);
+  type.copy(buffer,4);
+  data.copy(buffer,8);
+  buffer.writeUInt32BE((crc^0xffffffff)>>>0,data.length+8);
+  return buffer;
+}
+function encodePng(w,h,pixels) {
+  const header=Buffer.alloc(13);
+  header.writeUInt32BE(w);header.writeUInt32BE(h,4);
+  header[8]=8;header[9]=6;
+  const raster=Buffer.alloc((1+w*4)*h);
+  for(let y=0;y<h;y++) {
+    raster[y*(1+w*4)]=1;
+    for(let x=0;x<w*4;x++) {
+      raster[y*(1+w*4)+1+x]=pixels[y*w*4+x]-(x<4?0:pixels[y*w*4+x-4]);
+    }
+  }
+  return Buffer.concat([
+    Buffer.from([137,80,78,71,13,10,26,10]),
+    chunk('IHDR',header),chunk('IDAT',zlib.deflateSync(raster,{level:8})),chunk('IEND',Buffer.alloc(0)),
+  ]);
+}
+
+function exportModels() {
+  let matlib='';
+  for(const mat of Object.values(materials)) {
+    matlib += 'newmtl '+mat.name+'\nKd '+mat.color.map(c=>(c/255).toFixed(4)).join(' ')+'\n'
+      +'Ns '+mat.gloss+'\nd '+mat.alpha+'\nillum 2\n\n';
+  }
+  fs.writeFileSync(path.join(source,'bloodwork.mtl'), matlib);
+  for(const {meshes} of forms) {
+    const filename=meshes[0].name.replace(/_(back|rear|support)$/,'')+'.obj';
+    const result=['# Bloodletting original reliefs. 3D coordinates in orthographic pixels.', 'mtllib bloodwork.mtl'];
+    let cursor=1;
+    for(const mesh of meshes) {
+      result.push('o '+mesh.name);
+      const groups=Object.groupBy(mesh.triangles,tri=>tri.mat.name);
+      for(const [id, triangles] of Object.entries(groups)) {
+        result.push('usemtl '+id,'s 1');
+        for(const tri of triangles) {
+          for(const point of tri.points) result.push('v '+point.map(n=>n.toFixed(4)).join(' '));
+          for(const normal of tri.normals) result.push('vn '+normal.map(n=>n.toFixed(4)).join(' '));
+          result.push('f '+[cursor,cursor+1,cursor+2].map(n=>n+'//'+n).join(' '));
+          cursor+=3;
+        }
+      }
+    }
+    fs.writeFileSync(path.join(source,filename),result.join('\n')+'\n');
+  }
+}
+
+const preview = process.argv.includes('--draft');
+const scale = preview ? 1 : 2;
+const atlas = {};
+for(const {meshes,width,height,anchor} of forms) {
+  for(const mesh of meshes) {
+    fs.writeFileSync(path.join(art,mesh.name+'.png'),plate(mesh,width,height,anchor,scale));
+    atlas[mesh.name] = { width, height, anchor };
+  }
+}
+fs.writeFileSync(path.join('build','plates.js'),'window.BloodlettingPlates = '+JSON.stringify(atlas,null,2)+';\n');
+if (!preview) exportModels();
+for (const entry of ['index.html','styles.css','battle.js','scene.js','screen.js']) {
+  fs.copyFileSync(path.join('src',entry), path.join('build',entry));
+}
+console.log('Offline render · '+Object.keys(atlas).length+' transparent plates at '+scale+'×.');
+
+
+

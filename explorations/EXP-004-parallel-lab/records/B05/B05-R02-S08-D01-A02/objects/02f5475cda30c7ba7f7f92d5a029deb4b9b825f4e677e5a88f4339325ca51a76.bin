@@ -1,0 +1,84 @@
+
+let duel=new Duel();
+let mode='gate',epoch=0;
+let cursor={x:-1,y:-1},rightHeld=false;
+const audio=new Glassworks();
+function hitButton(){
+  if(mode==='fight')return false;
+  return abs(cursor.x-240)<=(mode==='gate'?35:41) && abs(cursor.y-(mode==='gate'?119:126))<=14;
+}
+function vesselAt(){
+  if(mode==='over'&&cursor.y>=250){
+    for(let id=0;id<4;id++)if(abs(cursor.x-75-id*110)<52)return id;
+  }
+  for(let id=0;id<4;id++){
+    let [x,y]=CUPS[id];
+    if(abs(x-cursor.x)<=(id===3?29:21)&&cursor.y>=y-5&&cursor.y<y+(id===3?90:49))return id;
+  }
+  return -1;
+}
+function locate(e){
+  const rect=view.getBoundingClientRect();
+  cursor.x=(e.clientX-rect.left)*480/rect.width;
+  cursor.y=(e.clientY-rect.top)*270/rect.height;
+}
+function startRound(now){
+  mode='fight';epoch=now;
+  elapsed=0;duel=new Duel();rightHeld=false;
+  audio.start();
+}
+function advance(now){
+  if(mode==='gate')return;
+  elapsed=Math.max(0,(now-epoch)*.001);
+  if(mode==='fight'){
+    duel.to(elapsed);
+    audio.tick(duel);
+    if(duel.outcome){mode='over';rightHeld=false}
+  }
+}
+function pointerDown(e){
+  e.preventDefault();
+  locate(e);
+  const now=performance.now(),prev=mode;
+  advance(now);
+  if(e.button===2){rightHeld=true;return}
+  if(e.button!==0||mode!==prev)return;
+  if(hitButton()){
+    startRound(now);
+    return;
+  }
+  if(mode==='fight'){
+    const id=vesselAt();
+    if(id>=0&&id<3)duel.tap(id);
+    audio.tick(duel);
+    if(duel.outcome){mode='over';rightHeld=false}
+  }
+}
+function paint(){
+  const now=performance.now();
+  advance(now);
+  glob=mode==='gate'?now*.001:elapsed;
+  const hover=vesselAt(),button=hitButton();
+  const inspect=(rightHeld||mode==='gate')?hover:-1;
+  const hot=mode==='fight'&&hover>=0&&hover<3;
+  const pointer=button||(hot&&full(duel.cups[hover]));
+  view.style.cursor=pointer?'pointer':hot?'crosshair':'default';
+  stillLife(glob,duel);
+  chamber(duel,0,glob,mode,hover);
+  chamber(duel,1,glob,mode,hover);
+  watch(duel,mode);
+  actionFX(duel);
+  overlay(duel,mode,glob,button,hover);
+  duoFooter(duel,mode,glob,hover,inspect);
+  finishFrame();
+  requestAnimationFrame(paint);
+}
+plates.onload=()=>{
+  view.addEventListener('mousemove',locate);
+  view.addEventListener('mousedown',pointerDown);
+  view.addEventListener('mouseleave',()=>{cursor.x=cursor.y=-1});
+  window.addEventListener('mouseup',e=>{if(e.button===2)rightHeld=false});
+  window.addEventListener('blur',()=>{rightHeld=false;cursor.x=cursor.y=-1});
+  window.addEventListener('contextmenu',e=>e.preventDefault());
+  requestAnimationFrame(paint);
+};

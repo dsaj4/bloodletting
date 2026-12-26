@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file: data: blob:; connect-src 'none'; style-src 'self' file: 'unsafe-inline'; object-src 'none'">
+<base href="../../../prototypes/first-playable/">
+<title>关底试炼 · Bloodletting</title>
+<link rel="stylesheet" href="../../explorations/EXP-009-content-generation/prototypes/first-hit.css">
+</head>
+<body>
+<main>
+<header><div class="brand"><i></i> BLOODLETTING</div><span id="progress">关底试炼</span></header>
+<div id="pre"></div>
+<section id="board" hidden aria-label="实战双瓶">
+  <div class="field">
+    <canvas id="scene" width="1600" height="900" aria-label="左方为己方，右方为敌方。点击左瓶的金框释放。"></canvas>
+    <div id="clock"></div>
+    <div id="look" hidden></div>
+  </div>
+  <div class="hud">
+    <div id="home"></div><div id="cue"></div><div id="away"></div>
+  </div>
+</section>
+<div id="post"><section class="pane">正在准备试炼…</section></div>
+<footer><span>EXP–009　/　离线试玩</span><div id="actions"></div></footer>
+</main>
+<script src="src/cards.js"></script>
+<script src="src/engine.js"></script>
+<script src="src/sound.js"></script>
+<script src="src/art.js"></script>
+<script src="../../explorations/EXP-009-content-generation/prototypes/first-hit-core.js"></script>
+<script src="../../explorations/EXP-009-content-generation/prototypes/first-hit-data.js"></script>
+<script src="../../explorations/EXP-009-content-generation/prototypes/first-hit-ui.js"></script>
+</body>
+</html>

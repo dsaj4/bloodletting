@@ -1,0 +1,137 @@
+"""A sculpted, two-phase beating heart. Render frames 0–11 by running this file."""
+from relief import *
+
+BEAT=(0,.18,.62,1,.84,.48,.32,.52,.37,.18,.07,.01)
+STEMS=(0,.08,.22,.57,.95,1,.59,.32,.44,.27,.11,.05)
+INK=palette('160911 2d0712 47091a 700d1e 9f0c20 cf1024 ef212c ff4237 ff694d ff9e74 ffd89c fff1d6')
+
+LOW=palette('0c0c10 170d15 2a0f19 41111e 611624 8a1b29 b62433 dc3041 f55653 f98166 ffae87 ffe2bd')
+
+def heart(p,q,ink=INK):
+    h=Mold(96,96)
+    def flex(x,y,z):
+        s=clip((y-19)/42)
+        p0=p*s + .27*q*(1-s)
+        return (48+(x-48)*(1-.095*p0)+p*2*s-1.3*q*(1-s), y+p*4*s-q*1.8*(1-s), z*(1+.07*p0))
+
+    def chamber(x,y,z,rx,ry,rz,skew,bend,taper,k,m=1):
+        h.bulb(*flex(x,y,z),rx*(1-.068*p),ry*(1+.035*p),rz*(1+.066*p),
+               m,skew+p*1.45,bend,taper,k)
+
+    def trunk(path,m=1):
+        h.tube([(*flex(*r[:3]),r[3]*(1+.076*q)) for r in path],m,.25)
+
+    # Posterior atrium, descending aorta and pulmonary veins.
+    chamber(49,36,0,24,17,15,1,0,0,0,2)
+    trunk([(58,49,4,6),(59,27,7,7),(48,21,4,5)],2)
+    trunk([(41,30,4,6),(61,24,3,4.5),(74,21,2,4)],2)
+    trunk([(43,42,3,6),(67,35,4,5),(78,33,3,3.2)],2)
+    trunk([(44,41,5,6),(22,26,4,4.7),(15,25,1,3.6)],3)
+
+    # Open vessels on the arch have separate inky lumens on the final plate.
+    pipes=[[(41,24,7,5),(41,15,8,3),(38,8,9,3.1)],
+           [(48,22,6,4),(47,12,9,3.7),(47,5,9,3.4)],
+           [(53,21,5,4.5),(56,14,8,3.3),(59,9,8,3)],
+           [(34,43,12,8.5),(27,34,10,7.6),(27,23,11,6),(24,15,12,5.8)]]
+    for i,r in enumerate(pipes): trunk(r, 3 if i==3 else 1)
+    trunk([(58,38,5,6.2),(59,24,8,7.3),(53,18,12,7.8),(43,17,15,7.9),
+           (36,25,17,8.5),(44,43,17,8)],1)
+    # Right atrium and muscular wall tapering into the hanging apex.
+    chamber(29,39,12,13,13,11,1,1,.14,2.6,2)
+    chamber(47,57,8,26,25,16,8,3,.1,4.2)
+    chamber(58,56,15,17,26,15,0,-1,.16,3.4)
+    chamber(39,56,17,17,22,16,10,1,.16,3.1)
+    chamber(32,41,17,10,9,9,-3,2,.16,4,2)
+    # Pulmonary trunk passes in front of the arch, behind the atrial ear.
+    trunk([(43,43,24,8),(46,32,21,7.5),(54,25,20,6.9),(67,21,19,5.4)],3)
+    chamber(62,35,19,12,9.6,10,3,-1,-.03,2,2)
+    trunk([(69,41,22,3),(65,37,25,4),(57,35,23,4)],2)
+
+    # Subepicardial fat and coronary branches follow the surface in depth.
+    body=h.z.copy()
+    def vein(points,m=4,offset=0):
+        for ux,uy,r in curve(points,1.55):
+            x,y,_=flex(ux,uy,0)
+            i,j=round(y),round(x)
+            a=body[i:i+2,j:j+2]
+            if a.min()<-50: continue
+            z=.68*body[i,j]+.32*a.mean()+offset
+            h.sphere(x,y,z,r,m,.09)
+    vein([(28,42,2.3),(36,39,2.7),(45,38,2.9),(52,42,2.1),(55,55,2.1),
+          (60,63,1.8),(57,72,1),(58,77,.6)],2,-.8)
+    vein([(49,40,2),(54,45,2),(63,46,1.5),(71,43,1)],2,-.5)
+    vein([(33,43,1.3),(31,51,1.1),(26,54,.83),(26,59,.5)],4,.2)
+    vein([(52,47,1.5),(46,51,1.2),(40,52,.91),(36,55,.68),(33,60,.5)])
+    vein([(42,51,.85),(42,58,.72),(46,63,.55)])
+    vein([(54,59,1.1),(51,61,.86),(48,67,.65),(43,68,.5)])
+    vein([(58,62,1.15),(64,57,.91),(65,53,.68),(69,51,.59)])
+    vein([(62,58,.7),(66,63,.49)])
+    vein([(56,68,.83),(52,70,.7),(51,74,.48)])
+    vein([(60,44,1.4),(66,48,1.07),(72,47,.7)])
+    vein([(24,47,1.2),(29,42,1.45),(38,40,1.55),(43,40,1.65),
+          (50,42,1.55),(54,49,1.47),(54,56,1.43),(58,63,1.35),(56,71,1.02),(59,77,.55)],4,.72)
+    vein([(50,42,1.35),(57,41,1.15),(63,44,1.1),(70,42,.8)],4,.38)
+    vein([(38,41,1),(37,47,.78),(33,50,.6)])
+    nx,ny,nz=h.surface()
+    ao,shade=h.occlusion(),h.shadow(-.82,-1,.65)
+    red=np.where(h.mat==3,-.105,np.where(h.mat==2,-.05,0))
+    # Diffuse, Fresnel edge and a white window reflected in the wet red skin.
+    diffuse=clip(-nx*.66-ny*.62+nz*.43)
+    facing=clip(-nx*.39-ny*.38+nz*.835)
+    rim=clip(nx*.9-ny*.37+.12*nz)
+    r2=clip(nx*.67+ny*.72-.13*nz)
+    g=h.noise
+    val=.223+red+.125*nz+diffuse*.356-.212*ao-shade*.107+.27*rim**4+.11*r2**5
+    val+=.19*facing**11+.235*facing**54+g*.02+h.screen*.034
+    val+=np.where(h.mat==4,-.095,0)
+    val+=np.where(np.logical_and(h.mat==4,ny<-.4),.08,0)
+    val+=np.where((h.mat==1)&(h.y>40),.038,0)
+    val+=.07*clip((h.z-26)*.14)
+    val+=.17*clip(nx*.9+ny*.2)**5
+    rgba=h.plate(ramp(ink,val))
+    d=ImageDraw.Draw(rgba)
+    # Plate retouch: small hard-edged highlights and cut vessel rims.
+    def glint(path,color,width=1):
+        d.line([tuple(round(n) for n in flex(x,y,0)[:2]) for x,y in path],rgb(color),width)
+    for x,y,r,slant in ((24,15,6,-1),(38,8,3,1),(47,5,3,0),(59,9,3,1),(67,21,5,1),(75,21,3,-1),(78,33,3,1),(15,25,3,-1)):
+        u,v,_=flex(x,y,0)
+        if x==67: u+=1;v-=1
+        a,b=round(u),round(v)
+        j=round(r*.53)
+        d.ellipse((a-r,b-j-1,a+r,b+j),rgb('d3222d'),rgb('630b1e'))
+        d.ellipse((a-r+1,b-j,a+r-1,b+j-1),rgb('270710'))
+        d.line((a-r+2,b+j,a+1,b+j),rgb('ff674d'))
+        d.line((a-r+1,b-j,a-1,b-j-1),rgb('ffbc83'))
+        if r>4: d.line((a-r,b,a-r+1,b+1),rgb('fff4d2'))
+    glint([(31,49),(33,46),(36,45)],'ffdca3')
+    glint([(36,47),(35,48)],'fff6c6')
+    glint([(40,45),(41,46)],'ff9d78')
+    glint([(45,24),(50,22),(54,22)],'ff9169')
+    glint([(22,37),(24,34)],'ffc785')
+    glint([(23,54),(23,56)],'ff8664')
+    glint([(58,47),(60,48)],'ffc99a')
+    glint([(61,50),(62,50)],'fff0d6')
+    glint([(64,38),(66,38)],'ffd7a7')
+    glint([(46,57),(48,56)],'ff916c')
+    glint([(52,62),(54,62)],'ff8158')
+    glint([(38,64),(40,66),(40,67)],'ff4d39')
+    glint([(66,59),(64,66),(62,68)],'f43c32')
+    glint([(36,26),(37,24)],'ffce94')
+    glint([(30,29),(33,25),(34,21),(39,17)],'ff9d6d')
+    glint([(43,14),(46,14)],'ffbe7d')
+    out=outline(rgba,'490818')
+    return outline(out,'10090f')
+
+if __name__=='__main__':
+    import sys
+    cnt=1 if '--proof' in sys.argv else len(BEAT)
+    plate=Image.new('RGBA',(96*cnt,192 if cnt>1 else 96))
+    for i,(p,q) in enumerate(zip(BEAT[:cnt],STEMS)):
+        plate.alpha_composite(heart(p,q),(96*i,0))
+        if cnt>1: plate.alpha_composite(heart(p,q,LOW),(96*i,96))
+    if cnt>1: plate.save(BUILD/'heart.png')
+    else:
+        bg=Image.new('RGBA',plate.size,'#0b1110')
+        bg.alpha_composite(plate)
+        bg.resize((576,576),Image.Resampling.NEAREST).save(BUILD.parent/'tmp'/'heart.png')
+

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>烛室截流</title>
+  <link rel="stylesheet" href="../src/style.css">
+  <script defer src="../src/sim.js"></script>
+  <script defer src="../src/gl.js"></script>
+  <script defer src="../src/set.js"></script>
+  <script defer src="../src/props.js"></script>
+  <script defer src="../src/scene.js"></script>
+  <script defer src="../src/app.js"></script>
+</head>
+<body>
+  <main id="stage" aria-label="烛室截流，双瓶实时对决">
+    <canvas id="view" width="512" height="288" aria-hidden="true"></canvas>
+    <canvas id="markings" width="1536" height="864" aria-hidden="true"></canvas>
+    <div class="bounds" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+
+    <header class="title">
+      <span class="title-knot" aria-hidden="true"></span>
+      <h1>烛室截流</h1>
+    </header>
+    <div class="clock" aria-label="战斗时间">
+      <span>交锋时间</span><div><strong id="time">00.0</strong><small> s</small></div>
+    </div>
+
+    <section class="vital" id="player-vital" aria-label="己方心血">
+      <div class="vital-top"><span>己方心血</span><div><strong id="player-heart">60.0</strong><small> / 60 L</small></div></div>
+      <div class="vital-track" aria-hidden="true"><i class="vital-loss"></i><i class="vital-fill"></i></div>
+      <div class="skin" id="skin" hidden>护盾 <strong id="shield"></strong></div>
+    </section>
+    <section class="vital foe" id="enemy-vital" aria-label="敌方心血">
+      <div class="vital-top"><span>敌方心血</span><div><strong id="enemy-heart">60.0</strong><small> / 60 L</small></div></div>
+      <div class="vital-track" aria-hidden="true"><i class="vital-loss"></i><i class="vital-fill"></i></div>
+    </section>
+
+    <div class="pool" id="player-pool"><span>瓶底积血</span><strong>0.0 <small>L</small></strong></div>
+    <div class="pool foe" id="enemy-pool"><span>瓶底积血</span><strong>0.0 <small>L</small></strong></div>
+
+    <div class="targets" id="targets">
+      <button type="button" tabindex="-1" class="target ward" data-key="ward" aria-label="盾杯"></button>
+      <button type="button" tabindex="-1" class="target blade" data-key="blade" aria-label="血刃"></button>
+      <button type="button" tabindex="-1" class="target bell" data-key="bell" aria-label="震杯"></button>
+      <button type="button" tabindex="-1" class="target maul" data-key="maul" aria-label="重击骨锤"></button>
+    </div>
+
+    <aside id="intent" class="intent" hidden aria-label="敌方攻击预警">
+      <div class="intent-top"><i aria-hidden="true"></i><span>重击预警</span><strong id="countdown"></strong></div>
+      <div class="intent-track" aria-hidden="true"><i></i></div>
+      <p>瞄准己心 · 14 伤害</p>
+    </aside>
+
+    <section class="console" aria-label="器皿状态">
+      <div class="controls">
+        <div class="controls-label" id="hint">左键释放满杯 <span>◇</span> 按住右键查看器物</div>
+        <div class="event" id="event" aria-live="polite"></div>
+      </div>
+      <div class="tools">
+        <div class="tool ward" data-gauge="ward">
+          <span class="sigil"><i aria-hidden="true"></i></span>
+          <div class="tool-data"><div><b>盾杯</b><small>+7 护盾</small></div><div class="tool-track"><i></i></div><div class="read"><span></span><strong></strong></div></div>
+        </div>
+        <div class="tool blade" data-gauge="blade">
+          <span class="sigil"><i aria-hidden="true"></i></span>
+          <div class="tool-data"><div><b>血刃</b><small>5 创击</small></div><div class="tool-track"><i></i></div><div class="read"><span></span><strong></strong></div></div>
+        </div>
+        <div class="tool bell" data-gauge="bell">
+          <span class="sigil"><i aria-hidden="true"></i></span>
+          <div class="tool-data"><div><b>震杯</b><small>震洒 3 L</small></div><div class="tool-track"><i></i></div><div class="read"><span></span><strong></strong></div></div>
+        </div>
+        <div class="tool maul" data-gauge="maul">
+          <span class="sigil"><i aria-hidden="true"></i></span>
+          <div class="tool-data"><div><b>敌方骨锤</b><small>14 重击</small></div><div class="tool-track"><i></i></div><div class="read"><span></span><strong></strong></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="details" id="details" hidden>
+      <strong></strong><span></span>
+    </section>
+
+    <section class="start" id="start">
+      <p>留满盾杯，活血才会分流。</p>
+      <button type="button" class="primary" id="begin">开启对决</button>
+    </section>
+
+    <section class="result" id="result" hidden aria-label="对决结果">
+      <div class="result-heading"><h2></h2><span></span></div>
+      <div class="contributions" aria-label="本场器皿贡献"></div>
+      <button type="button" class="primary" id="again">重新开闸</button>
+    </section>
+
+    <div id="renderer-error" class="renderer-error" hidden>设备上的浏览器无法启动 WebGL。</div>
+  </main>
+</body>
+</html>

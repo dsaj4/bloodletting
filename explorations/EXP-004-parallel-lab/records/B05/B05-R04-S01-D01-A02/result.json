@@ -1,0 +1,113 @@
+{
+  "receipt": {
+    "id": "B05-R04-S01-D01-A02",
+    "commonId": "e25f378a49b9bbe3e24362d3b073995b0eae2f4a84920727d4cd02556d14e0b3",
+    "inputId": "d5268b93c5802e3846e870cdfdc445ce2ae787cd287c36316c7b491a77b30e00",
+    "mode": "interactive",
+    "status": "submitted",
+    "owner": "B05-R04-S01-D01-A02",
+    "actualInputs": "BRIEF.txt，input/ 内的 events.json、GDD、rule-01 至 07、HRT-0001、BTL-0001、VSL-0001/0002/0004/0005、S01。三维网格、蚀刻着色器和音响均由代码生成，未引入外部素材或库。",
+    "commands": "双击 src/index.html，用 Edge 离线打开。点击开闸放血，左击满杯释放，按住右键查阅。用 Node.js 核对结算，用本机 Edge 截取开局静置 4.8 秒的实机帧。",
+    "environment": "Windows，Edge 159，WebGL 2、Canvas 2D、Web Audio、系统字体。制作工具为 PowerShell 与 Node.js 24.13.1。无需安装或服务器。",
+    "minutes": 44,
+    "observations": [
+      {
+        "id": "E01",
+        "result": ""
+      },
+      {
+        "id": "E02",
+        "result": ""
+      },
+      {
+        "id": "E03",
+        "result": ""
+      },
+      {
+        "id": "E04",
+        "result": ""
+      }
+    ],
+    "limitations": "需启用 WebGL 2。浸没以空杯 3 秒换算恒定抽速。规则 05 未定漫顶系数，本件仅在底池满 50 L 时暂按双倍流速、每溢出 1 L 额外失血 1 L 演示。自动审批拦截临时清理，tmp/ 和 cache/ 未列入交付。",
+    "entry": "src/index.html",
+    "files": [
+      "src/index.html",
+      "src/combat.js",
+      "src/mesh.js",
+      "src/forge.js",
+      "src/models.js",
+      "src/plate.js",
+      "src/music.js",
+      "src/altar.js",
+      "src/effects.js",
+      "src/interface.js",
+      "src/play.js",
+      "evidence/preview.png"
+    ],
+    "preview": "evidence/preview.png",
+    "failure": ""
+  },
+  "files": [
+    {
+      "name": "src/index.html",
+      "digest": "3a18fde1eb76234ba1672ad7e43bb5a49804fe24f46680cc30270350bf49ca68",
+      "size": 1760
+    },
+    {
+      "name": "src/combat.js",
+      "digest": "ffd7ce4edbd50c40c0fd4f297940b8c7aaacb625a70006c3ef508a70bdd39ceb",
+      "size": 5082
+    },
+    {
+      "name": "src/mesh.js",
+      "digest": "00fcfe0e640bfaf9121fe9bb3c9d74c9473ab380c957ca31e4cbd474a39322a9",
+      "size": 6961
+    },
+    {
+      "name": "src/forge.js",
+      "digest": "1beb912aae2785605591a17637b2f0d50c866af572a247339f288d3f4febdbf5",
+      "size": 12666
+    },
+    {
+      "name": "src/models.js",
+      "digest": "6ba1db7697ebd6442e3dd3c43537251c928aa9cc451a61b9903e3eed0af99343",
+      "size": 20026
+    },
+    {
+      "name": "src/plate.js",
+      "digest": "8def300b06d7302147342d1ccc5915ce78ca4532fcd45ed365cbedb20b0839c3",
+      "size": 15346
+    },
+    {
+      "name": "src/music.js",
+      "digest": "c9927d1f0a4ed2aede0eaa9ccfe3200fed782c0e4b7d1333475f35675e459054",
+      "size": 6102
+    },
+    {
+      "name": "src/altar.js",
+      "digest": "e71671757f076ca3eadcd84d790fbc62d69d5b732e2584122dfc3b7a871d9653",
+      "size": 6143
+    },
+    {
+      "name": "src/effects.js",
+      "digest": "f04c6d35b716b11bdbb760829a1f49154cc047c3a1605513896497deae6a3abb",
+      "size": 12973
+    },
+    {
+      "name": "src/interface.js",
+      "digest": "d0b062cd323098ab7ec214700e75dceda9fd5674d4c12c99f37952925e28a853",
+      "size": 14682
+    },
+    {
+      "name": "src/play.js",
+      "digest": "a18f5d4a1608aa0da0ca85518596b28303ebde2543a62cb39b138dee4a430a7a",
+      "size": 3945
+    },
+    {
+      "name": "evidence/preview.png",
+      "digest": "624b2c7de29d1cd67b58f6958dfe603b7e5dd47ded7c537277911bf3c4ddda39",
+      "size": 612478
+    }
+  ],
+  "collectedAt": "2026-12-12T17:13:37.107Z"
+}

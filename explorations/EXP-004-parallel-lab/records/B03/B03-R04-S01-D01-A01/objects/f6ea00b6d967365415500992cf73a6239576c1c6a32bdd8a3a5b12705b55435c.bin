@@ -1,0 +1,247 @@
+'use strict';
+
+(() => {
+  const { Mesh, Renderer, mat, clamp, light } = window.Etch;
+  const { TOP, BOTTOM, cupCenter, makeBottle, makeFloor } = window.Apothecary;
+  const { createHeart, cupEnvelope, createTool } = window.Instruments;
+  const FX = window.FluidWorkshop;
+  const { full } = window.BloodBattle;
+  const HEART_MOUNT = 2.53;
+  const stageGold = light('a68772',.63);
+  const stageShade = light('5b3e43',.41);
+  const ironHot = light('d49077',.66);
+  const coldSilver = light('e6cdbf',.93);
+
+  class Laboratory {
+    constructor(canvas) {
+      this.renderer = new Renderer(canvas);
+      this.view = mat.camera([0, 2.47, 19], [0, -.01, 0], 19.2, 10.8);
+      this.renderer.view = this.view;
+      this.bases = {
+        player: mat.chain(mat.move(-3.62,0,0),mat.ry(.225)),
+        enemy: mat.chain(mat.move(3.62,0,0),mat.ry(-.225))
+      };
+      this.glass = { player:makeBottle(this.renderer,false), enemy:makeBottle(this.renderer,true) };
+      this.floor = makeFloor(this.renderer);
+      this.footShadows = Object.values(this.bases).map(base =>
+        mat.chain(base,mat.move(.13,-4.177,.17),mat.size(2.62,1,1.53)));
+      this.heart = createHeart(this.renderer);
+      this.tools = {};
+      for(const key of ['shield','blade','bell','hammer']) {
+        this.tools[key] = { casing:cupEnvelope(this.renderer,key), tool:createTool(this.renderer,key) };
+      }
+      this.liquid = {
+        pool:FX.liquidGeometry(this.renderer,1.813,.599,.177),
+        cup:FX.liquidGeometry(this.renderer,.272,.224,.066),
+        hammer:FX.liquidGeometry(this.renderer,.287,.229,.066)
+      };
+      this.alignment = this.createAlignment();
+    }
+
+    createAlignment() {
+      const lines = new Mesh(true);
+      const inlay = new Mesh(true);
+      for(const s of [-1,1]) {
+        lines.polyline([[s*2.11,-3.357,.630],[s*1.817,-3.357,.630],[s*1.574,-3.345,.63]]);
+        lines.polyline([[s*1.759,1.096,.46],[s*1.622,1.172,.49],[s*1.515,1.161,.52]]);
+        lines.polyline([[s*.161,1.361,.538],[s*.108,1.396,.538],[0,1.342,.538]]);
+        lines.line([s*.156,1.312,.542],[s*.117,1.29,.542]);
+        for(let i=0;i<11;i++){
+          const y=-3.38-i*.019;
+          inlay.line([s*1.63,y,.656],[s*1.57,y-.018,.656]);
+          inlay.line([s*1.20,y,.653],[s*1.14,y-.015,.653]);
+        }
+      }
+      inlay.line([-1.64,-3.348,.604],[1.64,-3.348,.604]);
+      inlay.line([-1.58,-3.625,.609],[1.58,-3.625,.609]);
+      return { lines:this.renderer.compile(lines),inlay:this.renderer.compile(inlay) };
+    }
+
+    hotspot(cup) {
+      const [x,y,z]=cupCenter(cup);
+      const result = [];
+      for (const sx of [-1,1]) for (const sy of [-1,1]) {
+        result.push(this.renderer.project([x+sx*.362,y+sy*.390*cup.rows,z+.19],
+          this.bases[cup.key==='hammer'?'enemy':'player']));
+      }
+      const xs = result.map(p=>p[0]);
+      const ys = result.map(p=>p[1]);
+      return { left:Math.min(...xs), top:Math.min(...ys), width:Math.max(...xs)-Math.min(...xs), height:Math.max(...ys)-Math.min(...ys) };
+    }
+
+    project(id,point) {
+      return this.renderer.project(point,this.bases[id]);
+    }
+
+    poseHeart(id,time,battle,effects) {
+      let wobble = 0;
+      for (const effect of effects) {
+        if (effect.data.type===(id==='player'?'impact':'blade') || (id==='enemy' && effect.data.type==='bell')) {
+          const age=time-effect.time;
+          wobble += age<.36 ? Math.sin(age*37)*(1-age/.36)*.072 : 0;
+        }
+      }
+      const rate = id==='player'?1.64:1.61;
+      const anim = (time*rate+(id==='enemy' ? .18 : 0))%1;
+      const body= battle[id];
+      const vigor = .56+.44*body.heart/60;
+      const pulse = battle.phase==='running' ? (Math.exp(-Math.pow((anim-.11)/.065,2))*.047+
+        Math.exp(-Math.pow((anim-.276)/.115,2))*.024) * vigor : Math.sin(time*2.1)*.007;
+      const collapse = body.heart <= .03 ? .075 : 0;
+      return mat.chain(this.bases[id],mat.move(wobble,HEART_MOUNT-.005*wobble-collapse,.07),
+        mat.rz(wobble*.91+collapse*.91),mat.size(1+pulse-collapse*.35,1-pulse*.68-collapse,1+pulse));
+    }
+
+    poseTool(id,cup,time,battle,effects) {
+      const world = mat.chain(this.bases[id],mat.move(...cupCenter(cup)));
+      let lift = 0;
+      let tilt = 0;
+      let yaw = 0;
+      if (cup.key==='hammer') {
+        if (cup.warning!==null && battle.phase==='running') {
+          const progress = 1-clamp((cup.warning-battle.time)/1.5);
+          tilt = -.056-progress*.32;
+          lift = .037+progress*.073;
+          yaw = -.112*progress;
+        }
+        for (const effect of effects) {
+          const age = time-effect.time;
+          if(effect.data.type==='bell' && effect.data.spilled>0 && age<.44) tilt+=Math.sin(age*44)*(1-age/.44)*.35;
+          if(effect.data.type==='impact' && age<.38) {
+            lift -= .28*Math.sin(Math.PI*age/.38);
+            tilt += .23*Math.sin(Math.PI*age/.38);
+          }
+        }
+      } else if (full(cup)) {
+        if (cup.key==='bell') tilt=.040*Math.sin(time*21);
+        if (cup.key==='shield') yaw=.061*Math.sin(time*4.5);
+        if (cup.key==='blade') lift=.019*Math.sin(time*5);
+      }
+      return { world, inner:mat.chain(world,mat.move(0,lift,0),mat.rz(tilt),mat.ry(yaw)) };
+    }
+
+    render(battle,time,effects,selected) {
+      const r = this.renderer;
+      const sides = ['player','enemy'];
+      const heart = {};
+      const tools = {};
+      r.begin(this.view,time);
+      this.floor.draw(r.identity,'floor');
+      r.depthWrite(false);
+      for(const shadow of this.footShadows) this.floor.draw(shadow,'shadow');
+      r.depthWrite(true);
+      for (const side of sides) {
+        heart[side]=this.poseHeart(side,time,battle,effects);
+        this.glass[side].draw(this.bases[side]);
+        this.heart.draw(heart[side],'solid',battle[side].heart <= .03 ? .55 : 1);
+        for (const cup of battle[side].cups) {
+          const pose=this.poseTool(side,cup,time,battle,effects);
+          tools[cup.key]=pose;
+          this.tools[cup.key].casing.draw(pose.world);
+          this.tools[cup.key].tool.draw(pose.inner);
+        }
+      }
+
+      r.depthWrite(false);
+      for (const side of sides) {
+        const bottle = battle[side];
+        const base = this.bases[side];
+        this.glass[side].draw(base,'back');
+        this.glass[side].draw(base,'grid');
+        r.draw(this.alignment.inlay,base,stageShade);
+        const levelY=BOTTOM+(TOP-BOTTOM)*bottle.pool/50;
+        FX.drawLiquid(r,this.liquid.pool,base,[0,BOTTOM,0],levelY-BOTTOM,true);
+        for (const cup of bottle.cups) {
+          const device = this.tools[cup.key];
+          const pose = tools[cup.key];
+          const reach = cup.key==='hammer' ? .741 : .338;
+          const ratio = clamp(cup.water/cup.capacity);
+          device.tool.draw(pose.inner,'trim');
+          FX.drawLiquid(r,this.liquid[cup.key==='hammer'?'hammer':'cup'],pose.world,[0,-reach+.066,.011],(reach*2-.126)*ratio);
+          device.casing.draw(pose.world,'casing');
+          device.casing.draw(pose.world,'detail');
+          if (full(cup) || selected===cup.key || cup.submerged) {
+            const emission=(full(cup) ? .68 : .29)+.21*Math.sin(8.2*time+cup.col);
+            device.casing.draw(pose.world,'active',selected===cup.key ? 1 : emission);
+          }
+          if (cup.submerged) this.siphonMarks(pose.world,ratio,time);
+        }
+        FX.drawFlow(r,base,battle.paths(side),bottle,time);
+        this.glass[side].draw(base,'front');
+        r.draw(this.alignment.lines,base,stageGold);
+        this.glass[side].draw(base,'trim');
+        this.heart.draw(heart[side],'trim',bottle.heart <= .03 ? .45 : 1);
+      }
+
+      const timer = battle.phase==='running' ? battle.time : Infinity;
+      FX.drawShield(r,heart.player,time,battle.player.shieldUntil-timer,battle.player.shield);
+      FX.drawProtection(r,tools.hammer.world,time,battle.hammer.protectedUntil-timer);
+      if (battle.hammer.warning !== null && battle.phase==='running') {
+        const remaining=Math.max(0,battle.hammer.warning-battle.time);
+        FX.drawWindup(r,tools.hammer.world,clamp(remaining/1.5),time);
+        FX.warningSight(r,mat.transform(tools.hammer.world,[-.29,.51,.02]),
+          mat.transform(heart.player,[.42,.51,.21]),remaining,time);
+      }
+      for (const effect of effects) this.drawEffect(battle,time,effect,tools);
+      FX.drawMotes(r,time);
+    }
+
+    siphonMarks(model,progress,time) {
+      const marks = new Mesh(true);
+      const phase = (time*2.1)%1;
+      for(let i=0;i<6;i++){
+        const x=.36*(i%2===0?-1:1);
+        const y=-.30+((i*.296+phase)%1)*.62;
+        marks.polyline([[x-.021,y,.316],[x,y+.044,.316],[x+.021,y,.316]]);
+      }
+      marks.line([-.25,-.39,.31],[-.25+progress*.5,-.39,.31]);
+      this.renderer.draw(marks,model,coldSilver,.85);
+    }
+
+    drawEffect(battle,time,effect,tools) {
+      const data = effect.data;
+      const age = time-effect.time;
+      const r = this.renderer;
+      const enemy = this.bases.enemy;
+      const player = this.bases.player;
+      const left = battle.player;
+      const right = battle.enemy;
+      const hammer = cupCenter(battle.hammer);
+      const actor = data.key ? cupCenter(left.cups.find(cup=>cup.key===data.key)) : null;
+      if (actor && data.type!=='tap' && !data.drawn) {
+        const targetY = BOTTOM+(TOP-BOTTOM)*left.pool/50;
+        FX.spray(r,player,actor,targetY,age,4,data.key==='blade' ? -1 : 1);
+        FX.poolRipple(r,player,actor[0],targetY,age,4);
+      }
+      if (data.type==='shield' && data.split) FX.cutBranches(r,player,age);
+      if (data.type==='impact') {
+        if (!data.drawn) {
+          const y=BOTTOM+(TOP-BOTTOM)*right.pool/50;
+          FX.spray(r,enemy,hammer,y,age,8,-1);
+          FX.poolRipple(r,enemy,0,y,age,8);
+        }
+        FX.firingArc(r,mat.transform(enemy,hammer),mat.transform(player,[.12,HEART_MOUNT,.48]),age,'impact');
+      }
+      if (data.type==='bell') {
+        FX.firingArc(r,mat.transform(player,actor),mat.transform(enemy,hammer),age,'bell');
+        if (data.spilled>0) {
+          const y=BOTTOM+(TOP-BOTTOM)*right.pool/50;
+          FX.spray(r,enemy,hammer,y,age,3,1);
+          FX.poolRipple(r,enemy,0,y,age,3);
+          FX.recoil(r,tools.hammer.world,age);
+        }
+      }
+      if (data.type==='blade') {
+        FX.firingArc(r,mat.transform(player,actor),mat.transform(enemy,[.15,HEART_MOUNT,.45]),age,'blade');
+      }
+      if (data.type==='tap' && age<.22) {
+        this.tools[data.key].casing.draw(tools[data.key].world,'active',Math.pow(1-age/.22,2)*.7);
+      }
+      if (data.type==='impact' && age<.22) {
+        r.draw(this.alignment.lines,player,ironHot,1-age/.22);
+      }
+    }
+  }
+
+  window.Laboratory = Laboratory;
+})();

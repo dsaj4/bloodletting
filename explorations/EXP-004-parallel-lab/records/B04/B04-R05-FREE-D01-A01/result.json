@@ -1,0 +1,83 @@
+{
+  "receipt": {
+    "id": "B04-R05-FREE-D01-A01",
+    "commonId": "49d97d964e907cc2349bfbe6d58be414b68bb299d793c366d93104d8835a2cbd",
+    "inputId": "0beb81ecf3806a64c0e4ec4c8a3be19cdf75a6b906399884643a25cd8044190c",
+    "mode": "interactive",
+    "status": "submitted",
+    "owner": "B04-R05-FREE-D01-A01",
+    "actualInputs": "BRIEF.txt、input/events.json、input/GDD.txt、input/rule-01 至 rule-07、HRT-0001、BTL-0001、VSL-0001/0002/0004/0005。",
+    "commands": "在 Windows 浏览器中直接打开 src/index.html，点击开闸。",
+    "environment": "Microsoft Edge 离线实机。程序生成高斯点云、Canvas 2D 玻璃与液面和 Web Audio 声音，无第三方素材及库。",
+    "minutes": 25,
+    "observations": [
+      {
+        "id": "E01",
+        "result": ""
+      },
+      {
+        "id": "E02",
+        "result": ""
+      },
+      {
+        "id": "E03",
+        "result": ""
+      },
+      {
+        "id": "E04",
+        "result": ""
+      }
+    ],
+    "limitations": "",
+    "entry": "src/index.html",
+    "files": [
+      "src/apparatus.js",
+      "src/battle.js",
+      "src/chamber.css",
+      "src/game.js",
+      "src/index.html",
+      "src/splats.js",
+      "evidence/preview.png"
+    ],
+    "preview": "evidence/preview.png",
+    "failure": ""
+  },
+  "files": [
+    {
+      "name": "src/apparatus.js",
+      "digest": "9856b75663391f9bbf730a91768e354221a1bbb775b5895371d7be3c1f5d7ff9",
+      "size": 44236
+    },
+    {
+      "name": "src/battle.js",
+      "digest": "3d1d9f95dba756f1db60ce147acc8c726996aed437cf3bbe30d52d72eea15047",
+      "size": 7641
+    },
+    {
+      "name": "src/chamber.css",
+      "digest": "d1f8bca0e9bf238d5aae2e9c62da81b5d1a96fffbb99f8debbcbfba89bee3e7a",
+      "size": 11725
+    },
+    {
+      "name": "src/game.js",
+      "digest": "6c9941a857c99bbbb7b2baaf0df48cc452cb369f02f3bcc57925b274c7db1294",
+      "size": 16494
+    },
+    {
+      "name": "src/index.html",
+      "digest": "c2c20b79527bb040599182bd1d31d4903c7598165e7cfb1cb79d3cbc6db8022e",
+      "size": 5749
+    },
+    {
+      "name": "src/splats.js",
+      "digest": "df82fbed91b7a6f92e30e56cecfd7a5fd5bcfd5a7930e142d4bc2e76ba12c5ce",
+      "size": 13306
+    },
+    {
+      "name": "evidence/preview.png",
+      "digest": "19f343aae617fc614e20ee0d9d8adacc9c30d27d84568cedc9cf88151b6dbd5f",
+      "size": 1177860
+    }
+  ],
+  "collectedAt": "2026-12-12T09:12:15.757Z"
+}

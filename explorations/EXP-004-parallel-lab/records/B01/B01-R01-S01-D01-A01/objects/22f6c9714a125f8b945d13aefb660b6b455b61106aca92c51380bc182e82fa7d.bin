@@ -1,0 +1,10 @@
+renderer=NVIDIA GeForce RTX 5060 Laptop GPU/PCIe/SSE2 version=4.6.0 NVIDIA 616.56 size=1600x900
+restart t=0.0000 hp=[60.000,60.000] cups=[0.000,0.000,0.000,0.000] pool=[0.000,0.000] spent=[0.000,0.000] split=0.0+0.0 armor=0 ward=0.000 alarm=0.000 result=0 conserved=1
+cup=0 knock t=0.2333 hp=[59.533,59.533] cups=[0.467,0.000,0.000,0.467] pool=[0.000,0.000] spent=[0.000,0.000] split=0.0+0.0 armor=0 ward=0.000 alarm=0.000 result=0 conserved=1
+premature click t=0.2333 hp=[59.533,59.533] cups=[0.467,0.000,0.000,0.467] pool=[0.000,0.000] spent=[0.000,0.000] split=0.0+0.0 armor=0 ward=0.000 alarm=0.000 result=0 conserved=1
+cup=0 release t=4.5000 hp=[51.000,51.000] cups=[0.000,2.500,2.500,8.000] pool=[4.000,1.000] spent=[0.000,0.000] split=0.0+0.0 armor=7 ward=0.000 alarm=1.000 result=0 conserved=1
+real clock t=5.7500 hp=[41.500,48.500] cups=[2.500,2.500,2.500,0.500] pool=[4.000,11.000] spent=[0.000,0.000] split=0.0+0.0 armor=0 ward=0.000 alarm=0.000 result=0 conserved=1
+clock_elapsed=5.769s frames=351 GLerror=0
+end (fast forwarded) t=16.5000 hp=[0.000,27.000] cups=[4.000,4.000,4.000,0.000] pool=[21.000,33.000] spent=[0.000,0.000] split=1.0+1.0 armor=0 ward=0.000 alarm=0.000 result=-1 conserved=1
+restart t=0.0000 hp=[60.000,60.000] cups=[0.000,0.000,0.000,0.000] pool=[0.000,0.000] spent=[0.000,0.000] split=0.0+0.0 armor=0 ward=0.000 alarm=0.000 result=0 conserved=1
+SMOKE PASS

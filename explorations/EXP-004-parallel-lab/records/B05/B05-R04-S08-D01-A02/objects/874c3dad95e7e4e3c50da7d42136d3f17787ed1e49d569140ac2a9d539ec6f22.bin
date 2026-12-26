@@ -1,0 +1,256 @@
+'use strict';
+// A compact normal/depth map baked from each *posed* glass, never a bitmap asset.
+// Front and rear surfaces are kept separate, so blood and suspended cups can
+// sit inside the wall. Tangencies bend nearby light into discrete pixel bands.
+function glassMesh(){
+  const profile=[
+    [57,34,13],[57.5,37,17],[59,40,19],[62,40,19],[64,38,18],[65,39,18],
+    [66,51,18],[68,66,19],[70,74,20],[73,79,21],[78,82,22],
+    [83,83,23],[90,83,23.5],[103,83,23.5],[132,83,23.5],[168,83,23.5],
+    [200,83,23.5],[212,83,23],[218,82.8,23],[224,82,22],[227,79,21],
+    [229,75,20],[231,65,19],[232,44,18],[232,0,0]
+  ].map(([y,w,d])=>[y-151,w,d]);
+  return new Mesh().lathe(profile,MAT.crystal,64,0,0,0,.42);
+}
+function bottleHardware(){
+  const m=new Mesh(),G=MAT.gold,B=MAT.old,D=MAT.iron;
+  function rim(y0,rows,mats,n=36,p=.51){
+    m.lathe(rows.map(([y,w,d])=>[y+y0-151,w,d]),mats,n,0,0,0,p);
+  }
+  // Wide open neck and split brass tyre carrying the central drip valve.
+  rim(59,[[-4,32,13],[-4.4,37,17],[-3,40,19],[-1.6,40,19],[-.8,38,18]],[D,G,B,D]);
+  rim(60,[[.5,38,18],[1,39,19],[3,40,19],[4.5,38,18]],[G,B,D]);
+  rim(63,[[0,37,18],[1.4,39,18],[2,38,18]],[D,G]);
+  for(let s of [-1,1]){
+    m.tube([[s*9,-87,18],[s*12,-87,19],[s*16,-88,18.8],[s*22,-88,19],[s*32,-88,17],
+       [s*38,-88,11]],[1.6,1,1,1,1,1.6],G,8);
+    for(let n of [12,31]){
+      m.tube([[s*n,-96,18],[s*n,-94,19.7],[s*n,-89,19.6],[s*n,-87.5,19]],1.67,G,7);
+      m.ball(s*n,-91.5,21,1,1,1,D,6,4);
+    }
+    // Corner saddles, fasteners and feet.
+    const u=s*77;
+    m.tube([[u,-78,11],[s*80,-75,14],[s*82,-71,12],[s*82,-66,11],[s*82,-61,9]],
+      [1,2.1,2.3,1.88,.45],B,8);
+    m.tube([[s*73,-80,17],[s*78,-78,16],[s*81,-76,14],[s*83,-73,12]],
+      [.25,1,1.4,.35],G,8);
+    m.tube([[s*81,55,10],[s*81,67,13],[s*79,73,16],[s*74,77,19],[s*66,78,20]],
+      [.45,2.2,3.9,3.5,.2],B,8);
+    m.tube([[s*82,61,11],[s*82,70,12],[s*79,76,14],[s*72,80,20]],
+      [.7,2.4,2.2,1.4],G,8);
+    m.lathe([[-4,3,4],[-2,5,6],[0,6,6],[2,5,5],[4,4,5],[6,6,6],[7,6,6]],
+      [D,G,B,B,D,B],12,s*65,78,14);
+    m.ball(s*80,-69,14,3.2,3.2,3.2,G,8,6);
+    m.ball(s*80,-69,16.8,1.4,1.4,1.4,MAT.garnet,8,5);
+  }
+  rim(229,[[-4,78,20],[-3,80,23],[-1,80,22],[1,77,22],[2,73,22],[3,70,20],[4,66,18],[4.5,48,17]],[B,G,D,B,D,G,B]);
+  return m;
+}
+const glassTone=palette('100e20 241e39 3c3357 554d77 786d9b 9991c7 b8b4e3 d8d7ff fbf8ff');
+const lampTone=palette('180f23 382137 623544 854544 b15a4a df8248 f8aa55 ffd585 fff5c6');
+function etch(p,x,sign){
+  // Concentric astronomical engraving behind the five-by-five field.
+  let c=lavender[4],cy=151;
+  for(let r of [46,56.5,58.5,64]){
+    p.arc(x,cy,r,r,c,0,TAU,r===58.5?.23:.13);
+  }
+  for(let i=0;i<48;i++){
+    let t=i*TAU/48,w=i%6===0?5:i%3===0?2:1;
+    p.line(x+(58-w)*cos(t),cy+(58-w)*sin(t),x+58*cos(t),cy+58*sin(t),c,.24);
+    if(i%6===0)p.diamond(x+62*cos(t),cy+62*sin(t),1,lavender[3]);
+  }
+  for(let i=0;i<8;i++){
+    let a=TAU*i/8,b=TAU*(i+3)/8;
+    p.line(x+56*cos(a),cy+56*sin(a),x+56*cos(b),cy+56*sin(b),c,.10);
+  }
+  for(let dx of [-45,-15,15,45]){
+    for(let k=0;k<150;k+=3){
+      p.p(x+dx,TOP+k,c,.22);p.p(x-75+k,cy+dx,c,.22);
+    }
+    for(let dy of [-45,-15,15,45]){
+      p.line(x+dx-1,cy+dy,x+dx+1,cy+dy,c,.35);
+      p.line(x+dx,cy+dy-1,x+dx,cy+dy+1,c,.35);
+      p.p(x+dx,cy+dy,lavender[5],.41);
+    }
+  }
+}
+class Glass {
+  constructor(x,s){
+    this.x=x;this.s=s;
+    const pose=this.pose=new Pose(x,151,0,s*.072,.105);
+    const data={depth:new Float32Array(W*H),probe:new Float32Array(W*H*3)};
+    data.depth.fill(-1e5);
+    glassMesh().render(data,pose);
+    const {depth,probe}=data, rows=this.rows=[], left=new Int16Array(H),right=new Int16Array(H);
+    const top=new Int16Array(W),bottom=new Int16Array(W);
+    top.fill(H);left.fill(W);
+    for(let y=50;y<241;y++)for(let u=x-90;u<x+91;u++){
+      if(depth[u+y*W]<-90)continue;
+      left[y]=min(left[y],u);right[y]=max(right[y],u);
+      top[u]=min(top[u],y);bottom[u]=max(bottom[u],y);
+    }
+    const base=this.base=new Panel(),stamps=this.stamps=[];
+    const rng=randomSource(x+69292);
+    for(let y=50;y<241;y++){
+      if(left[y]>right[y])continue;
+      rows.push([left[y],right[y],y]);
+      for(let u=left[y];u<=right[y];u++){
+        const i=y*W+u,q=i*3,nx=probe[q],ny=probe[q+1],nz=probe[q+2],z=depth[i];
+        let d=min(u-left[y],right[y]-u),h=min(y-top[u],bottom[u]-y);
+        const edge=min(d,h),dx=u-x,k=abs(dx)/83,hand=dx*s>0?1:-1;
+        const aurora=sin(y*.09+u*.03)*.5+.5;
+        let c=mix(0xff21101a,0xff351e23,.28*aurora);
+        c=mix(c,glassTone[3],.35*k**4);
+        c=mix(c,glassTone[0],.31*(1-k));
+        c=mix(c,lavender[2],(.15+.1*aurora)*min(1,(y-55)/46));
+        if(edge<11)c=mix(c,glassTone[2],.28);
+        if(d4(u,y)>.75)c=mix(c,glassTone[3],.045);
+        base.u[i]=c;
+        let opacity=0,band=0;
+        const b=cos(y*.061+dx*.005),dy=y-(hand>0?166:186);
+        const warm=max(0,1-(dy/64)**2)*(hand>0?.98:.67);
+        const caustic=.5+.5*sin(dx*.21+ny*8+nx*5+y*.047);
+        const ax=abs(nx),ay=abs(ny);
+        const fresnel=clamp(1-nz,.02,1);
+        let stripe=wrap((dx+y*.19+z*.74)*.008);
+        if(edge===0){ band=0;opacity=.98 }
+        else if(edge===1) {band=4+round(2*caustic);opacity=.82}
+        else if(edge===2) {band=1+round(caustic);opacity=.8}
+        else if(edge<=4) {band=3+round(b*.7);opacity=.67}
+        else if(edge===5){band=1;opacity=.88}
+        else if(edge===6) {band=3+round(aurora);opacity=.52}
+        else if(edge===7) {band=2;opacity=.72}
+        else if(edge===8){band=4;opacity=.16}
+        else if(ay>.05||ax>.07||fresnel>.05){
+          band=round(3+2*caustic);
+          opacity=min(.46,ay*.28+ax*.44+fresnel*.18);
+        } else if(stripe<.13 || (stripe>.154&&stripe<.18)){
+          band=4;opacity=.041;
+        }
+        if(edge>1&&edge<11) {
+          const narrow=clamp(1-abs(ax-.16)*15);
+          const spec=(caustic>.78?1:0)*narrow;
+          if(spec>.19&&y<218){band=6;opacity=.73}
+          if(edge===3&&warm>.42){band=6;opacity=.78}
+          if((y<85&&ay>.19&&ay<.70)&&(edge===2||edge===3||edge===6)){band=6;opacity=.87}
+          if(edge===4&&ax>.24&&b>.48){band=5;opacity=.86}
+        }
+        if(y>215&&abs(dx)<69&&edge>4)opacity*=.23;
+        if(opacity>0){
+          c=mix(glassTone[band],lampTone[band],warm);
+          // Tangent facets carry displaced refractions of the interior.
+          const shift=edge>1&&edge<6 ? round(-nx*6)+round(-ny*3)*W : 0;
+          stamps.push({i,c,opacity,shift});
+        }
+      }
+    }
+    etch(base,x,s);
+    this.spark=[];
+    for(let j=0;j<120;j++){
+      let u=rng()*150-75,y=TOP+2+rng()*141;
+      if(abs(u)<38 && rng()>.3)continue;
+      base.p(x+u,y,lavender[4],.13+rng()*.22);
+      if(j%8===1)this.spark.push([u,y,rng()*TAU]);
+    }
+    this.hardware=bottleHardware();
+    this.front=new Panel();
+    this.front.clear(0);
+    this.hardware.render(this.front,pose);
+    this.mount=[];
+    for(let i=0;i<W*H;i++) if(this.front.depth[i]>-90)this.mount.push([i,this.front.u[i]]);
+  }
+  back(p,t,shake){
+    for(const [a,b,y] of this.rows){
+      let start=y*W+a,end=y*W+b;
+      for(let i=start;i<=end;i++)p.u[i+shake]=mix(p.u[i+shake],this.base.u[i],.82);
+    }
+    let x=this.x+shake;
+    for(let [u,y,seed] of this.spark) {
+      let v=sin(seed+t*1.42);
+      if(v>.1){
+        p.p(x+u+sin(seed+t*.7),y+sin(seed+t)*3,lavender[5],v*.68);
+      }
+    }
+    for(let s of [-1,1]){
+      p.glow(x+s*81,170+22*sin(s*.8+t*.43),40,color(0xeb662f),.126,2);
+      p.glow(x+s*58,80,34,lavender[5],.116,1.1);
+    }
+    // Looking through the neck one can see the back rim.
+    p.oval(x,58,39,3,dark);
+    p.arc(x,58,39,3,lavender[4],Math.PI,TAU);
+    p.arc(x,58,34,2,lavender[2],Math.PI,TAU);
+  }
+  face(p,t,shake,pool){
+    const x=this.x+shake;
+    for(let {i,c,opacity,shift} of this.stamps){
+      i+=shake;
+      const old=shift?mix(p.u[i],p.u[i+shift],.32):p.u[i];
+      p.u[i]=mix(old,c,opacity);
+    }
+    for(let [i,c] of this.mount)p.u[i+shake]=c;
+    // Five graduated cuts and the finer two-litre scores.
+    for(let j=0;j<=25;j++){
+      const main=j%5===0,y=FLOOR-6*j,side=this.s;
+      let m=(pool>=j*2&&j>0)?gold[5]:(main?glassTone[5]:glassTone[3]);
+      if(j===25)p.line(x+68*side,y+6,x+66*side,y+6,m,.83);
+      else p.line(x+75*side,y,x+(main?70:73)*side,y,m,.83);
+      if(main&&j>0)p.write(j*2,x+side*(j===25?60:63),y+(j===25?4:-2),m,0,.5,glassTone[0]);
+      if(main)p.box(x-75*side,y,side>0?3:1,1,glassTone[3]);
+    }
+    for(let s of [-1,1]){
+      // A cut crystal corner seen against a reflected window.
+      const f=s*this.s,up=f===1?82:89;
+      const pts=(...v)=>v.map((q,i)=>i%2?q:x+s*q);
+      p.path(pts(42,65,51,66,58,67,66,69,71,71),glassTone[4],.94);
+      p.path(pts(43,66,54,67,62,69),glassTone[7],.82);
+      p.path(pts(60,71,68,73,74,77),glassTone[6],.54);
+      p.path(pts(48,70,57,71,63,72),glassTone[5],.58);
+      p.path(pts(44,67,51,68),glassTone[8],.8);
+      p.path(pts(70,74,75,78,77,84,77,88),glassTone[7],.93);
+      p.box(x+78*s,up+6,1,f===1?14:9,glassTone[7],.88);
+      p.box(x+77*s,up+18,1,10,glassTone[5],.58);
+      p.box(x+78*s,up+23,1,4,glassTone[7],.8);
+      p.box(x+78*s,up+31,1,1,glassTone[6]);
+      p.box(x+80*s,up+3,1,6,glassTone[5],.64);
+      p.box(x+76*s,up+5,1,12,glassTone[5],.58);
+      p.line(x+s*73,up,x+s*73,up+4,glassTone[5],.38);
+      const flame=round(166+19*(-f)+1.15*sin(t*5.63+x+s)+.63*sin(t*8.3));
+      p.line(x+79*s,flame-7,x+79*s,flame+12,lampTone[6],.84);
+      p.box(x+78*s,flame-1,1,9,lampTone[8],.94);
+      p.box(x+77*s,flame+3,1,2,lampTone[7],.94);
+      p.box(x+76*s,flame+8,1,12,lampTone[6],.38);
+      p.box(x+79*s,flame+15,1,4,lampTone[7],.63);
+      p.box(x+78*s,flame+22,1,2,lampTone[6],.52);
+      p.glow(x+79*s,flame,13,lampTone[6],.18,1.8);
+      p.path(pts(76,214,76,219,73,224,63,225),lampTone[5],.79);
+      p.path(pts(74,217,73,221,70,223),lampTone[7],.74);
+      p.line(x+72*s,231,x+37*s,231,gold[4],.8);
+      // The brass foot follows the outer bevel and curls around the glass.
+      p.poly(pts(84,210,85,219,82,226,78,230,59,232,55,229,68,228,75,225,80,221),gold[1]);
+      p.path(pts(84,211,84,219,81,225,75,230,61,231),gold[4]);
+      p.path(pts(83,212,83,217,81,222,78,225,74,227,62,229),gold[3]);
+      p.path(pts(80,218,79,222,75,226,70,227),gold[6]);
+      p.path(pts(82,215,82,219,80,223),gold[5]);
+      p.path(pts(76,226,70,229,66,227,63,227,61,229,62,230),gold[4]);
+      p.path(pts(67,232,69,234,73,234,75,231),gold[3]);
+      p.line(x+s*70,234,x+s*76,234,gold[2]);
+      p.line(x+s*72,233,x+s*75,233,gold[4]);
+      p.diamond(x+s*78,225,4,gold[1]);
+      p.diamond(x+s*78,225,3,gold[5]);
+      p.diamond(x+s*78,225,2,blood[2]);
+      p.p(x+s*78,224,blood[7]);p.p(x+s*79,225,gold[7]);
+      // Shoulders catch two broken strips of blue light from the lancet.
+      p.path(pts(39,67,44,68,48,70,56,71,60,72),glassTone[6],.63);
+      p.path(pts(58,73,53,73,47,72,42,70),glassTone[5],.38);
+      p.path(pts(64,74,69,75,73,79),glassTone[6],.62);
+      p.path(pts(75,84,74,91,74,97),glassTone[6],.36);
+      p.path(pts(72,84,71,89,71,96),glassTone[5],.23);
+      p.path(pts(37,59,43,62,47,63,51,62,47,66,39,65),gold[2]);
+      p.path(pts(38,60,42,63,48,63),gold[5]);
+      p.diamond(x+s*40,63,2,gold[3]);p.p(x+s*40,62,gold[7]);
+      let spark=sin(t*1.53+s*3+x*.65);
+      if(spark>.68)p.glint(x+74*s,77,round((spark-.68)*7),glassTone[7],glassTone[8]);
+      if(spark<-.66)p.glint(x+77*s,flame+2,round((-spark-.66)*6),gold[6],cream);
+    }
+  }
+}

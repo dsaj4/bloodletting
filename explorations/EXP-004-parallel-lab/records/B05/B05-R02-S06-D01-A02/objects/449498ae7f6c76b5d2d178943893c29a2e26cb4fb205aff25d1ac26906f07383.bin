@@ -1,0 +1,151 @@
+
+
+// Internal caustic and pressure light. Broad reflections skirt the playable
+// area, preserving a dark field under the glass and the physical ink scale.
+function paneLighting(side,x,b,yy) {
+  const alert=side&&sim.warning>0&&mode==='live';
+  const block=!side&&b.guard>0;
+  const spill=side?age('spill',3):1000;
+  const cut=clamp(1-spill/.72);
+
+  const frac=alert?sim.warning/1.5:0;
+  const col=cut?plum:alert?'#ff4338':block?'#c3fdf4':'#92af9b';
+  const strength=cut?.71*cut:alert?.4+.12*cos(now*11):block?.32:.084;
+  if(alert||cut||block){
+    for(const sg of [-1,1]){
+      bloom(x+sg*96,192,21,131,col,strength*.17);
+      const u=x+98*sg;
+      rect(u,topY+3,1,177,col+'37');
+      for(let j=0;j<8;j++) {
+        const y=topY+7+21*j;
+        const h=alert?1-frac:j/8;
+        const lit=alert?(j/8<h):block?j/8<sim.shieldTime/3:1;
+        const width=lit?8:3;
+        rect(u+sg,y,1,width,lit?col:col+'46');
+        if(lit)rect(u,y+2,1,2,col);
+      }
+    }
+  }
+  // Tiny flecks of dried ink, deliberately confined to the rim.
+  for(let n=0;n<23;n++) {
+    const k=hash(47*n+side);
+    const a=hash(31*n+side*2);
+    const u=round(x+(n%2?1:-1)*(85+9*k)),v=round(125+a*165);
+    dot(u,v,n%3?'#84b49e38':'#b1c3955c');
+  }
+  if(alert) {
+    const flash=clamp(.5+.5*sin(now*14));
+    bloom(x,167,76,73,'#f01927',.09+.075*flash);
+    // The shoulder alarm follows the winding stroke instead of the room clock.
+    for(const sg of [-1,1]) {
+      const y=137+round(3*flash);
+      for(let i=0;i<8;i++) {
+        const a=x+sg*(28+i*6);
+        const w=i<round((1-frac)*8)?4:2;
+        rect(a,y,w,1,i<round((1-frac)*8)?'#dc422f':'#662323');
+        if(i%3)dot(a,y+1,'#d9313260');
+      }
+      for(let j=0;j<3;j++){
+        const u=x+sg*(16+j*5);
+        track([[u+3*sg,y-2],[u,y],[u+3*sg,y+2]],j===0?'#ffb171':'#ae2624');
+      }
+    }
+  }
+  // Curved side highlights and heel caustic under the meniscus.
+  if(b.pool>0){
+    const depth=baseY-yy;
+    for(const sg of [-1,1]){
+      const v=x+91*sg;
+      rect(v,yy,1,depth,'#ff5f4d46');
+      rect(v+sg,yy,1,depth,'#f38a6b3b');
+      rect(v-sg*3,yy,1,depth,'#e63b3d30');
+      for(let j=0;j<5;j++){
+        const t=fract(now*.34+j*.19);
+        const y=mix(yy,baseY,t);
+        if(depth>6)rect(x+sg*89,y,1,2,'#ff855a67');
+      }
+      bloom(x+sg*91,baseY-3,19,9,'#d52922',.25);
+      ln(x+sg*92,baseY-5,x+sg*87,baseY,'#ff765762');
+      ln(x+sg*86,baseY+1,x+sg*76,baseY+1,'#ffb9757c');
+    }
+    for(let j=0;j<17;j++){
+      const u=x-81+10*j;
+      const f=sin(now*2.3+j*1.9);
+      rect(u,baseY+3,round(5+f*3),1,f>.1?'#ed372f77':'#e826253b');
+    }
+  }
+}
+
+function heartbeatShield(x,y,sec) {
+  const ap=clamp(1-age('guard',0)*1.5);
+  const span=clamp(sec/3);
+  for(const s of [1,-1]){
+    const pts=[[x+s*9,y-44],[x+s*31,y-36],[x+s*45,y-26],[x+s*45,y+6],[x+s*40,y+19],[x+s*30,y+31],[x,y+43]];
+    const inner=pts.map(([u,v])=>[mix(u,x,.14),mix(v,y,.14)]).reverse();
+    poly([...pts,...inner],'#c1f7ed1e');
+    track(pts,'#defeed7d');
+    let z=0;
+    for(let i=0;i<pts.length-1;i++){
+      const [a,b]=pts[i],[c,d]=pts[i+1];
+      const n=ceil(Math.hypot(a-c,b-d));
+      for(let j=0;j<n;j+=2,z+=2){
+        const t=fract(now*.84+.33-z*.008);
+        if(t<.08||ap>.5)dot(mix(a,c,j/n),mix(b,d,j/n),'#d7fff8',2);
+      }
+    }
+  }
+  bloom(x,y+32,39,10,'#81e6d6',.17+.15*ap);
+  loop(x,y,45,'#79aca9a8',1,-.25,1,2);
+  loop(x,y,45,sim.warning&&sim.warning>=sec?hot:'#d4fff4',span,-.25,2);
+  for(let j=0;j<12;j++)loop(x,y,47,'#669593',.062,j/12+.01);
+}
+
+// Dropped scan lines in the unprinted margins. Disturbance strength follows
+// the latest real impact, and is deliberately bounded away from both organs.
+function interference() {
+  const impact=min(age('strike',3),age('spill',3),age('strike',1));
+  const tension=mode==='live'&&sim.warning?1:0;
+  const torn=clamp(1-impact*2.4);
+  const paper=floor(now*5);
+  for(let s=0;s<=1;s++){
+    const sg=s?-1:1,x=s?638:1;
+    const fault=23+tension*7+floor(torn*27);
+    const finger=hash(71+s+paper);
+    for(let i=0;i<fault;i++){
+      const n=s*133+i*3;
+      const u=hash(n*47);
+      const gap=hash(n*22);
+      const y=round(95+28*u+2*hash(n+paper*3));
+      const a=floor((gap**1.8)*32);
+      const d=2+floor((hash(n*81)**2)*29);
+      const color=tension&&i%4===0?'#bd483e46':i%2?'#8ba68420':'#3540394d';
+      if(i%3!==2){
+        ln(x+sg*a,y,x+sg*(a+d),y,color);
+      }else {
+        for(let q=0;q<d;q+=2)dot(x+sg*(a+q),y,color);
+      }
+    }
+    const motion=round(120+144*finger);
+    for(let i=0;i<32;i++){
+      const a=hash(s*7+i*47), b=hash(i*16+paper);
+      const y=round(motion+31*(a-.5));
+      const w=round((1-a)*(2+torn*40+8*b));
+      ln(x,y,x+sg*w,y,tension?'#ff3d352c':'#81a5922b');
+      if(torn>.22&&i%6===0)ln(x,y+1,x+sg*round(w*1.6),y+1,'#c7bfa438');
+    }
+    // The upper and lower boundaries share a fixed, worn registration strip.
+    for(let j=0;j<7;j++){
+      const d=8+9*j;
+      const yy=95+(j%3);
+      rect(x+sg*d,yy,1,1+j%2,'#75877264');
+      if(j<4)rect(x+sg*d,325,1,2,'#7587725e');
+    }
+    for(let i=0;i<32;i++) {
+      const u=x+sg*round(hash(i+s*17)*64);
+      const y=97+round(hash(i*38+s*7)*18);
+      const c=hash(i*29)>.8?'#82947a32':'#32463b36';
+      dot(u,y,c);
+      dot(u+sg,y+1,c);
+    }
+  }
+}

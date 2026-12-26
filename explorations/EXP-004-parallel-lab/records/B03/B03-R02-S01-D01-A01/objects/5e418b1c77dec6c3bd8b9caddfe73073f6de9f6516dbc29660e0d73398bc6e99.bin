@@ -1,0 +1,252 @@
+/* Rules for the supplied fixed formation. One simulation tick is 1/120 s. */
+(function publish(root) {
+  'use strict';
+
+  const HZ = 120;
+  const L = 360;
+  const FLOW = 2 * L / HZ;
+  const SHIELD_TIME = 3 * HZ;
+  const PROTECTION = 3 * HZ;
+  const WINDUP = 1.5 * HZ;
+  const POOL_MAX = 50 * L;
+  const EPSILON = 1e-7;
+
+  function vessel(id, col, row, height=1) {
+    return {
+      id, col, row, height, capacity: 4 * L * height, water: 0,
+      submerged: false, poolCharge: false, guardedUntil: 0, warningUntil: null,
+    };
+  }
+
+  function side(vessels) {
+    return { hp: 60 * L, shield: 0, shieldUntil: 0, pool: 0, overflow: 0, overloaded: false, vessels };
+  }
+
+  function create() {
+    return {
+      t: 0,
+      player: side({
+        shield: vessel('shield', 2, 1),
+        blade: vessel('blade', 1, 3),
+        bell: vessel('bell', 3, 3),
+      }),
+      enemy: side({ hammer: vessel('hammer', 2, 1, 2) }),
+      result: null,
+      cause: '',
+      events: [],
+      serial: 0,
+      stats: {
+        shield: { count: 0, absorbed: 0 },
+        blade: { count: 0, damage: 0 },
+        bell: { count: 0, damage: 0, interrupts: 0, spill: 0 },
+        hammer: { count: 0, damage: 0 },
+      },
+    };
+  }
+
+  function emit(battle, kind, detail = {}) {
+    const event = { ...detail, kind, t: battle.t, serial: ++battle.serial };
+    battle.events.push(event);
+    if (battle.events.length > 36) battle.events.shift();
+    return event;
+  }
+
+  function ready(v) {
+    return v.water + EPSILON >= v.capacity;
+  }
+
+  function receive(v, amount) {
+    const stored = Math.min(v.capacity-v.water, amount);
+    v.water += stored;
+    return amount - stored;
+  }
+
+  function storeAlive(v, amount) {
+    return v.submerged ? amount : receive(v, amount);
+  }
+
+  function routePlayer(box, amount) {
+    const { shield, blade, bell } = box.vessels;
+    if (shield.submerged) {
+      box.pool += amount;
+      return;
+    }
+    const half = receive(shield, amount) * .5;
+    box.pool += storeAlive(blade, half) + storeAlive(bell, half);
+  }
+
+  function routeEnemy(box, amount) {
+    box.pool += storeAlive(box.vessels.hammer, amount);
+  }
+
+  function wetState(box) {
+    for (const v of Object.values(box.vessels)) {
+      const row = v.submerged ? v.row + v.height : v.row;
+      v.submerged = box.pool > 0 && box.pool + EPSILON >= (5 - row) * 10 * L;
+    }
+  }
+
+  function capPool(box) {
+    const excess = Math.max(0, box.pool - POOL_MAX);
+    box.pool -= excess;
+    box.overflow += excess;
+    box.overloaded = box.pool + EPSILON >= POOL_MAX;
+  }
+
+  function drawFromPool(box) {
+    const demands = [];
+    let total = 0;
+    for (const v of Object.values(box.vessels)) {
+      if (!v.submerged || ready(v)) continue;
+      const demand = Math.min(v.capacity-v.water, v.capacity/(3*HZ));
+      total += demand;
+      demands.push({ v, demand });
+    }
+    if (!total) return;
+    const share = Math.min(1, box.pool/total);
+    for (const { v, demand } of demands) {
+      const actual = share * demand;
+      v.water += actual;
+      box.pool -= actual;
+      if (ready(v)) {
+        v.water = v.capacity;
+        v.poolCharge = true;
+      }
+    }
+  }
+
+  function refresh(box) {
+    capPool(box);
+    wetState(box);
+  }
+
+  function empty(box, v) {
+    const dumped = v.submerged || v.poolCharge ? 0 : v.water;
+    box.pool += dumped;
+    v.water = 0;
+    v.poolCharge = false;
+    v.submerged = false;
+    v.warningUntil = null;
+    return dumped;
+  }
+
+  function wound(target, amount) {
+    const intercepted = Math.min(target.shield, amount);
+    target.shield -= intercepted;
+    const applied = Math.min(target.hp, amount-intercepted);
+    target.hp -= applied;
+    return { intercepted, applied };
+  }
+
+  function result(battle, source) {
+    if (battle.player.hp > EPSILON && battle.enemy.hp > EPSILON) return false;
+    if (battle.player.hp <= EPSILON) {
+      battle.result = 'lost';
+      battle.cause = source === 'hammer' ? '重击击穿己心' : '己方心血流尽';
+    } else {
+      battle.result = 'won';
+      battle.cause = source === 'blade' ? '血刃击穿敌心' :
+        source === 'bell' ? '碎铃创击耗尽敌心' : '敌方心血流尽';
+    }
+    emit(battle, 'result');
+    return true;
+  }
+
+  function hammerRelease(battle) {
+    const dumped = empty(battle.enemy, battle.enemy.vessels.hammer);
+    const { intercepted, applied } = wound(battle.player, 14*L);
+    battle.stats.hammer.count++;
+    battle.stats.hammer.damage += applied;
+    battle.stats.shield.absorbed += intercepted;
+    emit(battle, 'hammer', { dumped, intercepted, applied });
+    refresh(battle.enemy);
+    result(battle, 'hammer');
+  }
+
+  function naturalFlow(box, route) {
+    const actual = Math.min(FLOW, box.hp);
+    box.hp -= actual;
+    route(box, actual);
+    wetState(box);
+    drawFromPool(box);
+    refresh(box);
+  }
+
+  function step(battle) {
+    if (battle.result) return;
+    battle.t++;
+    if (battle.player.shieldUntil <= battle.t) battle.player.shield = 0;
+    naturalFlow(battle.player, routePlayer);
+    naturalFlow(battle.enemy, routeEnemy);
+
+    if (result(battle, 'flow')) return;
+    const hammer = battle.enemy.vessels.hammer;
+    if (!ready(hammer)) return;
+    if (hammer.warningUntil === null) {
+      hammer.warningUntil = battle.t + WINDUP;
+      emit(battle, 'warning');
+    } else if (hammer.warningUntil <= battle.t) {
+      hammerRelease(battle);
+    }
+  }
+
+  function advance(battle, tick) {
+    while (battle.t < tick && !battle.result) step(battle);
+  }
+
+  function quake(battle) {
+    const hammer = battle.enemy.vessels.hammer;
+    const receipt = { spill: 0, interrupt: false, immune: battle.t < hammer.guardedUntil };
+    if (!receipt.immune && hammer.water > 0) {
+      receipt.interrupt = hammer.warningUntil !== null;
+      receipt.spill = Math.min(3 * L, hammer.water);
+      hammer.water -= receipt.spill;
+      hammer.poolCharge = false;
+      hammer.guardedUntil = battle.t + PROTECTION;
+      hammer.warningUntil = null;
+      battle.enemy.pool += receipt.spill;
+    }
+    return receipt;
+  }
+
+  function trigger(battle, id) {
+    if (battle.result) return false;
+    const source = battle.player.vessels[id];
+    if (!source) return false;
+    if (!ready(source)) {
+      emit(battle, 'knock', { id });
+      return false;
+    }
+
+    const dumped = empty(battle.player, source);
+    battle.stats[id].count++;
+    if (id === 'shield') {
+      const oldShield = battle.player.shield;
+      battle.player.shield = Math.min(30 * L, oldShield + 7 * L);
+      battle.player.shieldUntil = battle.t + SHIELD_TIME;
+      emit(battle, 'shield', { dumped, added: battle.player.shield - oldShield });
+    }
+    if (id === 'blade') {
+      const hit = wound(battle.enemy, 5 * L);
+      battle.stats.blade.damage += hit.applied;
+      emit(battle, 'blade', { dumped, ...hit });
+    }
+    if (id === 'bell') {
+      const hit = wound(battle.enemy, 2 * L);
+      const shake = quake(battle);
+      battle.stats.bell.damage += hit.applied;
+      battle.stats.bell.spill += shake.spill;
+      battle.stats.bell.interrupts += Number(shake.interrupt);
+      emit(battle, 'bell', { dumped, ...hit, ...shake });
+    }
+
+    refresh(battle.player);
+    refresh(battle.enemy);
+    result(battle, id);
+    return true;
+  }
+
+  const api = { HZ, L, WINDUP, SHIELD_TIME, PROTECTION, create, ready, advance, trigger };
+  if (typeof module !== 'undefined') module.exports = api;
+  else root.Duel = api;
+})(globalThis);

@@ -1,0 +1,353 @@
+'use strict';
+// 计时与操作提示只占两瓶之间的空隙，战中不会在点击区域弹出说明。
+const Panels=(()=>{
+ const NAMES=['护盾','血刃','震铃','骨锤'];
+ const DETAILS=[
+   ['凝血护盾杯','4 L   ·   护盾 +7','叠至 30，刷新 3 秒','排空后双路暂停'],
+   ['分流血刃杯','4 L   ·   攻心 5','蓄满后点击出击','持续分流时 4 秒蓄满'],
+   ['震响碎铃杯','4 L   ·   攻心 2','震洒至多 3 L，打断重击','敌锤随后防震 3 秒'],
+   ['重击骨锤','8 L   ·   攻心 14','满后预警 1.5 秒','震洒可取消预警'],
+   ['常搏凡心','60 L   ·   每秒流出 2 L','心血既是生命也是能源','流尽即败'],
+   ['标准透明瓶','每 10 L 上升一格','淹没杯口后改抽底池','抽满触发时消耗杯中血']
+ ];
+ const fx=['+7','−5','−2','−14'];
+ let fixed,rim,buttons=[];
+ const one=n=>(Math.round(n*10)/10).toFixed(1);
+ const remain=n=>(Math.ceil(n*10-1e-5)/10).toFixed(1);
+ const lit=(y,s)=>vg(y-s*.58,y+s*.58,'#fff5c5','#fff2c8','#f1ce8c','#cf9550');
+ function words(text,x,y,size,col=CREAM,spacing=2){
+    title(text,x,y,size,col,SONG,700,'center','#091416ef',4,spacing);
+ }
+ function droplet(x,y,r,col){
+    local(x,y,()=>{
+       path('M0 -15 C-3 -7 -10 -2 -10 5 A10 10 0 1 0 10 5 C10 -2 4 -8 0 -15Z',col,'#180e15',1.7);
+       path('M-1 -9 Q-10 3 -5 8 Q-5 2 -1 -9Z','#fff9cd');
+    },r/10);
+ }
+ function clockGlass(x,y,s,col){
+   local(x,y,()=>{
+    line(-8,-11,8,-11,col,2.4);line(-8,11,8,11,col,2.4);
+    path('M-6 -9Q-6 -3 0 0Q6 3 6 9 M6 -9Q6 -3 0 0Q-6 3 -6 9',0,col,1.48);
+    poly([-4,-7,4,-7,0,-1],col);poly([0,4,4,9,-4,9],col);
+   },s);
+ }
+ function controls(x,y){
+    local(x,y,()=>{
+      for(let i=0;i<2;i++){
+        const u=-147+i*153;
+        rect(u-10,-15,20,30,'#0b171c','#bda773',1.6,9.6);
+        rect(u-8+i*8.2,-12,7.6,11,i?'#e5bf80':'#f0d79f',0,0,3);
+        rect(u-1.4,-9,2.8,6,'#0e1419',0,0,2);
+      }
+      label('点满杯',-91,1,21,'#f1deb7',ZH,500,1);
+      label('按住查详情',85,1,21,'#f1deb7',ZH,500,1);
+      diamond(-19,0,2.7,'#8e754b');
+    });
+ }
+ function crest(){
+   local(960,0,()=>{
+     glow(0,116,240,197,'#010911',.87);
+     for(let sign of [-1,1])local(0,0,()=>{
+       path('M14 82 Q55 47 108 64 C154 80 184 65 198 47 Q168 76 122 55 Q66 31 14 82',goldH(20,189),'#291a15',1.7);
+       path('M44 59Q76 20 124 45Q157 65 175 45Q159 72 117 53Q83 32 44 59',vg(23,64,'#613918','#ffdaa0','#895939'),'#191725',1.4);
+       leafTip(79,40,1.12,.96);leafTip(105,48,1.01,.86);leafTip(125,55,1.13,.79);
+       path('M99 105Q148 73 148 117Q141 139 120 126C110 116 122 104 131 112',0,'#836341',3);
+       path('M97 107Q132 76 159 85Q131 86 123 96',0,'#dab47a',1.6);
+       path('M79 146Q119 158 159 129Q135 160 63 151Z','#b7854c');
+       diamond(102,120,4,brass(102,120,4),0,1,8);
+     },sign,0,1);
+     diamond(0,40,10,goldH(-10,10),'#341b19',1,27);
+     droplet(0,43,10,vg(28,54,'#fff09d','#ff673c','#ae1829'));
+     const txt='血 祷';
+     title(txt,4,112,76,'#362019',SONG,800,'center','#07090d',8,3);
+     title(txt,1,108,76,vg(73,143,'#f7e5ac','#fffbdf','#f0ca87','#b77f45'),SONG,800,'center','#321f16',2.6,3);
+     ornamentLine(0,163,211,'#e2b873');
+     for(let sign of [-1,1])local(0,0,()=>{
+       line(79,201,148,201,hg(79,148,'#cfb378','#cfb37800'),1.35);
+       diamond(80,201,4,'#c09352');
+     },sign,0,1);
+     clockGlass(-51,200,1,'#e2ba78');
+   });
+   function leafTip(...args){Reliquary.leaf(...args);}
+ }
+ function ornaments(){
+   crest();
+   glow(960,643,151,452,'#020911',.77);
+   for(let k=0;k<2;k++){
+      const x=k?1714:206;
+      local(x,0,()=>{
+        glow(0,132,183,173,'#01080c',.84);
+        const col=k?'#f69377':'#aaf1de';
+        words(k?'敌方心血':'己方心血',0,53,26,col,4);
+        for(let sign of [-1,1])local(0,0,()=>{
+          line(71,53,128,53,hg(71,129,'#e7c588','#e7c58800'),1.5);
+          diamond(79,53,4,GOLD,0,1,6);
+        },sign,0,1);
+        // 估算条、上限标记和一成刻度
+        const d='M-133 154 L-118 146 L118 146 L133 154 L118 162 L-118 162Z';
+        path(d,'#130d17',goldH(-126,117),2.7);
+        for(let sign of [-1,1])diamond(sign*129,154,5,brass(129,154,7),'#845933',1.8,7.2);
+        droplet(-61,191,7.4,'#c33936');
+
+        for(let sign of [-1,1])line(sign*82,193,sign*110,193,'#bc96585d',1);
+        title('/ 60 L',67,113,27,'#d6bc8b',FIG,400,'center','#040b0dd9',4);
+      });
+   }
+
+ }
+ function dialBorder() {
+   // 铸铜天体计。外圈不动，内圈按当前蓄量或预警计时旋转。
+   local(150,183,()=>{
+     for(let sign of [-1,1])local(0,0,()=>{
+       const cc='M0 -149 Q17 -127 61 -117 Q98 -110 110 -64 C139 -25 130 42 108 73 Q85 123 31 129 L0 157';
+       metalStroke(cc,5,goldH(-2,130));
+       metalStroke('M83 -94Q113 -116 102 -136Q99 -116 77 -118C57 -116 71 -89 83 -97',4,'#986235');
+       metalStroke('M69 103Q105 116 94 132Q95 118 73 124C53 123 65 93 75 111',3.4,'#c7914d');
+       for(let i=0;i<5;i++)local(0,0,()=>Reliquary.leaf(104,-9,1.04,.83-i*.073),1,.41-i*.207);
+       diamond(121,0,9,brass(121,0,14),'#352219',2,15);
+       jewel(122,0,4.8);
+     },sign,0,1);
+     disc(0,0,119,'#080f12','#191311',8);disc(0,0,118,0,goldV(-115,114),4.8);
+     disc(0,0,111,0,'#d5a963',1.6);
+     ringTicks(0,0,111,80,'#b08c56',5,9,3.7);
+     disc(0,0,97,0,'#9e713c',1.8);
+     disc(0,0,94,0,'#30231d',2.1);
+     for(let i=0;i<8;i++)local(0,0,()=>{
+       diamond(0,-110,4.7,brass(0,-110,7),'#432a19',1.1,8.6);
+     },1,i*PI/4);
+     for(let sign of [-1,1])local(0,0,()=>{
+       diamond(0,-130,16,goldH(-16,16),'#362516',1.5,35);
+       diamond(0,-130,10,'#183034','#fde9a5',1.4,21);
+       jewel(0,-129,6.5);
+     },1,0,sign);
+   });
+ }
+ function init(){
+    fixed=layer(W,H,ornaments);rim=layer(300,366,dialBorder);
+ }
+ function hud(d,mode,t) {
+   c.drawImage(fixed,0,0,1920,308,0,0,1920,308);
+   if(mode!=='end')controls(960,1035);
+   else {
+      const tutorial=d.result>0?'心血尚余 '+one(d.hp[0]/L)+' L   ·   再战守住更多心血':
+         !d.stats.blocked?'红翼亮起时点击盾杯，可抵挡 7 点重击':
+         !d.stats.interrupted?'先让盾杯分流，等重击预警再点震铃':
+         d.fired[1]<2?'血刃蓄满就能攻心，抓紧机会出击':'重击前震洒，给血刃争取下一次出击';
+      label(tutorial,960,1040,21,'#f6d8a1');
+    }
+   label(d.time.toFixed(1).padStart(4,'0')+' s',974,201,33,'#fff0ce',FIG,400,1);
+   for(let k=0;k<2;k++){
+      const x=k?1714:206,val=d.hp[k]/L,low=val<16;
+      local(x,0,()=>{
+        if(low&&mode!=='end')add(()=>glow(0,108,166,92,'#ea3124',.24+.13*sin(t*9)));
+        const ink=low?vg(70,140,'#ffd9a0','#ff896a','#ff462a'):lit(106,67);
+        title(one(val),-44,105,65,ink,FIG,500,'center','#070c10f2',5.3);
+        local(0,154,()=>{
+          let w=clamp(val/60)*240;
+          if(w>0){
+            let p=new Path2D('M-123 0L-116 -5H116L123 0L116 5H-116Z');
+            c.clip(p);
+            rect(-122,-6,w+2,12,vg(-6,6,'#ffebbc','#ff6041','#c91c2b','#7e071d','#ee5344'));
+            line(w-121,-5,w-121,5,'#ffe9b5',2.8);
+            for(let j=0;j<11;j++)line(-120+j*24,-5,-120+j*24,4,'#25091495',1.35);
+          }
+        },k?-1:1,0,1);
+        label(mode==='end'?'0 L/s':'2.0 L/s',-7,191,24,'#e8e3ce',FIG,500);
+        if(mode!=='end'&&k===0&&d.shieldLeft>0){
+          glow(0,231,144,31,'#153e4b',.78);
+          Cups.icon(0,-79,229,.45);label('护盾 '+d.ward+'   '+remain(d.shieldLeft)+' s',14,230,22,HUE[0],ZH,600);
+        }else if(mode!=='end'&&k===1&&d.steady>0){
+          glow(0,231,144,31,'#38194d',.51);
+          label('防震 '+remain(d.steady)+' s',0,230,22,HUE[2],ZH,600);
+        }
+      });
+      let u=X[k];
+      droplet(u-83,958,7.7,vg(946,969,'#ffdb9d','#f53d30','#7a091a'));
+      label('底池',u-44,959,22,'#ecd7a2',ZH,500,1);
+      label(one(d.pool[k]/L)+' L',u+43,959,27,'#fff0c6',FIG,600);
+   }
+ }
+ function cupText(i,d,mode,t,focus){
+    const x=CX[i],y=CY[i]+(i===3?184:93),p=d.v[i]/L,full=d.full(i),wet=d.wet(i);
+    const tint=wet?'#ffdc83':i===1?'#ff9080':HUE[i],textColor=full?tint:'#fff0cb';
+    const ink=full?'#fff2c2':wet?'#ffdf93':'#c3e5e1';
+    let first=NAMES[i]+'  '+fx[i],second=one(p)+' / '+(i===3?8:4)+' L';
+    if(i===3){
+      first='重击骨锤';second=mode==='idle'?'攻心 14 · 预警 1.5 秒':full?'攻心 14':one(p)+' / 8 L';
+    }else if(full){
+      second=wet?'浸没 · 可点':[d.warning?'点击开盾':'留满分流','点击攻心','震洒 3 L'][i];
+      if(i===2&&d.warning&&!d.steady)second='点击打断';
+      if(i===0&&d.warning)second='点击开盾';
+    }
+    else if(mode==='idle')second=['持续 3 秒','直击敌心','震洒 3 L'][i];
+    if(mode==='end')second='触发 '+d.fired[i]+' 次';
+    const under=d.pool[+(i===3)]/L*CELL/10>=GB-y-38;
+    glow(x,y+12,100,56,'#02090e',.9);
+    if(under)glow(x,y+13,94,48,'#100818',.76);
+    if(full&&i<3){
+      line(x-74,y+14,x+74,y+14,hg(x-74,x+74,tint+'00',tint+'ce',tint+'00'),1.3);
+      for(let sign of [-1,1])diamond(x+sign*64,y,3,tint,0,1,4.6);
+    }
+    label(first,x,y-3,i===3?26:25,textColor,ZH,650,.8);
+    label(second,x,y+27,(full||mode==='idle')?20:23,under?'#fff4ce':ink,(full||mode==='idle')?ZH:FIG,500,.4);
+    if(!d.result&&wet&&!full){
+      label('抽水',x+(i===1?-1:1)*98,CY[i]+5,19,'#ffe6a5');
+    }
+ }
+ function branches(d,mode,t){
+   if(mode==='end')return;
+   for(let s of [-1,1]){
+    let x=X[0]+s*170,y=574;
+    const on=d.fork(0),idle=mode==='idle';
+    if(on&&d.wet(s===1?2:1)){
+      label('入池',x,y,19,'#e0ac78');continue;
+    }
+    if(on||idle){
+      const col=on?'#ffc998':'#a2967a';
+      label('1 L/s',x,y,22,col,FIG,500);
+      for(let k=0;k<2;k++){
+        let a=y+17+k*7;
+        opacity(.67+.28*sin(t*6-k),()=>poly([x-6,a,x,a+4,x+6,a],0,col,1.6,false));
+      }
+    }else if(d.fired[0]){
+      label(d.wet(0)?'入池':'截流',x,y,20,'#f6ca89');
+      for(let i of [-1,1])line(x+i*4,y+14,x+i*4,y+24,'#bb9b6b',3.7);
+    }
+   }
+ }
+ function meterFace(d,mode,t,hot,shatter){
+   let warn=d.due>0,won=d.result>0,playing=mode==='play';
+   let now=warn?d.warning/1.5:d.v[3]/(8*L);
+   let hue=mode==='idle'||won?'#edbb66':mode==='end'?'#ff6e57':shatter?'#edacfa':warn?'#ff5531':'#82cfc2';
+   let pulse=sin(t*(warn?14:4));
+   local(960,507,()=>{
+      glow(0,0,161,215,'#02070b',.9);
+      if(playing&&warn)add(()=>glow(0,0,181,221,'#f43a1c',.51+.13*pulse));
+      if(mode==='idle'&&hot)add(()=>glow(0,0,170,209,'#ffba4e',.56));
+      c.drawImage(rim,-150,-183);
+      disc(0,0,96,playing ?
+        rg(-13,-15,115,shatter?'#4a1c62':warn?'#811c1b':'#173e44',warn?'#4f0d15':'#0b212b','#090d12'):
+        mode==='idle'?rg(-11,-39,134,hot?'#ce451f':'#ad3320','#5e1018','#250a17'):rg(0,-31,110,won?'#2a5a4d':'#5d2325','#131820','#090d10'));
+      for(let k=0;k<16;k++){
+         const a=k*TAU/16+t*.029;
+         local(0,0,()=>path('M0 -90L-13 -48L0 -16L13 -48Z',0,'#e7c98622',1.3),1,a);
+      }
+      disc(0,0,91,0,hue+'6e',1.5);
+      let a=-PI*.5,b=playing?a+TAU*clamp(now):a+TAU;
+      if(b>a){
+        arc(0,0,101,a,b,hue+'4c',12.3);arc(0,0,101,a,b,hue,4.8);
+        arc(0,0,102.7,a,b,'#ffebc5d9',1.32);
+        if(playing){
+          let xx=cos(b)*101,yy=sin(b)*101;
+          add(()=>{glow(xx,yy,21,21,hue,.87);sparkle(xx,yy,11.2,'#ffe9bb');});
+        }
+      }
+      if(mode==='idle'){
+        droplet(0,-55,10,vg(-72,-41,'#fff2b6','#ff7140','#ac1c1e'));
+        words('开 闸',2,-4,46,lit(-4,46),1);
+        ornamentLine(0,26,122,'#ecc279');
+        label('点击开始',0,51,20,'#ffedbd',ZH,500,2);
+      }else if(mode==='end'){
+        words(won?'胜 利':'落 败',0,-18,45,lit(-18,45),2);
+        ornamentLine(0,14,132,'#d7a654');
+        let cause=d.cause==='流尽'?(won?'敌心流尽':'心血流尽'):(won?(d.cause==='碎铃'?'震铃':d.cause)+'致胜':'重击致死');
+        label(cause,0,43,22,won?'#beffda':'#ffb79a',ZH,600,1);
+      }else{
+        const head=shatter?'重击打断':warn?'重击将至':'骨锤蓄力';
+        const reading=shatter?remain(d.steady):warn?remain(d.warning):one(d.v[3]/L);
+        words(head,1,-54,26,warn?'#ffdeac':shatter?'#f9c9ff':'#fee8b8',1.5);
+        const color=warn?vg(-37,36,'#fffed5','#fff8df','#ffcb8d'):lit(0,65);
+        title(reading,-9,0,68,color,FIG,500,'center','#200e138e',4);
+        label(warn||shatter?'s':'L',52,11,26,'#ffe1ad',FIG,500);
+        if(shatter)label('防震中',0,55,22,'#f2c9f8',ZH,600,1);
+        else{
+          const flow=d.wet(3)?8/3:2;
+          const eta=remain((8-d.v[3]/L)/flow);
+          label(warn?'攻心 14':eta+' s 后预警',0,54,warn?25:20,warn?'#ffeeb6':'#b0dcd1',ZH,600,.5);
+        }
+      }
+   });
+ }
+ function hint(d,mode,t,detail,shatter){
+    if(mode==='end')return;
+    local(960,765,()=>{
+      glow(0,33,141,192,'#020a10',.81);
+      if(detail>=0){
+        let lines=DETAILS[detail];
+        words(lines[0],0,-48,24,HUE[detail]||CREAM,1);
+        ornamentLine(0,-19,210,'#bf9558');
+        label(lines[1],0,10,22,'#fde3ae');
+        label(lines[2],0,47,19,'#fff0c8');
+        let base=detail<4&&d.wet(detail)?'已浸没，抽满后消耗':lines[3];
+        label(base,0,79,19,'#bad6cb');
+        return;
+      }
+      if(mode==='idle'){
+        words('心血流尽即败',1,-49,24,lit(-49,24),1);
+        ornamentLine(0,-20,225,'#bb9155');
+        const tips=['留满盾杯分两路','开盾截流抵重击','震铃可打断重击'];
+        for(let i=0;i<3;i++){
+          Cups.icon(i===2?2:0,-85,12+39*i,.32);
+          if(i===0){
+            disc(-85,12,15,'#0a131b');
+            droplet(-85,12,8,'#c84536');
+          }
+          label(tips[i],17,13+i*39,20,i===2?HUE[2]:i?HUE[0]:'#f5ddbb');
+        }
+        return;
+      }
+      let titleTxt='',a='',b='',color=GOLD,icon=0;
+      if(shatter){
+        titleTxt='震洒成功';a='敌锤重新蓄力';b='原定重击已取消';color=PLUM;icon=2;
+      }else if(d.warning&&d.full(2)&&!d.steady){
+        titleTxt='震铃可打断';a='抢在重击前点铃';b='震洒敌锤 3 L';color=HUE[2];icon=2;
+      }else if(d.warning&&d.full(0)&&(d.ward<14||d.shieldLeft<=d.warning)){
+        titleTxt=d.ward&&d.shieldLeft<=d.warning?'刷新护盾':'开盾抵 7';
+        a=d.wet(0)?'抽满后直接消耗':'开盾会截断分流';
+        b=d.wet(0)?'护盾持续 3 秒':d.ward&&d.shieldLeft<=d.warning?'护盾会先于重击失效':'留满则继续分流';
+        color=HUE[0];
+      }else if(d.warning){
+        titleTxt=d.ward?'护盾 '+d.ward:'重击将至';a=d.shieldLeft>d.warning?'护盾能撑到命中':d.ward?'命中前护盾将消失':'本次将承受 14 点';
+        b=d.full(1)?'血刃可抢先攻心':d.ward?'剩余 '+remain(d.shieldLeft)+' 秒':'注意下一次预警';
+        color=d.ward?HUE[0]:RED;
+      }else if(d.full(1)){
+        titleTxt='血刃就绪';a='点击攻心 5 点';b=d.full(2)?'留铃打断重击':'蓄满后再次出击';color='#ff9b7e';icon=1;
+      }else if(d.wet(1)||d.wet(2)){
+        titleTxt='底池抽水';a=(d.wet(1)&&!d.full(1)||d.wet(2)&&!d.full(2))?'浸没杯正在快充':'震铃已蓄满';b='抽满触发不回流';color='#ffce82';
+      }else if(d.wet(0)){
+        titleTxt='盾杯浸没';a='心血直入底池';b='点击盾杯消耗蓄血';color='#ffce82';
+      }else if(d.fork(0)){
+        titleTxt='双路分流';a=d.full(2)?'留铃可打断重击':'留满盾杯蓄双路';b='开盾会截断分流';color=HUE[0];
+      }else if(d.fired[0]){
+        titleTxt='盾杯截流';a=d.shieldLeft?'护盾持续 '+remain(d.shieldLeft)+' 秒':'下层暂时停流';b=d.wet(0)?'抽满后直接消耗':'盾杯满后恢复分流';color=HUE[0];
+      }else{
+        titleTxt='留满分流';a='盾杯满后分给双路';b='等重击预警再开盾';color='#efcf8a';
+      }
+      Cups.icon(icon,0,-62,.48);
+      words(titleTxt,1,-20,29,color,1.5);
+      ornamentLine(0,11,214,'#af8a51');
+      label(a,0,42,21,'#fff1cd');label(b,0,78,20,'#bdcfc0');
+    });
+ }
+ function recap(d,highlight,hot){
+   local(960,0,()=>{
+     let values=['抵挡 '+d.stats.blocked,'攻心 '+Number(one(d.stats.damage[1])),'打断 '+d.stats.interrupted+' 次'];
+     for(let i=0;i<3;i++){
+        let y=702+45*i;
+        if(highlight===i)glow(0,y,110,29,HUE[i],.25);
+        Cups.icon(i,-90,y,.33);
+        label(NAMES[i],-40,y,21,HUE[i],ZH,600);
+        label(values[i],50,y,21,'#ffe6b6');
+        line(-96,y+21,96,y+21,'#c5905242',1);
+     }
+     label(highlight===2?'震铃另攻心 '+Number(one(d.stats.damage[2])):highlight===1?'血刃触发 '+d.fired[1]+' 次':highlight===0?'护盾触发 '+d.fired[0]+' 次':'悬停查看对应杯',0,839,18,'#a8b6ac');
+     const p='M-122 916L-93 881H93L122 916L93 951H-93Z';
+     if(hot)glow(0,916,151,67,'#ffb147',.39);
+     path(p,vg(881,951,hot?'#e2843c':'#a64223','#7c151a','#430d16'),goldV(881,951),5);
+     path('M-108 916L-88 887H88L108 916L88 945H-88Z',0,'#ffd786',1.8);
+     words('再 战',2,917,34,'#fff0be',3);
+     for(let s of [-1,1])diamond(78*s,916,5,GOLD,0,1,9);
+   });
+ }
+ return {init,hud,cupText,branches,meterFace,hint,recap,one,remain};
+})();

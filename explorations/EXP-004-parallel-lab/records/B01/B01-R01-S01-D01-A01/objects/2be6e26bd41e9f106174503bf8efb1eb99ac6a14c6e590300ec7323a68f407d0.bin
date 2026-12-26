@@ -1,0 +1,268 @@
+#pragma once
+#include "effects.hpp"
+namespace stage {
+inline void rulebar(float x,float y,float w,U c){
+    line({x-w,y,260},{x+w,y,260},2.1f,c,.68f);
+    for(float d:{-1.f,1.f})kite({x+w*d,y,261},5,4,c,.85f);
+}
+inline void plate(float x,float y,float w,float h,U baseColor,U trim,float z=238){
+    P prev;
+    for(int j=0;j<=8;j++){
+        float d=(j%8<4?1:-1),q=((j+2)%8<4?-1:1);
+        P p={x+d*(w-(j%4==0||j%4==3?9:0)),y+q*(h-(j%4==1||j%4==2?9:0)),z};
+        if(j){
+            face({x,y,z},prev,p,baseColor,.95f);
+            line(prev+Z,p+Z,2,trim,.91f);
+        }
+        prev=p;
+    }
+    for(float d:{-1.f,1.f})star({x+d*w,y,z+2},7,10,trim);
+}
+inline void droplet(P p,U c,float scale){
+    P a=p+P{0,-12*scale};P b=p+P{0,9*scale};
+    for(float d:{-1.f,1.f}){
+        P old=a;
+        for(int j=1;j<=12;j++){
+            P next=bez(a,p+P(3*d*scale,-6*scale),p+P(13*d*scale,8*scale),b,j/12.f);
+            face(p,old,next,c);old=next;
+        }
+    }
+    line(p+P{-3*scale,0,2},p+P{-2*scale,4*scale,2},1.4f,WHITE,.87f);
+}
+inline void life(const Battle& g,int side,float t){
+    float d=side?1:-1;
+    float x=side?ex:px;
+    float pos=x+210*d;
+    float hp=g.hp[side]/float(L),fraction=hp/60;
+    float impact=g.age(g.impact[side]),danger=hp<15?.5f+.5f*cosf(t*8):0;
+    glow({pos,83,214},150,87,BLACK,.96f);
+    if(danger>0)glow({pos,94,215},170,83,0xab0a24,danger*.5f);
+    for(float s:{-1.f,1.f}){
+        line({pos+56*s,40,221},{pos+89*s,40,221},2.1f,BONE,.66f);
+        kite({pos+91*s,40,222},4,4,GOLD);
+    }
+    print(pos,39,side?L"敌方心血":L"己方心血",20,BONE,title,4);
+    print(pos-22,82,label(L"%.1f",hp+.0001f),47,mix(WHITE,LIGHT,danger),serif,0);
+    print(pos+61,90,L"/ 60",21,0xb4a89a,serif,0);
+    box(pos-91,116,182,7,224,0x322029);
+    box(pos-91,116,182*fraction,7,225,0xb71229);
+    box(pos-91,116,182*fraction,2,226,0xff4651,.92f);
+    for(int i=0;i<=12;i++)line({pos-91+i*(182/12.f),115,228},{pos-91+i*(182/12.f),124,228},1.55f,BLACK);
+    for(float s:{-1.f,1.f})kite({pos+96*s,119,229},4.2f,5,BONE);
+    if(impact<.85f){
+        float q=1-sat(impact/.85f);
+        float cut=g.damage[side]/60.f;
+        box(pos-91+182*fraction,116,182*cut*q,7,227,WHITE,q);
+        float u=x-169*d,v=107-impact*38;
+        glow({u,v,230},80,53,0x5c1124,q);
+        print(u,v,label(L"−%d",g.damage[side]),42,LIGHT,serif,0,0,q);
+    }
+    if(!side&&g.armor){
+        plate(x+177,70,77,25,0x141c25,0x98abb7);
+        print(x+177,69,label(L"盾 %d   %.1f s",g.armor,(g.expiry-g.tick)/float(HZ)),20,ICE,cn,0);
+    }
+    float poolL=g.pool[side]/float(L);
+    plate(x,772,90,20,0x100f16,0xa2968b);
+    droplet({x-69,772,251},0xcf2638,.82f);
+    print(x+7,771,label(L"底池  %.1f L",poolL),19,BONE,cn,1);
+}
+inline void hourglass(P p,U tint,float s){
+    for(float d:{-1.f,1.f}){
+        line(p+P{-11*s,15*d*s},p+P{11*s,15*d*s},2.6f,tint);
+        line(p+P{-9*s,12*d*s},p+P{-9*s,9*d*s},1.7f,tint);
+        line(p+P{9*s,12*d*s},p+P{9*s,9*d*s},1.7f,tint);
+        line(p+P{-9*s,9*d*s},p,2,tint);line(p+P{9*s,9*d*s},p,2,tint);
+        face(p+P{0,6*d*s},p+P{-6*s,11*d*s},p+P{6*s,11*d*s},tint);
+    }
+    dot(p,3,WHITE);
+}
+inline void dial(const Battle& g){
+    for(float d:{-1.f,1.f}){
+        line({800+d*24,56,214},{800+d*83,56,214},2.1f,GRAY);
+        kite({800+d*85,56,216},5,5,BONE);
+    }
+    hourglass({800,56,218},BONE,1.15f);
+    print(800,101,label(L"%04.1f s",g.time()),32,WHITE,serif,1);
+    rulebar(800,133,62,0x867766);
+}
+inline void caption(float x,float y,const wchar_t* text,float w,int size,U color){
+    glow({x,y,218},w+31,36,0x04050a,.96f);
+    glow({x,y,219},w*1.8f,size*1.6f,BLACK,.98f);
+    print(x,y,text,size,color,cn,0);
+}
+inline void cupStats(const Battle& g,float t,bool playing){
+    // Outside the glass silhouette only. Never cover the hit target.
+    if(playing){
+        for(float x:{px,ex}){
+            float d=x==px?1.f:-1.f;
+            line({x+15*d,290,218},{x+36*d,290,218},1.6f,GRAY);
+            print(x+72*d,289,L"2 L/s",18,0xcebcb6,numbers,1);
+        }
+        bool split=g.split(shield);
+        for(int j:{1,2}){
+            float d=j==1?-1.f:1.f;
+            float x=cx[j]+d*46;
+            if(split){
+                print(x,461,L"1 L/s",17,0xc3b5b4,numbers);
+                P p={cx[j],467+fmodf(t*70,26),231};
+                for(float q:{-1.f,1.f})line(p,p+P{q*6,-8},2.1f,WHITE,.82f);
+            }else if(g.c[0].count&&!g.c[j].siphon){
+                print(x,463,L"断流",18,0x9e9294,cn,2);
+                line({cx[j]-8,463,224},{cx[j]+8,463,224},2.6f,0xc17f64);
+            }
+        }
+        if(g.split(shield)){
+            caption(px,486,L"留满分流",66,21,ICE);
+            print(px,514,L"点击获盾  7",17,0xbabfc9,cn);
+        }else{
+            caption(px,486,g.c[0].count?L"截流蓄盾":L"蓄盾",64,21,0xd2ced0);
+            caption(px,514,label(L"%.1f / 4 L",g.c[0].v/float(L)),53,17,SILVER);
+        }
+        for(int j:{blade,bell}){
+            auto& a=g.c[j]; bool charged=g.full(j);
+            float x=cx[j];
+            U tint=charged?accent[j]:BONE;
+            caption(x,683,j==blade?L"血刃":L"震铃",44,21,tint);
+            const wchar_t* info=a.siphon?(charged?L"浸没 · 就绪":label(L"抽水 %.1f L",a.v/float(L))):
+                charged?(j==blade?L"攻心 5":L"攻心 2 · 震洒 3 L"):label(L"%.1f / 4 L",a.v/float(L));
+            caption(x,711,info,j==bell&&charged?79:58,17,charged?WHITE:0xcac3c0);
+        }
+        bool resistant=g.immune>g.tick;
+        caption(ex,605,L"重击骨锤",70,23,g.warn()?LIGHT:BONE);
+        caption(ex,637,g.warn()?L"8.0 / 8 L":label(L"%.1f / 8 L",g.c[3].v/float(L)),59,19,g.warn()?WHITE:0xc9bfb9);
+        if(resistant){
+            caption(ex,681,label(L"防震  %.1f s",(g.immune-g.tick)/float(HZ)),77,19,0xdec9ff);
+            ring({ex,449,121},59,109,3.2f,VIOLET,.88f,-PI*.5f,TAU*(g.immune-g.tick)/(HZ*3)-PI*.5f,66);
+        }
+    }else{
+        caption(px,482,L"盾杯",42,23,ICE);
+        print(px,513,L"留满分流  ·  点击开盾 7",19,BONE);
+        caption(cx[1],685,L"血刃",39,23,0xff9687);
+        print(cx[1],715,L"攻心 5",18,BONE);
+        caption(cx[2],685,L"震铃",39,23,0xccaaee);
+        print(cx[2],715,L"攻心 2 · 震洒 3 L",18,BONE);
+        caption(ex,598,L"重击骨锤",74,25,WHITE);
+        print(ex,637,L"蓄满后预警 1.5 秒",21,BONE);
+        print(ex,677,L"重击造成 14 点伤害",20,0xf39f8b);
+    }
+}
+inline void notification(const Battle& g,float t){
+    bool warn=g.warn();
+    float delta=g.age(g.c[hammer].last);
+    bool shock=g.age(g.stagger)<1.45f;
+    P center={800,415,226};
+    float pulse=.5f+.5f*sinf(t*12);
+    if(!warn&&delta>1.10f&&!shock){
+        rosette(center,63,0x918378,.55f,12);
+        droplet(center+Z*3,0x905760,1.65f);
+        for(float d:{-1.f,1.f}){
+            P p=center+P{0,d*85,4};
+            line(p,p+P{0,d*58},2,0x847365);
+            star(p,6,14,BONE,.85f);
+        }
+        return;
+    }
+    U tone=warn?0xff4638:shock?VIOLET:g.lastBlocked?ICE:LIGHT;
+    glow(center,112,186,tone,.28f+pulse*.14f);glow(center+Z,98,122,BLACK,.99f);
+    ring(center+Z*3,68,68,2.8f,tone,.88f);
+    ring(center+Z*4,75,75,1.5f,BONE,.68f);
+    for(int i=0;i<36;i++){
+        float v=i*TAU/36;
+        line(center+offset(v,69)+Z*5,center+offset(v,i%3==0?80:74)+Z*5,1.5f,tone,.85f);
+    }
+    if(warn){
+        ring(center+Z*6,64,64,5.5f,tone,1,-PI*.5f,TAU*g.remains()/180.f-PI*.5f,90);
+        kite({800,304,245},20,30,0x8c1528);kite({800,304,246},16,24,0xe73039);
+        print(800,302,L"!",33,WHITE,serif);
+        print(800,384,L"重击",20,0xffab97,title,5);
+        print(800,424,label(L"%.1f",ceilf(g.remains()/12.f)*.1f),44,WHITE,serif);
+        print(800,458,L"秒",16,BONE);
+        print(800,525,L"攻心  14",23,0xff9a83,title,1);
+    }else{
+        star({800,310,240},10,28,tone);
+        print(800,391,shock?L"震洒":g.lastBlocked?L"格挡":L"重击",24,tone,title,4);
+        print(800,434,shock?label(L"%.1f L",g.lastSpill/float(L)):label(L"%d",g.lastBlocked?g.lastBlocked:g.damage[0]),31,WHITE,serif);
+        print(800,528,shock?(g.cancelled?L"已打断":L"洒入敌池"):label(L"心血 −%d",g.damage[0]),20,tone,cn,1);
+    }
+    rulebar(800,552,61,tone);
+}
+inline void mouseMark(float x,float y,bool right){
+    P p={x,y,337};U c=BONE;
+    ring(p+P(0,-6),10,9,2,c,1,PI,TAU,12);ring(p+P(0,6),10,9,2,c,1,0,PI,12);
+    for(float d:{-1.f,1.f})line(p+P(10*d,-6),p+P(10*d,6),2,c);
+    line(p+P(0,-14),p+P(0,-3),1.8f,c);
+    line(p+P(-10,-3),p+P(10,-3),2,c);
+    box(x+(right?2:-8),y-11,6,7,338,WHITE);
+}
+inline void controls(bool active){
+    for(float d:{-1.f,1.f}){
+        line({800+34*d,849,302},{800+126*d,849,302},1.7f,0x70645b);
+        star({800+27*d,849,303},6,8,BONE);
+    }
+    kite({800,849,304},9,17,0xa59271);kite({800,849,305},5,11,0x16131a);
+    mouseMark(238,849,false);mouseMark(445,849,true);
+    print(330,848,L"左键触发满杯",20,BONE,cn,1);
+    print(544,848,L"按住右键查看",20,BONE,cn,1);
+    print(ex,847,active?L"开盾会截流   ·   震铃能打断重击":L"持续放血   ·   先流干的一方落败",21,0xdbcbb7,title,2);
+}
+inline bool button(int x,int y,bool ended){
+    int mid=ended?557:536;
+    return abs(x-800)<=83&&abs(y-mid)<=31;
+}
+inline void action(bool ended,bool over){
+    float y=ended?557:536;
+    plate(800,y,83,31,over?0x951b2e:0x581322,over?WHITE:0xdbba89,344);
+    line({732,y-25,349},{868,y-25,349},1.4f,0xb76156);
+    print(800,y-1,ended?L"再战":L"开闸",26,WHITE,title,7);
+}
+inline void titleScene(bool over){
+    glow({800,394,304},128,240,BLACK,.98f);
+    droplet({800,231,314},RED,1.45f);
+    rulebar(800,267,42,GOLD);
+    print(800,330,L"逆",62,WHITE,title);
+    print(800,406,L"钟",62,WHITE,title);
+    rulebar(800,469,42,GOLD);
+    action(false,over);
+}
+inline void finish(const Battle& g,int hover,bool over){
+    bool won=g.result>0;
+    U signal=won?GOLD:LIGHT;
+    glow({800,431,312},121,228,0x030308,.97f);
+    rulebar(800,300,60,signal);
+    print(800,369,won?L"胜":L"败",72,won?WHITE:LIGHT,title);
+    const wchar_t* cause=g.reason==hammer?L"敌锤击杀":g.reason==blade?L"血刃致胜":g.reason==bell?L"震铃致胜":won?L"敌心流干":L"己心流干";
+    print(800,451,cause,23,BONE,title,2);
+    rulebar(800,490,60,signal);
+    action(true,over);
+    for(int i=0;i<4;i++){
+        float x=320+i*320;bool hot=i==hover;
+        U c=hot?WHITE:BONE;
+        if(hot)glow({x,846,323},152,46,accent[i],.44f);
+        rulebar(x,815,93,hot?accent[i]:DARK);
+        print(x,837,i==0?L"盾杯":i==1?L"血刃":i==2?L"震铃":L"骨锤",21,c,title,3);
+        const wchar_t* stat=i==0?label(L"开盾 %d 次 · 抵挡 %d",g.c[i].count,g.blocked):
+            i==1?label(L"触发 %d 次 · 攻心 %d",g.c[i].count,g.c[i].count*5):
+            i==2?label(L"攻心 %d · 打断 %d 次",g.c[i].count*2,g.stopped):
+            label(L"落锤 %d 次 · 实伤 %d",g.c[i].count,g.hurt[0]/L);
+        print(x,867,stat,18,0xbdb4ac);
+        if(hot)ring({cx[i],cy[i],310},68,heightOf(i)+18,4,accent[i]);
+    }
+}
+inline int location(int x,int y,bool finished){
+    if(finished&&y>=810&&y<=888)for(int i=0;i<4;i++)if(abs(x-(320+i*320))<138)return i;
+    for(int i=0;i<4;i++)if(fabsf(x-cx[i])<=52&&fabsf(y-cy[i])<=heightOf(i)+2)return i;
+    if(y<205&&abs(x-px)<91)return 4;
+    if(y<205&&abs(x-ex)<91)return 5;
+    return -1;
+}
+inline void inspect(int i,const Battle& g){
+    if(i<0||i>5)return;
+    const wchar_t* names[]={L"凝血护盾杯",L"分流血刃杯",L"震响碎铃杯",L"重击骨锤",L"常搏凡心",L"常搏凡心"};
+    const wchar_t* effect[]={L"获得 7 点护盾，持续 3 秒",L"对敌心造成 5 点创击",L"创击 2 点，震洒 3 L 并打断预警",L"满后预警 1.5 秒，再攻心 14 点",L"每秒流出 2 L，流干即败",L"每秒流出 2 L，流干即败"};
+    auto hint=i>=4?L"心血与注水共用 60 L":g.c[i].siphon?L"浸没抽水，释放时直接消耗":i==0?L"留满向两侧分流，释放后截流":i==2?L"受震目标防连震 3 秒":i==1?L"释放后蓄血全部流入底池":L"被震断后，重新蓄满才会预警";
+    plate(800,677,181,62,0x0e0e17,0xb3a69c,350);
+    print(800,642,i>=4?names[i]:label(L"%ls   %d L",names[i],cap(i)/L),23,i>=4?BONE:accent[i],title,1);
+    print(800,680,effect[i],18,WHITE);
+    print(800,712,hint,17,0xb6b0ad);
+}
+}

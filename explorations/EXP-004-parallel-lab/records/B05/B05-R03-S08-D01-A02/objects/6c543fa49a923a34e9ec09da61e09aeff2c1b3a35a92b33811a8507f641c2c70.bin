@@ -1,0 +1,105 @@
+"use strict";
+const scene=document.getElementById('scene');
+const ctx=document.getElementById('art').getContext('2d',{alpha:false});
+const typeCanvas=document.getElementById('type');
+const typeCtx=typeCanvas.getContext('2d');
+const pointer={x:-100,y:-100,held:false,info:-1};
+let resolution=3;
+function resize(){
+  resolution=clamp(Math.round(scene.clientWidth*window.devicePixelRatio/W),2,5);
+  typeCanvas.width=W*resolution;typeCanvas.height=H*resolution;
+}
+resize();
+window.addEventListener('resize',resize);
+wall();tabletop();details();
+for(let i=0;i<2;i++){glass(CX[i],i);halo(CX[i]);}
+const plate=px.slice();
+let duel=new Duel(),mode='ready',origin=0,endedAt=0;
+function finish(now){
+  mode='end';endedAt=now;release();
+}
+function begin(now){
+  origin=now;mode='fight';pointer.held=false;pointer.info=-1;
+  duel=new Duel(e=>sfx.play(e));
+  sfx.start();
+}
+function sync(now){
+  if(mode!=='fight')return;
+  duel.advance((now-origin)*.001);
+  if(duel.finished)finish(now);
+}
+function inside(x,y,w,h){
+  return pointer.x>=x&&pointer.x<x+w&&pointer.y>=y&&pointer.y<y+h;
+}
+function overButton(){
+  const {x,y,w,h}=BUTTON;
+  return mode!=='fight'&&inside(x-3,y-1,w+6,h+3);
+}
+function hitTest(){
+  return POTS.findIndex(({x,top,h})=>inside(x-23,top-2,46,h+13));
+}
+function onRow(){
+  return mode==='end'?ROWS.findIndex(y=>inside(248,y-14,145,28)):-1;
+}
+function aim(e){
+  const b=scene.getBoundingClientRect();
+  pointer.x=(e.clientX-b.x)*W/b.width;
+  pointer.y=(e.clientY-b.y)*H/b.height;
+  if(pointer.held&&hitTest()>=0)pointer.info=hitTest();
+}
+scene.addEventListener('mousemove',aim);
+scene.addEventListener('mouseleave',()=>{pointer.x=pointer.y=-100;});
+scene.addEventListener('contextmenu',e=>e.preventDefault());
+scene.addEventListener('mousedown',e=>{
+  e.preventDefault();
+  const instant=performance.now(),wasLive=mode==='fight';
+  sync(instant);
+  aim(e);
+  const id=hitTest();
+  if(e.button===2){pointer.held=true;pointer.info=id;}
+  if(e.button!==0)return;
+  if(mode==='fight'){
+    if(id>=0&&id<3)duel.click(id);
+    if(duel.finished)finish(instant);
+  }else if(!wasLive&&overButton())begin(instant);
+});
+function release(){pointer.held=false;pointer.info=-1;}
+window.addEventListener('mouseup',e=>{if(e.button===2)release();});
+window.addEventListener('blur',release);
+function draw(now){
+  sync(now);
+  const d=duel,combat=mode==='fight',idle=mode==='ready',btn=overButton();
+  const t=combat?d.time:now*.001;
+  const over=hitTest(),row=onRow();
+  const inspected=idle?over:combat&&pointer.held?pointer.info:-1;
+  const selected=row>=0?row:over;
+  scene.style.cursor=btn||(combat&&over>=0&&over<3&&atFull(d.items[over]))?'pointer':((idle&&over>=0)||pointer.held?'help':'default');
+  px.set(plate);
+  paintFire(t);ash(t);
+  const surfaces=[];
+  for(let i=0;i<2;i++){
+    const side=d.sides[i],x=CX[i];
+    heart(x,t,i,side.hp,side.guard?d.left(side.expiry):0,combat?hurtFor(d,i):0);
+    surfaces[i]=basin(d,i,t);
+    if(combat)streams(d,i,t,surfaces[i]);
+    catchlight(x,t,i);scales(x,i);poolPlate(x,side.pool);
+  }
+  if(combat)effectsBack(d,t,surfaces);
+  for(let i=0;i<4;i++)vessel(d,i,t,i===selected,combat);
+  if(combat){
+    spillGates(d,t);
+    sfx.clock(d);
+    warning(d,t);
+    reactions(d,t);
+  }
+  if(mode==='end')afterglow(d,(now-endedAt)*.001);
+  for(let i=0;i<2;i++)health(d,i,t);
+  timepiece(d,t);
+  footer(d,mode,row);
+  if(idle)introduction(t,btn,d,inspected);
+  if(mode==='end')outcome(d,t,row,btn);
+  if(combat&&inspected>=0)lookup(d,inspected,true);
+  showFrame(ctx,typeCtx,resolution);
+  requestAnimationFrame(draw);
+}
+draw(performance.now());

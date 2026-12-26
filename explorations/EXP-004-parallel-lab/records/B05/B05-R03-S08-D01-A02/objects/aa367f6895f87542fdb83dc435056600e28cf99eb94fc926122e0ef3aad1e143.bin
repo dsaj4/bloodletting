@@ -1,0 +1,203 @@
+"use strict";
+// Integer raster for the whole cabinet. No textures or external assets.
+const W=640, H=360, TAU=Math.PI*2;
+const {abs,round,floor,ceil,cos,sin,max,min,sqrt,pow}=Math;
+const px=new Uint32Array(W*H), show=new ImageData(W,H), data=new Uint32Array(show.data.buffer);
+const K=0x0c0917, DK=0x120f21, IV=0xfff1bf;
+const V=[0x100c1b,0x1b1428,0x251a33,0x352442,0x4e3453,0x6d4b67,0x94647a,0xb88c99];
+const GL=[0x201b38,0x322a51,0x49446c,0x686392,0x938fc0,0xc2bee6,0xe0edff,0xfff9e5];
+const G=[0x271622,0x49242c,0x75382b,0xa95a2e,0xce813f,0xe7a953,0xffd688,0xfff1bf];
+const R=[0x290e26,0x530e29,0x820d2c,0xb50d32,0xec1637,0xff4350,0xff8376,0xffdbc0];
+const ICE=[0x1a203c,0x263960,0x31618b,0x538fb0,0x7dd2db,0xafefec,0xe3ffff,0xffffff];
+const P=[0x210f36,0x381553,0x632580,0x9947c6,0xcd76eb,0xe59bff,0xffccff,0xfff8ff];
+const clamp=(t,a=0,b=1)=>min(b,max(a,t));
+const mod=(a,b)=>((a%b)+b)%b;
+let seed=12345;
+function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}
+function rand(a,b){return a+floor(random()*(b-a+1));}
+function pick(seq){return seq[floor(random()*seq.length)];}
+function noise(n){n=Math.imul(n^(n>>>16),0x45d9f3b); n=Math.imul(n^(n>>>16),0x45d9f3b);return ((n^n>>>16)>>>0)/4294967296;}
+function mix(a,b,t){
+  if(t<=0)return a;if(t>=1)return b;
+  const i=round(256*t);
+  return (((((a&0xff00ff)*(256-i)+(b&0xff00ff)*i)&0xff00ff00)>>>8) |
+          ((((a&0xff00)*(256-i)+(b&0xff00)*i)&0xff0000)>>>8));
+}
+function rgb(c){return '#'+c.toString(16).padStart(6,'0');}
+function qi(x,y){return round(x)+round(y)*W;}
+function pt(x,y,c){
+  x=round(x);y=round(y);
+  if(x>=0&&x<W&&y>=0&&y<H)px[x+y*W]=c;
+}
+function veil(x,y,c,t){
+  x=round(x);y=round(y);
+  if(x>=0&&x<W&&y>=0&&y<H){const p=x+y*W;px[p]=mix(px[p],c,t);}
+}
+function box(x,y,w,h,c){
+  const l=max(0,round(x)),r=min(W,round(x+w)),b=min(H,round(y+h));
+  if(r<=l)return;
+  for(let j=max(0,round(y));j<b;j++)px.fill(c,l+j*W,r+j*W);
+}
+function film(x,y,w,h,c,t){
+  const l=max(0,round(x)),r=min(W,round(x+w)),b=min(H,round(y+h));
+  for(let j=max(0,round(y));j<b;j++)
+    for(let i=j*W+l,z=j*W+r;i<z;i++)px[i]=mix(px[i],c,t);
+}
+function hz(x,r,y,c){box(min(x,r),y,1+abs(x-r),1,c);}
+function vt(x,y,b,c){box(x,min(y,b),1,abs(y-b)+1,c);}
+function line(x0,y0,x1,y1,c,w=1){
+  x0=round(x0); y0=round(y0); x1=round(x1); y1=round(y1);
+  const dx=abs(x1-x0),dy=-abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1,off=floor(w/2);
+  let er=dx+dy;
+  for(;;){
+    if(w===1)pt(x0,y0,c);else box(x0-off,y0-off,w,w,c);
+    if(x0===x1&&y0===y1)break;
+    const e2=er*2;
+    if(e2>=dy){er+=dy;x0+=sx;}
+    if(e2<=dx){er+=dx;y0+=sy;}
+  }
+}
+function path(c,pts,w=1){
+  for(let n=2;n<pts.length;n+=2)line(pts[n-2],pts[n-1],pts[n],pts[n+1],c,w);
+}
+function poly(c,a){
+  let lo=H,hi=0;
+  for(let i=1;i<a.length;i+=2){lo=min(lo,a[i]);hi=max(hi,a[i]);}
+  const nodes=[];
+  for(let y=max(0,ceil(lo));y<=min(H-1,floor(hi));y++){
+    nodes.length=0;
+    for(let i=0,j=a.length-2;i<a.length;j=i,i+=2){
+      const aY=a[i+1],bY=a[j+1];
+      if((y>=aY&&y<bY)||(y>=bY&&y<aY))
+        nodes.push(round(a[i]+(y-aY)/(bY-aY)*(a[j]-a[i])));
+    }
+    nodes.sort((a,b)=>a-b);
+    for(let i=0;i<nodes.length-1;i+=2)hz(nodes[i],nodes[i+1],y,c);
+  }
+  path(c,a);line(a[0],a[1],a.at(-2),a.at(-1),c);
+}
+function oval(x,y,rx,ry,c){
+  x=round(x);y=round(y);rx=max(0,rx);ry=round(ry);
+  if(!ry)return hz(x-rx,x+rx,y,c);
+  for(let j=-ry;j<=ry;j++){const d=round(rx*sqrt(max(0,1-j*j/(ry*ry))));hz(x-d,x+d,y+j,c);}
+}
+function arc(x,y,rx,ry,start,end,c,w=1){
+  let a=x+rx*cos(start),b=y+ry*sin(start);
+  const count=max(1,ceil(abs(end-start)*max(rx,ry)*.86));
+  for(let i=1;i<=count;i++){
+    const t=start+(end-start)*i/count,u=x+rx*cos(t),v=y+ry*sin(t);
+    line(a,b,u,v,c,w);a=u;b=v;
+  }
+}
+function ring(x,y,r,c,w=1){arc(x,y,r,r,0,TAU,c,w);}
+function grainLight(x,y,rx,ry,c,str=.7,rough=0){
+  const l=max(0,floor(x-rx)),r=min(W-1,ceil(x+rx)),b=min(H-1,ceil(y+ry));
+  const u=1/(rx*rx),v=1/(ry*ry);
+  for(let j=max(0,round(y-ry));j<=b;j++){
+    const h=1-(j-y)*(j-y)*v;
+    for(let i=l,k=l+j*W;i<=r;i++,k++){
+      let f=h-(i-x)*(i-x)*u;
+      if(f>0){if(rough)f=round((f+(random()-.5)*rough)*24)/24;px[k]=mix(px[k],c,str*f*f);}
+    }
+  }
+}
+function lit(x,y,rx,ry,c,power=.8){
+  const l=max(0,floor(x-rx)),r=min(W-1,ceil(x+rx)),b=min(H-1,ceil(y+ry));
+  const u=1/(rx*rx),v=1/(ry*ry),red=c>>16,g=(c>>8)&255,blue=c&255;
+  for(let j=max(0,round(y-ry));j<=b;j++){
+    const h=1-(j-y)*(j-y)*v;
+    for(let i=l,k=l+j*W;i<=r;i++,k++){
+      let f=h-(i-x)*(i-x)*u;
+      if(f>0){const a=px[k]; f*=f*power;
+        px[k]=min(255,(a>>16)+red*f)<<16 | min(255,(a>>8&255)+g*f)<<8 | min(255,(a&255)+blue*f);
+      }
+    }
+  }
+}
+function jewel(x,y,r,c){for(let j=-r;j<=r;j++)hz(x-r+abs(j),x+r-abs(j),y+j,c);}
+function star(x,y,r,c,gl=c){
+  x=round(x);y=round(y);
+  if(r>=3)jewel(x,y,ceil(r/3),gl);
+  hz(x-r*.66,x+r*.66,y,c);vt(x,y-r,y+r,c);pt(x,y,0xffffff);
+}
+function oct(x,y,w,h,k,c){
+  for(let j=0;j<h;j++){const d=max(0,k-j,k-h+1+j);box(x+d,y+j,w-d-d,1,c);}
+}
+function nail(x,y,p=G,n=1){
+  oval(x,y,n+1,n+1,K);oval(x,y,n,n,p[2]);
+  hz(x-n+1,x,y-n,p[6]);pt(x+1,y,p[4]);
+}
+function frame(x,y,w,h,cut,p=G,inner=K){
+  oct(x-1,y-1,w+2,h+3,cut+1,K);
+  oct(x,y,w,h,cut,p[2]);
+  oct(x,y,w,h-1,cut,p[4]);
+  oct(x+1,y+1,w-2,h-2,cut-1,p[1]);
+  oct(x+2,y+2,w-4,h-4,max(0,cut-2),inner);
+  hz(x+cut+1,x+w-cut-2,y,p[5]);
+  hz(x+cut+2,x+w-cut-3,y+h-1,p[3]);
+}
+function local(x,y,flip=1){
+  const a=(p)=>p.map((v,i)=>i%2?y+v:x+v*flip);
+  return {
+    p:(c,...pts)=>poly(c,a(pts)),
+    l:(c,...pts)=>path(c,a(pts)),
+    b:(c,u,v,w=1,h=1)=>box(x+u*flip-(flip<0?w-1:0),y+v,w,h,c),
+    o:(c,u,v,w,h)=>oval(x+u*flip,y+v,w,h,c),
+    f:(c,n,...pts)=>path(c,a(pts),n),
+  };
+}
+// Hand-lettered tabular figures, independent of the operating system.
+const TYPE={
+  '0':[14,17,19,21,25,17,14], '1':[4,12,4,4,4,4,14],
+  '2':[14,17,1,2,4,8,31], '3':[30,1,1,14,1,1,30],
+  '4':[2,6,10,18,31,2,2], '5':[31,16,16,30,1,17,14],
+  '6':[6,8,16,30,17,17,14], '7':[31,1,2,4,8,8,8],
+  '8':[14,17,17,14,17,17,14], '9':[14,17,17,15,1,2,12],
+  'L':[16,16,16,16,16,16,31], 's':[0,0,15,16,14,1,30],
+  'x':[0,0,17,10,4,10,17], '+':[0,4,4,31,4,4,0],
+  '-':[0,0,0,31,0,0,0], '/':[1,1,2,2,4,8,8], ' ':[0],
+  '.':[0,0,0,0,0,3,3], ':':[0,3,3,0,3,3,0], '!':[1,1,1,1,1,0,1]
+};
+const MIC={
+  '0':[7,5,5,5,7], '1':[2,6,2,2,7], '2':[7,1,7,4,7], '3':[7,1,7,1,7],
+  '4':[5,5,7,1,1], '5':[7,4,7,1,7], '6':[7,4,7,5,7], '7':[7,1,2,2,2],
+  '8':[7,5,7,5,7], '9':[7,5,7,1,7], 'L':[4,4,4,4,7], '/':[1,1,2,4,4],
+  '+':[0,2,7,2,0], '-':[0,0,7,0,0], 's':[0,3,4,2,6], '.':[0,0,0,0,1],
+  ' ':[0], ':':[0,1,0,1,0], 'x':[0,5,2,5,0], '!':[1,1,1,0,1]
+};
+function gw(ch,micro){return '.:! '.includes(ch)?(micro?1:2):(micro?3:ch==='/'?4:5);}
+function number(str,x,y,c,s=1,anchor='c',shadow=K,micro=false){
+  str=String(str);
+  const len=[...str].reduce((w,ch)=>w+gw(ch,micro)+1,0)-1;
+  x=round(x-(anchor==='c'?len*s/2:anchor==='r'?len*s:0));y=round(y);
+  const glyph=(l,t,col)=>{
+    for(const ch of str){
+      const rows=(micro?MIC:TYPE)[ch]||[],wid=gw(ch,micro);
+      for(let j=0;j<rows.length;j++)for(let i=0;i<wid;i++)
+        if(rows[j]&(1<<(wid-1-i)))box(l+i*s,t+j*s,s,s,col);
+      l+=(wid+1)*s;
+    }
+  };
+  if(shadow!=null)glyph(x,y+1,shadow);
+  glyph(x,y,c);
+}
+function tiny(str,x,y,c,anchor='c',shadow=K){number(str,x,y,c,1,anchor,shadow,true);}
+const letters=[];
+function label(str,x,y,pt,c=IV,weight=600,anchor='center',family='sans',stroke=1.15){
+  letters.push([str,x,y,pt,c,weight,anchor,family,stroke]);
+}
+function showFrame(ctx,type,scale){
+  layInk();
+  ctx.putImageData(show,0,0);
+  type.setTransform(scale,0,0,scale,0,0);
+  type.clearRect(0,0,W,H);
+  type.lineJoin='round';type.textBaseline='middle';
+  for(const [str,x,y,size,c,weight,anchor,family,stroke] of letters){
+    const fonts=family==='sans'?'"Microsoft YaHei", DengXian, sans-serif':'KaiTi, STKaiti, SimSun, serif';
+    type.font=weight+' '+size+'px '+fonts;
+    type.textAlign=anchor;
+    if(stroke>0){type.lineWidth=stroke;type.strokeStyle='#100b18';type.strokeText(str,x,y+.42);}
+    type.fillStyle=rgb(c);type.fillText(str,x,y);
+  }
+  letters.length=0;
+}

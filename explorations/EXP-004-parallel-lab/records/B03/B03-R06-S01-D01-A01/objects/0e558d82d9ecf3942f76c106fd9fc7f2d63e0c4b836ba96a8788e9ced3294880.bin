@@ -1,0 +1,1077 @@
+"use strict";
+
+(() => {
+  const { EQUIPMENT, WARNING_TIME, PROTECTION_TIME, SHIELD_TIME, ready } = window.BloodBattle;
+  const WIDTH = 768;
+  const HEIGHT = 432;
+  const COLUMN = 40;
+  const TOP = 151;
+  const FLOOR = 351;
+  const CX = { player: 221, enemy: 547 };
+  const PEARL = "#ead6b9";
+  const BLOOD = "#ed745f";
+  const GOLD = "#e2ad77";
+  const VIOLET = "#c094d5";
+  const REDUCED_MOTION = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function layer(width = WIDTH, height = HEIGHT) {
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    return new Ink(canvas);
+  }
+
+  class Ink {
+    constructor(canvas) {
+      this.canvas = canvas;
+      this.ctx = canvas.getContext("2d", { alpha: true });
+      this.ctx.imageSmoothingEnabled = false;
+    }
+
+    rect(x, y, width, height, color) {
+      if (width <= 0 || height <= 0) return;
+      this.ctx.fillStyle = color;
+      this.ctx.fillRect(Math.round(x), Math.round(y), Math.round(width), Math.round(height));
+    }
+
+    line(x0, y0, x1, y1, color, width = 1) {
+      x0 = Math.round(x0);
+      y0 = Math.round(y0);
+      x1 = Math.round(x1);
+      y1 = Math.round(y1);
+      const dx = Math.abs(x1 - x0);
+      const dy = -Math.abs(y1 - y0);
+      const sx = x0 < x1 ? 1 : -1;
+      const sy = y0 < y1 ? 1 : -1;
+      let error = dx + dy;
+      this.ctx.fillStyle = color;
+      while (true) {
+        this.ctx.fillRect(x0, y0, width, width);
+        if (x0 === x1 && y0 === y1) return;
+        const doubleError = error * 2;
+        if (doubleError >= dy) {
+          error += dy;
+          x0 += sx;
+        }
+        if (doubleError <= dx) {
+          error += dx;
+          y0 += sy;
+        }
+      }
+    }
+
+    path(points, color, width = 1, closed = false) {
+      for (let i = 1; i < points.length; i++) {
+        this.line(...points[i - 1], ...points[i], color, width);
+      }
+      if (closed) this.line(...points.at(-1), ...points[0], color, width);
+    }
+
+    polygon(points, color, border) {
+      const min = Math.floor(Math.min(...points.map(point => point[1])));
+      const max = Math.ceil(Math.max(...points.map(point => point[1])));
+      this.ctx.fillStyle = color;
+      for (let y = min; y < max; y++) {
+        const edges = [];
+        for (let i = 0; i < points.length; i++) {
+          const [x0, y0] = points[i];
+          const [x1, y1] = points[(i + 1) % points.length];
+          const scan = y + 0.5;
+          if ((y0 <= scan && y1 > scan) || (y1 <= scan && y0 > scan)) {
+            edges.push(x0 + (x1 - x0) * (scan - y0) / (y1 - y0));
+          }
+        }
+        edges.sort((a, b) => a - b);
+        for (let i = 0; i + 1 < edges.length; i += 2) {
+          const x0 = Math.round(edges[i]);
+          this.ctx.fillRect(x0, y, Math.round(edges[i + 1]) - x0, 1);
+        }
+      }
+      if (border) this.path(points, border, 1, true);
+    }
+
+    blit(layer, x = 0, y = 0, width = layer.canvas.width, height = layer.canvas.height) {
+      this.ctx.drawImage(layer.canvas, Math.round(x), Math.round(y), Math.round(width), Math.round(height));
+    }
+
+    stamp(points, dx, dy, color, border) {
+      this.polygon(points.map(([x, y]) => [x + dx, y + dy]), color, border);
+    }
+  }
+
+  function rng(seed) {
+    return () => {
+      seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+  }
+
+  function arcPoints(cx, cy, rx, ry, start, end, count) {
+    return Array.from({ length: count + 1 }, (_, i) => {
+      const angle = start + (end - start) * i / count;
+      return [cx + Math.cos(angle) * rx, cy + Math.sin(angle) * ry];
+    });
+  }
+
+  function rivet(ink, x, y, light = false) {
+    ink.rect(x - 2, y - 1, 5, 3, light ? "#806357" : "#312430");
+    ink.rect(x - 1, y - 2, 3, 5, light ? "#806357" : "#312430");
+    ink.rect(x - 1, y - 1, 2, 1, light ? "#c99e7a" : "#5d454c");
+    ink.rect(x, y + 1, 2, 1, "#120d15");
+  }
+
+  function bottlePoint(cx, inset) {
+    return [
+      [cx - 21 + inset, 127 + inset], [cx + 21 - inset, 127 + inset],
+      [cx + 28 - inset, 137 + inset], [cx + 82 - inset, 139 + inset],
+      [cx + 103 - inset, 148 + inset], [cx + 111 - inset, 162 + inset],
+      [cx + 111 - inset, 336 - inset], [cx + 103 - inset, 349 - inset],
+      [cx + 88 - inset, 356 - inset], [cx - 88 + inset, 356 - inset],
+      [cx - 103 + inset, 349 - inset], [cx - 111 + inset, 336 - inset],
+      [cx - 111 + inset, 162 + inset], [cx - 103 + inset, 148 + inset],
+      [cx - 82 + inset, 139 + inset], [cx - 28 + inset, 137 + inset]
+    ];
+  }
+
+  function frame(ink) {
+    ink.path([[16, 28], [16, 17], [25, 10], [743, 10], [752, 17], [752, 28]], "#51404a");
+    ink.path([[16, 401], [16, 413], [25, 420], [743, 420], [752, 413], [752, 401]], "#51404a");
+    ink.rect(16, 33, 1, 363, "#332832");
+    ink.rect(752, 33, 1, 363, "#332832");
+    ink.rect(27, 14, 713, 1, "#241b25");
+    ink.rect(27, 416, 713, 1, "#241b25");
+    ink.rect(29, 61, 710, 1, "#43313a");
+    ink.rect(32, 63, 704, 1, "#1a141c");
+
+    for (const x of [32, 736]) {
+      rivet(ink, x, 61);
+      rivet(ink, x, 415);
+    }
+    for (const [x, y, dx, dy] of [[17, 17, 1, 1], [751, 17, -1, 1], [17, 413, 1, -1], [751, 413, -1, -1]]) {
+      ink.line(x + 3 * dx, y + 2 * dy, x + 11 * dx, y + 2 * dy, "#816659");
+      ink.line(x + 2 * dx, y + 3 * dy, x + 2 * dx, y + 10 * dy, "#816659");
+      ink.line(x + 4 * dx, y + 3 * dy, x + 7 * dx, y + 6 * dy, "#664c50");
+      ink.rect(x + 9 * dx, y + 7 * dy, 1, 1, "#6c5356");
+    }
+    for (const y of [15, 414]) {
+      ink.path([[376, y], [384, y - 3], [392, y], [384, y + 3]], "#684e53", 1, true);
+      ink.rect(383, y, 3, 1, "#b0846a");
+    }
+  }
+
+  function architecturalBay(ink, cx, side) {
+    const rim = "#241a24";
+    ink.path(arcPoints(cx, 163, 127, 99, Math.PI, Math.PI * 2, 40), rim);
+    ink.path(arcPoints(cx, 161, 121, 93, Math.PI, Math.PI * 2, 40), "#2f2329");
+    ink.path(arcPoints(cx, 161, 116, 89, Math.PI, Math.PI * 2, 40), "#190f19");
+    for (let i = 0; i <= 20; i++) {
+      const angle = Math.PI + i / 20 * Math.PI;
+      const x = Math.cos(angle);
+      const y = Math.sin(angle);
+      ink.line(cx + x * 123, 161 + y * 94, cx + x * 128, 162 + y * 97, i % 4 === 0 ? "#4a3436" : "#30252b");
+    }
+    for (const x of [cx - 128, cx + 128]) {
+      ink.rect(x - 3, 166, 7, 187, "#211622");
+      ink.rect(x - 1, 163, 2, 184, "#382731");
+      for (let y = 174; y < 345; y += 14) {
+        ink.line(x - 3, y, x + 3, y - 3, "#3c2b31");
+      }
+      ink.polygon([[x - 8, 345], [x + 8, 345], [x + 13, 355], [x - 13, 355]], "#221722", "#382931");
+      rivet(ink, x, 167);
+      rivet(ink, x, 322);
+    }
+    const post = cx + side * 153;
+    ink.path([[post, 151], [post + side * 1, 166], [post + side * 7, 177], [post + side * 7, 284], [post + side * 2, 300], [post, 316]], "#332331", 2);
+    ink.path([[post - side * 2, 152], [post - side, 168], [post + side * 4, 180], [post + side * 4, 282], [post - side * 2, 312]], "#211824");
+    for (const y of [182, 277, 301]) {
+      ink.rect(post + side * 4 - 4, y, 9, 3, "#35262e");
+      ink.rect(post + side * 4 - 4, y, 5, 1, "#513838");
+    }
+
+    const scaleX = cx + side * 140;
+    for (let i = 0; i <= 30; i++) {
+      const length = i % 6 === 0 ? 8 : (i % 3 === 0 ? 5 : 3);
+      ink.line(scaleX, FLOOR - i * 6.5, scaleX + side * length, FLOOR - i * 6.5, i % 6 === 0 ? "#543b43" : "#2a1e29");
+    }
+  }
+
+  function background() {
+    const ink = layer();
+    ink.rect(0, 0, WIDTH, HEIGHT, "#0e0b12");
+    const random = rng(27);
+    // Stipple the dim light behind the two presses, reserving the middle for moving signals.
+    for (let y = 67; y < 395; y += 2) {
+      for (let x = 24; x < 745; x += 2) {
+        const distance = Math.min(Math.abs(x - CX.player), Math.abs(x - CX.enemy));
+        const light = 1 - Math.hypot(distance / 170, (y - 224) / 174);
+        const value = random();
+        if (value < Math.max(0, light) * 0.32) {
+          ink.rect(x, y, 2, 2, value < light * 0.07 ? "#211720" : "#161019");
+        } else if (value > 0.973) {
+          ink.rect(x, y, 1, 1, "#181119");
+        }
+      }
+    }
+    architecturalBay(ink, CX.player, -1);
+    architecturalBay(ink, CX.enemy, 1);
+
+    for (const cx of Object.values(CX)) {
+      ink.polygon([[cx - 100, 354], [cx + 100, 354], [cx + 121, 369], [cx + 115, 377], [cx - 115, 377], [cx - 121, 369]], "#231921", "#543d43");
+      ink.rect(cx - 96, 355, 192, 4, "#856d5c");
+      ink.rect(cx - 100, 359, 201, 2, "#33242e");
+      ink.rect(cx - 119, 369, 238, 2, "#503a40");
+      ink.rect(cx - 114, 373, 228, 2, "#151019");
+      for (let i = -110; i < 110; i += 4) {
+        ink.line(cx + i, 368, cx + i + 2, 365, i % 12 ? "#503b40" : "#74574c");
+      }
+      for (const x of [cx - 108, cx + 108]) {
+        rivet(ink, x, 365, true);
+        ink.rect(x - 8, 377, 16, 3, "#221822");
+      }
+      ink.rect(cx - 109, 379, 218, 1, "#3a2a34");
+      ink.rect(cx - 109, 413, 218, 1, "#362832");
+      ink.rect(cx - 99, 415, 198, 1, "#211722");
+    }
+    ink.rect(379, 124, 11, 1, "#332832");
+    ink.path([[384, 115], [388, 119], [384, 123], [380, 119]], "#503840", 1, true);
+    ink.path([[369, 358], [378, 358], [384, 362], [391, 358], [399, 358]], "#4c353e");
+    ink.rect(383, 367, 3, 1, "#765252");
+    frame(ink);
+    return ink;
+  }
+
+  function bottleBack() {
+    const ink = layer();
+    for (const cx of Object.values(CX)) {
+      ink.polygon(bottlePoint(cx, 0), "#221a25", "#4b3843");
+      ink.polygon(bottlePoint(cx, 3), "#1b1520", "#58464d");
+      ink.polygon(bottlePoint(cx, 8), "#18121c", "#281f29");
+      ink.rect(cx - 98, 151, 196, 42, "#1b141d");
+      ink.polygon([[cx - 94, 151], [cx - 68, 145], [cx - 66, 335], [cx - 85, 349], [cx - 97, 338]], "#1d1822");
+      ink.polygon([[cx + 86, 151], [cx + 96, 157], [cx + 96, 338], [cx + 85, 347], [cx + 73, 345]], "#181520");
+      ink.rect(cx - 102, 162, 2, 165, "#211b29");
+      ink.rect(cx + 100, 167, 3, 154, "#342631");
+
+      const random = rng(cx);
+      for (let i = 0; i < 500; i++) {
+        const x = cx - 95 + Math.floor(random() * 191);
+        const y = 152 + Math.floor(random() * 190);
+        ink.rect(x, y, i % 3 ? 1 : 2, 1, i % 4 ? "#221923" : "#27202a");
+      }
+
+      for (let i = 0; i <= 5; i++) {
+        const y = TOP + i * COLUMN;
+        if (i === 0 || i === 5) continue;
+        ink.rect(cx - 99, y, 198, 1, "#372936");
+        ink.rect(cx - 98, y + 1, 195, 1, i === 3 ? "#241a26" : "#2c212c");
+        for (let x = cx - 94; x < cx + 95; x += 8) ink.rect(x, y, 2, 1, "#493540");
+      }
+      for (let i = 1; i <= 4; i++) {
+        const x = cx - 100 + i * COLUMN;
+        ink.rect(x, TOP, 1, 196, "#342a38");
+        for (let y = TOP + 7; y < FLOOR; y += 10) ink.rect(x, y, 1, 1, "#493744");
+      }
+      for (let i = 1; i <= 4; i++) {
+        for (let j = 1; j <= 4; j++) {
+          const [x, y] = [cx - 100 + i * COLUMN, TOP + j * COLUMN];
+          ink.rect(x - 2, y, 5, 1, "#4c3842");
+          ink.rect(x, y - 2, 1, 5, "#4c3842");
+        }
+      }
+      // Rear caustics and cut-glass manufacturing marks.
+      for (let y = 157; y < 207; y += 3) {
+        ink.line(cx - 94, y, cx - 77, y - 13, y % 4 ? "#2e2430" : "#362a36");
+      }
+      for (let y = 276; y <= 337; y += 3) {
+        ink.line(cx + 73, y, cx + 94, y - 18, y % 4 ? "#2a222e" : "#362930");
+      }
+      ink.path([[cx - 91, 302], [cx - 73, 283], [cx - 73, 253]], "#2b222e");
+      ink.path([[cx + 72, 187], [cx + 92, 165], [cx + 92, 154]], "#2f2430");
+    }
+    return ink;
+  }
+
+  function bottleFront() {
+    const ink = layer();
+    for (const cx of Object.values(CX)) {
+      const p = index => bottlePoint(cx, index);
+      ink.path(p(0), "#8c756b", 1, true);
+      ink.path(p(2), "#31252e", 1, true);
+      ink.path(p(4), "#a08a7f", 1, true);
+      ink.path(p(7), "#332837", 1, true);
+      ink.path([[cx - 106, 163], [cx - 106, 334], [cx - 99, 346], [cx - 88, 350]], "#6b5961");
+      ink.path([[cx + 105, 160], [cx + 105, 330], [cx + 100, 341]], "#70616a");
+      ink.path([[cx - 104, 151], [cx - 82, 141], [cx - 46, 141]], "#e3cbb2");
+      ink.path([[cx - 109, 161], [cx - 109, 182]], "#d6c1ab");
+      ink.rect(cx - 110, 189, 2, 25, "#a99186");
+      ink.rect(cx - 104, 186, 2, 7, "#a18a82");
+      ink.rect(cx - 107, 243, 2, 18, "#a8978b");
+      ink.rect(cx - 107, 245, 1, 6, "#dfc5ae");
+      ink.rect(cx - 101, 253, 1, 18, "#554753");
+      ink.rect(cx - 101, 257, 1, 8, "#938178");
+      ink.rect(cx - 110, 184, 1, 3, "#ebd5bc");
+      ink.rect(cx - 109, 273, 1, 16, "#c7b097");
+      ink.rect(cx - 106, 318, 1, 18, "#d6bca7");
+      ink.rect(cx + 110, 169, 1, 16, "#bca798");
+      ink.rect(cx + 110, 261, 1, 26, "#a9958e");
+      ink.rect(cx + 106, 185, 1, 46, "#726273");
+      ink.rect(cx + 106, 304, 1, 20, "#847181");
+      ink.path([[cx + 67, 140], [cx + 82, 141], [cx + 102, 149], [cx + 107, 157]], "#c5ae99");
+      ink.path([[cx + 83, 142], [cx + 103, 151], [cx + 107, 158]], "#e3c7ae");
+      ink.path([[cx - 101, 153], [cx - 89, 147], [cx - 78, 145], [cx - 60, 145]], "#937b77");
+      for (let i = 0; i < 8; i++) {
+        const x = cx - 98 + i * 2;
+        const y = 151 - Math.floor(i / 2);
+        ink.line(x, y, x - 1, y + 2, i % 2 ? "#846b68" : "#4f4250");
+      }
+      ink.path([[cx - 111, 333], [cx - 106, 343], [cx - 96, 352], [cx - 77, 354]], "#be9d82");
+      ink.path([[cx + 84, 354], [cx + 102, 347], [cx + 109, 337]], "#c3a48a");
+      ink.rect(cx - 66, 353, 39, 1, "#744e51");
+      ink.rect(cx + 24, 353, 43, 1, "#6e5057");
+      ink.rect(cx - 62, 350, 125, 1, "#4a3542");
+
+      for (let i = 0; i < 6; i++) {
+        const y = FLOOR - i * COLUMN;
+        for (const side of [-1, 1]) {
+          const x = cx + side * 102;
+          ink.rect(x - 3, y, 7, 1, i === 2 || i === 4 ? "#a78673" : "#795c61");
+          if (i < 5) {
+            ink.rect(x - 1, y - 20, 3, 1, "#5e4e57");
+            ink.rect(x, y - 30, 1, 1, "#5e4e57");
+            ink.rect(x, y - 10, 1, 1, "#5e4e57");
+          }
+        }
+      }
+
+      for (const side of [-1, 1]) {
+        const x = cx + side * 110;
+        ink.polygon([[x - 7, 331], [x + 8, 331], [x + 9, 342], [x + 5, 348], [x - 7, 345]], "#3c292f", "#6e5047");
+        ink.rect(x - 5, 333, 10, 1, "#ad8164");
+        rivet(ink, x + 1, 339, true);
+        ink.path([[x - 8, 153], [x - 6, 150], [x + 4, 150], [x + 7, 155], [x + 7, 162], [x - 6, 162]], "#896451");
+        ink.rect(x - 5, 156, 10, 4, "#412c31");
+        rivet(ink, x, 156);
+      }
+
+      ink.polygon([[cx - 24, 128], [cx - 21, 141], [cx - 14, 146], [cx + 15, 146], [cx + 22, 139], [cx + 24, 128]], "#2c2027", "#835e50");
+      ink.rect(cx - 18, 128, 36, 12, "#352733");
+      for (let x = cx - 19; x < cx + 20; x += 3) {
+        ink.line(x, 135, x + 3, 129, x % 5 ? "#63474c" : "#a48164");
+      }
+      ink.rect(cx - 24, 126, 48, 3, "#9c7359");
+      ink.rect(cx - 21, 125, 42, 1, "#ebc58e");
+      ink.rect(cx - 18, 137, 37, 2, "#9e7461");
+      ink.rect(cx - 13, 142, 27, 1, "#d0a682");
+      ink.rect(cx - 5, 137, 11, 11, "#43303b");
+      ink.rect(cx - 3, 140, 7, 9, "#190e18");
+      ink.rect(cx - 3, 144, 2, 5, "#98736c");
+      ink.rect(cx + 3, 143, 1, 5, "#6d4e5b");
+    }
+    return ink;
+  }
+
+  function heartSprite() {
+    const ink = layer(105, 95);
+    const vein = "#371728";
+    ink.polygon([[40, 36], [33, 23], [34, 13], [39, 6], [45, 3], [53, 3], [58, 7], [57, 13], [49, 13], [46, 17], [45, 25], [54, 35]], "#a64a4e", "#251421");
+    ink.polygon([[44, 31], [38, 22], [39, 12], [44, 7], [53, 6], [55, 8], [48, 9], [43, 13], [42, 22], [49, 31]], "#cc7264");
+    ink.path([[46, 7], [41, 12], [40, 22], [44, 27]], "#ef9b81");
+    ink.rect(51, 7, 5, 3, "#f0a78a");
+    ink.rect(53, 8, 3, 2, "#341a23");
+    ink.polygon([[48, 35], [54, 21], [56, 14], [61, 11], [67, 12], [70, 16], [66, 20], [62, 18], [60, 25], [63, 33]], "#843d50", vein);
+    ink.polygon([[63, 34], [65, 23], [71, 18], [80, 18], [82, 23], [74, 26], [72, 34]], "#cb7667", vein);
+    ink.polygon([[37, 36], [24, 32], [18, 24], [17, 16], [21, 12], [29, 14], [32, 19], [29, 23], [30, 27], [40, 28]], "#8f4055", vein);
+    ink.path([[22, 15], [21, 23], [25, 30], [31, 31]], "#ce7770");
+    ink.path([[58, 16], [63, 14], [67, 15]], "#ed8c79");
+
+    const body = [[38, 29], [48, 25], [59, 26], [66, 31], [75, 27], [83, 28], [90, 34], [94, 44], [90, 55], [84, 65], [75, 75], [64, 83], [55, 89], [49, 89], [43, 85], [32, 81], [24, 74], [18, 65], [14, 54], [13, 47], [16, 38], [22, 31], [30, 29]];
+    ink.polygon(body, "#782e40", "#211522");
+    ink.polygon([[19, 40], [28, 32], [39, 33], [49, 29], [59, 30], [66, 35], [68, 44], [63, 57], [58, 69], [50, 82], [43, 84], [34, 79], [25, 70], [21, 62], [17, 52]], "#a73b46");
+    ink.polygon([[24, 39], [33, 35], [40, 37], [47, 34], [53, 34], [59, 39], [61, 42], [55, 51], [50, 62], [42, 72], [37, 75], [29, 69], [25, 62], [22, 54], [23, 42]], "#c75453");
+    ink.polygon([[26, 40], [32, 38], [40, 40], [45, 37], [50, 37], [53, 41], [49, 47], [43, 48], [38, 44], [34, 45], [29, 48], [28, 57], [25, 52]], "#e28268");
+    ink.polygon([[76, 30], [83, 31], [89, 38], [91, 47], [87, 56], [81, 64], [69, 76], [57, 84], [59, 76], [67, 62], [71, 48], [68, 38]], "#8d3a49");
+    ink.polygon([[79, 34], [84, 35], [89, 43], [89, 48], [83, 59], [77, 64], [80, 54], [81, 44], [74, 41]], "#bd5357");
+    ink.polygon([[17, 54], [23, 64], [29, 73], [38, 78], [43, 78], [49, 72], [53, 72], [51, 80], [46, 85], [35, 81], [24, 72], [19, 62]], "#6e2b3d");
+    ink.polygon([[58, 79], [68, 67], [71, 55], [75, 48], [75, 56], [71, 69], [65, 77], [53, 87], [49, 87]], "#532439");
+
+    for (let x = 18; x < 42; x += 3) {
+      const y = 50 + x * 0.42;
+      ink.line(x, y, x + 3, y + 7, x % 4 ? "#933645" : "#57293c");
+      ink.rect(x + 1, y - 2, 1, 1, "#e07a68");
+    }
+    for (let x = 54; x < 82; x += 3) {
+      const y = 82 - (x - 54) * 0.86;
+      ink.line(x, y, x - 4, y + 5, x % 4 ? "#62273a" : "#472438");
+      ink.line(x, y - 3, x + 3, y - 6, "#a3424a");
+    }
+
+    const artery = [[49, 31], [44, 42], [46, 49], [52, 56], [54, 64], [50, 75], [47, 81]];
+    ink.path(artery, "#762d43", 3);
+    ink.path(artery, "#e18570");
+    ink.path([[47, 48], [39, 49], [35, 55], [33, 61], [28, 64]], "#f19779");
+    ink.path([[38, 50], [30, 50], [27, 53]], "#aa4e54");
+    ink.path([[52, 55], [59, 52], [63, 44], [63, 37]], "#d96e62");
+    ink.path([[54, 63], [58, 64], [61, 68]], "#da6b63");
+    ink.path([[80, 44], [77, 49], [77, 57], [73, 65]], "#dd7764");
+    ink.path([[53, 70], [46, 68], [43, 71]], "#e17d68");
+    ink.path([[20, 43], [24, 36], [31, 33]], "#e38d74");
+    ink.rect(31, 39, 4, 2, "#fac199");
+    ink.rect(37, 40, 3, 1, "#f5a583");
+    ink.rect(24, 46, 2, 3, "#efa182");
+    ink.rect(28, 56, 2, 1, "#dc8d75");
+    ink.rect(83, 38, 2, 2, "#ec9e7c");
+
+    const random = rng(540);
+    for (let i = 0; i < 91; i++) {
+      const x = 23 + random() * 61;
+      const y = 39 + random() * 39;
+      if (Math.hypot((x - 52) / 32, (y - 55) / 24) < 0.93) {
+        ink.rect(x, y, 1 + i % 2, 1, i % 6 === 0 ? "#ea8c70" : i % 3 === 0 ? "#94404a" : "#b34d4f");
+      }
+    }
+    return ink;
+  }
+
+  function position(id) {
+    const item = EQUIPMENT[id];
+    const x = CX[id === "hammer" ? "enemy" : "player"] + (item.col - 2) * COLUMN;
+    return { x, y: TOP + item.row * COLUMN, height: item.height * COLUMN, width: COLUMN };
+  }
+
+
+  const VESSELS = {
+    shield: { outline: [[1, 5], [8, 3], [34, 3], [41, 5], [38, 12], [36, 29], [31, 37], [11, 37], [6, 30], [4, 12]], accent: PEARL, glass: "#554651" },
+    blade: { outline: [[2, 7], [10, 4], [15, 6], [27, 6], [32, 4], [40, 7], [35, 19], [32, 32], [27, 36], [15, 36], [10, 32], [7, 19]], accent: "#ff9b92", glass: "#5c3e4b" },
+    bell: { outline: [[6, 4], [36, 4], [36, 13], [40, 19], [39, 28], [34, 36], [8, 36], [3, 28], [2, 19], [6, 13]], accent: VIOLET, glass: "#58435e" },
+    hammer: { outline: [[7, 3], [35, 3], [41, 8], [40, 19], [38, 22], [38, 64], [35, 74], [29, 78], [13, 78], [7, 74], [4, 64], [4, 22], [2, 19], [1, 8]], accent: "#efac80", glass: "#5d4551" }
+  };
+
+  function drawShield(ink) {
+    ink.stamp([[0, 4], [8, 0], [16, 4], [14, 12], [11, 17], [8, 20], [3, 16], [1, 10]], 13, 11, "#b59d82", "#402f36");
+    ink.stamp([[0, 4], [8, 1], [8, 19], [3, 15], [1, 10]], 13, 11, "#dfc9a8");
+    ink.stamp([[0, 3], [5, 0], [11, 3], [9, 10], [5, 14], [1, 10]], 16, 14, "#796473", "#aa9280");
+    ink.rect(20, 15, 2, 10, "#e4ccb0");
+    ink.rect(17, 19, 8, 2, "#c7ad97");
+    ink.path([[14, 16], [16, 14], [21, 12]], "#f4ddbc");
+    ink.path([[16, 24], [19, 28], [21, 29]], "#ebceae");
+    ink.line(25, 26, 30, 22, "#9d8177");
+    ink.rect(20, 17, 1, 6, "#fff0cc");
+    ink.rect(18, 19, 4, 1, "#fff0cf");
+  }
+
+  function drawBlade(ink) {
+    ink.polygon([[18, 23], [18, 18], [21, 11], [27, 7], [28, 12], [25, 19], [21, 24], [20, 27]], "#843f50", "#351c2b");
+    ink.polygon([[19, 23], [20, 18], [24, 13], [27, 8], [26, 14], [23, 21]], "#d58c79");
+    ink.path([[20, 22], [21, 17], [26, 11]], "#fed2a2");
+    ink.path([[21, 22], [24, 19], [25, 16]], "#e07d7c");
+    ink.path([[15, 23], [17, 25], [23, 26], [26, 24]], "#a98476");
+    ink.line(20, 26, 17, 32, "#d7aa8d", 2);
+    ink.rect(16, 32, 4, 1, "#7f625f");
+  }
+
+  function drawBell(ink) {
+    ink.polygon([[19, 10], [23, 10], [25, 14], [30, 16], [31, 22], [34, 25], [32, 28], [11, 28], [9, 25], [12, 22], [13, 16], [18, 13]], "#9c615c", "#3e2938");
+    ink.polygon([[18, 14], [21, 13], [22, 24], [12, 24], [14, 18]], "#c69276");
+    ink.polygon([[22, 14], [26, 15], [28, 18], [29, 23], [23, 23]], "#79485c");
+    ink.path([[12, 24], [15, 23], [28, 23], [33, 25]], "#deab7b");
+    ink.rect(14, 17, 2, 5, "#efb38a");
+    ink.rect(9, 25, 24, 2, "#744856");
+    ink.rect(12, 27, 19, 1, "#b18270");
+    ink.rect(20, 29, 3, 2, "#c1a086");
+    ink.path([[23, 14], [20, 18], [24, 19], [21, 22], [22, 25]], "#deacf0");
+    ink.rect(20, 19, 2, 1, "#f4dbff");
+  }
+
+  function drawHammer(ink) {
+    ink.polygon([[19, 29], [23, 29], [25, 37], [24, 62], [26, 65], [23, 69], [18, 69], [16, 65], [18, 61], [17, 41]], "#91766f", "#46313d");
+    ink.rect(19, 33, 2, 30, "#cfb095");
+    ink.rect(22, 37, 1, 24, "#5e4651");
+    ink.line(17, 67, 21, 64, "#ded0a8");
+    for (let y = 35; y < 64; y += 4) {
+      ink.line(17, y, 23, y - 2, y % 3 ? "#614752" : "#a98c7c");
+    }
+
+    ink.polygon([[9, 14], [13, 11], [17, 13], [24, 13], [30, 10], [34, 14], [34, 20], [31, 24], [31, 29], [28, 32], [24, 30], [18, 30], [12, 32], [8, 28], [8, 23], [10, 20]], "#c1aa91", "#3f2a35");
+    ink.polygon([[10, 15], [13, 13], [17, 16], [24, 16], [29, 13], [33, 16], [32, 20], [27, 22], [21, 20], [16, 22], [10, 20]], "#efd5ad");
+    ink.polygon([[10, 21], [16, 23], [21, 21], [25, 23], [29, 22], [30, 28], [27, 29], [23, 27], [17, 27], [13, 30], [10, 27]], "#a98e83");
+    ink.path([[10, 15], [13, 13], [17, 15], [24, 15], [29, 12]], "#fff0cd");
+    ink.path([[10, 24], [11, 27], [13, 29], [17, 26]], "#d6b99f");
+    ink.path([[16, 17], [18, 18], [18, 21], [20, 23], [18, 27]], "#765d69");
+    ink.path([[25, 16], [24, 19], [26, 20]], "#a98a7a");
+    for (let i = 0; i < 5; i++) {
+      ink.line(27 + (i % 2), 24 + i, 29 + (i % 2), 23 + i, i % 2 ? "#b69781" : "#8d7272");
+    }
+  }
+
+  const figures = {
+    shield: drawShield,
+    blade: drawBlade,
+    bell: drawBell,
+    hammer: drawHammer
+  };
+
+  function deviceBack(id) {
+    const ink = layer(44, id === "hammer" ? 81 : 41);
+    const style = VESSELS[id];
+    ink.polygon(style.outline, "#221520", "#130d16");
+    const farHeight = id === "hammer" ? 70 : 31;
+    ink.rect(7, 8, 29, farHeight - 4, "#3d2631");
+    ink.rect(10, 10, 19, farHeight - 8, "#221622");
+    ink.rect(31, 11, 3, farHeight - 12, "#392735");
+    for (let y = 8; y < farHeight; y += 3) {
+      ink.line(6, y + 2, 11, y, style.glass);
+      if (y > 12) ink.line(31, y + 1, 35, y - 2, "#4d3445");
+    }
+    return ink;
+  }
+
+  function deviceFront(id) {
+    const ink = layer(44, id === "hammer" ? 81 : 41);
+    const style = VESSELS[id];
+    figures[id](ink);
+    ink.path(style.outline, style.glass, 1, true);
+    const end = id === "hammer" ? 77 : 36;
+    ink.path([[5, 6], [10, 5], [30, 5], [37, 6]], "#b29a8d");
+    ink.path([[5, 9], [7, 19], [9, end - 7], [12, end - 1], [21, end - 1]], "#9c827b");
+    ink.path([[37, 11], [34, end - 8], [29, end - 1]], "#685563");
+    ink.rect(7, 13, 2, 6, "#ccae9f");
+    ink.rect(10, end - 9, 1, 4, "#ddc1a3");
+    ink.rect(34, end - 15, 2, 5, id === "bell" ? "#a380ad" : "#aa8c91");
+    ink.rect(7, 7, 10, 1, "#e2c4ad");
+    ink.rect(27, 7, 9, 1, "#a68c80");
+    ink.rect(12, end, 16, 1, "#664a51");
+
+    if (id === "hammer") {
+      ink.polygon([[3, 6], [8, 2], [34, 2], [39, 6], [39, 10], [3, 10]], "#4a3039", "#987361");
+      ink.rect(7, 5, 28, 1, "#d6a37a");
+      ink.rect(5, 8, 7, 1, "#a88a76");
+      ink.rect(29, 8, 8, 1, "#a88a76");
+      for (const y of [37, 58, 71]) {
+        ink.rect(2, y, 4, 3, "#56404a");
+        ink.rect(3, y, 2, 1, "#a48577");
+        ink.rect(37, y, 4, 3, "#563d49");
+        ink.rect(38, y, 2, 1, "#916a64");
+      }
+      ink.path([[6, 62], [8, 72], [12, 76], [30, 76], [34, 72], [36, 62]], "#ad8778");
+      ink.rect(14, 77, 14, 2, "#62454c");
+    } else {
+      ink.path([[2, 9], [4, 11], [7, 11]], "#ccac96");
+      ink.path([[35, 11], [38, 11], [40, 8]], "#ae8d83");
+      if (id === "bell") {
+        ink.rect(3, 31, 36, 2, "#715060");
+        ink.rect(8, 31, 7, 1, "#da9e76");
+        ink.rect(25, 31, 9, 1, "#c88e72");
+      }
+      if (id === "shield") {
+        ink.rect(10, 34, 23, 1, "#9e8283");
+        ink.rect(11, 6, 20, 1, "#d4b69f");
+      }
+    }
+    return ink;
+  }
+
+  function fluidInDevice(ink, item, x, y, seconds) {
+    if (item.water <= 0) return;
+    const full = ready(item);
+    const hammer = item.id === "hammer";
+    const lo = y + (hammer ? 73 : 34);
+    const usable = hammer ? 61 : 23;
+    const fraction = item.water / item.cap;
+    const high = lo - Math.round(fraction * usable);
+    const t = REDUCED_MOTION ? 0 : seconds;
+    const step = (Math.floor(t * 10) + item.row) % 5;
+    const wet = item.submerged || item.filledFromPool;
+    const hue = wet ? "#8c3d40" : full ? "#8e293d" : "#65253a";
+    ink.polygon([[x + 7, high + 1], [x + 11, high], [x + 16, high + 1], [x + 23, high], [x + 30, high + (step % 2)], [x + 35, high + 1], [x + 32, lo - 2], [x + 28, lo], [x + 13, lo], [x + 10, lo - 3]], hue);
+    ink.rect(x + 11, high + 3, 4, lo - high - 4, full ? "#a63749" : "#7e2e43");
+    ink.rect(x + 29, high + 2, 4, lo - high - 3, "#4a1d35");
+    const surface = wet ? "#ffba83" : full ? "#ff9681" : "#d76870";
+    ink.path([[x + 8, high + 1], [x + 13, high], [x + 17, high + 1], [x + 24, high], [x + 29, high + 1], [x + 34, high + 1]], surface);
+    ink.rect(x + 11 + step, high + 2, 4, 1, full ? "#f49b8b" : "#9a445a");
+    for (let i = 0; i < (hammer ? 14 : 6); i++) {
+      const bx = x + 12 + ((i * 7 + item.row) % 18);
+      const h = lo - high;
+      const by = high + 1 + (h - 2) * (1 - ((i / 6 + t / 5) % 1));
+      if (h > 5) ink.rect(bx, by, 1 + (i % 5 === 0 ? 1 : 0), 1, i % 3 === 0 ? "#c87171" : "#a0455a");
+    }
+  }
+
+  function focusFrame(ink, id, x, y, hot, phase, progress, submerged) {
+    const { outline, accent } = VESSELS[id];
+    const amber = id === "hammer" ? "#f89a66" : "#f2cc9a";
+    const frameColor = submerged ? "#ffc282" : hot ? accent : id === "hammer" ? "#975d51" : "#9d7b81";
+    const breathing = Math.sin(phase * 8) > -0.25;
+    ink.path(outline.map(([px, py]) => [x + px, y + py]), frameColor, 1, true);
+    const h = id === "hammer" ? 80 : 39;
+    if (hot) {
+      const top = y + 1;
+      const bottom = y + h - 1;
+      ink.path([[x - 3, top + 9], [x - 3, top + 3], [x, top], [x + 7, top]], breathing ? frameColor : amber);
+      ink.path([[x + 35, top], [x + 42, top], [x + 45, top + 3], [x + 45, top + 9]], breathing ? frameColor : amber);
+      ink.path([[x + 45, bottom - 9], [x + 45, bottom - 3], [x + 42, bottom], [x + 35, bottom]], frameColor);
+      ink.path([[x + 7, bottom], [x, bottom], [x - 3, bottom - 3], [x - 3, bottom - 9]], frameColor);
+      for (const dx of [1, 40]) {
+        ink.rect(x + dx, top + 2, 2, 1, "#ffebcd");
+        ink.rect(x + dx, bottom - 3, 2, 1, "#dc9984");
+      }
+      const starX = x + ((Math.floor(phase * 6) * 11 + h) % 24) + 9;
+      ink.rect(starX, bottom - 1, 4, 1, "#ffe4b5");
+    }
+
+    if (id === "hammer" && hot) {
+      const above = y + 1;
+      for (const side of [-1, 1]) {
+        const stem = x + 21 + side * 27;
+        ink.rect(stem, above + 9, 2, 60, "#4c2635");
+        const slots = Math.ceil(progress * 10);
+        for (let i = 0; i < slots; i++) {
+          const lineY = above + 11 + i * 6;
+          ink.rect(stem, lineY, 2, 3, i + 1 === slots ? "#ffe5b2" : "#d37a56");
+        }
+        ink.path([[stem + side * 4, above + 8], [stem + side * 7, above + 13], [stem + side * 4, above + 18]], amber);
+      }
+      const pin = y + 9 + Math.floor((1 - progress) * 56);
+      ink.rect(x + 13, pin, 17, 1, "#ffd396");
+      ink.rect(x + 11, pin - 1, 1, 3, "#ffb87f");
+      ink.rect(x + 30, pin - 1, 1, 3, "#ffb87f");
+      ink.polygon([[x + 21, y - 9], [x + 25, y - 4], [x + 21, y], [x + 17, y - 4]], "#a55e4b", "#ffd8a1");
+      ink.rect(x + 21, y - 6, 1, 3, "#fff0c7");
+    }
+  }
+
+  function submersion(ink, item, x, y, phase) {
+    if (!item.submerged) return;
+    const yEnd = y + (item.id === "hammer" ? 74 : 33);
+    const dashes = 2 + Math.floor(item.water / item.cap * 7);
+    for (let i = 0; i < dashes; i++) {
+      ink.rect(x + 4 + i * 4, yEnd + 1, 2, 1, "#f4bb89");
+    }
+    for (const edge of [2, 40]) {
+      const dy = (Math.floor(phase * 12 + edge) % 9);
+      ink.path([[x + edge - 2, yEnd - dy], [x + edge, yEnd - dy - 2], [x + edge + 2, yEnd - dy]], "#f2b381");
+    }
+  }
+
+  function spouts(ink, item, x, y, time) {
+    const open = ready(item) && !item.submerged;
+    const sheen = item.id === "shield" ? "#e5ceb2" : VESSELS[item.id].accent;
+    const flow = open ? "#ea8580" : "#634852";
+    for (const side of [-1, 1]) {
+      const a = x + 21 + side * 17;
+      const b = a + side * (open ? 6 : 3);
+      ink.path([[a - side * 2, y + 8], [a, y + 9], [b, y + (open ? 11 : 14)]], "#2d1c27", 2);
+      ink.path([[a - side * 2, y + 7], [a, y + 8], [b, y + (open ? 10 : 13)]], open ? sheen : "#917571");
+      ink.rect(b, y + (open ? 11 : 14), 1, 2, flow);
+      if (open && (Math.floor(time * 28) + side) % 9 === 0) ink.rect(b + side, y + 13, 1, 2, BLOOD);
+    }
+  }
+
+  function pressureLock(ink, x, y, fraction) {
+    ink.path([[x + 37, y + 28], [x + 44, y + 24], [x + 50, y + 28], [x + 49, y + 34], [x + 44, y + 38], [x + 39, y + 35]], VIOLET, 1, true);
+    ink.rect(x + 42, y + 28, 5, 2, "#d8b5e4");
+    ink.rect(x + 44, y + 29, 1, 4, "#f2d7ef");
+    ink.rect(x + 40, y + 35, Math.max(1, Math.floor(fraction * 8)), 1, "#e2bde6");
+  }
+
+  function drawPool(ink, cx, amount, phase) {
+    if (amount <= 0) return;
+    const top = FLOOR - (amount / 50) * (FLOOR - TOP);
+    const t = REDUCED_MOTION ? 0 : phase;
+    const wav = Math.sin(t * 3);
+    const wave = [[cx - 100, top + 1], [cx - 80, top], [cx - 70, top + wav], [cx - 48, top + 1], [cx - 28, top + wav], [cx - 7, top], [cx + 15, top - wav], [cx + 39, top + 1], [cx + 58, top - wav], [cx + 81, top + 1], [cx + 100, top]];
+    ink.ctx.save();
+    ink.ctx.globalAlpha = .69;
+    const bevel = Math.max(top, FLOOR - 7);
+    ink.polygon([...wave, [cx + 99, bevel], [cx + 87, FLOOR], [cx - 87, FLOOR], [cx - 100, bevel]], "#52263d");
+    if (FLOOR - top > 11) {
+      ink.ctx.globalAlpha = .49;
+      ink.polygon([[cx - 96, top + 5], [cx - 66, top + 9], [cx - 53, top + 7], [cx - 16, top + 10], [cx + 41, top + 7], [cx + 69, top + 9], [cx + 95, top + 4], [cx + 89, FLOOR - 2], [cx - 88, FLOOR - 1]], "#361c32");
+    }
+    ink.ctx.restore();
+    ink.path(wave, "#a85868");
+    ink.rect(cx - 92, top + 1, 19, 1, "#c17077");
+    ink.rect(cx + 48, top + 1, 13, 1, "#a85e71");
+    ink.rect(cx + 85, top - 1, 12, 1, "#914e66");
+    ink.rect(cx - 98, top + 1, 2, 4, "#864356");
+    ink.rect(cx + 99, top, 2, 4, "#864356");
+    for (let i = 0; i < 65; i++) {
+      const lx = cx - 96 + (i * 67 + Math.floor(t * 4)) % 190;
+      const depth = (i * 41 % 97) / 100;
+      const ly = top + 2 + depth * (FLOOR - top - 2);
+      if (ly < FLOOR - 1 && ly > top) {
+        const width = i % 7 === 0 ? 8 + i % 8 : 1 + (i % 3) * 2;
+        ink.rect(lx, ly, Math.min(cx + 97 - lx, width), 1, i % 3 ? "#592943" : "#784358");
+        if (i % 11 === 0) ink.rect(lx + 1, ly + 1, 3, 1, "#462439");
+      }
+    }
+    if (amount >= 10) {
+      for (let row = 1; row < 5; row++) {
+        const y = FLOOR - row * COLUMN;
+        if (y > top + 4) {
+          for (let x = cx - 93; x < cx + 91; x += 7) ink.rect(x, y, 4, 1, "#51344b");
+        }
+      }
+    }
+  }
+
+  function fluidPath(ink, points, rate, phase, trim = false) {
+    let length = 0;
+    const segments = [];
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1];
+      const b = points[i];
+      const segmentLength = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      segments.push({ a, b, length: segmentLength, start: length });
+      length += segmentLength;
+    }
+    if (length < 1) return;
+    const fill = trim ? "#76445c" : rate > 1.5 ? "#ca4c52" : "#be4156";
+    ink.path(points.map(([x, y]) => [x - 1, y]), trim ? "#3b233c" : "#502039", rate > 1.5 ? 4 : 3);
+    ink.path(points, fill, rate > 1.5 && !trim ? 2 : 1);
+    const speed = 112 + rate * 33;
+    const t = REDUCED_MOTION ? 0 : phase;
+    const gap = rate > 1.5 ? 19 : 18;
+    const highlight = trim ? "#ac5e75" : rate > 1.5 ? "#ff9b79" : "#ec6e79";
+    for (let distance = (t * speed) % gap; distance < length; distance += gap) {
+      const segment = segments.find(candidate => distance <= candidate.start + candidate.length);
+      if (!segment || segment.length === 0) continue;
+      const u = (distance - segment.start) / segment.length;
+      const x = segment.a[0] + (segment.b[0] - segment.a[0]) * u;
+      const y = segment.a[1] + (segment.b[1] - segment.a[1]) * u;
+      const size = rate > 1.5 && !trim ? 2 : 1;
+      const dropLength = 2 + ((Math.floor(distance / 7) + gap) % 4);
+      ink.rect(x, y, size, dropLength, highlight);
+      if (u > .30 && u < .94 && !trim) {
+        const offset = Math.floor(distance / 9) % 2 ? 1 : -1;
+        ink.rect(x + offset, y + 1, 1, 2, "#e36769");
+        ink.rect(x + offset * 2, y - 4, 1, 1, "#99425a");
+      }
+    }
+  }
+
+  function rimRipple(ink, x, y, rate, time, bottom) {
+    const sweep = REDUCED_MOTION ? 1 : (0.9 + time * (5 + rate * 3)) % 3;
+    const span = 2 + Math.floor(sweep * (bottom ? 2 : 1));
+    const color = sweep < 1.5 ? "#f19686" : "#ad5d72";
+    ink.path([[x - span, y + 1], [x - 2, y + 1], [x, y], [x + 3, y + 1], [x + span, y + 1]], color);
+    if (sweep < 2.15) {
+      ink.rect(x - span + 1, y - Math.max(1, Math.floor(sweep * 2.3)), 1, 1, "#ed8a82");
+      ink.rect(x + span, y - 2, 1, 1, "#b65364");
+    }
+  }
+
+  function pourLines(ink, battle, team, time) {
+    const cx = CX[team.id];
+    const surface = FLOOR - team.pool / 50 * (FLOOR - TOP);
+    for (const stream of battle.streams(team)) {
+      const targetX = cx + (stream.col - 2) * COLUMN;
+      const onSurface = stream.target === "pool";
+      const submerged = !onSurface && team.items.find(item => item.id === stream.target)?.submerged;
+      let targetY = onSurface ? surface : position(stream.target).y + (stream.target === "hammer" ? 7 : 8);
+      if (submerged) targetY = Math.min(targetY, surface);
+
+      if (stream.source === "heart") {
+        fluidPath(ink, [[cx, 146], [targetX, targetY]], stream.rate, time);
+        if (targetY === surface) rimRipple(ink, targetX, surface, stream.rate, time, true);
+      } else {
+        const origin = position(stream.source);
+        const direction = Math.sign(targetX - origin.x);
+        const spout = origin.x + direction * 17;
+        const sourceY = origin.y + 9;
+        if (targetY <= sourceY + 1) continue;
+        const offsetX = stream.bypass ? 21 : 0;
+        const points = stream.bypass
+          ? [[origin.x, sourceY], [origin.x + 13, sourceY + 3], [targetX + offsetX, Math.min(targetY, sourceY + 12)], [targetX + offsetX, targetY]]
+          : [[spout, sourceY], [spout + direction * 7, sourceY + 1], [targetX, Math.min(targetY, sourceY + 15)], [targetX, targetY]];
+        fluidPath(ink, points, stream.rate, time + (direction < 0 ? 0.052 : 0), stream.bypass);
+        if (targetY === surface) {
+          rimRipple(ink, targetX + offsetX, targetY, stream.rate, time, true);
+        }
+      }
+    }
+  }
+
+
+  function drawHeart(ink, sprite, side, battle, time, effects) {
+    const cx = CX[side.id];
+    const low = side.hp / 60;
+    const dead = side.hp === 0;
+    const t = REDUCED_MOTION ? 0 : time;
+    const interval = low < 0.22 ? 0.96 : 0.77;
+    const pumping = dead ? 0 : Math.max(0, Math.sin((t % interval) / interval * Math.PI * 4 - 1.6)) ** 6;
+    const strain = Math.max(0, .45 - low);
+    const heartbeat = pumping * (low < .22 ? 1.3 : .86);
+    const hit = effects.findLast(effect => effect.type === "hit" && effect.side === side.id && time - effect.time < 0.23);
+    const tremor = hit && !REDUCED_MOTION ? Math.round(Math.cos((time - hit.time) * 68) * 3) : 0;
+    const bodyY = 55 - Math.round(heartbeat * 2);
+    const bodyX = cx - 44 + tremor + Math.round(strain * 4);
+    const bodyWidth = 88 + Math.round(heartbeat * 3 - strain * 8);
+    const bodyHeight = 82 + Math.round(heartbeat * 3);
+
+    ink.path([[cx - 30, 64], [cx - 29, 78], [cx - 19, 91]], "#986f63");
+    ink.path([[cx - 32, 64], [cx - 31, 81], [cx - 20, 93]], "#4b3742");
+    ink.path([[cx + 31, 64], [cx + 29, 77], [cx + 20, 88]], "#ad826c");
+    ink.path([[cx + 33, 64], [cx + 31, 80], [cx + 21, 90]], "#5b4147");
+    rivet(ink, cx - 30, 65, true);
+    rivet(ink, cx + 32, 65, true);
+    ink.path([[cx - 7, 120], [cx - 4, 124], [cx - 4, 129], [cx + 4, 129], [cx + 4, 123], [cx + 9, 118]], "#371c2d", 2);
+    ink.path([[cx - 4, 122], [cx - 2, 125], [cx - 2, 135]], "#9c4b53", 2);
+    ink.path([[cx + 2, 122], [cx + 2, 131]], "#cf7165");
+
+    ink.ctx.save();
+    if (dead) ink.ctx.filter = "grayscale(.65) brightness(.52)";
+    else if (hit) ink.ctx.filter = hit.damage ? "brightness(1.38)" : "brightness(1.13)";
+    else if (low < .22) ink.ctx.filter = "saturate(.72) brightness(.9)";
+    ink.blit(sprite, bodyX, bodyY, bodyWidth, bodyHeight);
+    ink.ctx.restore();
+
+    if (side.guard > 0) {
+      const guard = Math.max(0, side.guardUntil - battle.tick) / SHIELD_TIME;
+      const points = arcPoints(cx, 96, 45, 40, -Math.PI * 0.5, Math.PI * 1.5, 40);
+      ink.path(points, "#76635e");
+      ink.path(points.slice(0, 1 + Math.ceil(guard * 40)), "#f0d3aa");
+      for (const angle of [-Math.PI * .5, 0, Math.PI * .5, Math.PI]) {
+        const x = cx + Math.cos(angle) * 45;
+        const y = 96 + Math.sin(angle) * 40;
+        ink.path([[x - 2, y], [x, y - 2], [x + 2, y], [x, y + 2]], "#f1d8b2", 1, true);
+      }
+    }
+
+    if (hit) {
+      const age = (time - hit.time) / .23;
+      const palette = hit.blocked ? "#f5d6a2" : "#f1a189";
+      const side = hit.side === "enemy" ? -1 : 1;
+      for (let i = 0; i < 7; i++) {
+        const x = cx + side * (17 + i * 3 + age * 14);
+        const y = 94 + (i - 3) * (2 + age * 3);
+        ink.rect(x, y, i % 2 ? 2 : 3, 1, palette);
+      }
+    }
+  }
+
+  function repeatWave(ink, cx, time, low, flipped) {
+    const left = cx - 31;
+    const top = 323;
+    ink.rect(left, top, 60, 1, "#241b24");
+    for (let i = 0; i < 5; i++) ink.rect(left + i * 14, top + 3, 1, 2, "#372731");
+    let last = top;
+    const phase = Math.floor(time * 21) % 34;
+    for (let i = 0; i < 59; i++) {
+      const u = ((flipped ? 59 - i : i) + phase) % 29;
+      const pulse = [0, 0, -2, -6, 5, -2, 0, -1, -2, 0][u] ?? 0;
+      const next = top + Math.round(pulse * (.7 + low * .3));
+      const color = i + 8 < phase || i > phase + 25 ? "#56303d" : "#8a4750";
+      ink.line(left + i, last, left + i + 1, next, low === 0 ? "#42303a" : color);
+      last = next;
+    }
+  }
+
+  function curve(a, b, c, d, u) {
+    const inverse = 1 - u;
+    return [
+      inverse ** 3 * a[0] + 3 * inverse ** 2 * u * b[0] + 3 * inverse * u ** 2 * c[0] + u ** 3 * d[0],
+      inverse ** 3 * a[1] + 3 * inverse ** 2 * u * b[1] + 3 * inverse * u ** 2 * c[1] + u ** 3 * d[1]
+    ];
+  }
+
+  function attackTrail(ink, effect, age) {
+    if (age < 0 || age > 0.40) return;
+    const to = CX[effect.side];
+    const from = CX[effect.side === "enemy" ? "player" : "enemy"];
+    const tail = Math.min(.991, .04 + (age / .40) ** .74);
+    const color = effect.blocked > 0 ? "#f2c7a2" : "#f39282";
+    const steps = Array.from({ length: 21 }, (_, i) => {
+      const u = tail + (1 - tail) * i / 20;
+      return curve([from, 96], [from + (to - from) * .22, 55], [from + (to - from) * .77, 71], [to, 94], u);
+    });
+    ink.path(steps, "#6c263e", effect.amount === 14 ? 4 : 2);
+    ink.path(steps.slice(4), "#c14758", 2);
+    ink.path(steps.slice(12), color);
+    if (effect.blocked > 0 && age < .27) {
+      for (let i = 0; i < 5; i++) {
+        const angle = (i - 2) * .31 + (to < from ? 0 : Math.PI);
+        const radius = 34 + age * (28 + i * 7);
+        const x = to + Math.cos(angle) * radius;
+        const y = 96 + Math.sin(angle) * radius;
+        ink.path([[x, y], [x + (to < from ? 3 : -3), y - 2], [x, y - 3]], "#ffdab0");
+      }
+    }
+    for (let i = 2; i < steps.length; i += 3) {
+      const [x, y] = steps[i];
+      ink.rect(x - 1, y + (i % 4) - 2, 2, 1, "#ad5661");
+    }
+  }
+
+  function quakeTrail(ink, age, stopped) {
+    if (age < 0 || age > .58) return;
+    const left = position("bell");
+    const right = position("hammer");
+    const duration = .27;
+    const nose = Math.min(1, .24 + age / duration);
+    const tail = Math.min(nose, Math.max(0, nose - .39 + Math.max(0, age - duration) / .26 * .42));
+    const wave = Array.from({ length: 32 }, (_, i) => {
+      const u = tail + (nose - tail) * i / 31;
+      const [x, y] = curve([left.x, left.y + 27], [342, 334], [471, 285], [right.x, right.y + 41], u);
+      return [x, y + Math.sin(u * 65 - age * 10) * 5];
+    });
+    ink.path(wave, "#4c2f60", 3);
+    ink.path(wave.slice(5), "#9b6aae", 2);
+    ink.path(wave.slice(14), "#ddb2e4");
+    if (stopped) {
+      const distance = age * 40;
+      for (const sign of [-1, 1]) {
+        ink.path([[right.x + sign * 22, right.y + 25 - distance], [right.x + sign * (26 + distance), right.y + 39], [right.x + sign * 23, right.y + 55 + distance]], age < .27 ? "#e7b8e3" : "#754b82");
+      }
+    }
+  }
+
+  function spill(ink, effect, age, model) {
+    if (age > .67 || age < 0) return;
+    const shaken = effect.type === "quake";
+    const location = position(shaken ? "hammer" : effect.item);
+    const { x, y } = location;
+    const cx = CX[shaken ? "enemy" : effect.side];
+    const pool = model[shaken ? "enemy" : effect.side].pool;
+    const fall = y + (shaken ? 23 : location.height - 4);
+    const floor = FLOOR - pool / 50 * (FLOOR - TOP);
+    const median = Math.min(fall + age * (90 + age * 400), floor);
+    const palette = shaken ? ["#9e455d", "#c26980", "#e6a0a9"] : ["#6a2343", "#c75062", "#f99487"];
+    if (effect.type === "consume") {
+      for (let i = 0; i < 13; i++) {
+        const dir = (i % 2) * 2 - 1;
+        const dx = dir * (6 + (i * 5 % 13)) * (1 - age);
+        ink.rect(x + dx, y + 16 + Math.sin(i) * 10 - age * 34, 2 - (i % 2), 2, i % 3 ? "#e2a173" : "#ffdd9e");
+      }
+      return;
+    }
+    for (let i = 0; i < 15; i++) {
+      const direction = i % 2 ? 1 : -1;
+      const speed = (i % 5 + 1) * (shaken ? 14 : 9);
+      const dx = direction * (2 + (i % 7) + age * speed);
+      const dropY = Math.min(floor, median - i % 6 * (5 + age * 5));
+      if (dropY < floor - 1) {
+        ink.rect(x + dx, dropY, 1 + (i % 3), i % 4 ? 3 : 6, palette[i % 3]);
+      }
+    }
+    if (median >= floor) {
+      const remaining = Math.max(0, .65 - age);
+      for (let i = 0; i < 7; i++) {
+        const dx = (age + .2) * 80;
+        const splashX = Math.max(cx - 99, Math.min(cx + 97, x + (i / 6 - .5) * dx));
+        const height = Math.max(1, Math.sin(i * 3) * remaining * 16);
+        ink.rect(splashX, floor - height - 1, 2, 1, palette[i % 3]);
+      }
+    }
+  }
+
+  function overtop(ink, effect, age) {
+    if (age > .68 || age < 0) return;
+    const cx = CX[effect.side];
+    const width = Math.min(5, 1 + Math.ceil(effect.overflow * 4));
+    for (const side of [-1, 1]) {
+      const offset = 8 + age * 24;
+      ink.path([[cx + side * 85, 143], [cx + side * 102, 152], [cx + side * (110 + offset), 160 + offset],
+        [cx + side * (112 + offset), 169 + age * 126]], age < .24 ? "#bd5762" : "#76374f", width);
+      for (let i = 0; i < 5; i++) {
+        const x = cx + side * (111 + i + offset);
+        const y = 164 + age * (103 + i * 12) + i * 5;
+        ink.rect(x, y, 1, 3 + i % 2, i === 0 ? "#ed927a" : "#a45165");
+      }
+    }
+  }
+
+  function guardBurst(ink, age) {
+    if (age > .37 || age < 0) return;
+    const radius = age * 96 + 17;
+    for (const start of [-.89, .47, 2.05, 3.68]) {
+      ink.path(arcPoints(CX.player, 97, radius, radius * .87, start, start + .5, 8), age < .22 ? "#f6dfb7" : "#9e8376");
+    }
+  }
+
+  function submergeWake(ink, effect, age) {
+    if (age > .31 || age < 0) return;
+    const { x, y } = position(effect.item);
+    ink.path(arcPoints(x, y + 8, 10 + age * 52, 7 + age * 18, 0, 2 * Math.PI, 20), age < .19 ? "#d8a18b" : "#8f6067");
+  }
+
+  class Plate {
+    constructor(canvas) {
+      this.ink = new Ink(canvas);
+      this.field = background();
+      this.bottles = bottleBack();
+      this.rims = bottleFront();
+      this.heart = heartSprite();
+      this.mirroredHeart = layer(this.heart.canvas.width, this.heart.canvas.height);
+      this.mirroredHeart.ctx.translate(this.heart.canvas.width, 0);
+      this.mirroredHeart.ctx.scale(-1, 1);
+      this.mirroredHeart.blit(this.heart);
+      this.front = {};
+      this.back = {};
+      for (const id of Object.keys(VESSELS)) {
+        this.front[id] = deviceFront(id);
+        this.back[id] = deviceBack(id);
+      }
+    }
+
+    device(item, battle, now, effects, hovered) {
+      const { x, y } = position(item.id);
+      const rattle = effects.findLast(effect => (
+        (effect.type === "quake" && item.id === "hammer")
+        || (effect.type === "knock" && effect.item === item.id)
+        || (effect.type === "pour" && effect.item === item.id)
+      ) && now - effect.time < .24);
+      const tremor = rattle && !REDUCED_MOTION
+        ? Math.round(Math.sin((now - rattle.time) * 90) * (rattle.type === "quake" ? 3 : 1.5))
+        : 0;
+      const left = x - 21 + tremor;
+      const hot = battle.phase === "running" && (item.id === "hammer" ? item.attackAt > 0 : ready(item));
+      const progress = Math.max(0, item.attackAt - battle.tick) / WARNING_TIME;
+      this.ink.blit(this.back[item.id], left, y);
+      fluidInDevice(this.ink, item, left, y, now);
+      this.ink.blit(this.front[item.id], left, y);
+      if (battle.phase === "running") spouts(this.ink, item, left, y, REDUCED_MOTION ? 0 : now);
+      if (hot || hovered || item.submerged) {
+        focusFrame(this.ink, item.id, left, y, hot, REDUCED_MOTION ? 0 : now, progress, item.submerged);
+      }
+      submersion(this.ink, item, left, y, now);
+      if (item.protectedUntil > battle.tick) {
+        pressureLock(this.ink, left, y, (item.protectedUntil - battle.tick) / PROTECTION_TIME);
+      }
+    }
+
+    draw(battle, now, effects, hovered) {
+      const ink = this.ink;
+      ink.blit(this.field);
+      ink.blit(this.bottles);
+      for (const side of [battle.player, battle.enemy]) {
+        drawPool(ink, CX[side.id], side.pool, now);
+        pourLines(ink, battle, side, now);
+        for (const item of side.items) this.device(item, battle, now, effects, hovered === item.id);
+      }
+      ink.blit(this.rims);
+
+      drawHeart(ink, this.heart, battle.player, battle, now, effects);
+      drawHeart(ink, this.mirroredHeart, battle.enemy, battle, now + .05, effects);
+      const still = battle.phase === "running" && !REDUCED_MOTION ? now : 0;
+      repeatWave(ink, 75, still, battle.player.hp / 60, false);
+      repeatWave(ink, 693, still + .43, battle.enemy.hp / 60, true);
+
+      for (const effect of effects) {
+        const age = now - effect.time;
+        if (effect.type === "hit") attackTrail(ink, effect, age);
+        if (effect.type === "guard") guardBurst(ink, age);
+        if (effect.type === "overtop") overtop(ink, effect, age);
+        if (effect.type === "submerge") submergeWake(ink, effect, age);
+        if (effect.type === "quake" || effect.type === "resist") {
+          quakeTrail(ink, age, effect.interrupted);
+        }
+        if (effect.type === "pour" || effect.type === "consume" || effect.type === "quake") {
+          spill(ink, effect, age, battle);
+        }
+      }
+    }
+  }
+
+  window.BloodEtching = { Plate, position, WIDTH, HEIGHT };
+})();
+

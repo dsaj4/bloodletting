@@ -1,0 +1,468 @@
+(function () {
+  "use strict";
+
+  const { Battle, RATE, CAPACITY, WARNING_TIME, full, routing } = globalThis.BloodlettingBattle;
+  const { Scene, W, H } = globalThis.BloodlettingArt;
+  const $ = id => document.getElementById(id);
+  const monitor = $("monitor");
+  const canvas = $("scene");
+  const scene = new Scene(canvas);
+  const names = { shield: "盾杯", blade: "血刃", bell: "震铃", hammer: "骨锤" };
+  const cupCards = {};
+  const details = {
+    shield: ["凝血护盾杯", "4 L · 护盾 7 点，持续 3 秒。排空后截停两支流。"],
+    blade: ["分流血刃杯", "4 L · 对敌方心脏造成 5 点创击。"],
+    bell: ["震响碎铃杯", "4 L · 2 点创击。敌杯震洒 3 L，跌出满溢则打断；防连震 3 秒。"],
+    hammer: ["重击骨锤", "8 L · 溢满后预警 1.5 秒，结束时创击 14 点。预警期间仍分流。"]
+  };
+
+  for (const card of document.querySelectorAll(".vessel")) {
+    cupCards[card.dataset.vessel] = {
+      card,
+      state: $(card.dataset.vessel + "-state"),
+      fill: $(card.dataset.vessel + "-fill"),
+      meter: $(card.dataset.vessel + "-meter")
+    };
+  }
+
+  const hud = {
+    phase: $("phase"), time: $("time"), routeState: $("route-state"), routeNote: $("route-note"),
+    circuit: $("circuit"), inflow: $("inflow"), leftRate: $("left-rate"), rightRate: $("right-rate"),
+    pHealth: $("p-health"), eHealth: $("e-health"), pMeter: $("p-meter"), eMeter: $("e-meter"),
+    pPool: $("p-pool"), ePool: $("e-pool"), pGuard: $("p-guard"), eFeed: $("e-shielding"),
+    threat: $("threat"), threatState: $("threat-state"), threatTime: $("threat-time"), threatUnit: $("threat-unit"),
+    hammerFill: $("hammer-fill"), protection: $("quake-protection"), history: $("history"),
+    inspection: $("inspection"), inspectionName: $("inspection-name"), inspectionEffect: $("inspection-effect"),
+    stateCard: $("state-card"), stateTitle: $("state-title"), kicker: $("state-kicker"), reason: $("state-reason"),
+    recap: $("recap"), start: $("start"),
+    warningTicks: [...$("warning-meter").children]
+  };
+
+  const statusTags = document.createElement("div");
+  statusTags.className = "status-tags";
+  statusTags.setAttribute("aria-hidden", "true");
+  monitor.append(statusTags);
+
+  class Signals {
+    constructor() {
+      this.audio = null;
+      this.main = null;
+    }
+
+    enable() {
+      if (!window.AudioContext) return;
+      if (!this.audio) {
+        try {
+          this.audio = new AudioContext({ latencyHint: "interactive" });
+        } catch {
+          return;
+        }
+        this.main = this.audio.createGain();
+        this.main.gain.value = .19;
+        this.main.connect(this.audio.destination);
+      }
+      if (this.audio.state === "suspended") this.audio.resume().catch(() => {});
+    }
+
+    tone(pitch, landing, duration, gain, type = "sine", delay = 0) {
+      if (!this.audio || this.audio.state !== "running") return;
+      const now = this.audio.currentTime + delay;
+      const oscillator = this.audio.createOscillator();
+      const envelope = this.audio.createGain();
+      oscillator.type = type;
+      oscillator.frequency.setValueAtTime(pitch, now);
+      oscillator.frequency.exponentialRampToValueAtTime(landing, now + duration);
+      envelope.gain.setValueAtTime(.001, now);
+      envelope.gain.exponentialRampToValueAtTime(gain, now + .009);
+      envelope.gain.exponentialRampToValueAtTime(.001, now + duration);
+      oscillator.connect(envelope);
+      envelope.connect(this.main);
+      oscillator.start(now);
+      oscillator.stop(now + duration + .01);
+      oscillator.onended = () => { oscillator.disconnect(); envelope.disconnect(); };
+    }
+
+    event(event) {
+      if (event.type === "warning") {
+        this.tone(300, 282, .13, .21, "triangle");
+        this.tone(380, 320, .17, .15, "triangle", .111);
+      } else if (event.type === "strike") {
+        if (event.vessel === "hammer") {
+          this.tone(92, 31, .44, .58);
+          this.tone(event.blocked ? 506 : 182, 88, .15, .2, "triangle");
+        } else {
+          this.tone(310, 114, .19, .25, "triangle");
+        }
+      } else if (event.type === "shield") {
+        this.tone(660, 555, .21, .16, "triangle");
+        this.tone(983, 736, .28, .13, "sine", .038);
+      } else if (event.type === "quake" && event.volume) {
+        this.tone(118, 44, .34, .39, "triangle");
+        this.tone(581, 208, .24, .12, "triangle", .016);
+      } else if (event.type === "ready" && event.side === "player") {
+        this.tone(420, 491, .105, .09);
+      }
+    }
+  }
+
+  const sound = new Signals();
+  let battle = new Battle();
+  let phase = "idle";
+  let startedAt = 0;
+  let endedAt = 0;
+  let effectTime = 0;
+  let history = [];
+  let lastEvent = 0;
+  let effects = [];
+  let labels = [];
+  let hover = null;
+  let detailHeld = false;
+  let focus = null;
+  let lastInterrupt = -10;
+
+  function sizeToWindow() {
+    monitor.style.setProperty("--fit", Math.min(window.innerWidth / 1440, window.innerHeight / 810));
+  }
+
+  function text(node, value) {
+    if (node.textContent !== String(value)) node.textContent = value;
+  }
+
+  function tenthUp(number) {
+    return (Math.ceil(Math.max(0, number) * 10 - .00001) / 10).toFixed(1);
+  }
+
+  function timecode(time, clock = false) {
+    const tenth = Math.floor(time * 10 + .0001);
+    const seconds = ((tenth % 600) / 10).toFixed(1).padStart(4, "0");
+    if (!clock) return seconds;
+    return String(Math.floor(tenth / 600)).padStart(2, "0") + ":" + seconds;
+  }
+
+  function writeLog(line, at) {
+    history.unshift({ line, at });
+    history.length = Math.min(3, history.length);
+    const nodes = history.map(item => {
+      const li = document.createElement("li");
+      const when = document.createElement("time");
+      const message = document.createElement("span");
+      when.textContent = timecode(item.at);
+      message.textContent = item.line;
+      li.append(when, message);
+      return li;
+    });
+    hud.history.replaceChildren(...nodes);
+  }
+
+  function statusLabel(label, style, at) {
+    const node = document.createElement("span");
+    node.className = "tag " + style;
+    node.textContent = label;
+    statusTags.append(node);
+    labels.push({ node, at });
+  }
+
+  function receiveEvent(event, audible) {
+    const at = event.tick / RATE;
+    if (audible && effectTime - at < .28) sound.event(event);
+    if (["release", "shield", "strike", "quake"].includes(event.type)) effects.push({ ...event, at });
+    switch (event.type) {
+      case "ready":
+        if (event.vessel === "shield" && !event.submerged) writeLog("盾杯满溢，分向两路", at);
+        break;
+      case "warning":
+        writeLog("骨锤满溢，重击预警", at);
+        break;
+      case "shield":
+        writeLog("盾杯排空，护盾 +" + event.added, at);
+        if (event.added) statusLabel("+" + event.added + " 盾", "guard", at);
+        break;
+      case "strike":
+        if (event.vessel === "hammer") {
+          const hit = event.damage ? "创击 " + event.damage : "伤害全挡";
+          writeLog(event.blocked ? "抵挡 " + event.blocked + "，" + hit : "骨锤命中，创击 " + event.damage, at);
+          if (event.damage) statusLabel("−" + event.damage + " L", "player-hit", at + .17);
+          else if (event.blocked) statusLabel("格挡 " + event.blocked, "guard", at + .17);
+        } else {
+          if (event.vessel === "blade") writeLog("血刃命中，创击 " + event.damage, at);
+          statusLabel("−" + event.damage + " L", "enemy-hit", at + .17);
+        }
+        break;
+      case "quake":
+        if (event.interrupted) lastInterrupt = at;
+        if (event.volume > 0) {
+          writeLog(event.interrupted ? "骨锤震洒 3 L，重击中断" : "震洒 " + event.volume.toFixed(1) + " L，跌入敌池", at);
+          statusLabel("−" + Number(event.volume.toFixed(1)) + " L", "quake-hit", at);
+        } else {
+          writeLog(event.protected ? "防连震生效，仍创击 2" : "敌杯全空，仍创击 2", at);
+        }
+        break;
+    }
+  }
+
+  function updateDetail() {
+    const words = detailHeld ? details[hover] : null;
+    hud.inspection.hidden = !words;
+    if (!words) return;
+    text(hud.inspectionName, words[0]);
+    text(hud.inspectionEffect, words[1]);
+  }
+
+  function updateVitals(side, isPlayer) {
+    const health = isPlayer ? hud.pHealth : hud.eHealth;
+    const meter = isPlayer ? hud.pMeter : hud.eMeter;
+    const pool = isPlayer ? hud.pPool : hud.ePool;
+    text(health, side.heart.toFixed(1));
+    text(pool, side.pool.toFixed(1));
+    meter.style.width = side.heart / CAPACITY * 100 + "%";
+    health.closest(".heart-read").dataset.critical = String(side.heart <= 14);
+    const poolRead = pool.closest(".floor-read");
+    poolRead.dataset.overflow = String(side.pool >= 50);
+    const portName = isPlayer ? "己方" : "敌方";
+    text(poolRead.querySelector("b"), portName + (side.pool >= 50 ? "漫顶" : "底池"));
+    if (!isPlayer) {
+      const flowRead = { idle: "心源待启", running: "心源 2.0 L/s", ended: "心源停流" };
+      text(hud.eFeed, flowRead[phase]);
+    }
+    if (isPlayer) {
+      const remaining = tenthUp((side.shieldEnd - battle.tick) / RATE);
+      text(hud.pGuard, side.shield ? "护盾 " + side.shield + " · " + remaining + "s" : "护盾 0");
+      hud.pGuard.dataset.active = String(Boolean(side.shield));
+    }
+  }
+
+  function updateFlow() {
+    const p = battle.player;
+    const live = phase === "running";
+    const split = routing(p).segments.filter(segment => segment.source?.id === "shield");
+    const branching = live && split.length > 0;
+    hud.circuit.dataset.feed = live ? "on" : "off";
+    hud.circuit.dataset.split = branching ? "on" : "off";
+    text(hud.inflow, live ? "2.0" : "0.0");
+    text(hud.leftRate, (branching ? split[0].rate : 0).toFixed(1));
+    text(hud.rightRate, (branching ? split[1].rate : 0).toFixed(1));
+
+    let phaseName = "等待开闸";
+    let note = "盾杯满溢，左右各得一股。";
+    if (phase === "ended") {
+      phaseName = "总流路关闭";
+      note = "瓶内液位停在结算时刻。";
+    } else if (p.vessels.shield.submerged) {
+      phaseName = "盾杯已浸没";
+      note = "盾杯改从底池取水。";
+    } else if (branching) {
+      phaseName = "留满分流";
+      note = full(p.vessels.blade) && full(p.vessels.bell)
+        ? "下层杯满，余流汇入底池。" : "血刃与震铃各接一股支流。";
+    } else if (live) {
+      phaseName = p.shield ? "开盾截流" : "主流蓄盾";
+      const holdingWater = p.vessels.blade.volume > 0 || p.vessels.bell.volume > 0;
+      note = holdingWater ? "左右停流，下层保留余量。" : "心血先蓄在上游盾杯。";
+    }
+
+    text(hud.routeState, phaseName);
+    text(hud.routeNote, note);
+  }
+
+  function updateThreat() {
+    const hammer = battle.enemy.vessels.hammer;
+    const live = phase === "running";
+    const warning = live && hammer.warningEnd !== null;
+    const protection = live ? Math.max(0, (hammer.protectionEnd - battle.tick) / RATE) : 0;
+    const disrupted = live && !warning && battle.time - lastInterrupt < 1.1;
+    const progress = warning ? (hammer.warningEnd - battle.tick) / WARNING_TIME : hammer.volume / hammer.spec.capacity;
+    const fillTime = (hammer.spec.capacity - hammer.volume) / (hammer.submerged ? hammer.spec.capacity / 3 : 2);
+    hud.threat.dataset.state = warning ? "warning" : disrupted ? "quake" : live ? "charging" : "idle";
+    text(hud.threatState, warning ? "即将落击" : disrupted ? "重击中断" : live ? "骨锤蓄势" : phase === "idle" ? "等待开闸" : "回路已关闭");
+    text(hud.threatTime, live ? tenthUp(warning ? (hammer.warningEnd - battle.tick) / RATE : fillTime) : "—");
+    hud.threatUnit.hidden = !live;
+    text(hud.threatUnit, warning ? "s" : "s 回满");
+    text(hud.hammerFill, hammer.volume.toFixed(1) + " / 8 L");
+    hud.protection.hidden = protection <= 0;
+    if (protection > 0) text(hud.protection, "防连震 · " + tenthUp(protection) + " s");
+    const ticks = Math.ceil(progress * hud.warningTicks.length - .0001);
+    hud.warningTicks.forEach((marker, index) => marker.classList.toggle("lit", index < ticks));
+  }
+
+  function updateVessels() {
+    for (const [id, elements] of Object.entries(cupCards)) {
+      const vessel = battle.player.vessels[id];
+      const ready = full(vessel);
+      const enabled = phase === "running";
+      elements.card.dataset.ready = String(ready && enabled);
+      text(elements.fill, vessel.volume.toFixed(1) + " / 4 L");
+      elements.meter.style.width = vessel.volume / vessel.spec.capacity * 100 + "%";
+      let state;
+      if (phase === "idle") state = "待蓄水";
+      else if (phase === "ended") state = ready ? "余留满杯" : "已停流";
+      else if (ready) state = id === "shield" && !vessel.submerged ? "分流 · 可触发" : "满溢 · 可触发";
+      else if (vessel.submerged) state = "浸没抽水";
+      else if (id !== "shield" && !full(battle.player.vessels.shield)) state = "等待支流";
+      else state = "蓄水中";
+      text(elements.state, state);
+    }
+  }
+
+  function updateHud() {
+    text(hud.time, timecode(battle.time, true));
+    updateVitals(battle.player, true);
+    updateVitals(battle.enemy, false);
+    updateFlow();
+    updateThreat();
+    updateVessels();
+    const looked = battle.player.vessels[hover];
+    canvas.style.cursor = phase === "running" && looked && full(looked) ? "pointer" : "default";
+  }
+
+  function recapRow(vessel, value) {
+    const row = document.createElement("div");
+    const name = document.createElement("span");
+    const reading = document.createElement("span");
+    row.tabIndex = 0;
+    name.textContent = names[vessel];
+    reading.textContent = value;
+    row.append(name, reading);
+    row.addEventListener("pointerenter", () => { focus = vessel; });
+    row.addEventListener("pointerleave", () => { focus = null; });
+    row.addEventListener("focus", () => { focus = vessel; });
+    row.addEventListener("blur", () => { focus = null; });
+    return row;
+  }
+
+  function endRun(now) {
+    phase = "ended";
+    endedAt = now;
+    effectTime = battle.time;
+    monitor.dataset.phase = phase;
+    const result = battle.result;
+    const win = result.winner === "player";
+    text(hud.phase, "监测结束");
+    text(hud.kicker, "对抗结算");
+    text(hud.stateTitle, win ? "敌心熄灭" : "己心停跳");
+    const who = win ? "敌方" : "己方";
+    text(hud.reason, result.tie ? "双心同刻流干，判己方失败。"
+      : result.cause === "strike" ? (win ? "敌心被创击击溃，己方胜利。" : "骨锤击溃己心，己方失败。")
+      : who + "心血流干，" + (win ? "己方胜利。" : "己方失败。"));
+    const stats = battle.stats;
+    hud.recap.replaceChildren(recapRow("shield", "格挡 " + stats.blocked + " 点"),
+      recapRow("blade", "创击 " + stats.blade + " 点"),
+      recapRow("bell", "创击 " + stats.bell + " · 打断 " + stats.interrupts + " 次"),
+      recapRow("hammer", "造成 " + stats.hammer + " 点伤害"));
+    hud.recap.hidden = false;
+    text(hud.start.firstElementChild, "重开对抗");
+    hud.stateCard.hidden = false;
+    detailHeld = false;
+    updateDetail();
+  }
+
+  function advance(now, audible) {
+    if (phase !== "running") return;
+    effectTime = Math.max(effectTime, (now - startedAt) / 1000);
+    battle.advanceTo(effectTime);
+    for (; lastEvent < battle.events.length; lastEvent += 1) receiveEvent(battle.events[lastEvent], audible);
+    if (battle.result) endRun(now);
+  }
+
+  function begin() {
+    if (phase === "running") return;
+    sound.enable();
+    for (const label of labels) label.node.remove();
+    battle = new Battle();
+    phase = "running";
+    monitor.dataset.phase = phase;
+    effectTime = 0;
+    history = [];
+    lastEvent = 0;
+    lastInterrupt = -10;
+    effects = [];
+    labels = [];
+    focus = null;
+    hover = null;
+    hud.stateCard.hidden = true;
+    hud.history.replaceChildren();
+    text(hud.phase, "对抗中");
+    updateHud();
+    startedAt = performance.now();
+  }
+
+  function pointAt(event) {
+    const bounds = canvas.getBoundingClientRect();
+    return Scene.cupAt((event.clientX - bounds.left) / bounds.width * W,
+      (event.clientY - bounds.top) / bounds.height * H);
+  }
+
+  function clickCup(event) {
+    hover = pointAt(event);
+    if (event.button === 2 && phase === "running") {
+      detailHeld = true;
+      event.preventDefault();
+      updateDetail();
+      return;
+    }
+    if (event.button !== 0 || phase !== "running" || !battle.player.vessels[hover]) return;
+    const now = performance.now();
+    advance(now, true);
+    if (phase !== "running") return;
+    if (battle.click(hover)) {
+      for (; lastEvent < battle.events.length; lastEvent += 1) receiveEvent(battle.events[lastEvent], true);
+      if (battle.result) endRun(now);
+    } else {
+      effects.push({ type: "knock", vessel: hover, at: effectTime });
+      sound.tone(175, 109, .065, .085, "triangle");
+    }
+    updateHud();
+  }
+
+  function paint(now) {
+    advance(now, true);
+    const time = phase === "idle" ? now / 1000
+      : phase === "ended" ? battle.time + Math.min((now - endedAt) / 1000, 1.35) : effectTime;
+    effects = effects.filter(effect => time - effect.at < (effect.type === "knock" ? .13 : .76));
+    labels = labels.filter(label => {
+      const age = time - label.at;
+      if (age < 0) {
+        label.node.hidden = true;
+        return true;
+      }
+      label.node.hidden = false;
+      if (age > .84) {
+        label.node.remove();
+        return false;
+      }
+      label.node.style.opacity = Math.min(1, (1 - age / .84) * 2);
+      label.node.style.transform = "translateY(" + Math.round(-age * 20) + "px)";
+      return true;
+    });
+    scene.render(battle, phase, time, effects, hover, focus);
+    updateHud();
+    requestAnimationFrame(paint);
+  }
+
+  hud.start.addEventListener("click", begin);
+  canvas.addEventListener("pointerdown", clickCup);
+  canvas.addEventListener("pointermove", event => {
+    hover = pointAt(event);
+    updateDetail();
+  });
+  canvas.addEventListener("pointerleave", () => {
+    hover = null;
+    updateDetail();
+  });
+  window.addEventListener("pointerup", event => {
+    if (event.button !== 2) return;
+    detailHeld = false;
+    updateDetail();
+  });
+  window.addEventListener("blur", () => {
+    detailHeld = false;
+    updateDetail();
+  });
+  monitor.addEventListener("contextmenu", event => event.preventDefault());
+  window.addEventListener("resize", sizeToWindow);
+  sizeToWindow();
+  updateHud();
+  requestAnimationFrame(paint);
+})();
+
+
+

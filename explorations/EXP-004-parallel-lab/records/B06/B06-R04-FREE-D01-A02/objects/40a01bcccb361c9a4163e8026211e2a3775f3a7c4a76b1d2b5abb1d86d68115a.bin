@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+  <meta name="theme-color" content="#040711">
+  <title>双瓶决斗 · 放血</title>
+  <style>
+    * { box-sizing:border-box }
+    html,body { width:100%;height:100%;margin:0;overflow:hidden;background:#03060e;color:#ffe0a0 }
+    body {display:grid;place-items:center;user-select:none;overscroll-behavior:none}
+    canvas { display:block;width:min(100vw,177.7777778vh);height:min(100vh,56.25vw);touch-action:none }
+  </style>
+</head>
+<body>
+  <canvas id="scene" width="1920" height="1080" role="application" aria-label="双瓶决斗。点中间开闸，左击发亮的满杯触发，按住右键查看。">
+    请使用支持 Canvas 的浏览器。
+  </canvas>
+  <script src="battle.js"></script>
+  <script src="forge.js"></script>
+  <script src="cathedral.js"></script>
+  <script src="relics.js"></script>
+  <script src="fluid.js"></script>
+  <script src="optics.js"></script>
+  <script src="theatre.js"></script>
+  <script src="sound.js"></script>
+  <script src="hud.js"></script>
+  <script src="play.js"></script>
+</body>
+</html>

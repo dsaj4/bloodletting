@@ -1,0 +1,180 @@
+/* One battle, strictly serial. One real second = 120 ticks.
+ * 720 units/L keep 2, 1, 1/2 and 4/3 L/s exact at this step.
+ * No dependencies on the renderer or the timing of animations.
+ */
+"use strict";
+const HZ = 120, L = 720;
+const SPRING = 2 * L / HZ;
+const toL = value => value / L;
+class Encounter {
+  constructor(notify = () => {}) {
+    this.notify = notify;
+    this.reset();
+  }
+  reset() {
+    this.tick = 0;
+    this.phase = 'ready';
+    this.me  = {hp:60*L, pool:0, shield:0, until:0};
+    this.foe = {hp:60*L, pool:0, ward:0};
+    this.cups = [0,1,2,3].map(id => ({
+      id, v:0, cap:(id===3 ? 8 : 4)*L, side:id===3 ? this.foe : this.me,
+      top:(id===1||id===2 ? 20 : 40)*L, bottom:[30,10,10,20][id]*L,
+      wet:false, pumpedFull:false, uses:0, damage:0, spilled:0, stopped:0
+    }));
+    this.due = 0;
+    this.result = null;
+    this.blocked = 0;
+    this.dealt = 0;
+    this.lastBlock = 0;
+  }
+  start() {
+    this.reset();
+    this.phase = 'fight';
+    this.emit('open');
+  }
+  emit(name, data={}) {
+    this.notify({name,tick:this.tick,...data});
+  }
+  thresholds() {
+    for (const c of this.cups) {
+      if (c.wet && c.side.pool < c.bottom) c.wet = false;
+      if (!c.wet && c.side.pool >= c.top) {
+        c.wet = true;
+        this.emit('dip',{id:c.id});
+      }
+    }
+  }
+  ready(c) {
+    if (c.wet) c.pumpedFull = true;
+    if (c.id===3) {
+      this.due = this.tick + 1.5*HZ;
+      this.emit('warn',{id:3});
+    } else this.emit('full',{id:c.id});
+  }
+  catch(c, incoming) {
+    // A flooded cup routes new live flow straight to the pool.
+    if (c.wet) return incoming;
+    const take = Math.min(incoming,c.cap-c.v);
+    c.v += take;
+    if (take && c.v === c.cap) this.ready(c);
+    return incoming-take;
+  }
+  advance(side, volume) {
+    if (side===this.me) {
+      const spill = this.catch(this.cups[0],volume);
+      if (this.cups[0].wet) side.pool+=spill;
+      const split=this.cups[0].wet ? 0 : spill/2;
+      side.pool += this.catch(this.cups[1],split);
+      side.pool += this.catch(this.cups[2],split);
+    } else {
+      side.pool += this.catch(this.cups[3],volume);
+    }
+    // All concurrent intakes take from the same store after net inflow.
+    let need = 0;
+    for (const c of this.cups) if (c.side===side && c.wet && c.v < c.cap)
+      need += Math.min(c.cap/(3*HZ), c.cap-c.v);
+    if (need) {
+      const factor = Math.min(1,side.pool/need);
+      for (const c of this.cups) {
+        if (c.side !== side || !c.wet || c.v>=c.cap) continue;
+        const pump = Math.min(c.cap/(3*HZ),c.cap-c.v)*factor;
+        c.v += pump;
+        side.pool -= pump;
+        if (c.v===c.cap) this.ready(c);
+      }
+    }
+  }
+  release(c) {
+    const fromPool = c.wet || c.pumpedFull;
+    if (!fromPool) c.side.pool += c.v;
+    c.v=0;
+    c.uses++;
+    c.wet=c.pumpedFull=false;
+    this.emit('pour',{id:c.id,fromPool});
+  }
+  strike() {
+    const m=this.me, hammer=this.cups[3];
+    this.due=0;
+    this.release(hammer);
+    const stopped=Math.min(m.shield,14);
+    this.blocked+=stopped;
+    this.lastBlock=stopped;
+    m.shield-=stopped;
+    if (!m.shield) m.until=0;
+    m.hp=Math.max(0,m.hp-(14-stopped)*L);
+    hammer.damage+=14-stopped;
+    this.emit('strike',{stopped,damage:14-stopped});
+  }
+  click(id) {
+    if (this.phase!=='fight' || id<0 || id>2) return false;
+    const c=this.cups[id], h=this.cups[3], enemy=this.foe;
+    if (c.v!==c.cap) {
+      this.emit('tap',{id});
+      return false;
+    }
+    this.release(c);
+    if (id===0) {
+      this.me.shield=Math.min(30,this.me.shield+7);
+      this.me.until=this.tick+3*HZ;
+      this.emit('guard');
+    } else {
+      const damage=(id===1?5:2);
+      enemy.hp=Math.max(0,enemy.hp-damage*L);
+      c.damage+=damage;
+      this.dealt+=damage;
+      this.emit('cut',{id,damage});
+      if (id===2) {
+        if (enemy.ward<=this.tick && h.v>0) {
+          const spill=Math.min(3*L,h.v);
+          const interrupted=!!this.due;
+          h.v-=spill; enemy.pool+=spill;
+          c.spilled+=spill;
+          if (interrupted) c.stopped++;
+          this.due=0;
+          enemy.ward=this.tick+3*HZ;
+          this.emit('ring',{spill,interrupted});
+        } else {
+          this.emit('resist',{empty:h.v===0});
+        }
+      }
+    }
+    this.thresholds();
+    this.decide(id===1?'blade':'bell');
+    return true;
+  }
+  decide(source) {
+    if (this.me.hp>0 && this.foe.hp>0) return;
+    this.result={won:this.me.hp>0,tie:this.me.hp===0 && this.foe.hp===0,source};
+    this.phase='result';
+    this.emit('end',this.result);
+  }
+  step() {
+    if (this.phase!=='fight') return;
+    this.tick++;
+    const m=this.me, e=this.foe;
+    if (m.shield && this.tick>=m.until) {
+      this.emit('fade',{lost:m.shield});
+      m.shield=0;
+      m.until=0;
+    }
+    if (e.ward && this.tick>=e.ward) e.ward=0;
+    const qm=Math.min(m.hp,SPRING), qe=Math.min(e.hp,SPRING);
+    m.hp-=qm;
+    e.hp-=qe;
+    this.advance(m,qm);
+    this.advance(e,qe);
+    this.thresholds();
+    if (!m.hp||!e.hp) {this.decide('drain');return;}
+    const strike=this.due && this.due<=this.tick;
+    if (strike) {
+      this.strike();
+      this.thresholds();
+    }
+    this.decide(strike && !m.hp && this.lastBlock<14 ? 'hammer' : 'drain');
+  }
+  until(seconds) {
+    const next=Math.floor(seconds*HZ+1e-7);
+    while(this.phase==='fight' && this.tick<next) this.step();
+  }
+}
+if (typeof module!=='undefined') module.exports={Encounter,HZ,L,toL};

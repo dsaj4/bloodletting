@@ -1,0 +1,157 @@
+{
+  "window": {
+    "start": "2026-12-12T14:07:17+08:00",
+    "captured": "2026-12-12T15:40:43+08:00",
+    "projectThrough": "2026-12-12T07:40:33.542Z",
+    "leadDurationMs": 5445567,
+    "account": {
+      "scope": "shared",
+      "windowMinutes": 10080,
+      "usedPercentStart": 1,
+      "usedPercentEnd": 7,
+      "creditBalanceDelta": 0,
+      "resetUnchanged": true
+    }
+  },
+  "sessions": [
+    {
+      "role": "project",
+      "first": "2026-12-12T06:07:26.058Z",
+      "at": "2026-12-12T07:40:33.542Z",
+      "requests": 79,
+      "input": 10303454,
+      "cached": 10260480,
+      "uncached": 42974,
+      "output": 18522,
+      "total": 10321976,
+      "uncachedPlusOutput": 61496,
+      "baseline": 47767036,
+      "maxUncached": 2329,
+      "peakAt": "2026-12-12T06:07:45.937Z",
+      "peakCached": 102912
+    },
+    {
+      "role": "lead",
+      "first": "2026-12-12T06:09:49.832Z",
+      "at": "2026-12-12T07:40:24.294Z",
+      "requests": 202,
+      "input": 21281814,
+      "cached": 21126912,
+      "uncached": 154902,
+      "output": 47530,
+      "total": 21329344,
+      "uncachedPlusOutput": 202432,
+      "baseline": 0,
+      "maxUncached": 17948,
+      "peakAt": "2026-12-12T06:09:49.832Z",
+      "peakCached": 0
+    },
+    {
+      "role": "s01",
+      "first": "2026-12-12T06:10:56.460Z",
+      "at": "2026-12-12T06:41:35.648Z",
+      "requests": 83,
+      "input": 7577118,
+      "cached": 7484160,
+      "uncached": 92958,
+      "output": 61330,
+      "total": 7638448,
+      "uncachedPlusOutput": 154288,
+      "baseline": 0,
+      "maxUncached": 18267,
+      "peakAt": "2026-12-12T06:10:56.460Z",
+      "peakCached": 0
+    },
+    {
+      "role": "s06",
+      "first": "2026-12-12T06:11:23.853Z",
+      "at": "2026-12-12T06:44:19.932Z",
+      "requests": 86,
+      "input": 7536730,
+      "cached": 7471616,
+      "uncached": 65114,
+      "output": 67542,
+      "total": 7604272,
+      "uncachedPlusOutput": 132656,
+      "baseline": 0,
+      "maxUncached": 10046,
+      "peakAt": "2026-12-12T06:11:39.809Z",
+      "peakCached": 24448
+    },
+    {
+      "role": "s08",
+      "first": "2026-12-12T06:11:46.764Z",
+      "at": "2026-12-12T06:50:57.940Z",
+      "requests": 97,
+      "input": 9196047,
+      "cached": 9127040,
+      "uncached": 69007,
+      "output": 77134,
+      "total": 9273181,
+      "uncachedPlusOutput": 146141,
+      "baseline": 0,
+      "maxUncached": 10392,
+      "peakAt": "2026-12-12T06:12:15.812Z",
+      "peakCached": 31744
+    },
+    {
+      "role": "free",
+      "first": "2026-12-12T06:51:14.068Z",
+      "at": "2026-12-12T07:37:12.778Z",
+      "requests": 100,
+      "input": 10550873,
+      "cached": 10334208,
+      "uncached": 216665,
+      "output": 91066,
+      "total": 10641939,
+      "uncachedPlusOutput": 307731,
+      "baseline": 0,
+      "maxUncached": 136304,
+      "peakAt": "2026-12-12T07:25:31.419Z",
+      "peakCached": 0
+    }
+  ],
+  "totals": {
+    "creators": {
+      "input": 34860768,
+      "cached": 34417024,
+      "uncached": 443744,
+      "output": 297072,
+      "total": 35157840,
+      "uncachedPlusOutput": 740816
+    },
+    "route": {
+      "input": 56142582,
+      "cached": 55543936,
+      "uncached": 598646,
+      "output": 344602,
+      "total": 56487184,
+      "uncachedPlusOutput": 943248
+    },
+    "whole": {
+      "input": 66446036,
+      "cached": 65804416,
+      "uncached": 641620,
+      "output": 363124,
+      "total": 66809160,
+      "uncachedPlusOutput": 1004744
+    }
+  },
+  "work": {
+    "reportedMinutes": {
+      "s01": 31,
+      "s06": 32.64,
+      "s08": 38.74,
+      "free": 45.61
+    },
+    "bytes": [
+      15501305,
+      14639521,
+      26855074,
+      21371311
+    ],
+    "creatorsMinutes": 147.99,
+    "firstStart": "2026-12-12T14:10:54+08:00",
+    "lastDelivery": "2026-12-12T15:37:06+08:00"
+  }
+}

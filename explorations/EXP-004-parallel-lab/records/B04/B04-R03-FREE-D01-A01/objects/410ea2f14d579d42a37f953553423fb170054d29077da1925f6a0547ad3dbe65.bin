@@ -1,0 +1,282 @@
+/* Hand-drawn organ and vessel sprites. Every facet is a native 2D pixel cluster. */
+const Vessels = (() => {
+  'use strict';
+
+  const {px, shape, trace, bolt, random, aspects, potPosition} = Apparatus;
+
+  function heart(c, rig, side, moment, energy) {
+    const volume = side.hp / Battle.HEALTH;
+    const pulseTime = moment * 1.23 % 1;
+    const beat = Math.pow(Math.max(0, 1 - Math.abs(pulseTime - .15) / .16), 2)
+      + .48 * Math.pow(Math.max(0, 1 - Math.abs(pulseTime - .33) / .12), 2);
+    const size = volume > 0 ? .96 + .052 * beat + .036 * volume : .92;
+    c.save();
+    c.translate(rig.x,80);
+    c.scale(size, size);
+    if (!volume) c.filter = 'grayscale(0.68) brightness(0.58)';
+
+    const silhouette = [[-23,-6],[-20,-11],[-14,-16],[-6,-16],[-4,-20],[4,-24],
+      [13,-23],[17,-18],[19,-14],[24,-10],[25,-2],[23,6],[21,12],[16,17],
+      [11,21],[6,23],[3,27],[-2,26],[-7,22],[-11,17],[-17,14],[-21,9],[-24,2]];
+    const shadow = silhouette.map(([x,y])=>[x+1,y+2]);
+    shape(c,'#150f1a',shadow);
+    if (volume) {
+      const aura = c.createRadialGradient(-4,0,5,-4,0,37);
+      aura.addColorStop(0,'#e95c5269');
+      aura.addColorStop(1,'#bc3a3900');
+      c.fillStyle = aura;
+      c.fillRect(-38,-34,76,68);
+    }
+
+    // Back arteries, their hard glass cuffs, and a central conduit under the apex.
+    trace(c,'#241527',10,[[-11,-7],[-13,-21],[-14,-27],[-11,-32],[-6,-33],[-4,-30],[-4,-22]]);
+    trace(c,'#694963',7,[[-11,-7],[-13,-21],[-14,-27],[-11,-32],[-6,-33],[-4,-30],[-4,-22]]);
+    trace(c,'#bb8094',2,[[-15,-21],[-16,-27],[-13,-31],[-8,-33]]);
+    trace(c,'#371829',11,[[6,-11],[5,-22],[7,-29],[12,-33],[19,-32],[24,-28],[23,-22],[18,-17]]);
+    trace(c,'#a94c52',8,[[6,-11],[5,-22],[7,-29],[12,-33],[19,-32],[24,-28],[23,-22],[18,-17]]);
+    trace(c,'#eb9c7e',2,[[3,-26],[7,-31],[12,-34],[19,-33],[24,-29]]);
+    trace(c,'#7e3a4f',3,[[18,-17],[24,-20],[27,-27]]);
+    px(c,-17,-29,8,3, '#786476');
+    px(c,-17,-29,8,1, '#cba599');
+    px(c,12,-35,9,3,'#784a4b');
+    px(c,12,-35,9,1,'#e3a780');
+    px(c,-6,21,12,6,'#381a2a');
+    px(c,-4,23,8,4,'#7e5260');
+    px(c,-3,24,5,3,'#cb836c');
+
+    shape(c,'#58243d',silhouette);
+    shape(c,'#7e2e48',[[-23,-6],[-20,-12],[-13,-15],[-6,-15],[0,-10],[5,-16],[11,-21],
+      [17,-18],[20,-12],[24,-9],[24,0],[21,5],[18,13],[8,20],[4,24],[-6,20],
+      [-12,14],[-18,12],[-22,7]]);
+    shape(c,'#ae3e51',[[-21,-6],[-18,-11],[-11,-15],[-5,-13],[0,-8],[2,0],[-1,10],
+      [-4,17],[-7,19],[-12,13],[-17,10],[-20,6],[-22,1]]);
+    shape(c,'#bf4d58',[[0,-9],[3,-16],[9,-22],[15,-21],[19,-16],[20,-11],[24,-7],
+      [23,0],[20,7],[14,13],[7,18],[3,23],[-3,21],[-1,16],[2,7],[3,-1]]);
+    shape(c,'#de695f',[[5,-15],[10,-19],[15,-19],[18,-15],[18,-10],[21,-6],[20,-1],
+      [17,3],[14,6],[12,11],[7,13],[8,7],[8,3],[5,0],[4,-6]]);
+    shape(c,'#db665e',[[-20,-6],[-17,-10],[-12,-12],[-7,-10],[-4,-5],[-4,1],
+      [-8,5],[-11,11],[-15,9],[-19,5],[-21,0]]);
+    shape(c,'#8d2d49',[[22,-1],[24,-1],[22,9],[17,15],[13,19],[7,22],[4,26],
+      [0,25],[-3,22],[3,22],[7,18],[13,14],[17,11],[17,7]]);
+    shape(c,'#ef8871',[[7,-14],[11,-17],[15,-17],[17,-13],[16,-9],[13,-7],
+      [10,-3],[7,-4],[6,-8]]);
+    shape(c,'#ed866e',[[-19,-6],[-15,-9],[-11,-9],[-8,-6],[-7,-3],[-9,-1],
+      [-13,-1],[-15,3],[-18,2],[-20,-1]]);
+    shape(c,'#ffae88',[[-17,-6],[-15,-7],[-11,-7],[-11,-5],[-15,-3],[-18,-3]]);
+    px(c,10,-16,4,1,'#ffd294');
+    px(c,9,-15,2,2,'#f8aa7b');
+    px(c,14,-11,2,1,'#ffba8c');
+
+    trace(c,'#672641',2,[[-8,-12],[-4,-10],[-2,-5],[-4,0],[-5,7],[-8,12],[-9,16]]);
+    trace(c,'#b74552',1,[[-7,-11],[-3,-8],[-2,-4],[-3,2],[-4,8],[-8,13]]);
+    trace(c,'#7c344b',2,[[18,-13],[17,-8],[13,-3],[14,2],[11,8],[10,14],[5,19],[5,22]]);
+    trace(c,'#ec8973',1,[[17,-11],[16,-8],[12,-3],[13,3],[10,8],[9,14],[4,18]]);
+    trace(c,'#a54b5b',1,[[13,2],[18,1],[21,-3]]);
+    trace(c,'#a53e53',1,[[-5,4],[-9,3],[-14,6],[-19,7]]);
+    trace(c,'#6d2b47',1,[[11,12],[16,10],[19,7]]);
+    trace(c,'#9d4051',1,[[7,14],[4,13],[3,9],[1,7]]);
+
+    for (const [x,y,w] of [[-16,-5,2],[-13,2,2],[-17,0,1],[-10,-8,2],[-11,8,1],
+      [-17,5,2],[-7,0,1],[-2,10,2],[9,-8,2],[19,-5,2],[11,4,1],[14,7,2],
+      [4,12,1],[0,16,2],[18,5,1],[15,14,2],[-7,16,1],[3,20,1]]) {
+      px(c,x,y,w,1, beat > .5 ? '#f99578' : '#e77a66');
+    }
+    const severity = energy.hit || 0;
+    if (severity > 0) {
+      c.globalAlpha = Math.min(.77, severity);
+      shape(c, '#ffb28d', silhouette);
+      c.globalAlpha = 1;
+    }
+    c.restore();
+  }
+
+  function shell(c, pot, accent, bright, h) {
+    const sideWidth = pot.id === 'hammer' ? 14 : 15;
+    const nose = pot.id === 'blade' ? -1 : pot.id === 'shield' ? 1 : 2;
+    const hull = [[-sideWidth+1,4],[-sideWidth+4,1],[-5,1],[-2,nose],[7,1],
+      [sideWidth-3,2],[sideWidth,6],[sideWidth,h-6],[sideWidth-4,h-2],[-sideWidth+4,h-2],[-sideWidth,h-6],[-sideWidth,7]];
+    shape(c,'#10121b',hull.map(([x,y])=>[x,y+2]));
+    shape(c,accent.dark,hull);
+    trace(c,accent.mid,1,[...hull,hull[0]]);
+    shape(c,'#11141c',[[-11,8],[-8,5],[9,5],[11,8],[11,h-8],[8,h-5],[-8,h-5],[-11,h-8]]);
+    if (bright) {
+      trace(c,accent.light,1,[[-14,7],[-11,3],[-5,3],[0,1],[7,3],[11,3],[14,7]]);
+      trace(c,accent.light,1,[[-14,9],[-14,h-7],[-10,h-3],[10,h-3],[14,h-7],[14,9]]);
+    }
+  }
+
+  function liquid(c, pot, accent, moment, h, shake) {
+    const fill = pot.water / pot.cap;
+    const depth = h - 14;
+    if (fill <= 0) return;
+    const y = h - 7 - fill * depth;
+    c.save();
+    c.beginPath();
+    c.moveTo(-11,8); c.lineTo(-8,5); c.lineTo(9,5); c.lineTo(11,8);
+    c.lineTo(11,h-8); c.lineTo(8,h-5); c.lineTo(-8,h-5); c.lineTo(-11,h-8);
+    c.closePath();
+    c.clip();
+    const brighter = pot.submerged ? '#dd9753' : '#a33851';
+    const glow = pot.submerged ? '#ffdb88' : '#fa927c';
+    const rise = Math.min(fill * depth / 3, .8 + shake * 2.7);
+    const level = x => y + Math.sin(x*.37 + moment*10.1)*rise + Math.sin(x*.18 + moment*6)*rise*.37;
+    const surface = x => Math.round(level(x));
+    for (let x = -12; x < 12; x+=2) {
+      const sy = surface(x);
+      px(c,x,sy,2,h-sy,brighter);
+      px(c,x,sy+2,2,h-sy-2,pot.submerged ? '#aa5841' : '#732940');
+      px(c,x,sy+4,1,h-sy-4,pot.submerged ? '#c97846' : '#8f2f48');
+      px(c,x,sy,2,1,glow);
+      if (x%3 === 0) px(c,x,sy+1,2,1,pot.submerged ? accent.pale : '#da5965');
+    }
+    shape(c,'#451b3559',[[-11,y+3],[-3,y+5],[-5,h-6],[-11,h-6]]);
+    shape(c,'#ffab8462',[[7,y+2],[10,y+3],[10,h-7],[7,h-5],[5,h-5]]);
+    const time = Math.floor(moment*16);
+    for (let i=0;i<11;i++) {
+      const x=-10+Math.floor(random(i*4+12)*21);
+      const b= h-7 - (time*(1+i%3)+i*17)%Math.max(1,Math.floor(h-y));
+      if(b>=y+2) px(c,x,b,i%4 ? 1 : 2,1,i%3 ? '#fda28a81' : '#f6c69b96');
+    }
+    c.restore();
+  }
+
+  function relic(c, pot, active, h) {
+    const color = aspects[pot.id];
+    if (pot.id === 'shield') {
+      shape(c,'#29363b',[[-9,9],[0,6],[9,9],[10,15],[7,23],[0,28],[-7,23],[-10,15]]);
+      shape(c,color.light,[[-8,10],[0,8],[8,10],[8,15],[6,21],[0,25],[-6,21],[-8,15]]);
+      shape(c,color.mid,[[0,9],[7,11],[7,16],[5,21],[0,24]]);
+      shape(c,color.pale,[[-6,11],[0,9],[3,10],[-4,13],[-5,20],[-7,17]]);
+      px(c,-1,12,2,8,active ? '#f9ffde' : '#e6e5c1');
+      px(c,-4,15,8,2,active ? '#f9ffde' : '#e6e5c1');
+      px(c,2,21,2,1,'#eef6d7');
+    } else if (pot.id === 'blade') {
+      shape(c,'#38242f',[[-8,24],[-2,18],[-2,12],[3,9],[9,7],[8,14],[3,21],[-3,24],[-5,28],[-10,27]]);
+      shape(c,color.light,[[-6,22],[-2,17],[-1,12],[3,9],[8,8],[6,15],[2,20],[-3,22]]);
+      shape(c,color.pale,[[0,12],[3,9],[8,8],[5,13],[2,15],[-2,19]]);
+      px(c,-8,23,8,2,'#c59872');
+      px(c,-8,25,3,2,'#734c55');
+      px(c,-10,27,4,2,color.mid);
+    } else if (pot.id === 'quake') {
+      shape(c,'#35253e',[[-10,23],[-7,18],[-6,12],[-3,9],[3,9],[6,12],[7,18],[10,23],
+        [8,25],[-8,25]]);
+      shape(c,color.mid,[[-8,22],[-5,17],[-4,12],[-2,10],[3,10],[5,14],[6,18],[8,22]]);
+      shape(c,color.light,[[-6,21],[-4,17],[-3,12],[-1,11],[3,11],[3,14],[0,15],[-1,20]]);
+      trace(c,active ? color.pale : '#b6a0bb',1,[[-7,22],[8,22],[6,24],[-8,24]]);
+      trace(c,'#34253f',1,[[2,12],[0,16],[2,18],[0,22]]);
+      px(c,-1,25,2,2,color.light);
+      px(c,-1,8,3,1,'#eed0aa');
+    } else {
+      const y = Math.floor(h / 2);
+      shape(c,'#49313a',[[-9,y-14],[-4,y-18],[4,y-17],[11,y-12],[11,y-3],
+        [7,y+1],[4,y+3],[3,y+20],[6,y+22],[4,y+26],[-3,y+26],[-5,y+23],[-3,y+21],
+        [-2,y+3],[-5,y+2],[-10,y-1],[-11,y-5],[-11,y-10]]);
+      shape(c,'#ba9479',[[-8,y-13],[-4,y-16],[5,y-15],[9,y-12],[9,y-4],
+        [6,y-1],[2,y+1],[1,y+22],[-2,y+22],[-1,y+1],[-7,y-1],[-10,y-5],[-10,y-10]]);
+      shape(c,'#eac7a0',[[-9,y-12],[-5,y-15],[3,y-15],[6,y-12],[4,y-8],[2,y-4],[-1,y-3],
+        [-4,y-6],[-8,y-6],[-10,y-9]]);
+      shape(c,'#f8e3be',[[-7,y-12],[-4,y-14],[1,y-13],[0,y-10],[-4,y-9],[-7,y-10]]);
+      shape(c,'#7f5d57',[[7,y-11],[9,y-9],[9,y-5],[6,y-2],[1,y],[0,y+6],[-2,y+7],[-1,y-1],[4,y-4]]);
+      px(c,1,y+1,1,17,'#d2ae89');
+      px(c,-1,y+22,5,3,'#d2ae89');
+      px(c,-3,y+24,5,2,'#eaceaa');
+      px(c,4,y-7,2,1,'#f8e3be');
+      px(c,-7,y-7,1,3,'#c8ad94');
+    }
+  }
+
+  function corner(c, shapeColor, height, length, offset) {
+    for (const side of [-1,1]) {
+      const x=side*(16+offset);
+      px(c, side === -1 ? x : x-length+1, 1-offset, length, 1, shapeColor);
+      px(c, x, 1-offset, 1, length, shapeColor);
+      px(c, side === -1 ? x : x-length+1, height-1+offset, length, 1, shapeColor);
+      px(c, x, height-length+offset, 1, length, shapeColor);
+    }
+  }
+
+  function pot(c, rig, vessel, moment, pulse, warning, protective, selected) {
+    const pos = potPosition(rig,vessel);
+    const readied = Battle.full(vessel);
+    const color = aspects[vessel.id];
+    const h = vessel.rows*Apparatus.CELL-4;
+    const excite = .65 + Math.sin(moment*(warning ? 14 : 5.5))*.35;
+    const mist = pulse || {};
+    const jolt = (mist.kick || 0) * Math.sin(moment*58) * 2;
+    c.save();
+    c.translate(pos.x + Math.round(jolt), pos.y + 2 + Math.round(mist.tap || 0));
+
+    if (readied || warning || vessel.submerged) {
+      const fog = c.createRadialGradient(0,h*.48,3,0,h*.48,h*.78);
+      fog.addColorStop(0, (warning ? '#e54543' : vessel.submerged ? '#c98347' : color.light) + (warning ? '84' : '4e'));
+      fog.addColorStop(1, '#00000000');
+      c.fillStyle=fog;
+      c.fillRect(-38,-11,76,h+25);
+    }
+    shell(c,vessel,color,readied || selected || vessel.submerged,h);
+    liquid(c,vessel,color,moment,h,mist.kick || 0);
+    relic(c,vessel,readied,h);
+
+    // The near edge of the glass remains brighter than the inner rim after filling.
+    px(c,-14,7,2,h-14,color.mid);
+    px(c,-13,8,1,h-17,color.light+'a0');
+    px(c,-12,8,1,Math.floor(h*.31),color.pale+'98');
+    px(c,12,11,2,h-21,color.dark);
+    px(c,12,h-15,1,6,color.light);
+    px(c,-9,h-5,18,2,color.mid);
+    px(c,-6,h-4,13,1,color.light+'8f');
+    px(c,-11,4,22,1,readied ? color.pale : color.light);
+    px(c,-12,5,4,2,color.pale+'a0');
+    px(c,8,5,4,2,color.pale+'a0');
+
+    if (vessel.id === 'hammer') {
+      for(const y of [8, h*.48, h-8]) {
+        px(c,-15,y,4,4,'#513743');
+        px(c,11,y,4,4,'#513743');
+        px(c,-15,y,4,1,color.light);
+        px(c,11,y,4,1,color.mid);
+      }
+    }
+    if (readied || selected) {
+      c.globalAlpha = selected ? 1 : .44 + .48 * excite;
+      corner(c,vessel.submerged ? '#ffcf87' : color.pale,h,6,1);
+      c.globalAlpha = 1;
+    }
+    if (vessel.submerged && !readied) {
+      px(c,-10,h-3,Math.round(vessel.water/vessel.cap*20),2,'#ffe1a3');
+      for (let offset of [-6,6]) {
+        const y=h+3-(moment*17%6);
+        trace(c,'#f2bd8b',1,[[offset-2,y],[offset,y-2],[offset+2,y]]);
+      }
+    }
+    if (warning) {
+      const left = warning / Battle.WARN;
+      c.globalAlpha=.58+.41*excite;
+      corner(c,'#ff9a68',h,8,3);
+      px(c,-11,h,22*left,2,'#ffbd76');
+      for (const dim of [-1,1]) {
+        const x=dim*21;
+        px(c,x,h*0.25,1,h*.5,'#a85050');
+        shape(c,'#ff714e',[[x+dim*4,h*.5],[x,h*.5-4],[x-dim*4,h*.5],[x,h*.5+4]]);
+        px(c,x-1,h*.5-1,2,2,'#ffdd93');
+      }
+      c.globalAlpha=1;
+    }
+    if (protective) {
+      for (const side of [-1,1]) {
+        for(let y=9;y<h-6;y+=5) {
+          const level=1-y/h;
+          px(c,side*17,y,2,2,level<=protective ? '#dcc0f2' : '#6f507b');
+        }
+      }
+    }
+    if (mist.tap) {
+      c.globalAlpha=Math.min(.6,Math.abs(mist.tap)*.23);
+      corner(c,'#fff4ce',h,5,0);
+      c.globalAlpha=1;
+    }
+    c.restore();
+  }
+
+  return {heart,pot};
+})();

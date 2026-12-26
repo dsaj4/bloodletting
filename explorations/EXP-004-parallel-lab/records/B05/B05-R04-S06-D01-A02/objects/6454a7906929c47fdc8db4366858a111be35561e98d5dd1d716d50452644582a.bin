@@ -1,0 +1,175 @@
+"use strict";
+/*
+ * This encounter has only four vessels, no shared edges, and a single feed per heart.
+ * A litre holds 720 subunits. At 120 Hz the pump, both branches, secondary
+ * overflow and submerged intakes all have integral rates. Time is never dropped.
+ */
+const HZ = 120, UNIT = 720;
+const litres = v => v / UNIT;
+const positions = [
+  {side:0, x:344,y:316, w:84,h:84, cap:4, lip:40, base:30, name:'凝血护盾杯'},
+  {side:0, x:260,y:484, w:84,h:84, cap:4, lip:20, base:10, name:'分流血刃杯'},
+  {side:0, x:428,y:484, w:84,h:84, cap:4, lip:20, base:10, name:'震响碎铃杯'},
+  {side:1, x:936,y:358, w:84,h:168,cap:8, lip:40, base:20, name:'重击骨锤'}
+];
+const CENTER=[344,936], CEILING=190, FLOOR=610, STEP=84;
+class Circuit {
+  constructor(emit=()=>{}) {
+    this.emit=emit;
+    this.reset();
+  }
+  reset() {
+    this.n=0;
+    this.phase='idle';
+    this.heart=[60*UNIT,60*UNIT];
+    this.pool=[0,0];
+    this.cups=positions.map((cfg,id)=>({...cfg, id, limit:cfg.cap*UNIT, v:0, wet:false, used:0}));
+    this.shield=0; this.shieldEnd=0; this.immuneEnd=0;
+    this.strikeAt=0;
+    this.stats={interrupted:0, spilled:0, absorbed:0, attacks:0, blade:0, bell:0, hits:0};
+    this.ending='';
+  }
+  start() {
+    this.reset();
+    this.phase='run';
+    this.send('start');
+  }
+  get time(){return this.n/HZ}
+  full(i){return this.cups[i].v===this.cups[i].limit}
+  splits(i) {
+    if (this.phase!=='run' || !this.full(i) || this.cups[i].wet) return false;
+    return i===0 || i===3 || (this.full(0) && !this.cups[0].wet);
+  }
+  send(type, data={}){this.emit({type, at:this.time, ...data})}
+  // Update flags even between successive clicks within one clock step.
+  refresh() {
+    for (const c of this.cups) {
+      const p=this.pool[c.side];
+      if (!c.wet && p>=c.lip*UNIT) {
+        c.wet=true;
+        this.send('submerge',{id:c.id});
+      } else if (c.wet && (p<c.base*UNIT || p===0)) c.wet=false;
+    }
+  }
+  feed(c, units) {
+    if(c.wet) {
+      this.pool[c.side]+=units;
+      return 0;
+    }
+    const taken=Math.min(c.limit-c.v,units);
+    c.v+=taken;
+    return units-taken;
+  }
+  // Submerged intakes share one pool; the 10 L bottom margin in this
+  // particular layout always exceeds their combined demand in one step.
+  siphon(side) {
+    let required=0;
+    for (const c of this.cups) if (c.side===side && c.wet)
+      required+=Math.min(c.limit-c.v,c.limit/(3*HZ));
+    if (!required) return;
+    const scale=Math.min(1,this.pool[side]/required);
+    for (const c of this.cups) if(c.side===side && c.wet)
+      c.v+=Math.min(c.limit-c.v,c.limit/(3*HZ))*scale;
+    this.pool[side]-=required*scale;
+  }
+  release(c) {
+    const wet=c.wet;
+    if (!wet) this.pool[c.side]+=c.v;
+    c.v=0; c.wet=false; ++c.used;
+    this.send('drain',{id:c.id, wet});
+  }
+  finish(cause) {
+    if (this.heart[0]>0 && this.heart[1]>0) return false;
+    const win=this.heart[0]>0;
+    this.phase=win?'win':'loss';
+    this.ending=cause;
+    this.strikeAt=0;
+    this.send('end',{win});
+    return true;
+  }
+  click(id) {
+    if (this.phase!=='run' || id<0 || id>2) return false;
+    const c=this.cups[id];
+    if (!this.full(id)) {
+      this.send('tap',{id});
+      return false;
+    }
+    this.release(c);
+    if (id===0) {
+      this.shield=Math.min(30,this.shield+7);
+      this.shieldEnd=this.n+3*HZ;
+      this.send('guard',{total:this.shield});
+    } else {
+      const dmg=id===1?5:2;
+      this.stats[id===1?'blade':'bell']+=Math.min(dmg,litres(this.heart[1]));
+      this.heart[1]=Math.max(0,this.heart[1]-dmg*UNIT);
+      if (id===2) {
+        const target=this.cups[3];
+        const spill=this.immuneEnd>this.n ? 0 : Math.min(3*UNIT,target.v);
+        const stopped=!!this.strikeAt && spill>0;
+        if (spill>0) {
+          this.stats.spilled+=litres(spill);
+          this.stats.interrupted+=Number(stopped);
+          target.v-=spill;
+          this.pool[1]+=spill;
+          this.strikeAt=0;
+          this.immuneEnd=this.n+3*HZ;
+        }
+        this.send('shock',{spill:litres(spill),stopped});
+      }
+      this.send('slash',{id,dmg});
+    }
+    this.refresh();
+    this.finish(id===1?'血刃击破敌心':'震杯击破敌心');
+    return true;
+  }
+  hammer() {
+    this.release(this.cups[3]);
+    this.strikeAt=0;
+    const absorb=Math.min(14,this.shield);
+    const dmg=14-absorb;
+    this.shield-=absorb;
+    if (!this.shield) this.shieldEnd=0;
+    ++this.stats.attacks;
+    this.stats.absorbed+=absorb;
+    this.stats.hits+=Math.min(dmg,litres(this.heart[0]));
+    this.heart[0]=Math.max(0,this.heart[0]-dmg*UNIT);
+    this.send('smash',{absorb,dmg});
+    this.refresh();
+    this.finish('骨锤击破我心');
+  }
+  step() {
+    if(this.phase!=='run') return;
+    ++this.n;
+    if (this.shield && this.n>=this.shieldEnd) {
+      this.shield=0;
+      this.send('fade');
+    }
+    const c=this.cups;
+    const before=(+this.full(0)) | (+this.full(1)<<1) | (+this.full(2)<<2) | (+this.full(3)<<3);
+    // Both heart outflows settle together. There is no travel-time resource.
+    const a=Math.min(this.heart[0],2*UNIT/HZ);
+    const b=Math.min(this.heart[1],2*UNIT/HZ);
+    this.heart[0]-=a; this.heart[1]-=b;
+    const split=this.feed(c[0],a)/2;
+    const tails=this.feed(c[1],split)+this.feed(c[2],split);
+    const bypass=this.feed(c[3],b);
+    this.pool[0]+=tails; this.pool[1]+=bypass;
+    this.refresh();
+    this.siphon(0);this.siphon(1);
+    this.refresh();
+    if(this.finish(!this.heart[0] && !this.heart[1]?'同时流干，判负':!this.heart[0]?'我方心血流干':'敌方心血流干')) return;
+    for (let i=0;i<3;i++)
+      if (!(before&(1<<i)) && this.full(i)) this.send('ready',{id:i});
+    if (this.full(3) && !this.strikeAt) {
+      this.strikeAt=this.n+HZ*1.5;
+      this.send('alarm');
+    }
+    if (this.strikeAt && this.n>=this.strikeAt) this.hammer();
+  }
+  to(seconds) {
+    const target=Math.max(0,Math.floor(seconds*HZ+1e-7));
+    while(this.n<target && this.phase==='run') this.step();
+  }
+}
+if(typeof module!=='undefined') module.exports={Circuit,HZ,litres};

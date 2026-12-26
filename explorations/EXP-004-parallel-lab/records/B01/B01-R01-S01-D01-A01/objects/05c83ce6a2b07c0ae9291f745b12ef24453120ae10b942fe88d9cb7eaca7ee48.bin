@@ -1,0 +1,418 @@
+#pragma once
+#include <windows.h>
+#include <GL/gl.h>
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <algorithm>
+#include <initializer_list>
+namespace ink {
+using std::max; using std::min;
+using U=uint32_t;
+constexpr float PI=3.14159265f, TAU=2*PI;
+constexpr int W=1600,H=900,X=W/2,Y=H/2;
+constexpr U BLACK=0x06060a, INK=0x0d0e15, SOOT=0x22212b, DARK=0x393540, GRAY=0x7d7a78, SILVER=0xb9bcc0, WHITE=0xfff7e5, BONE=0xddd0b8, GOLD=0xdcb176, RUST=0x845443, RED=0xed1634, LIGHT=0xff7359, VIOLET=0xb08ad7, ICE=0xcef2ff;
+inline float sat(float f){return max(0.f,min(1.f,f));}
+inline float lerp(float a,float b,float t){return a+(b-a)*t;}
+inline float sq(float f){return f*f;}
+inline U mix(U a,U b,float t){
+    t=sat(t);
+    U q=0;
+    for(int i=0;i<=16;i+=8)q|=U(lerp(float((a>>i)&255),float((b>>i)&255),t)+.5f)<<i;
+    return q;
+}
+inline float noise(int seed){
+    U a=seed; a^=a>>16;a*=0x7feb352d;a^=a>>15;a*=0x846ca68b;a^=a>>16;
+    return (a&0xffff)/65535.f;
+}
+struct P{
+    float x{},y{},z{};
+    constexpr P()=default;
+    constexpr P(float a,float b,float c=0):x(a),y(b),z(c){}
+    P operator+(P b)const{return {x+b.x,y+b.y,z+b.z};}
+    P operator-(P b)const{return {x-b.x,y-b.y,z-b.z};}
+    P operator*(float f)const{return {x*f,y*f,z*f};}
+};
+inline P unit(P a){return a*(1.f/sqrtf(max(.00001f,a.x*a.x+a.y*a.y+a.z*a.z)));}
+inline P cross(P a,P b){return {a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};}
+inline P offset(float angle,float r,float ry=-1){return {cosf(angle)*r,sinf(angle)*(ry<0?r:ry),0};}
+inline P bez(P a,P b,P c,P d,float t){
+    float s=1-t;return a*(s*s*s)+b*(3*t*s*s)+c*(3*t*t*s)+d*(t*t*t);
+}
+constexpr P Z={0,0,1};
+struct Color{
+    uint8_t r,g,b,a;
+    Color()=default;
+    Color(U col,float a=1):r(col>>16),g(col>>8),b(col),a(uint8_t(sat(a)*255+.5f)){}
+};
+enum Mat{ flat,ivory,glass,meat,ruby,metal,halo,world,arcLight,etch,shade };
+struct Vertex{P p,n;Color c;float m;};
+inline Vertex* v=nullptr;
+inline int n=0, peak=0;
+inline Vertex lamps[12288]; inline int lampsUsed=0;
+constexpr int limit=1350000;
+inline Vertex vertex(P p,P normal,Color c,int m){return {p,normal,c,(float)m};}
+inline Vertex vertex(P p,Color c){return {p,Z,c,0};}
+inline void tri(Vertex a,Vertex b,Vertex c){if(n+3>limit)return;v[n++]=a;v[n++]=b;v[n++]=c;}
+inline void quad(Vertex a,Vertex b,Vertex c,Vertex d){tri(a,b,c);tri(c,d,a);}
+inline void face(P a,P b,P c,U col,float op=1){Color t(col,op);tri(vertex(a,t),vertex(b,t),vertex(c,t));}
+inline void panel(P a,P b,P c,P d,U col,float op=1,int m=flat){
+    Color t(col,op);quad(vertex(a,Z,t,m),vertex(b,Z,t,m),vertex(c,Z,t,m),vertex(d,Z,t,m));
+}
+inline void box(float x,float y,float w,float h,float z,U col,float op=1,int m=flat){
+    panel({x,y,z},{x+w,y,z},{x+w,y+h,z},{x,y+h,z},col,op,m);
+}
+inline void line(P a,P b,float w,U c,float op=1,int m=flat){
+    P r=unit({a.y-b.y,b.x-a.x})*(w*.5f);
+    panel(a-r,a+r,b+r,b-r,c,op,m);
+}
+inline void dot(P a,float w,U c,float op=1){
+    box(a.x-w*.5f,a.y-w*.5f,w,w,a.z,c,op);
+}
+inline void kite(P p,float w,float h,U c,float op=1){
+    panel(p+P(0,-h),p+P(w,0),p+P(0,h),p+P(-w,0),c,op);
+}
+inline void star(P p,float w,float h,U c,float op=1){
+    kite(p,w,w*.14f,c,op);kite(p,h*.14f,h,c,op);
+}
+inline void glow(P p,float a,float b,U c,float op,int m=halo){
+    Color t(c,op);
+    auto u=[&](float x,float y){return vertex(p+P(a*x,b*y),{x,y,0},t,m);};
+    if(lampsUsed+6>12288)return;
+    for(auto s:{u(-1,-1),u(1,-1),u(1,1),u(1,1),u(-1,1),u(-1,-1)})lamps[lampsUsed++]=s;
+}
+inline void ring(P p,float r,float ry,float w,U c,float op=1,float a=0,float b=TAU,int count=64){
+    P prev=p+offset(a,r,ry);
+    for(int k=1;k<=count;++k){P cur=p+offset(lerp(a,b,float(k)/count),r,ry);line(prev,cur,w,c,op);prev=cur;}
+}
+inline void streak(P a,P b,P c,P d,float x,float y,U col,float op=1,int pieces=18){
+    P prev=a;
+    for(int i=1;i<=pieces;i++){
+        float f=i/float(pieces);P cur=bez(a,b,c,d,f);
+        line(prev,cur,lerp(x,y,f),col,op);prev=cur;
+    }
+}
+inline void sphere(P p,P r,U col,int m=ivory,float op=1,float rot=0,int seg=18,int rows=9){
+    Color c(col,op);float cr=cosf(rot),sr=sinf(rot);
+    Vertex old[65],cur[65];
+    for(int i=0;i<=rows;i++){
+        float lat=i*PI/rows;float sp=sinf(lat);
+        for(int j=0;j<=seg;j++){
+            float lon=j*TAU/seg; P normal={sp*cosf(lon),-cosf(lat),sp*sinf(lon)};
+            P u={normal.x*r.x,normal.y*r.y,normal.z*r.z};
+            auto twist=[&](P z){return P(z.x*cr-z.y*sr,z.x*sr+z.y*cr,z.z);};
+            P nn=unit({normal.x/r.x,normal.y/r.y,normal.z/r.z});
+            cur[j]=vertex(p+twist(u),twist(nn),c,m);
+            if(i&&j)quad(old[j-1],old[j],cur[j],cur[j-1]);
+        }
+        std::copy(cur,cur+seg+1,old);
+    }
+}
+// Sweep circular sections with transported normals along 3-D curves.
+template<class Center,class Radius>
+inline void tube(Center path,Radius radius,U tint,int m=ivory,int count=16,int sides=9,float op=1){
+    Vertex old[33],cur[33];
+    Color c(tint,op);P lateral;
+    for(int i=0;i<=count;++i){
+        float f=float(i)/count,dt=.2f/count;
+        P p=path(f),dir=unit(path(min(1.f,f+dt))-path(max(0.f,f-dt)));
+        if(i==0)lateral=unit(cross(fabsf(dir.z)<.98f?Z:P(1,0,0),dir));
+        P up=unit(cross(dir,lateral));lateral=unit(cross(up,dir));
+        float rad=radius(f);
+        for(int j=0;j<=sides;j++){
+            float t=TAU*j/sides;P normal=lateral*cosf(t)+up*sinf(t);
+            cur[j]=vertex(p+normal*rad,normal,c,m);
+            if(i&&j)quad(old[j-1],old[j],cur[j],cur[j-1]);
+        }
+        std::copy(cur,cur+sides+1,old);
+    }
+}
+inline void horn(P a,P b,P c,P d,float x,float y,U col,int m=ivory,int count=14,int sides=8,float op=1){
+    tube([&](float t){return bez(a,b,c,d,t);},[&](float f){return lerp(x,y,f);},col,m,count,sides,op);
+}
+inline void wire(P a,P b,float w,U col,int m=ivory,int sides=8,float op=1){
+    tube([&](float f){return a+(b-a)*f;},[&](float){return w;},col,m,1,sides,op);
+}
+// A turned 3-D surface. Each ring can move off centre, squeeze, or develop ribs.
+struct Lathe{float y,r,rz,dx=0,dz=0;};
+inline void turn(P p,std::initializer_list<Lathe> profile,U tint,int m=ivory,float op=1,int seg=28,float flutes=0,float tilt=.12f){
+    int rows=(int)profile.size();
+    Vertex old[97],cur[97]; Color c(tint,op);
+    auto get=[&](int i,float th){
+        auto r=profile.begin()[i]; float k=1+flutes*cosf(th*12);
+        return P(r.dx+cosf(th)*r.r*k,r.y+sinf(th)*r.rz*tilt,r.dz+sinf(th)*r.rz*k);
+    };
+    for(int i=0;i<rows;i++){
+        for(int j=0;j<=seg;j++){
+            float t=j*TAU/seg;
+            P a=get(i,t+.01f)-get(i,t-.01f);
+            P b=get(min(i+1,rows-1),t)-get(max(i-1,0),t);
+            cur[j]=vertex(p+get(i,t),unit(cross(b,a)),c,m);
+            if(i&&j)quad(old[j-1],old[j],cur[j],cur[j-1]);
+        }
+        std::copy(cur,cur+seg+1,old);
+    }
+}
+using ShaderSource=const char*;
+#define GLPROC(name,ret,...) using T##name=ret (WINAPI*)(__VA_ARGS__);inline T##name name;
+GLPROC(glGenBuffers,void,GLsizei,GLuint*)
+GLPROC(glBindBuffer,void,GLenum,GLuint)
+GLPROC(glBufferData,void,GLenum,ptrdiff_t,const void*,GLenum)
+GLPROC(glCreateShader,GLuint,GLenum)
+GLPROC(glShaderSource,void,GLuint,int,const char* const*,const int*)
+GLPROC(glCompileShader,void,GLuint)
+GLPROC(glGetShaderiv,void,GLuint,GLenum,GLint*)
+GLPROC(glGetShaderInfoLog,void,GLuint,int,int*,char*)
+GLPROC(glCreateProgram,GLuint)
+GLPROC(glAttachShader,void,GLuint,GLuint)
+GLPROC(glLinkProgram,void,GLuint)
+GLPROC(glGetProgramiv,void,GLuint,GLenum,GLint*)
+GLPROC(glGetProgramInfoLog,void,GLuint,int,int*,char*)
+GLPROC(glUseProgram,void,GLuint)
+GLPROC(glGetUniformLocation,GLint,GLuint,const char*)
+GLPROC(glUniform4f,void,int,float,float,float,float)
+GLPROC(glUniform1i,void,int,int)
+GLPROC(wglSwapIntervalEXT,BOOL,int)
+#undef GLPROC
+inline GLuint scene,post,screen;
+inline bool loadGL(){
+#define LOAD(name) name=(T##name)wglGetProcAddress(#name);if(!name)return false;
+    LOAD(glBindBuffer) LOAD(glGenBuffers) LOAD(glBufferData)
+    LOAD(glCreateShader) LOAD(glShaderSource) LOAD(glCompileShader)
+    LOAD(glGetShaderiv) LOAD(glGetShaderInfoLog) LOAD(glCreateProgram)
+    LOAD(glAttachShader) LOAD(glLinkProgram) LOAD(glGetProgramiv)
+    LOAD(glGetProgramInfoLog) LOAD(glUseProgram) LOAD(glGetUniformLocation)
+    LOAD(glUniform4f) LOAD(glUniform1i)
+#undef LOAD
+    wglSwapIntervalEXT=(TwglSwapIntervalEXT)wglGetProcAddress("wglSwapIntervalEXT");
+    v=(Vertex*)VirtualAlloc(nullptr,sizeof(Vertex)*limit,MEM_RESERVE|MEM_COMMIT,PAGE_READWRITE);
+    return v!=nullptr;
+}
+inline GLuint shader(const char* vs,const char* fs){
+    int ok; char error[2048];
+    GLuint p=glCreateProgram();
+    for(int j:{0,1}){
+        GLuint s=glCreateShader(j?0x8B30:0x8B31);
+        glShaderSource(s,1,j?&fs:&vs,nullptr);glCompileShader(s);glGetShaderiv(s,0x8B81,&ok);
+        if(!ok){glGetShaderInfoLog(s,sizeof error,nullptr,error);fprintf(stderr,"%s\n",error);return 0;}
+        glAttachShader(p,s);
+    }
+    glLinkProgram(p);glGetProgramiv(p,0x8B82,&ok);
+    if(!ok){glGetProgramInfoLog(p,sizeof error,nullptr,error);fprintf(stderr,"%s\n",error);return 0;}
+    return p;
+}
+constexpr const char* vs=R"GLSL(
+#version 120
+varying vec3 P,N;
+varying vec4 C;
+varying float M;
+void main(){
+    P=gl_Vertex.xyz;
+    N=gl_Normal;
+    M=gl_MultiTexCoord0.x;
+    C=gl_Color;
+    gl_Position=gl_ModelViewProjectionMatrix*gl_Vertex;
+    gl_TexCoord[0]=gl_MultiTexCoord0;
+}
+)GLSL";
+constexpr const char* fs=R"GLSL(
+#version 120
+varying vec3 P,N;
+varying vec4 C;
+varying float M;
+uniform vec4 clock;
+uniform vec4 vitals;
+float hash(vec2 x){
+    vec3 p=fract(vec3(x.xyx)*vec3(.1031,.1030,.0973));
+    p+=dot(p,p.yzx+33.33);
+    return fract((p.x+p.y)*p.z);
+}
+float cutoff(float x){return clamp(x,0.,1.);}
+void main(){
+    float m=floor(M+.5);
+    float t=clock.x;
+    vec2 q=floor(gl_FragCoord.xy);
+    float speck=hash(q);
+    if(m==0.){gl_FragColor=C;return;}
+    if(m==6. || m==8.){
+        float f=dot(N.xy,N.xy);
+        float a=m==6.?pow(max(0.,1.-sqrt(f)),2.4):pow(max(0.,1.-abs(f-.84)*5.5),2.);
+        if(a<.002)discard;
+        gl_FragColor=vec4(C.rgb,C.a*a);return;
+    }
+    if(m==7.){
+        vec2 d=(P.xy-vec2(800.,440.))/vec2(800.,500.);
+        float grain=(speck-.5)*.011;
+        float ray=sin(atan(d.y,d.x)*117.)*.5+.5;
+        vec3 ink=vec3(.018,.017,.028)+vec3(.035,.031,.046)*max(0.,1.-dot(d,d));
+        ink+=grain+ray*.002;
+        gl_FragColor=vec4(ink,1.);return;
+    }
+    vec3 n=normalize(N+.000001);
+    vec3 light=normalize(vec3(-.51+.18*sin(t*2.1),-.75,.58+.08*cos(t*2.2)));
+    float facing=max(0.,n.z);
+    vec3 h=normalize(light+vec3(0.,0.,1.));
+    float key=dot(n,light);
+    float rim=pow(1.-abs(n.z),2.);
+    float flash=max(0.,dot(n,h));
+    float hand=sin(q.y*.21+q.x*.09)*.24;
+    float hatch=fract((q.x+q.y+floor(P.z*.13)+hand)*.333);
+    float hatch2=fract((q.x-q.y+floor(P.z*.08))*.25);
+    float scratch=step(.59,hatch)*step(.16,speck);
+    float cut=step(.7,hatch2)*step(.27,speck);
+    float slope=key*.5+.5;
+    vec3 c=C.rgb; float alpha=C.a;
+    if(m==9.){
+        c*=.64+.35*scratch+speck*.12;
+    }else if(m==10.){
+        c*=.86+speck*.12+.05*scratch;
+    }else if(m==1.||m==5.){
+        float line=step(.42,slope+.18*scratch-.11*cut);
+        float s=.09+.34*step(.66,slope)+.28*step(.83,slope)+.16*line;
+        s+=scratch*(.10+.18*line)-.17*cut*step(slope,.79)+speck*.05;
+        float spec=step(.955,flash)*.24+step(.985,flash)*.3;
+        if(m==5.){
+            float stripe=abs(dot(n,normalize(vec3(.94,.18,-.2))));
+            s*=.57+step(.81,stripe)*.62;
+            spec+=step(.88,flash)*.32+step(.912,stripe)*.27;
+        }
+        c=c*max(.065,s)+vec3(.84,.86,.97)*rim*.44+spec;
+    }else if(m==2.){
+        // Billet glass. Discrete Fresnel bands, segmented glints and a dark lip.
+        float vein=sin(P.y*.078+P.x*.035+t*.6);
+        float strip=abs(n.x*.82+n.y*.57+n.z*.1);
+        float hit=step(.815,strip)*step(-.55,vein);
+        float bar=step(.97,abs(n.x*.61-n.y*.66+n.z*.39));
+        float high=step(.91,flash)+.64*hit+.78*bar;
+        c=c*(.13+.18*slope+.08*cut+.60*rim)+vec3(.93,.95,.98)*high;
+        alpha*=cutoff(.18+.35*slope+rim+high);
+    }else if(m==3.){
+        float sine=sin(q.x*.24+q.y*.09+P.z*.31);
+        float sine2=step(.25,fract((q.x-q.y+.7*sine)*.33));
+        float s=.09+.18*step(.48,slope)+.33*step(.69,slope)+.26*step(.86,slope);
+        s+=.16*sine2*step(.43,slope)-.11*cut+speck*.07;
+        c=c*s+vec3(.12,.00,.07)*rim;
+        c+=vec3(.42,.165,.11)*step(.79,slope)*scratch;
+        c+=vec3(.76,.55,.44)*step(.97,flash)*sine2;
+        c+=vec3(.5,.08,.06)*step(.78,rim);
+        float life=P.x<800.?vitals.x:vitals.y;
+        float fade=smoothstep(0.,.58,life);
+        float edge=smoothstep(1.-life-.10,1.-life+.05,P.y/178.);
+        float brightness=clamp(.20+.50*life+.48*edge,.2,1.);
+        c=mix(vec3(dot(c,vec3(.31,.52,.17)))*vec3(.74,.76,.89),c,fade)*brightness;
+        if(life<=0.)c*=.63;
+    }else if(m==4.){
+        float streak=sin(P.x*.22+sin(P.y*.044-t*7.)*.8+t*1.1);
+        c=c*(.29+.59*slope+.19*streak+.14*scratch);
+        c*=1.-.34*step(.58,n.x);
+        c+=vec3(.61,.11,.06)*step(.67,-n.x)*step(.19,streak);
+        c+=vec3(.23,.055,.023)*step(.89,streak)+vec3(.49,.25,.15)*step(.94,flash);
+        c+=vec3(.32,.05,.06)*rim;
+    }
+    float bell=clock.w*max(0.,1.-distance(P.xy,vec2(1175.,435.))/255.);
+    c+=vec3(.24,.013,.005)*bell*slope;
+    gl_FragColor=vec4(c,alpha);
+}
+)GLSL";
+constexpr const char* fsPost=R"GLSL(
+#version 120
+uniform sampler2D tex;
+uniform vec4 clock;
+void main(){
+    vec2 uv=gl_TexCoord[0].xy;
+    vec2 p=vec2(1./800.,1./450.);
+    vec3 c=texture2D(tex,uv).rgb;
+    vec3 b=vec3(0.);
+    for(int i=1;i<=3;++i){
+        vec2 k=p*float(i*i);
+        b+=texture2D(tex,uv+vec2(k.x,0.)).rgb;
+        b+=texture2D(tex,uv-vec2(k.x,0.)).rgb;
+        b+=texture2D(tex,uv+vec2(0.,k.y)).rgb;
+        b+=texture2D(tex,uv-vec2(0.,k.y)).rgb;
+    }
+    b/=12.;
+    c+=max(vec3(0.),b-vec3(.18,.25,.26))*vec3(.28,.19,.17);
+    vec2 d=uv*2.-1.;
+    c*=1.-.11*dot(d,d);
+    c+=vec3(.20,.015,.019)*pow(dot(d,d)*.55,2.)*clock.y;
+    gl_FragColor=vec4(c,1.);
+}
+)GLSL";
+inline bool init(){
+    if(!loadGL())return false;
+    scene=shader(vs,fs); post=shader(vs,fsPost);
+    if(!scene||!post)return false;
+    glGenTextures(1,&screen);glBindTexture(GL_TEXTURE_2D,screen);
+    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,0x812F);
+    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,0x812F);
+    glTexImage2D(GL_TEXTURE_2D,0,GL_RGB,X,Y,0,GL_RGB,GL_UNSIGNED_BYTE,nullptr);
+    glMatrixMode(GL_PROJECTION);glLoadIdentity();glOrtho(0,W,H,0,-1000,1000);
+    glMatrixMode(GL_MODELVIEW);glLoadIdentity();
+    glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
+    glDepthFunc(GL_LEQUAL); glClearColor(.015f,.012f,.02f,1);
+    return true;
+}
+inline void submit(Vertex* base,int count){
+    if(!count)return;
+    auto at=[&](size_t offset){return (const void*)((uintptr_t)base+offset);};
+    glEnableClientState(GL_VERTEX_ARRAY);
+    glEnableClientState(GL_COLOR_ARRAY);
+    glEnableClientState(GL_NORMAL_ARRAY);
+    glEnableClientState(GL_TEXTURE_COORD_ARRAY);
+    glVertexPointer(3,GL_FLOAT,sizeof(Vertex),at(offsetof(Vertex,p)));
+    glNormalPointer(GL_FLOAT,sizeof(Vertex),at(offsetof(Vertex,n)));
+    glColorPointer(4,GL_UNSIGNED_BYTE,sizeof(Vertex),at(offsetof(Vertex,c)));
+    glTexCoordPointer(1,GL_FLOAT,sizeof(Vertex),at(offsetof(Vertex,m)));
+    glDrawArrays(GL_TRIANGLES,0,count);
+    glDisableClientState(GL_VERTEX_ARRAY);
+    glDisableClientState(GL_COLOR_ARRAY);
+    glDisableClientState(GL_NORMAL_ARRAY);
+    glDisableClientState(GL_TEXTURE_COORD_ARRAY);
+}
+inline void flush(){
+    submit(v,n);
+    peak=max(peak,n); n=0;
+    // Transparent light volumes sample scene depth, but may not occlude later strokes.
+    if(lampsUsed){
+        glDepthMask(GL_FALSE); submit(lamps,lampsUsed); glDepthMask(GL_TRUE); lampsUsed=0;
+    }
+}
+template<class F> inline void permanent(F generate){
+    static GLuint stored=0; static int count=0;
+    flush();
+    if(!stored){
+        generate();count=n; n=0;
+        glGenBuffers(1,&stored);glBindBuffer(0x8892,stored);
+        glBufferData(0x8892,sizeof(Vertex)*count,v,0x88e4);
+    }
+    glBindBuffer(0x8892,stored);submit(nullptr,count);glBindBuffer(0x8892,0);
+}
+inline float frameTime=0,shock=0;
+inline void begin(float t,float intensity,float warning,float health1,float health2){
+    frameTime=t;shock=intensity;
+    glViewport(0,0,X,Y);glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
+    glEnable(GL_DEPTH_TEST);glUseProgram(scene);
+    glUniform4f(glGetUniformLocation(scene,"clock"),t,intensity,0,warning);
+    glUniform4f(glGetUniformLocation(scene,"vitals"),health1,health2,0,0);
+    box(0,0,W,H,-950,BLACK,1,world);
+}
+inline void compose(int width,int height){
+    flush();
+    glDisable(GL_DEPTH_TEST);glBindTexture(GL_TEXTURE_2D,screen);
+    glCopyTexSubImage2D(GL_TEXTURE_2D,0,0,0,0,0,X,Y);
+    glClear(GL_COLOR_BUFFER_BIT);
+    int u=min(width,height*16/9),h=u*9/16;
+    glViewport((width-u)/2,(height-h)/2,u,h);
+    glUseProgram(post);
+    glUniform1i(glGetUniformLocation(post,"tex"),0);
+    glUniform4f(glGetUniformLocation(post,"clock"),frameTime,shock,0,0);
+    glBegin(GL_QUADS);
+    glTexCoord2f(0,1);glVertex2f(0,0);
+    glTexCoord2f(1,1);glVertex2f(W,0);
+    glTexCoord2f(1,0);glVertex2f(W,H);
+    glTexCoord2f(0,0);glVertex2f(0,H);
+    glEnd();glUseProgram(0);
+}
+} // namespace ink

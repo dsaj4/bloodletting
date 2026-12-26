@@ -1,0 +1,1174 @@
+(function (root) {
+  "use strict";
+
+  const TAU = 2 * Math.PI;
+  const WIDTH = 1440, HEIGHT = 810;
+  const X = { player: -4.16, enemy: 4.16 };
+  const CELL = .78, SILL = .85, TOP = SILL + 5 * CELL;
+  const CAM = [0, 6.48, 18], AT = [0, 3.63, 0];
+  const BLEND = { oxidized: "#3d4441", gun: "#242926", bronze: "#745333", copper: "#bd8953",
+    silver: "#c1a483", ivory: "#e5d2ac", pearl: "#e4e6c2", ember: "#fa694d", red: "#de353a",
+    arterial: "#ed4239", shield: "#f5deb4", chime: "#c699ff", blade: "#f16a68", hammer: "#fc754f" };
+
+  const vec = {
+    add: (a, b) => [a[0]+b[0],a[1]+b[1],a[2]+b[2]],
+    sub: (a, b) => [a[0]-b[0],a[1]-b[1],a[2]-b[2]],
+    mul: (a, s) => [a[0]*s,a[1]*s,a[2]*s],
+    dot: (a, b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2],
+    cross: (a,b) => [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],
+    unit: a => { const n = Math.hypot(...a) || 1; return [a[0]/n,a[1]/n,a[2]/n]; }
+  };
+  const mix = (a,b,t) => a+(b-a)*t;
+  const clamp = (n,low,high) => Math.min(high,Math.max(low,n));
+  const lerp3 = (a,b,t) => [mix(a[0],b[0],t),mix(a[1],b[1],t),mix(a[2],b[2],t)];
+  const fract = n => n-Math.floor(n);
+  const palette = new Map();
+  const rgb = value => {
+    if (!palette.has(value)) palette.set(value, [1,3,5].map(start => parseInt(value.slice(start,start+2),16)/255));
+    return palette.get(value);
+  };
+
+  function multiply(a,b) {
+    const out = new Float32Array(16);
+    for (let col=0;col<4;col++) for (let row=0;row<4;row++) {
+      out[col*4+row] = a[row]*b[col*4] + a[4+row]*b[col*4+1] + a[8+row]*b[col*4+2] + a[12+row]*b[col*4+3];
+    }
+    return out;
+  }
+
+  function transform([x,y,z], [w,h,d], [rx,ry,rz] = [0,0,0]) {
+    const ax = Math.cos(rx), bx = Math.sin(rx), ay = Math.cos(ry), by = Math.sin(ry);
+    const az = Math.cos(rz), bz = Math.sin(rz);
+    return new Float32Array([
+      w*ay*az, w*(ax*bz+bx*by*az), w*(bx*bz-ax*by*az), 0,
+      -h*ay*bz, h*(ax*az-bx*by*bz), h*(bx*az+ax*by*bz), 0,
+      d*by, -d*bx*ay, d*ax*ay, 0,
+      x,y,z,1
+    ]);
+  }
+
+  function normalMatrix(matrix) {
+    const a = matrix.subarray(0,3), b = matrix.subarray(4,7), c = matrix.subarray(8,11);
+    const x = vec.cross(b,c), y = vec.cross(c,a), z = vec.cross(a,b);
+    const determinant = vec.dot(a,x) || 1;
+    return new Float32Array([...x,...y,...z].map(v => v/determinant));
+  }
+
+  function camera() {
+    const forward = vec.unit(vec.sub(CAM,AT));
+    const right = vec.unit(vec.cross([0,1,0],forward));
+    const up = vec.cross(forward,right);
+    const view = new Float32Array([
+      right[0],up[0],forward[0],0,
+      right[1],up[1],forward[1],0,
+      right[2],up[2],forward[2],0,
+      -vec.dot(right,CAM),-vec.dot(up,CAM),-vec.dot(forward,CAM),1
+    ]);
+    const hx = 10.85, hy = hx * HEIGHT / WIDTH;
+    const ortho = new Float32Array([1/hx,0,0,0,0,1/hy,0,0,0,0,-2/60,0,0,0,-1,1]);
+    return multiply(ortho,view);
+  }
+
+  function vertex(sink, p, n, uv = [0,0]) { sink.push(...p,...n,...uv); }
+
+  function quad(sink, a,b,c,d,n) {
+    vertex(sink,a,n,[0,0]); vertex(sink,b,n,[1,0]); vertex(sink,c,n,[1,1]);
+    vertex(sink,a,n,[0,0]); vertex(sink,c,n,[1,1]); vertex(sink,d,n,[0,1]);
+  }
+
+  function octagon(w, d, cut) {
+    return [
+      [-w/2+cut,-d/2],[w/2-cut,-d/2],[w/2,-d/2+cut],[w/2,d/2-cut],
+      [w/2-cut,d/2],[-w/2+cut,d/2],[-w/2,d/2-cut],[-w/2,-d/2+cut]
+    ];
+  }
+
+  function boxGeometry(corner = .018, bevel = .075) {
+    const points = octagon(1,1,corner);
+    const rings = [[-.5,1-bevel],[-.5+bevel,1],[.5-bevel,1],[.5,1-bevel]];
+    const vertices = [];
+    const point = (p, ring) => [p[0]*ring[1],ring[0],p[1]*ring[1]];
+    for (let index = 0; index < points.length; index++) {
+      const a = points[index], b = points[(index+1)%points.length];
+      for (let row=0;row<rings.length-1;row++) {
+        const p=point(a,rings[row]), q=point(b,rings[row]), r=point(b,rings[row+1]), s=point(a,rings[row+1]);
+        quad(vertices,p,q,r,s,vec.unit(vec.cross(vec.sub(s,p),vec.sub(q,p))));
+      }
+      for (const [row,sign] of [[0,-1],[3,1]]) {
+        const n=[0,sign,0], ring=rings[row], p=point(a,ring), q=point(b,ring);
+        vertex(vertices,[0,ring[0],0],n,[.5,.5]); vertex(vertices,p,n,[p[0]+.5,p[2]+.5]); vertex(vertices,q,n,[q[0]+.5,q[2]+.5]);
+      }
+    }
+    return vertices;
+  }
+
+  function parametric(fn, rows, cols, cyclicRows = false, reverse = false) {
+    const result=[];
+    const calc = (u,v) => {
+      const p = fn(u,v);
+      const tangentU = vec.sub(fn(u+.002,v),fn(u-.002,v));
+      const tangentV = vec.sub(fn(u,v+.002),fn(u,v-.002));
+      const normal = vec.unit(vec.mul(vec.cross(tangentU,tangentV), reverse ? -1 : 1));
+      return { p, normal, uv:[v,u] };
+    };
+    const grid=[];
+    for (let row=0;row<=rows;row++) {
+      const v = !cyclicRows && row===0 ? .0001 : !cyclicRows && row===rows ? .9999 : row/rows;
+      grid.push(Array.from({length:cols+1},(_,col)=>calc(v,col/cols)));
+    }
+    for (let row=0;row<rows;row++) for (let col=0;col<cols;col++) {
+      const a = grid[row][col], b=grid[row][col+1], c=grid[row+1][col+1], d=grid[row+1][col];
+      for (const v of [a,b,c,a,c,d]) vertex(result,v.p,v.normal,v.uv);
+    }
+    return result;
+  }
+
+  function sphereGeo(rows=20,cols=30) {
+    return parametric((u,v) => {
+      const p = u*Math.PI, t=v*TAU;
+      return [Math.sin(p)*Math.cos(t)*.5, Math.cos(p)*.5, Math.sin(p)*Math.sin(t)*.5];
+    },rows,cols,false,true);
+  }
+
+  function heartPoint(u,v) {
+    const phi = clamp(u,.00001,.99999)*Math.PI;
+    const angle = v*TAU;
+    const y = Math.cos(phi);
+    const rad = Math.sin(phi);
+    const front = Math.sin(angle);
+    const right = Math.cos(angle);
+    const lobe = .09*Math.cos(angle*2+.4)*rad + .04*Math.sin(3*angle+.6)*rad;
+    const crease = Math.exp(-Math.pow((front-.96)/.16,2)) * Math.sin(5*u) * .06;
+    const width = (.66 + y*.15 + lobe)*rad;
+    return [
+      width * right - .34*Math.pow((1-y)*.5,1.65),
+      y*.86 + .095*right*rad,
+      (.49 + .05*y + lobe - crease)*rad*front + .06*y
+    ];
+  }
+
+  function torusGeo(inner = .028, radial=56, cross=8) {
+    return parametric((u,v) => {
+      const circle=u*TAU, section=v*TAU;
+      const distance = .5+inner*Math.cos(section);
+      return [Math.cos(circle)*distance,inner*Math.sin(section),Math.sin(circle)*distance];
+    },radial,cross,true,true);
+  }
+
+  function sampleLine(points, segments) {
+    const at = i => points[clamp(i,0,points.length-1)];
+    return Array.from({length:segments+1},(_,index)=>{
+      const offset = (points.length-1)*index/segments, base=Math.min(points.length-2,Math.floor(offset));
+      const a=at(base-1),b=at(base),c=at(base+1),d=at(base+2),t=offset-base;
+      return b.map((_,k)=>.5*(2*b[k]+(-a[k]+c[k])*t+(2*a[k]-5*b[k]+4*c[k]-d[k])*t*t+(-a[k]+3*b[k]-3*c[k]+d[k])*t*t*t));
+    });
+  }
+
+  function tubing(path,width,sides=10) {
+    const lines = [];
+    let axis = [0,0,1];
+    for (let i=0;i<path.length;i++) {
+      const tangent = vec.unit(vec.sub(path[Math.min(path.length-1,i+1)],path[Math.max(0,i-1)]));
+      let across = vec.cross(tangent,axis);
+      if (Math.hypot(...across)<.03) across = vec.cross(tangent,[0,1,0]);
+      across=vec.unit(across);
+      axis = vec.unit(vec.cross(across,tangent));
+      const v=i/(path.length-1), radius=typeof width==="function"?width(v):width;
+      const ring=[];
+      for(let side=0;side<=sides;side++) {
+        const a=TAU*side/sides;
+        const n=vec.add(vec.mul(axis,Math.cos(a)),vec.mul(across,Math.sin(a)));
+        ring.push({p:vec.add(path[i],vec.mul(n,radius)),n,uv:[side/sides,v]});
+      }
+      lines.push(ring);
+    }
+    const result=[];
+    for(let j=0;j<lines.length-1;j++) for(let i=0;i<sides;i++) {
+      const a=lines[j][i],b=lines[j][i+1],c=lines[j+1][i+1],d=lines[j+1][i];
+      for(const v of [a,b,c,a,c,d]) vertex(result,v.p,v.n,v.uv);
+    }
+    return result;
+  }
+
+  function lathe(profile, sides=20) {
+    const out = [];
+    for(let line=0;line<profile.length-1;line++) {
+      const [y,r]=profile[line], [yb,rb]=profile[line+1];
+      for(let side=0;side<sides;side++) {
+        const angleA=TAU*side/sides, angleB=TAU*(side+1)/sides;
+        const a=[Math.cos(angleA),Math.sin(angleA)], b=[Math.cos(angleB),Math.sin(angleB)];
+        const p=[a[0]*r,y,a[1]*r],q=[b[0]*r,y,b[1]*r],s=[a[0]*rb,yb,a[1]*rb],t=[b[0]*rb,yb,b[1]*rb];
+        quad(out,p,q,t,s,vec.unit(vec.cross(vec.sub(s,p),vec.sub(q,p))));
+      }
+    }
+    return out;
+  }
+
+  function plaqueShape(points, depth = .15) {
+    const result = [];
+    const mid = points.reduce((a,b)=>[a[0]+b[0]/points.length,a[1]+b[1]/points.length],[0,0]);
+    for (let index = 0; index < points.length; index++) {
+      const [x,y]=points[index],[u,v]=points[(index+1)%points.length];
+      const a=[x,y,-depth/2],b=[u,v,-depth/2],c=[u,v,depth/2],d=[x,y,depth/2];
+      quad(result,a,b,c,d,vec.unit([y-v,u-x,0]));
+      for (const side of [-1,1]) {
+        const z=side*depth/2, n=[0,0,side];
+        vertex(result,[...mid,z],n); vertex(result,[x,y,z],n); vertex(result,[u,v,z],n);
+      }
+    }
+    return result;
+  }
+
+  function plate(n=1, vertical=false) {
+    const out=[];
+    for(let y=0;y<n;y++) for(let x=0;x<n;x++) {
+      const xa=x/n-.5,xb=(x+1)/n-.5,ya=y/n-.5,yb=(y+1)/n-.5;
+      if (vertical) quad(out,[xa,ya,0],[xb,ya,0],[xb,yb,0],[xa,yb,0],[0,0,1]);
+      else quad(out,[xa,0,ya],[xa,0,yb],[xb,0,yb],[xb,0,ya],[0,1,0]);
+    }
+    return out;
+  }
+
+  const VS = "#version 300 es\n" + String.raw`
+    precision highp float;
+    layout(location=0) in vec3 position;
+    layout(location=1) in vec3 normal;
+    layout(location=2) in vec2 uv;
+    uniform mat4 vp, model;
+    uniform mat3 normals;
+    uniform float material, clock, slosh;
+    out vec3 world, N, local;
+    out vec2 st;
+    void main() {
+      vec4 p = model * vec4(position,1.);
+      if (material == 7.) {
+        p.y += (sin(p.x*5.6 + clock*4.2)*.009 + cos(p.z*6.2-p.x+clock*3.)*.009)
+            + slosh * sin(p.x*1.7 + p.z*.8 - clock*8.0);
+      }
+      world=p.xyz;
+      local=position;
+      N=normalize(normals*normal);
+      st=uv;
+      gl_Position=vp*p;
+    }`;
+
+  const FS = "#version 300 es\n" + String.raw`
+    precision highp float;
+    uniform vec3 eye, pigment;
+    uniform float alpha, glow, material, clock, slosh;
+    uniform vec2 screen;
+    uniform sampler2D background;
+    in vec3 world, N, local;
+    in vec2 st;
+    out vec4 color;
+
+    float hash(vec3 p) {
+      p=fract(p*vec3(.1031,.103,.0973));
+      p+=dot(p,p.yxz+33.33);
+      return fract((p.x+p.y)*p.z);
+    }
+    float grain(float scale) { return hash(floor(local*scale)); }
+    float level(float n,float levels) { return floor(n*levels+.38)/levels; }
+    void main() {
+      vec3 n=normalize(N);
+      vec3 v=normalize(eye-world);
+      float ndv=clamp(dot(n,v),0.,1.);
+      float rim=pow(1.-ndv,2.7);
+      float warm=clamp(dot(n,normalize(vec3(.65,.62,.43))),0.,1.);
+      float cool=clamp(dot(n,normalize(vec3(-.72,.64,.36))),0.,1.);
+      float bounce=clamp(dot(n,normalize(vec3(.06,-.78,.6))),0.,1.);
+      float high=pow(clamp(dot(n,normalize(vec3(-.38,.54,.65)+v)),0.,1.),21.);
+      float scorch=pow(clamp(dot(n,normalize(vec3(.42,.27,.44)+v)),0.,1.),34.);
+      float d=grain(141.);
+      vec3 warmTint=vec3(1.,.71,.40);
+      vec3 coolTint=vec3(.48,.75,.91);
+      vec3 lux=vec3(.24,.245,.237)+level(warm,8.)*vec3(.57,.47,.37)+level(cool,8.)*vec3(.41,.49,.50)+bounce*.105;
+
+      if(material==3.) {
+        float axis=abs(n.x);
+        float bevel=pow(1.-clamp(ndv,.0,1.),2.5);
+        float scratches=pow(max(.0,sin((world.x+.14*world.z)*177.+sin(world.y*8.)*.09)),24.);
+        float streak=pow(max(.0,sin((world.x+.3*world.z)*7.+world.y*2.5)),11.);
+        vec2 uv=gl_FragCoord.xy/screen;
+        vec2 move=(n.xy+vec2(streak*.11,0.))* (0.0015+.006*bevel);
+        vec3 under=texture(background,uv+move).rgb;
+        float sheet=pow(max(0.,sin(3.7+st.x*7.8+st.y*.48)),16.);
+        float highlight=pow(max(0.,sin(4.35+st.x*7.8+st.y*.63)),36.);
+        vec3 glass=under*vec3(.84,.94,.90)+pigment*(.19+.37*axis)*alpha;
+        glass+=coolTint*(.12*rim+.025*scratches+.026*streak+.12*sheet)*alpha;
+        glass+=warmTint*(.14*high+.11*highlight)*alpha;
+        color=vec4(glass,(.17+.58*bevel+.078*streak+.13*sheet)*alpha);
+        return;
+      }
+      if(material==5.) {
+        color=vec4(pigment*(.94+max(0.,glow)),alpha);
+        return;
+      }
+
+      vec3 result = pigment*lux;
+      if(material==0.) {
+        float scratch=sin(local.y*820.+local.z*31.+d*4.)*.5+.5;
+        result *= .85+.18*d+.12*scratch;
+        result+=pigment*(.21*rim)+coolTint*high*.16+warmTint*scorch*.16;
+      } else if (material==1.) {
+        result *= .87+.24*d;
+        result+=pigment*.11*high;
+      } else if (material==2.) {
+        float fibres=.5+.5*sin((local.x + cos(local.y*4.0)*.10 + local.z*.44)*92.+d*1.4);
+        float mottle=.5+.5*sin(local.y*18.+local.x*8.+sin(local.z*8.)*2.4);
+        float split=pow(.5+.5*sin(local.y*20.+local.x*35.+local.z*23.),6.);
+        result *= .77+.23*level(fibres,4.)+.12*level(mottle,5.)+.15*d;
+        result += vec3(.57,.12,.074)*(rim*.18+bounce*.14)+vec3(.80,.47,.35)*(high*.34+scorch*.16);
+        result += vec3(.23,.055,.040)*split*max(.18,warm)*.32;
+      } else if(material==4. || material==7.) {
+        float ripple=sin(world.x*9.+world.z*5.-clock*4.+sin(world.z*11.+clock*1.8));
+        float fleck=level(d,4.);
+        float waveX = world.x*7.4 + world.z*19. + world.y*4. + clock*1.9;
+        float lip=pow(.5+.5*sin(waveX+sin(world.x*2.1-clock)*.91),10.);
+        float gleam=pow(.5+.5*sin(world.z*27.+sin(world.x*4.2+clock)*.75),22.);
+        float grazing = pow(max(0.,1.-abs(n.y-v.y)),4.);
+        result *= .75+.22*fleck+.17*level(ripple*.5+.5,5.);
+        result+=pigment*(.23*rim+.08+lip*.19)+vec3(.67,.21,.16)*(high*.28+scorch*.21);
+        if(material==7.) {
+          result+=pigment*(.28+lip*.19)+vec3(.83,.41,.28)*(.075*lip+.095*high+.23*abs(slosh));
+          result+=vec3(.86,.46,.28)*gleam*(.055+.085*grazing)*(.14+.86*fleck);
+        }
+      } else if(material==6.) {
+        float ticks=pow(abs(sin(world.x*2.92)),60.)+pow(abs(sin(world.z*3.04)),52.);
+        float ash=hash(vec3(floor(world.xz*53.),1.));
+        result *= .77+.28*ash;
+        result+=pigment*.18*ticks;
+      }
+
+      vec2 hotspot = vec2(abs(world.x)-4.16,world.y-4.60);
+      float dustlight = exp(-dot(hotspot,hotspot)*.34);
+      result += pigment*(.095*dustlight+.06)+pigment*glow;
+      color=vec4(max(result,vec3(0.)),alpha);
+    }`;
+
+  function makeRenderer(canvas) {
+    const gl=canvas.getContext("webgl2",{alpha:true,antialias:false,preserveDrawingBuffer:true,premultipliedAlpha:false});
+    if (!gl) throw new Error("此设备未启用 WebGL 2");
+    function shader(kind,code) {
+      const obj=gl.createShader(kind);
+      gl.shaderSource(obj,code); gl.compileShader(obj);
+      if(!gl.getShaderParameter(obj,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(obj));
+      return obj;
+    }
+    const program=gl.createProgram();
+    gl.attachShader(program,shader(gl.VERTEX_SHADER,VS)); gl.attachShader(program,shader(gl.FRAGMENT_SHADER,FS));
+    gl.linkProgram(program);
+    if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+    gl.useProgram(program);
+    const matrix=camera();
+    gl.uniformMatrix4fv(uLocation("vp"),false,matrix);
+    const u={};
+    for(const key of ["vp","model","normals","eye","pigment","alpha","glow","material","clock","slosh","screen","background"]) {
+      u[key]=uLocation(key);
+    }
+    function uLocation(name) { return gl.getUniformLocation(program,name); }
+    gl.uniform3fv(u.eye,CAM);
+    gl.uniform2f(u.screen,canvas.width,canvas.height);
+    const memory=gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,memory);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,canvas.width,canvas.height,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+    gl.uniform1i(u.background,0);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.LEQUAL);
+    gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+
+    function upload(vertices) {
+      const vao=gl.createVertexArray(), buf=gl.createBuffer();
+      gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+      gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(vertices),gl.STATIC_DRAW);
+      for (const [attr,size,offset] of [[0,3,0],[1,3,12],[2,2,24]]) {
+        gl.enableVertexAttribArray(attr); gl.vertexAttribPointer(attr,size,gl.FLOAT,false,32,offset);
+      }
+      return { vao, length: vertices.length/8 };
+    }
+
+    function item(mesh,position,extent,color,mat=0,opacity=1,glow=0,rotate=[0,0,0]) {
+      const model=transform(position,extent,rotate);
+      return { mesh, model, normal:normalMatrix(model), color, mat, opacity, glow, slosh:0 };
+    }
+
+    function cylinderBetween(mesh,a,b,thick,color,mat=0,opacity=1,glow=0) {
+      const tangent=vec.sub(b,a);
+      if (Math.hypot(...tangent)<.0001) return null;
+      const y=vec.unit(tangent);
+      const inPlane=vec.unit(vec.cross(y,Math.abs(y[2])>.91?[0,1,0]:[0,0,1]));
+      const lateral=vec.unit(vec.cross(inPlane,y));
+      const center=lerp3(a,b,.5), axial=Math.hypot(...tangent);
+      const model = new Float32Array([
+        ...vec.mul(inPlane,thick),0,...vec.mul(y,axial),0,...vec.mul(lateral,thick),0,...center,1
+      ]);
+      return {mesh,model,normal:normalMatrix(model),color,mat,opacity,glow,slosh:0};
+    }
+
+    function draw(obj,parent=null) {
+      if (!obj || obj.opacity <= .001) return;
+      const model=parent?multiply(parent,obj.model):obj.model;
+      gl.bindVertexArray(obj.mesh.vao);
+      gl.uniformMatrix4fv(u.model,false,model);
+      gl.uniformMatrix3fv(u.normals,false,parent?normalMatrix(model):obj.normal);
+      gl.uniform3fv(u.pigment,rgb(obj.color));
+      gl.uniform1f(u.alpha,obj.opacity);
+      gl.uniform1f(u.glow,obj.glow);
+      gl.uniform1f(u.material,obj.mat);
+      gl.uniform1f(u.slosh,obj.slosh);
+      gl.drawArrays(gl.TRIANGLES,0,obj.mesh.length);
+    }
+    function begin(now) {
+      gl.viewport(0,0,canvas.width,canvas.height);
+      gl.depthMask(true); gl.disable(gl.BLEND); gl.clearColor(0,0,0,0);
+      gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+      gl.uniform1f(u.clock,now);
+    }
+    function transparent() { gl.enable(gl.BLEND); gl.depthMask(false); }
+    function opaque() { gl.disable(gl.BLEND); gl.depthMask(true); }
+    function glass() { gl.copyTexSubImage2D(gl.TEXTURE_2D,0,0,0,0,0,canvas.width,canvas.height); transparent(); }
+
+    function project(x,y,z) {
+      const px=matrix[0]*x+matrix[4]*y+matrix[8]*z+matrix[12];
+      const py=matrix[1]*x+matrix[5]*y+matrix[9]*z+matrix[13];
+      return [(px+1)*WIDTH/2,(1-py)*HEIGHT/2];
+    }
+    return { upload,item,draw,begin,opaque,transparent,glass,project,cylinderBetween };
+  }
+
+  function room(canvas) {
+    const gfx=makeRenderer(canvas);
+    const {upload,item,draw,project,cylinderBetween}=gfx;
+    const mesh={
+      box:upload(boxGeometry()), case:upload(boxGeometry(.115,.11)),
+      ball:upload(sphereGeo(16,22)),
+      lens:upload(sphereGeo(13,24)),
+      cyl:upload(lathe([[-.5,0],[-.5,.43],[-.36,.5],[.36,.5],[.5,.43],[.5,0]],14)),
+      pin:upload(lathe([[-.5,0],[-.5,.50],[.5,.50],[.5,0]],9)),
+      hoop:upload(torusGeo(.015,55,7)), ring:upload(torusGeo(.035,40,7)),
+      yz:upload(torusGeo(.022,36,6)),
+      plane:upload(plate(1,true)), floor:upload(plate()),
+      water:upload(plate(10)), heart:upload(parametric(heartPoint,48,68,false,true)),
+      shield:upload(plaqueShape([[-.24,.21],[0,.27],[.24,.21],[.205,-.04],[.12,-.17],[0,-.25],[-.12,-.17],[-.205,-.04]],.12)),
+      blade:upload(plaqueShape([[-.06,-.13],[.08,-.12],[.126,.11],[.068,.29],[-.01,.34],[-.084,.13]],.11)),
+      bell:upload(lathe([[-.19,.245],[-.14,.242],[-.08,.19],[.03,.13],[.15,.115],[.215,.04],[.215,0]],21))
+    };
+    const hpCenter=[0,6.39,.05];
+    const staticParts=[], roomTints=[], glassParts=[], heartParts=[];
+    const rigs={};
+    for (const side of ["player","enemy"]) {
+      const x=X[side], yaw=side==="player"?.194:-.194;
+      rigs[side]={
+        model:transform([x*(1-Math.cos(yaw)),0,x*Math.sin(yaw)],[1,1,1],[0,yaw,0]),
+        shell:[],tints:[],glass:[]
+      };
+    }
+    const casings={};
+    const animation={};
+    const line=(a,b,width,pigment,material=0,opacity=1,glow=0)=>cylinderBetween(mesh.pin,a,b,width,pigment,material,opacity,glow);
+    const makeTube=(points,radius,detail=28,sides=9)=>upload(tubing(sampleLine(points,detail),radius,sides));
+
+    function rigid(target,key,p,s,color,mat=0,opacity=1,glow=0,rotation) {
+      target.push(item(mesh[key],p,s,color,mat,opacity,glow,rotation));
+    }
+    function pipe(target,points,radius,color,mat=0,opacity=1,glow=0,detail=28) {
+      target.push(item(makeTube(points,radius,detail),[0,0,0],[1,1,1],color,mat,opacity,glow));
+    }
+    function rail(target,footprint,x,y,width,pigment,material=0,opacity=1) {
+      for (let i=0;i<footprint.length;i++) {
+        const a=footprint[i],b=footprint[(i+1)%footprint.length];
+        target.push(line([a[0]+x,y,a[1]],[b[0]+x,y,b[1]],width,pigment,material,opacity));
+      }
+    }
+    function screws(target,x,y,z,span,num,color) {
+      for (let i=0;i<num;i++) {
+        const at=x+(i/(num-1)-.5)*span;
+        rigid(target,"pin",[at,y,z],[.065,.025,.065],color,0,1,0,[Math.PI/2,0,0]);
+        rigid(target,"case",[at,y,z+.014],[.038,.008,.004],"#37251b",1,1,0,[0,0,.7]);
+      }
+    }
+
+    // Shared service rails, with the far rack and the feet at real depths.
+    rigid(staticParts,"case",[0,.02,-.26],[15.24,.25,3.76],"#191e1e");
+    rigid(staticParts,"case",[0,.145,-.22],[14.96,.12,3.42],"#514032");
+    rigid(staticParts,"case",[0,.218,-.21],[14.69,.065,3.36],"#28302e");
+    rigid(staticParts,"case",[0,.287,-.2],[13.64,.10,2.94],"#292d29");
+    rigid(staticParts,"floor",[0,.339,-.18],[13.26,1,2.78],"#333c38",6);
+    rigid(staticParts,"case",[0,.14,1.45],[14.06,.029,.065],"#875c36");
+    rigid(staticParts,"case",[0,.24,1.35],[13.77,.025,.09],"#5c4b39");
+    rigid(staticParts,"case",[0,.14,1.481],[4.8,.024,.027],"#b18454");
+    for (const sign of [-1,1]) {
+      for(let i=0;i<13;i++) {
+        const x=sign*(.32+i*.495), y=.266+(i%2)*.007;
+        rigid(staticParts,"box",[x,y,1.332],[.15,.019,.027],i%4===0?"#b89160":"#534632");
+      }
+      for (const z of [1.12,-1.05]) {
+        rigid(staticParts,"case",[sign*5.75,-.165,z],[1.62,.18,.48],"#211f1b");
+        rigid(staticParts,"case",[sign*5.75,-.245,z],[1.52,.045,.47],"#614730");
+      }
+    }
+    for (const [railY,railZ] of [[.59,-1.13],[1.06,-1.46],[.72,1.13]]) {
+      pipe(staticParts,[[-6.53,railY+.1,railZ],[-5.2,railY,railZ],[-1.9,railY,railZ],[0,railY+.13,railZ],[1.9,railY,railZ],[5.2,railY,railZ],[6.53,railY+.1,railZ]],.049,"#785034");
+      for(const x of [-5.85,-2.15,-1.62,1.62,2.15,5.85]) {
+        rigid(staticParts,"cyl",[x,railY,railZ],[.17,.11,.17],"#a57743",0,1,0,[0,0,Math.PI/2]);
+      }
+    }
+
+    function cage(side) {
+      const shellStart=staticParts.length,tintStart=roomTints.length,glassStart=glassParts.length;
+      const x=X[side], accent=side==="player"?"#68766a":"#7e5541";
+      const outer = octagon(4.24,1.88,.20), inner=octagon(.93,.91,.12);
+      rigid(staticParts,"case",[x,.45,0],[4.93,.35,2.5],"#202925");
+      rigid(staticParts,"case",[x,.675,0],[4.63,.17,2.31],"#704e33");
+      rigid(staticParts,"case",[x,.78,0],[4.45,.115,2.05],"#28312c");
+      rail(staticParts,octagon(4.58,2.22,.23),x,.735,.048,"#bd9161");
+      rail(staticParts,octagon(4.38,2.04,.22),x,.847,.034,"#806d50");
+      rigid(staticParts,"case",[x,.48,1.22],[3.49,.168,.11],"#302b23");
+      rigid(staticParts,"case",[x,.545,1.235],[3.40,.019,.085],"#9a7851");
+      screws(staticParts,x,.476,1.27,3.19,9,"#9b734b");
+
+      const shoulder = [];
+      for (let i=0;i<outer.length;i++) {
+        const j=(i+1)%outer.length, a=outer[i],b=outer[j],c=inner[j],d=inner[i];
+        const p=[x+a[0],TOP,a[1]],q=[x+b[0],TOP,b[1]];
+        const v=[x+c[0],TOP+.63,c[1]],w=[x+d[0],TOP+.63,d[1]];
+        quad(shoulder,p,q,v,w,vec.unit(vec.cross(vec.sub(w,p),vec.sub(q,p))));
+      }
+      glassParts.push(item(upload(shoulder),[0,0,0],[1,1,1],"#a19469",3,.81));
+
+      for(let i=0;i<outer.length;i++) {
+        const a=outer[i],b=inner[i];
+        staticParts.push(line([x+a[0],SILL,a[1]],[x+a[0],TOP,a[1]],.051,i>3?"#927b64":"#4c594c"));
+        staticParts.push(line([x+a[0],TOP,a[1]],[x+b[0],TOP+.63,b[1]],.045,"#8f7c63"));
+        if(i===2 || i===3 || i===6 || i===7) {
+          staticParts.push(line([x+a[0]*1.016,SILL+.13,a[1]],[x+a[0]*1.016,TOP-.13,a[1]],.029,accent));
+        }
+      }
+      rail(staticParts,octagon(4.29,1.93,.21),x,TOP,.067,"#ac8051");
+      rail(staticParts,octagon(4.21,1.87,.21),x,TOP-.072,.037,"#5b3d29");
+      rail(staticParts,octagon(.98,.96,.125),x,TOP+.64,.085,"#b38c5a");
+      rail(staticParts,octagon(1.01,.95,.14),x,TOP+.685,.032,"#f0cb92");
+      rigid(staticParts,"cyl",[x,TOP+.72,.04],[.63,.097,.60],"#3c4036");
+      rigid(staticParts,"ring",[x,TOP+.79,.04],[.55,.59,.55],"#b38c5a");
+      rigid(staticParts,"cyl",[x,TOP+.84,.04],[.36,.105,.36],"#704d35");
+
+      rigid(roomTints,"plane",[x,(TOP+SILL)/2,-.936],[4.11,3.84,1],accent,5,.078);
+      rigid(glassParts,"plane",[x,(TOP+SILL)/2,.94],[3.85,3.865,1],"#aaa890",3,.93);
+      for (const sign of [-1,1]) {
+        rigid(glassParts,"plane",[x+sign*2.12,(TOP+SILL)/2,0],[1.48,3.86,1],"#b6aa7c",3,.88,0,[0,sign*Math.PI/2,0]);
+        rigid(glassParts,"plane",[x+sign*2.02,(TOP+SILL)/2,.84],[.267,3.86,1],"#b8c8ba",3,1,0,[0,-sign*Math.PI/4,0]);
+        // The small cross-pins make the glass seams and wall thickness visible against the dark bay.
+        for(const y of [SILL+.155,TOP-.127]) {
+          rigid(staticParts,"case",[x+sign*1.91,y,.994],[.38,.245,.114],accent);
+          rigid(staticParts,"cyl",[x+sign*1.91,y,1.071],[.104,.07,.104],BLEND.copper,0,1,0,[Math.PI/2,0,0]);
+          rigid(staticParts,"box",[x+sign*1.91,y,1.111],[.067,.014,.011],BLEND.gun,1,1,0,[0,0,sign*.37]);
+        }
+      }
+
+      // A complete 5 by 5 depth grid, etched on the back wall.
+      for(let i=0;i<=5;i++) {
+        const vx=x+(i-2.5)*CELL, y=SILL+i*CELL;
+        rigid(staticParts,"box",[vx,(SILL+TOP)*.5,-.91],[.025,3.90,.018],i===0||i===5?"#646651":"#343b33");
+        rigid(staticParts,"box",[x,y,-.90],[3.96,.029,.018],i===0||i===5?"#646651":"#383e33");
+        for (const sideTick of [-1,1]) {
+          rigid(staticParts,"box",[x+sideTick*1.89,y,.86],[.139,.015,.025],"#8b7953");
+          if (i!==5) for(let mark=1;mark<5;mark++) {
+            rigid(staticParts,"box",[x+sideTick*1.926,y+mark*CELL/5,.86],[.072,.008,.017],"#64563c");
+          }
+        }
+      }
+      // Loom and crown anchor: thinner, darker shapes recede behind the beating tissue.
+      rigid(staticParts,"hoop",[x,6.42,-.34],[2.93,.75,2.93],"#655644",0,1,0,[Math.PI/2,0,0]);
+      rigid(staticParts,"hoop",[x,6.42,-.385],[3.34,.63,3.34],"#42382f",0,1,0,[Math.PI/2,0,0]);
+      for(let tick=0;tick<52;tick++) {
+        const angle=tick*TAU/52, r=tick%4===0?1.56:1.615;
+        rigid(staticParts,"box",[x+Math.cos(angle)*r,6.42+Math.sin(angle)*r,-.372],
+          [tick%4===0?.127:.062,.015,.029],tick%4===0?"#8c7554":"#544b38",0,1,0,[0,0,angle]);
+      }
+      for(const sign of [-1,1]) {
+        pipe(staticParts,[[x+sign*2.19,.66,-.95],[x+sign*2.31,1.22,-1],[x+sign*2.31,3.9,-1],
+          [x+sign*2.26,4.33,-1],[x+sign*1.98,4.59,-1],[x+sign*1.55,4.61,-1.12],
+          [x+sign*1.20,5.06,-1.19],[x+sign*.96,5.54,-.79]],.049,"#705035",0,1,0,40);
+        pipe(staticParts,[[x+sign*1.69,4.98,-.41],[x+sign*1.68,5.7,-.58],[x+sign*1.43,7.18,-.50],
+          [x+sign*.99,7.79,-.4],[x+sign*.38,7.98,-.26]],.028,"#5d4131",0,1,0,28);
+        rigid(staticParts,"case",[x+sign*2.30,4.13,-1],[.18,.49,.18],"#4b4c3a");
+        rigid(staticParts,"case",[x+sign*2.30,1.42,-1],[.20,.44,.24],"#4b4c3a");
+      }
+      rigid(staticParts,"case",[x,7.84,-.24],[.86,.11,.52],"#584033");
+      rigid(staticParts,"box",[x,7.917,-.23],[.92,.046,.51],BLEND.copper);
+      rigid(staticParts,"cyl",[x,7.68,-.18],[.56,.30,.48],"#594739");
+      rigid(staticParts,"cyl",[x,7.50,-.18],[.62,.09,.54],"#8c704b");
+      rigs[side].shell=staticParts.splice(shellStart);
+      rigs[side].tints=roomTints.splice(tintStart);
+      rigs[side].glass=glassParts.splice(glassStart);
+    }
+    cage("player");
+    cage("enemy");
+
+    // The two side gauges are communicating sight glasses for the pools in the main chambers.
+    const gaugeParts=[], gaugeGlass=[];
+    for(const side of ["player","enemy"]) {
+      const direction=side==="player"?-1:1, x=direction*7.52;
+      const tank=X[side], iron=side==="player"?"#42534c":"#544437";
+      pipe(gaugeParts,[[tank+direction*1.81,.82,-.06],[tank+direction*2.37,.64,-.06],
+        [x-direction*.42,.64,-.05],[x,.74,.02],[x,.99,.07]],.075,"#735037",0,1,0,29);
+      pipe(gaugeParts,[[tank+direction*2.11,3.18,-1.0],[x-direction*.38,3.18,-.81],[x,3.26,-.66],
+        [x,3.70,-.36],[x,4.45,.13]],.043,"#4f4a3b");
+      rigid(gaugeParts,"case",[x,.52,0],[.89,.34,.96],"#272d28");
+      rigid(gaugeParts,"case",[x,.715,.012],[.82,.125,.87],"#805a38");
+      rigid(gaugeParts,"case",[x,2.71,-.22],[.37,3.70,.27],iron);
+      rigid(gaugeParts,"case",[x,2.78,-.045],[.50,3.87,.13],"#2a2720");
+      for(const height of [.86,1.042,4.54,4.70]) {
+        rigid(gaugeParts,"cyl",[x,height,.17],[.59,.102,.49],"#ae8053");
+        rigid(gaugeParts,"cyl",[x,height+.06,.17],[.49,.039,.44],"#ca9663");
+      }
+      rigid(gaugeParts,"cyl",[x,.946,.17],[.44,.219,.41],iron);
+      rigid(gaugeParts,"cyl",[x,4.62,.17],[.44,.19,.41],iron);
+      rigid(gaugeParts,"case",[x,4.759,.05],[.32,.169,.42],"#5c4734");
+      rigid(gaugeParts,"cyl",[x,4.867,.05],[.306,.077,.283],"#947047");
+      for(let i=0;i<20;i++) {
+        const y=1.15+i*.168, length=i%4===3?.22:.099;
+        rigid(gaugeParts,"box",[x+direction*(.26+length/2),y,.127],[length,.012,.024],
+          i%4===3?"#977a57":"#67533d");
+      }
+      for(const offset of [-.245,.245]) {
+        rigid(gaugeParts,"case",[x+offset,2.81,.13],[.048,3.47,.054],"#846e50");
+        rigid(gaugeParts,"case",[x+offset*1.03,2.855,.165],[.015,3.38,.019],"#d1b08b");
+      }
+      rigid(gaugeGlass,"plane",[x,2.798,.325],[.43,3.59,1],"#a4a993",3,1);
+    }
+
+    // One common console face is physically mounted on the service rail between the two rigs.
+    rigid(staticParts,"case",[0,1.19,.70],[3.25,.78,.49],"#37302a");
+    rigid(staticParts,"case",[0,1.24,.947],[3.12,.76,.059],"#866549");
+    rigid(staticParts,"case",[0,1.24,.983],[2.98,.665,.033],"#232923");
+    rigid(staticParts,"case",[0,1.62,.92],[3.08,.053,.19],"#b48a60");
+    rigid(staticParts,"case",[0,.866,.93],[3.12,.051,.175],"#74553a");
+    screws(staticParts,0,1.231,1.01,2.95,2,"#aa845c");
+    for(const side of [-1,1]) {
+      rigid(staticParts,"cyl",[side*1.34,.631,.68],[.18,.42,.18],"#724d33");
+      rigid(staticParts,"cyl",[side*1.34,.812,.68],[.24,.060,.22],"#a67b47");
+      rigid(staticParts,"cyl",[side*1.34,.435,.68],[.25,.080,.24],"#9a754f");
+    }
+
+    const h=(key,p,s,c,mat=2,opacity=1,glow=0,rotation)=>rigid(heartParts,key,p,s,c,mat,opacity,glow,rotation);
+    h("heart",[0,0,0],[1.04,.91,1.19],"#ac3239");
+    h("ball",[-.36,.34,-.02],[.78,.71,.92],"#a64b49",2,1,0,[.03,.18,-.28]);
+    h("ball",[.29,.38,.10],[.77,.87,.72],"#ad4147",2,1,0,[.09,-.22,.19]);
+    h("ball",[.53,.21,.045],[.47,.49,.58],"#9a3844",2,1,0,[.19,-.22,.18]);
+    h("ball",[-.45,.31,.14],[.39,.42,.51],"#b74c50",2,1,0,[.17,.28,-.26]);
+
+    pipe(heartParts,[[.12,.39,-.11],[.21,.67,-.13],[.13,.98,-.16],[-.12,1.1,-.19],
+      [-.41,.995,-.16],[-.57,.83,-.13]],t=>.191-.066*t,"#b24c46",2,1,0,28);
+    pipe(heartParts,[[-.20,.48,-.19],[-.39,.60,-.23],[-.49,.77,-.24],[-.44,.98,-.24],
+      [-.32,1.23,-.23]],t=>.14-.04*t,"#795068",2,1,0,22);
+    pipe(heartParts,[[.47,.20,-.22],[.58,.38,-.16],[.64,.63,-.19],[.47,.85,-.26],
+      [.29,1.13,-.25]],t=>.135-.056*t,"#854559",2,1,0,23);
+    for (const [offset,radius,color] of [[-.18,.082,"#b45a51"],[-.02,.081,"#ba6355"],[.17,.073,"#a65b44"]]) {
+      pipe(heartParts,[[offset*.65-.03,.86,-.16],[offset-.04,1.1,-.186],[offset,1.21,-.196],
+        [offset*.82,1.36,-.235]],t=>radius*(1-t*.32),color,2,1,0,14);
+    }
+    const veins = [
+      { points:[[.16,.21],[.30,.245],[.40,.265],[.54,.259],[.69,.267],[.86,.264]], radius:.029,c:"#dd735c" },
+      { points:[[.31,.25],[.37,.20],[.52,.169],[.67,.179]], radius:.021,c:"#bb635c" },
+      { points:[[.39,.266],[.46,.303],[.63,.356],[.74,.353]], radius:.023,c:"#d57b64" },
+      { points:[[.48,.27],[.55,.232],[.64,.197],[.82,.170]], radius:.014,c:"#c76955" },
+      { points:[[.45,.176],[.52,.121],[.62,.104]], radius:.019,c:"#b2675e" },
+      { points:[[.58,.322],[.64,.306],[.77,.301]], radius:.013,c:"#d7846f" },
+      { points:[[.43,.304],[.49,.383],[.61,.402]], radius:.012,c:"#c87464" },
+      { points:[[.29,.33],[.40,.341],[.46,.378],[.57,.391]], radius:.014,c:"#9c5e64" }
+    ];
+    for(const vein of veins) {
+      const line=vein.points.map(([u,v])=>{
+        const p=heartPoint(u,v);
+        return [p[0]*1.04,p[1]*.91,p[2]*1.19+.013];
+      });
+      pipe(heartParts,line,t=>vein.radius*mix(1,.36,t),vein.c,2,1,0,24);
+    }
+    pipe(heartParts,[[-.28,-.68,.025],[-.265,-.78,.038],[-.08,-.83,.047],[0,-.94,.05]],
+      t=>mix(.11,.067,t),"#8c493f",2,1,0,16);
+    h("cyl",[0,-.87,.05],[.285,.14,.256],"#b98152",0);
+    h("ring",[0,-.936,.05],[.233,.43,.233],"#e4be81",0);
+
+
+    const cupSpecs = {
+      shield:{ side:"player", col:2, row:1, rows:1, tone:"#9b7644", color:BLEND.shield },
+      blade: { side:"player", col:1, row:3, rows:1, tone:"#7c4842", color:BLEND.blade },
+      chime: { side:"player", col:3, row:3, rows:1, tone:"#74546c", color:BLEND.chime },
+      hammer:{ side:"enemy",  col:2, row:1, rows:2, tone:"#96593d", color:BLEND.hammer }
+    };
+
+    for(const [id,spec] of Object.entries(cupSpecs)) {
+      const x=X[spec.side]+(spec.col-2)*CELL, floor=TOP-(spec.row+spec.rows)*CELL+.041;
+      const rim=TOP-spec.row*CELL-.049, h=rim-floor;
+      const fixed=[], crystal=[], core=[];
+      const add=(key,p,s,color,mat=0,opacity=1,glow=0,rot)=>rigid(fixed,key,p,s,color,mat,opacity,glow,rot);
+      casings[id]={x,floor,rim,h,side:spec.side,fixed,crystal,core,color:spec.color};
+      animation[id]={water:0,previous:0,spring:0};
+      add("case",[0,.065,-.01],[.73,.128,.77],spec.tone);
+      add("case",[0,.014,-.01],[.81,.091,.76],"#383327");
+      add("case",[0,.011,-.54],[.52,.102,.35],"#554737");
+      add("case",[0,h-.05,-.51],[.59,.07,.27],spec.tone);
+      rail(fixed,octagon(.775,.76,.11),0,.16,.031,"#a98a63");
+      rail(fixed,octagon(.783,.779,.123),0,h,.048,spec.tone);
+      rail(fixed,octagon(.726,.727,.095),0,h+.011,.025,"#b7a284");
+      for(const side of [-1,1]) {
+        const ex=side*.33;
+        add("box",[ex,h*.5,.325],[.030,h-.072,.036],spec.tone);
+        add("box",[ex,h*.57,.337],[.014,h*.57,.018],"#bcad84");
+        add("pin",[ex,.11,.378],[.07,.032,.07],"#bd9361",0,1,0,[Math.PI/2,0,0]);
+        add("box",[ex,h*.52,-.34],[.04,h-.05,.04],"#544337");
+        for(let mark=1;mark<=4;mark++) {
+          add("box",[ex*.80,.13+(h-.17)*mark/4,.376],[mark===4?.063:.039,.012,.020],"#967d65");
+        }
+      }
+      rigid(crystal,"plane",[0,h*.54,.347],[.65,h*.89,1],id==="chime"?"#8a6e98":"#c4a786",3,.89);
+      for(const sign of [-1,1]) {
+        rigid(crystal,"plane",[sign*.35,h*.56,.005],[.647,h*.85,1],spec.tone,3,1,0,[0,sign*Math.PI/2,0]);
+      }
+      const display=(key,p,s,color,mat=0,opacity=1,glow=0,rot)=>rigid(core,key,p,s,color,mat,opacity,glow,rot);
+      if(id==="shield") {
+        display("shield",[0,.39,.416],[1.12,.85,.83],"#746852",0,1,0,[.02,.02,0]);
+        display("shield",[0,.398,.484],[.85,.65,.48],"#decaa2",1,.99,.08,[.02,.02,0]);
+        display("box",[0,.405,.531],[.035,.255,.023],"#f8dfad");
+        display("box",[0,.438,.539],[.205,.024,.025],"#f8dfad");
+        display("box",[0,.457,.537],[.10,.018,.024],"#be985c");
+        display("ball",[0,.378,.547],[.082,.081,.034],"#f3ce90",0,1,.09);
+      } else if(id==="blade") {
+        display("blade",[0,.37,.415],[1,.96,.93],"#b74646",0,1,.14,[0,-.15,-.53]);
+        display("blade",[-.033,.399,.467],[.51,.69,.34],"#cc8581",0,1,.12,[0,-.15,-.53]);
+        display("case",[-.09,.175,.448],[.078,.132,.128],"#cab088",1,1,0,[0,0,-.53]);
+        display("case",[-.048,.241,.449],[.26,.048,.10],"#c69b65",0,1,0,[0,0,-.53]);
+      } else if(id==="chime") {
+        display("bell",[0,.402,.374],[.86,.79,.61],"#b17f58",0,1,.10,[.03,.07,.16]);
+        display("ring",[.028,.274,.373],[.371,.47,.26],"#d4a476",0,1,.08,[.02,0,.16]);
+        display("ball",[.026,.244,.422],[.079,.127,.068],"#e7b198",0,1,.12,[0,0,.17]);
+        display("ball",[-.015,.571,.364],[.095,.09,.065],"#c89a70",0);
+      } else {
+        display("case",[0,.664,.30],[.20,1.012,.203],"#c7b18b",1,1,0,[0,-.21,.08]);
+        display("case",[.05,1.09,.337],[.596,.319,.360],"#e4cfaa",1,1,.11,[0,-.16,.11]);
+        display("case",[-.20,1.064,.363],[.199,.282,.36],"#cfb693",1,1,.10,[0,-.07,.11]);
+        display("case",[.247,1.116,.338],[.146,.29,.333],"#dbc198",1,1,.06,[0,-.10,.11]);
+        display("box",[.01,1.079,.548],[.37,.025,.072],"#8e6d53",1,1,0,[0,0,.13]);
+        display("box",[-.01,1.107,.551],[.206,.044,.052],"#ebd0a1",0,1,.17,[0,0,.75]);
+        for(let index=0;index<4;index++) {
+          display("case",[-.021-index*.009,.42+index*.085,.347],[.20,.045,.19],"#8e5c48",0,1,0,[0,0,.17]);
+        }
+      }
+    }
+    animation.player={ water:0, previous:0, spring:0 };
+    animation.enemy={ water:0, previous:0, spring:0 };
+
+    function reset() {
+      for(const state of Object.values(animation)) {
+        state.water=0; state.previous=0; state.spring=0;
+      }
+    }
+
+    function settle(name,target,dt,power=18) {
+      const state=animation[name];
+      const jump=target-state.previous;
+      if(Math.abs(jump)>.041) state.spring=clamp(state.spring+jump,-.64,.64);
+      state.previous=target;
+      state.spring *= Math.exp(-dt*3.2);
+      state.water += (target-state.water)*(1-Math.exp(-dt*power));
+      return state;
+    }
+
+    function tableInset(side,t) {
+      const x=X[side];
+      const frame=rigs[side].model;
+      draw(item(mesh.case,[x,.49,1.278],[.46,.119,.031],"#171d1d",1),frame);
+      const pulse = .6+.3*Math.sin(t*8);
+      for (const p of [-.124,0,.124]) {
+        draw(item(mesh.box,[x+p,.494,1.299],[.056,.022,.016],side==="player"?"#9ca67f":"#b47c5d",5,1,pulse*.18),frame);
+      }
+    }
+
+    const tissueTints=new Map();
+    function tissue(color,vitality) {
+      const step=clamp(Math.round(vitality*20),0,20);
+      const key=color+step;
+      if (!tissueTints.has(key)) {
+        const pigment=rgb(color), deep=rgb("#472331");
+        const factor=clamp((step-1)/16,0,1);
+        const hex=deep.map((low,index)=>Math.round(255*mix(low,pigment[index],factor)).toString(16).padStart(2,"0"));
+        tissueTints.set(key,"#"+hex.join(""));
+      }
+      return tissueTints.get(key);
+    }
+
+    function heartRig(state,side,t,fx,outline) {
+      const x=X[side], tank=state[side], charge=root.DuelRules.L(tank.heart)/60;
+      const interval=t/(side==="player"?.83:.88);
+      const tick=fract(interval+.13);
+      const contracting=Math.exp(-Math.pow((tick-.18)/.095,2))-.56*Math.exp(-Math.pow((tick-.44)/.15,2));
+      const reacts=fx.filter(({type,side:destination})=>destination===side && (type==="impact" || type==="block"));
+      const kick=reacts.reduce((sum,e)=>sum+Math.exp(-e.age*8)*Math.sin(e.age*31)*.17,0);
+      const pulse=state.phase==="ended" && tank.heart===0?0:contracting*mix(.36,1,charge);
+      const trembling=.031*Math.sin(t*9)*(1-charge);
+      const breath=mix(.91,1,Math.min(1,charge*1.8));
+      const flush=reacts.reduce((value,e)=>Math.max(value,.13*Math.exp(-e.age*4.1)),0);
+      const frame=transform([x+kick,hpCenter[1]+trembling-.019*pulse,hpCenter[2]],
+        [breath+.057*pulse,(.99-.059*pulse)*breath,breath+.069*pulse],
+        [.025,side==="player"?-.14:.20,.04*Math.sin(t*4)+kick]);
+      for(const part of heartParts) {
+        draw(part.mat===2?{...part,color:tissue(part.color,charge),glow:part.glow+flush}:part,frame);
+      }
+      if(outline>0) {
+        draw(item(mesh.hoop,[x,6.38,.22],[2.61,.65,2.61],BLEND.shield,5,outline,.07,[Math.PI/2,.02,-.1]));
+      }
+    }
+
+    function cupFrame(state,id,t,fx) {
+      const stand=casings[id];
+      const hits = fx.filter(effect => effect.id===id || (id==="hammer" && (effect.type==="chime" && effect.spill>0)));
+      const jolt=hits.reduce((value,e)=>value+Math.sin(e.age*39)*Math.exp(-e.age*9)*(e.type==="tap"?.042:.14),0);
+      return multiply(rigs[stand.side].model,transform([stand.x+jolt*.5,stand.floor,.045],[1,1,1],[0,0,jolt]));
+    }
+
+    function solidCup(state,cell,t,frame) {
+      const { id }=cell;
+      const { fixed,core,color,h }=casings[id];
+      for(const obj of fixed) draw(obj,frame);
+      const warning=id==="hammer" && state.warning!==0;
+      const beat=warning?(.5+.5*Math.sin(t*28)):(.5+.5*Math.sin(t*8));
+      const ready=root.DuelRules.isFull(cell);
+      const strength=warning ? .7+.29*beat : ready ? .62+.28*beat : .16;
+      const filled=cell.units/cell.cap;
+      const corePose=(warning || id==="chime" && ready)
+        ? multiply(frame,transform([.023*Math.sin(t*42)*strength,.025*beat,0],[1,1,1],[0,0,.066*Math.sin(t*34)*strength]))
+        : frame;
+      for(const obj of core) draw({ ...obj, glow:obj.glow+strength*.19 },corePose);
+      for (const sign of [-1,1]) {
+        const litLength=(h-.17)*filled;
+        if (litLength>.009) draw(item(mesh.box,[sign*.31,.118+litLength/2,.402],[.021,litLength,.019],color,
+          5,.88,strength*.12),frame);
+        if (ready || cell.submerged) {
+          draw(item(mesh.box,[sign*.322,h-.027,.389],[.125,.027,.024],color,5,1,strength*.25),frame);
+        }
+      }
+      if (ready) {
+        draw(item(mesh.ring,[0,h+.019,.025],[.644,.5,.637],color,5,.94,strength*.28),frame);
+        draw(item(mesh.case,[0,h+.036,.39],[.135,.037,.069],color,5,1,strength*.37),frame);
+      }
+    }
+
+    function liquid(x,y,z,w,depth,amount,bodyTone,topTone,slosh,pool=false,parent=null) {
+      if(amount<.004) return;
+      const box=item(mesh.box,[x,y+amount*.5,z],[w,amount,depth],bodyTone,4,pool?.71:.91,.01);
+      const surface=item(mesh.water,[x,y+amount,z],[w*.982,1,depth*.982],topTone,7,pool?.88:.98,pool?.02:.13);
+      surface.slosh=slosh;
+      draw(box,parent); draw(surface,parent);
+      draw(item(mesh.box,[x,y+amount-.005,z+depth/2],[w*.968,.018,pool?.018:.024],pool?"#c6745f":topTone,5,pool?.68:.81,pool?.07:.18),parent);
+    }
+
+    function jet(a,b,rate,t,dim=false,parent=null) {
+      const width=.021+.015*Math.sqrt(rate);
+      draw(line(a,b,width,dim?"#b94032":"#df4b3d",4,1,.12),parent);
+      const start=lerp3(a,b,.005), finish=lerp3(a,b,.995);
+      draw(line([start[0]-.008,start[1],start[2]+width*.55],
+        [finish[0]-.008,finish[1],finish[2]+width*.55],width*.26,"#fa8662",5,.63,.14),parent);
+      const count=clamp(Math.round(Math.hypot(...vec.sub(a,b))*5),2,12);
+      for(let index=0;index<count;index++) {
+        const q=fract(index/count+t*.96 + .038*Math.sin(index*8.31));
+        const [x,y,z]=lerp3(a,b,q);
+        const offset=Math.sin(index*9.39+t*12)*.021;
+        draw(item(mesh.ball,[x+offset,y,z+.04],[width*.75,width*(1.6+q*1.1),width*.87],
+          index%3===1?"#ff9e71":"#ae3b32",5,.83,.15),parent);
+      }
+    }
+
+    function drawStreams(state,side,t) {
+      if(state.phase==="ready" || state[side].heart===0) return;
+      const flows=root.DuelRules.routes(state[side]).spans;
+      const baseX=X[side], yPool=SILL+animation[side].water, parent=rigs[side].model;
+      for(const span of flows) {
+        const amount=root.DuelRules.L(span.units)*60;
+        const to=casings[span.target];
+        const endY=to
+          ? Math.min(to.rim+.003,to.floor+.14+animation[span.target].water)
+          : yPool+.012;
+        const x=baseX+clamp(span.col-2,-2.59,2.59)*CELL;
+        const from=casings[span.origin];
+        const outY=from ? from.rim-.024 : 5.47;
+        const fromX=from ? from.x+Math.sign(x-from.x)*.305 : x;
+        const bend=from?outY-.29:outY;
+        if(from) {
+          const a=[fromX,outY,.12], b=[mix(fromX,x,.53),outY-.045,.095], c=[x,bend,.096];
+          draw(line(a,b,.026,"#f46c47",4,1,.21),parent);
+          draw(line(b,c,.029,"#ee593e",4,1,.21),parent);
+        }
+        if (bend>endY) {
+          jet([x,bend,.096],[x,endY,.096],amount,t,!!from,parent);
+          const lip=.055+.023*Math.sin(t*17+x*7);
+          draw(item(mesh.ball,[x,endY+.026,.104],[lip,.041,lip],"#f58b58",4,.96,.16),parent);
+        }
+        if (!from) jet([baseX,5.52,.096],[baseX,5.47,.096],amount,t,false,parent);
+      }
+    }
+
+
+    function paintGauge(side,state,t,fx) {
+      const x=X[side], sign=side==="player"?-1:1, front=.984, parent=rigs[side].model;
+      const pool=SILL+animation[side].water;
+      const lastChange=fx.findLast(e => (side==="player" ? ["blade","chime","shield"].includes(e.type) : e.type==="hammer" || e.type==="chime" && e.spill>0) && !e.spent);
+      const highlight=lastChange?Math.exp(-lastChange.age*4):0;
+      const reading=side==="player"?"#c88d76":"#cc674f";
+      draw(item(mesh.case,[x+sign*2.055,pool+.021,front],[.183,.025,.056],reading,5,.63+.34*highlight,.17*highlight),parent);
+      draw(item(mesh.case,[x+sign*2.12,pool+.023,front],[.046,.071,.056],"#975f4a",0,1,highlight*.38),parent);
+      if(side==="enemy" && state.warning) {
+        const portion=clamp((state.warning-state.tick)/90,0,1);
+        const y=casings.hammer.rim, knock=.5+.5*Math.sin(t*27.0);
+        for (const pair of [-1,1]) {
+          for(let index=0;index<5;index++) {
+            const extent=index/5;
+            draw(item(mesh.case,[x+pair*(.47+.073*index),y-.16-extent*.36,.52],
+              [.039,.033,.042], extent<=portion?"#ff8b53":"#693a32",5,.96,.1*knock,[0,0,-pair*.35]),parent);
+          }
+        }
+        draw(item(mesh.hoop,[x,y+.044,.067],[.98,.29,.98],"#f98652",5,.54+.35*knock,.19),parent);
+        draw(item(mesh.ball,[x,y-.07,.71],[.082+.056*knock,.055,.080],"#ffd196",5,.85,.39),parent);
+      }
+      if(side==="enemy" && state.tick < state.protectedUntil) {
+        const opacity=.30+.29*(state.protectedUntil-state.tick)/180;
+        draw(item(mesh.hoop,[x,casings.hammer.rim-.7,.44],[1.16,.33,1.18],BLEND.chime,5,opacity,.14,[.67,0,.17]),parent);
+      }
+    }
+
+    function sparks(origin,age,rose,count=24,velocity=1,parent=null) {
+      const life=clamp(1-age*1.46,0,1);
+      if (life<=0) return;
+      for(let i=0;i<count;i++) {
+        const a=i*(TAU*.381966), k=.28+.72*fract(i*.4287);
+        const v=velocity*k;
+        const v3=[Math.cos(a)*v*.87, .75+v*(.5+fract(i*.281)), Math.sin(a)*v*.44];
+        const y=origin[1]+age*v3[1]-(age*age*2.95);
+        if (y<SILL-.035) continue;
+        const p=[origin[0]+v3[0]*age,y,origin[2]+v3[2]*age];
+        draw(item(mesh.case,p,[.026+.026*k,.038+.049*k,.024],i%4?rose:"#ffd995",5,life,.19,[0,0,a+age*3]),parent);
+      }
+    }
+
+    function trajectory(a,b,height,z,progress,age,violet=false) {
+      const p=(i)=> {
+        const t=i/24;
+        const x=mix(a[0],b[0],t), y=mix(a[1],b[1],t);
+        const arc = Math.sin(Math.PI*t);
+        const y2=violet?Math.sin(t*29-age*20)*arc*.22:arc*height;
+        return [x,y+y2,z+arc*.67];
+      };
+      const end=clamp(Math.floor(24*progress),0,24), from=Math.max(0,end-18);
+      for(let i=from;i<end;i++) {
+        const alpha=clamp((i-from+1)/7,.06,1)*(1-clamp((age-.18)/.52,0,1));
+        const color=violet?"#ae73f0":"#e23e4e";
+        draw(line(p(i),p(i+1),violet?.047:.041,color,5,alpha,.29));
+        if(i%3===0) draw(line(vec.add(p(i),[0,-.032,0]),vec.add(p(i+1),[0,-.027,0]),.014,
+          violet?"#d1acff":"#ffa080",5,alpha*.70,.20));
+      }
+      if(end>0) {
+        draw(item(mesh.ball,p(end),[.19,.105,.11],violet?"#deb5ff":"#ffb593",5,
+          clamp(1-age*2.6,0,1),.42));
+      }
+    }
+
+    function splash(id,age,water,side,large=false) {
+      const from=casings[id], x=from.x, parent=rigs[side].model;
+      const poolY=SILL+animation[side].water;
+      const direction=side==="player"?.23:-.24;
+      const bend=.14+Math.min(age*2,.42);
+      if (water && age<.45) {
+        const t=clamp(age*5,0,1), drop=mix(from.floor,poolY,t);
+        const tail=Math.min(from.floor,drop+.24+(1-t)*.39);
+        if(tail-drop>.011) {
+          draw(line([x+direction*.05,tail,.45],[x+direction*bend,drop,.59],large?.144:.105,"#cd3c36",4,1,.15),parent);
+          draw(line([x+direction*.05+.04,tail,.504],[x+direction*bend+.04,drop,.641],large?.052:.034,"#fb8057",5,.94,.2),parent);
+        }
+        for(let i=0;i<7;i++) {
+          const later=age-i*.026;
+          if(later<0) continue;
+          const dropY=from.floor-later*1.95-later*later*7.8;
+          if(dropY<=poolY) continue;
+          draw(item(mesh.ball,[x+direction*.28+Math.sin(i*3.4)*later*.67,dropY,.57],
+            [.064,.09+i*.005,.064],i%3?"#c74944":"#fa8c63",4,.88,.18),parent);
+        }
+      }
+      const splashAge=water?age-.17:age;
+      if(splashAge>=0 && splashAge<.7) {
+        const height=water?poolY+.034:from.floor+.08;
+        const origin=[x+direction*bend,height,.59];
+        const ring=.15+splashAge*1.79;
+        sparks(origin,splashAge,water?"#d25845":"#a7c8af",large?23:14,large?1.15:.77,parent);
+        draw(item(mesh.hoop,origin,[ring,.31,ring*.70],water?"#ee775e":"#a9d09a",5,
+          Math.max(0,.78-splashAge*1.13),.18),parent);
+      }
+    }
+
+    function coil(age) {
+      const top=clamp(age*7.4,0,1), x=X.player;
+      const spine=(index,sign)=>{
+        const u=index/18;
+        return [x+Math.sin(u*7+sign*.8)*Math.min(u,.44)*.49, mix(casings.shield.rim,6.42,u),.48+u*.17];
+      };
+      const count=Math.floor(top*18);
+      const fade=clamp(1-age*1.8,0,1);
+      for(const side of [-1,1]) {
+        for(let i=0;i<count;i++) {
+          const start=spine(i,side), end=spine(i+1,side);
+          draw(line(start,end,side===1?.035:.019,side===1?"#f4bc74":"#d4dbb2",5,
+            (i<count-9?.37:.87)*fade,.24));
+        }
+      }
+    }
+
+    function reactions(state,fx,t) {
+      for(const effect of fx) {
+        const { type,age }=effect;
+        if(age>=.79) continue;
+        if(effect.id && type!=="tap" && type!=="expiry") {
+          const side=type==="hammer"?"enemy":"player";
+          splash(effect.id,age,!effect.spent,side,type==="hammer");
+        }
+        if(type==="hammer" || type==="blade" || type==="chime") {
+          const enemyTarget=type!=="hammer", from=enemyTarget?X.player:X.enemy, to=enemyTarget?X.enemy:X.player;
+          trajectory([from,6.09],[to,6.22],type==="hammer"?1.08:.58,.45,age*7,age,false);
+          if(age>.12) sparks([to,6.41,.76],age-.12,
+            effect.blocked && type==="hammer"?"#f8cf8f":"#f1694f",type==="hammer"?26:13,1.5);
+        }
+        if(type==="chime" && effect.spill>0) {
+          trajectory([casings.chime.x,2.22],[X.enemy,3.07],.2,.86,age*7,age,true);
+          if(age>=.10) {
+            const r=(age-.10)*5.2+.49;
+            draw(item(mesh.ring,[X.enemy,3.1,.66],[r,.33,r],"#c288ff",5,Math.max(0,.92-(age-.10)*1.71),.14,
+              [Math.PI/2,.12,.14]));
+            splash("hammer",age-.10,true,"enemy");
+            sparks([X.enemy,3.54,.59],age-.10,"#dd9dfc",19,1.5);
+          }
+        }
+        if(type==="shield" && age<.47) {
+          coil(age);
+          const pulse=.91+age*4.05;
+          draw(item(mesh.hoop,[X.player,6.4,.34],[pulse,.44,pulse],BLEND.shield,5,Math.max(0,1-age*2.2),.3,
+            [Math.PI/2,.11,-.15]));
+        }
+      }
+      const shield=state.player.shield;
+      if(shield>0) {
+        const life=clamp((state.player.shieldUntil-state.tick)/180,0,1);
+        const span=1.75+.1*Math.sin(t*8);
+        draw(item(mesh.lens,[X.player,6.38,.13],[span,span*1.17,1.23],"#dbb98a",3,.27+.24*life));
+        for(let i=0;i<3;i++) {
+          draw(item(mesh.hoop,[X.player,6.37,.17],[span+i*.06,.52,span*1.21],BLEND.shield,5,.31+.32*life,.13,
+            [Math.PI/2+i*.48,t*.6+i*.8,-t*.5+i*.1]));
+        }
+      }
+    }
+
+    function paint(state,t,dt,tail=0,highlight=null) {
+      const fx=state.effects.map(effect=>({...effect,age:(state.tick-effect.tick)/60+tail}));
+      for(const effect of fx.slice()) {
+        if(effect.type==="blade" || effect.type==="chime" || effect.type==="hammer") {
+          fx.push({...effect,type:effect.blocked?"block":"impact",side:effect.type==="hammer"?"player":"enemy"});
+        }
+      }
+      const all=state.player.cells.concat(state.enemy.cells);
+      const cups={};
+      for(const cell of all) {
+        const stand=casings[cell.id];
+        settle(cell.id,cell.units/cell.cap*(stand.h-.16),dt,25);
+        cups[cell.id]=cupFrame(state,cell.id,t,fx);
+      }
+      for(const side of ["player","enemy"]) settle(side,root.DuelRules.L(state[side].pool)/10*CELL,dt,18);
+
+      gfx.begin(t);
+      for(const part of staticParts) draw(part);
+      for(const part of gaugeParts) draw(part);
+      for(const side of ["player","enemy"]) {
+        for(const part of rigs[side].shell) draw(part,rigs[side].model);
+        const outline=state.player.shield>0 && side==="player" ? .45 : 0;
+        heartRig(state,side,t,fx,outline);
+        tableInset(side,t);
+      }
+      for(const cell of all) solidCup(state,cell,t,cups[cell.id]);
+      for(const side of ["player","enemy"]) {
+        drawStreams(state,side,t);
+        paintGauge(side,state,t,fx);
+      }
+
+      gfx.transparent();
+      for (const side of ["player","enemy"]) {
+        const {water,spring}=animation[side], x=X[side], rig=rigs[side];
+        for(const part of rig.tints) draw(part,rig.model);
+        liquid(x,SILL+.006,0,4.09,1.81,water,"#532933","#7e4445",spring*.13,true,rig.model);
+        const gaugeX=side==="player"?-7.52:7.52;
+        const level=water*.88;
+        if (level>.007) {
+          draw(item(mesh.cyl,[gaugeX,1.104+level*.5,.17],[.313,level,.312],"#9f4442",4,.91,.16));
+          draw(item(mesh.ring,[gaugeX,1.104+level,.17],[.32,.22,.32],"#ec9c7b",5,.93,.14));
+        }
+      }
+      for(const cell of all) {
+        const stand=casings[cell.id], {water,spring}=animation[cell.id];
+        liquid(0,.14,.035,.677,.616,water,
+          cell.submerged?"#8a6249":"#9f383d",cell.submerged?"#efad81":cell.id==="chime"?"#a74c80":"#d95a49",
+          spring*.13,false,cups[cell.id]);
+      }
+      for(const side of ["player","enemy"]) {
+        const x=X[side];
+        for(let i=0;i<11;i++) {
+          const life=fract(t*.11+i*.37);
+          const dustX=x+Math.sin(i*7.13)*2.40+Math.cos(i*13+t*.4)*.21;
+          const y=.76+(6.5*life), z=.77+Math.sin(i*5)*.35;
+          const size=.016+(i%4)*.005;
+          draw(item(mesh.case,[dustX,y,z],[size,size*.83,size],"#d6a472",5,
+            Math.sin(life*Math.PI)*(.14+(i%3)*.09),.1,[0,0,i+life]));
+        }
+      }
+      gfx.glass();
+      for(const cell of all) for (const part of casings[cell.id].crystal) draw(part,cups[cell.id]);
+      for(const side of ["player","enemy"]) {
+        const rig=rigs[side];
+        for(const part of rig.glass) draw(part,rig.model);
+      }
+      for(const part of gaugeGlass) draw(part);
+      reactions(state,fx,t);
+      if (highlight && casings[highlight]) {
+        const stand=casings[highlight], y=stand.h+.062;
+        draw(item(mesh.ring,[0,y,.02],[.93,.39,.86],stand.color,5,.92,.24),cups[highlight]);
+        draw(item(mesh.hoop,[0,y,.02],[1.09,.36,1.02],stand.color,5,.42,.22),cups[highlight]);
+      }
+    }
+
+    function rigPoint(side,x,y,z) {
+      const m=rigs[side].model;
+      return project(m[0]*x+m[4]*y+m[8]*z+m[12],m[1]*x+m[5]*y+m[9]*z+m[13],m[2]*x+m[6]*y+m[10]*z+m[14]);
+    }
+    function anchors() {
+      const out={};
+      for (const [id,stand] of Object.entries(casings)) {
+        out[id]={
+          top:rigPoint(stand.side,stand.x,stand.rim+.035,.53),
+          center:rigPoint(stand.side,stand.x,stand.floor+stand.h*.5,.52),
+          bottom:rigPoint(stand.side,stand.x,stand.floor-.021,.70)
+        };
+      }
+      for(const side of ["player","enemy"]) {
+        const x=X[side];
+        out[side]={
+          pool:rigPoint(side,x,.417,1.37),
+          ruler:Array.from({length:5},(_,index)=>rigPoint(side,x+(side==="player"?-2.31:2.31),SILL+(index+1)*CELL,.91)),
+          heart:project(x,6.59,.25)
+        };
+      }
+      return out;
+    }
+    return {paint,anchors,reset};
+  }
+
+  root.GlassInstrument = { room, WIDTH, HEIGHT };
+})(globalThis);
+

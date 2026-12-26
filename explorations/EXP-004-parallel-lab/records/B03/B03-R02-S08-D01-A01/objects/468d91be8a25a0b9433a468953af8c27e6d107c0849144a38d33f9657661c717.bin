@@ -1,0 +1,329 @@
+"""Bake the original atelier, orthographic model passes and Windows build."""
+from pathlib import Path
+from math import cos, pi, sin
+import os
+import random
+import json
+import shutil
+
+# Limit CPU workers before importing NumPy.
+os.environ["OPENBLAS_NUM_THREADS"] = "2"
+os.environ["OMP_NUM_THREADS"] = "2"
+os.environ["MKL_NUM_THREADS"] = "2"
+
+import numpy as np
+from PIL import Image, ImageDraw
+
+from model import (
+    JAR_INNER, PROFILES, cup_back, cup_core, cup_front, jar_models,
+    make_candle, make_heart, make_pedestal, rasterize, write_obj,
+)
+
+SRC = Path(__file__).resolve().parent
+BUILD = SRC.parent / "build"
+ART = BUILD / "assets"
+W, H = 512, 288
+
+
+def stone_arch(draw, x, spring, radius, foot, rng, palette):
+    sep = 13
+    depth = 4
+    total = 20
+    points = []
+    for step in range(total + 1):
+        angle = pi + step * pi / total
+        points.append((x + cos(angle) * radius, spring + sin(angle) * radius))
+    draw.polygon([(x - radius, foot), *points, (x + radius, foot)], fill=palette[0])
+    for index in range(sep):
+        lo = pi + index * pi / sep
+        hi = pi + (index + 1) * pi / sep
+        o = radius
+        j = radius - depth - (1 if index % 4 == 2 else 0)
+        path = [(round(x + cos(a) * r), round(spring + sin(a) * r))
+                for a, r in [(lo,o),(lo + (hi-lo)/2,o),(hi,o),(hi,j),(lo,j)]]
+        draw.polygon(path, fill=palette[1 + index % 3])
+        draw.line([path[0], path[1], path[2]], fill=palette[4])
+        draw.line([path[0], path[-1]], fill=palette[0])
+        if index % 3:
+            draw.point(path[1], fill=palette[-1])
+    for sign in (-1, 1):
+        wall = x + sign * radius
+        draw.polygon([(wall, spring),(wall, foot),
+                      (wall - sign * (depth + 1), foot),
+                      (wall - sign * depth, spring)], fill=palette[2])
+        draw.line([(wall, spring),(wall, foot)], fill=palette[4])
+        for course in range(spring + 8, foot, 15):
+            draw.line([(wall, course),(wall - sign * depth, course)], fill=palette[0])
+            if rng.random() > .35:
+                draw.line([(wall + sign, course + 1),(wall + sign * 3, course + 1)],
+                          fill=palette[1])
+
+
+def soft_patch(x, y, cx, cy, dx, dy):
+    d2 = ((x - cx) / dx) ** 2 + ((y - cy) / dy) ** 2
+    return np.maximum(0, 1 - d2) ** 2
+
+
+def atelier():
+    rng = random.Random(5508)
+    yy, xx = np.mgrid[0:H, 0:W]
+    background = np.empty((H, W, 3), dtype=float)
+    background[:] = (23, 18, 32)
+    base_lift = soft_patch(xx, yy, 258, 151, 305, 198)
+    background += base_lift[:, :, None] * (11, 9, 19)
+    for xpos in [66, 449]:
+        lift = soft_patch(xx, yy, xpos, 182, 108, 134)
+        background += lift[:, :, None] * (38, 23, 11)
+    background += rng_choice_grain(W, H, rng)[:, :, None] * .85
+    scene = Image.fromarray(np.uint8(background)).convert("RGBA")
+    d = ImageDraw.Draw(scene)
+
+    # Low contrast masonry joints and the two recessed furnace niches.
+    for y in range(40, 224, 15):
+        c = ["#2C2334","#2A2131","#332438"][y // 15 % 3]
+        d.line((0,y,511,y), fill="#20192B")
+        d.line((0,y+1,511,y+1), fill=c)
+        for x in range(-36 + (y // 15 % 2) * 27, 540, 57):
+            t = x + rng.randint(-5,5)
+            d.line((t,y+1,t,y+13), fill="#261E2F")
+    for x in [158, 354]:
+        stone_arch(d, x, 143, 90, 216, rng,
+                   ("#221C2F","#362A3D","#3E2E42","#35283A","#514052","#665061"))
+        stone_arch(d, x, 142, 79, 216, rng,
+                   ("#1C192A","#2B2237","#30273C","#292337","#201A2D","#392A45"))
+        d.line((x - 66, 152, x - 66, 218), fill="#252035")
+        d.line((x + 68, 151, x + 68, 218), fill="#241D32")
+        d.rectangle((x-84, 212, x+86, 217), fill="#2D2233")
+        d.line((x-80, 211, x+85, 211), fill="#3B2B40")
+        for y in [130, 156, 181, 198]:
+            d.line((x-61,y,x+60,y), fill="#211B2D")
+            start = x - 62 + rng.randrange(10,28)
+            d.line((start,y+1,start+13,y+1), fill="#272035")
+
+    # Re-light sandstone without painting over the stone joins.
+    tone = np.asarray(scene).copy()
+    for xpos, ypos in [(60,177),(452,182)]:
+        lift = soft_patch(xx, yy, xpos, ypos, 110, 144)
+        tone[:, :, :3] = np.uint8(np.clip(tone[:, :, :3] +
+            lift[:, :, None] * (15, 8, 3), 0, 255))
+    scene = Image.fromarray(tone)
+    d = ImageDraw.Draw(scene)
+    for i in range(740):
+        x, y = rng.randrange(8,504), rng.randrange(40,213)
+        color = scene.getpixel((x,y))
+        if rng.random() < .28:
+            hue = (3,1,2)
+        else:
+            hue = (-3,-2,-2)
+        fleck = tuple(max(0,n+m) for n,m in zip(color[:3],hue)) + (255,)
+        d.line((x,y,min(x+rng.randrange(1,5),511),y), fill=fleck)
+
+    # An old brass plumb line and stained center medallion behind the combat lane.
+    for y in range(36, 96, 4):
+        d.rectangle((255,y,256,y+2), fill="#43303E")
+        d.point((256,y), fill="#65454C")
+    d.ellipse((247,94,264,111), fill="#221B29", outline="#554039")
+    d.ellipse((249,96,262,109), outline="#312830")
+    d.line((252,102,260,102), fill="#523B3E")
+    d.line((255,99,255,106), fill="#604549")
+    d.point((255,102), fill="#92644C")
+    for x in [27, 484]:
+        d.rectangle((x-4,82,x+4,137), fill="#20192A")
+        d.line((x-4,83,x-4,135), fill="#493344")
+        d.line((x+3,84,x+3,135), fill="#37293A")
+        d.polygon([(x-5,81),(x,76),(x+5,81),(x+4,86),(x-4,86)], fill="#3C2937")
+        d.polygon([(x-5,138),(x,143),(x+5,138),(x+4,135),(x-4,135)], fill="#3C2937")
+        d.ellipse((x-3,107,x+3,113), fill="#473340", outline="#251D2B")
+        d.point((x,109), fill="#80554A")
+
+    # Wood top, edges, joints, worn grain and long horizontal clusters.
+    d.polygon([(40,213),(473,213),(511,233),(511,245),(0,245),(0,233)], fill="#412938")
+    d.polygon([(41,215),(470,215),(511,233),(511,237),(0,237),(0,233)], fill="#5C3C3D")
+    for y in range(215,237):
+        lift = soft_patch(xx[0], yy[0]*0 + y, 70, 220, 146, 36)
+        lift += soft_patch(xx[0], yy[0]*0 + y, 441, 221, 132, 34)
+        left = max(0, 40 - (y - 214) * 3)
+        right = min(511, 472 + (y - 214) * 3)
+        for x in range(left,right):
+            lr = lift[x]
+            jitter = ((x % 11) * (y % 19) % 7) * .6
+            d.point((x,y), fill=(int(62 + 42*lr + jitter),int(41 + 24*lr + jitter),int(49 + 9*lr)))
+    for y in [219, 227, 234]:
+        d.line((max(0,26-(y-218)**2),y,min(511,488+(y-218)**2),y), fill="#352533")
+    for i in range(315):
+        x, y = rng.randrange(0,512), rng.randrange(216,238)
+        if y in (219,227,234) or x <= 40 - (y - 214) * 3 or x >= 472 + (y - 214) * 3:
+            continue
+        color = scene.getpixel((x,y))
+        sign = 1 if rng.random() < .40 else -1
+        grain = (color[0]+sign*8,color[1]+sign*5,color[2]+sign*3,255)
+        d.line((x,y,min(x+rng.randrange(2,23),511),y), fill=grain)
+    for x, y in [(91,231),(257,225),(414,229)]:
+        for off in [0, 1, 3]:
+            d.arc((x-10-off,y-2-off*.25,x+14+off,y+3+off*.25), 185, 338, fill="#493041")
+        d.line((x-1,y,x+4,y), fill="#493041")
+    d.rectangle((0,238,511,243), fill="#312138")
+    d.line((0,237,511,237), fill="#AD7857")
+    d.line((0,238,511,238), fill="#6F4B46")
+    d.line((0,242,511,242), fill="#574039")
+
+    # Painted ring marks next to the metal bases, plus wax drips.
+    for x in (61, 451):
+        d.ellipse((x-17,223,x+18,230), fill="#46303A")
+        d.ellipse((x-19,223,x+20,231), outline="#4E3538")
+        d.line((x+11,226,x+13,226), fill="#B18A59")
+        d.point((x+15,228), fill="#BB9563")
+    for x, y in [(91,226),(429,229)]:
+        d.ellipse((x-5,y-2,x+5,y+1), fill="#4A313A", outline="#6F4E4C")
+
+    # Quiet, warm edges for high resolution Chinese labels and their controls.
+    d.rectangle((0,0,511,31), fill="#191420")
+    d.line((13,31,498,31), fill="#725042")
+    d.line((16,32,495,32), fill="#32263B")
+    d.rectangle((0,244,511,287), fill="#1B1623")
+    d.line((0,244,511,244), fill="#6C4B43")
+    d.line((4,245,507,245), fill="#2E2333")
+    d.line((15,280,496,280), fill="#46323C")
+    for y in (8, 278):
+        d.line((8,y,17,y), fill="#755343")
+        d.line((495,y,503,y), fill="#755343")
+    for x in (8,503):
+        d.line((x,8,x,16), fill="#755343")
+        d.line((x,269,x,278), fill="#755343")
+    d.polygon([(230,31),(234,29),(239,31),(234,33)], fill="#8C6250")
+    d.polygon([(273,31),(278,29),(282,31),(278,33)], fill="#8C6250")
+    d.line((240,31,272,31), fill="#AD785E")
+    return scene
+
+
+def rng_choice_grain(width, height, rng):
+    tile = np.array([rng.randrange(-2, 3) for _ in range(128 * 72)]).reshape(72,128)
+    return np.repeat(np.repeat(tile, height // 72, axis=0), width // 128, axis=1)
+
+
+def etched_jar(image, warm=True):
+    layer = Image.new("RGBA", image.size)
+    d = ImageDraw.Draw(layer)
+    bronze = (249, 201, 156, 194) if warm else (223, 165, 146, 182)
+    outer = (177, 138, 158, 128)
+    frost = (218, 190, 220, 182)
+    thin = (156, 123, 169, 114)
+    ox, oy = 67, 18
+
+    def stroke(points, color, size=1):
+        d.line([(ox+x,oy+y) for x,y in points], fill=color, width=size)
+
+    stroke([(-60,33),(-60,25),(-58,22),(-55,20),(-51,19),(-46,18)], bronze)
+    stroke([(-60,27),(-60,33)], frost)
+    stroke([(-60,37),(-60,42),(-61,45),(-61,55)], (237,183,159,174))
+    stroke([(-61,58),(-61,65),(-60,67),(-60,83)], outer)
+    stroke([(-60,90),(-60,98)], thin)
+    stroke([(-61,110),(-61,120),(-61,130),(-59,136),(-54,140),(-47,140)], frost)
+    stroke([(-55,128),(-54,132),(-49,134),(-40,135)], outer)
+    stroke([(-50,139),(-32,140),(-17,140)], (226,156,149,148))
+    stroke([(16,140),(40,140),(52,139),(56,136),(58,132)], frost)
+    stroke([(57,25),(59,29),(60,35),(60,45)], frost)
+    stroke([(60,50),(60,61)], outer)
+    stroke([(61,80),(61,87),(60,91),(60,110)], thin)
+    stroke([(60,115),(60,124),(59,128)], outer)
+    stroke([(24,10),(34,16),(45,18),(52,20)], outer)
+    stroke([(-24,11),(-33,17),(-40,19)], frost)
+    stroke([(-37,23),(-32,22),(-26,19),(-20,17)], (232,182,164,71))
+
+    facing = -1 if warm else 1
+    stroke([(facing*54,90),(facing*55,94),(facing*55,101),(facing*54,104)], (244,173,100,67))
+    stroke([(facing*54,106),(facing*54,108),(facing*55,109),(facing*55,116)], (227,155,97,45))
+    stroke([(facing*49,128),(facing*52,127),(facing*54,124)], (243,178,127,61))
+    d.polygon([(ox+42,oy+26),(ox+54,oy+29),(ox+54,oy+51),(ox+50,oy+61),
+               (ox+50,oy+43),(ox+45,oy+35)], fill=(147,139,184,25))
+    d.polygon([(ox-54,oy+38),(ox-49,oy+33),(ox-48,oy+35),(ox-48,oy+63),
+               (ox-52,oy+69)], fill=(231,168,143,18))
+    stroke([(-51,38),(-51,50),(-50,53)], (242,204,183,72))
+    stroke([(52,28),(54,33),(54,41)], (202,185,213,89))
+    for x, y in [(-60,35),(-60,71),(-60,126),(-58,135),(60,41),(59,69),
+                 (59,113),(58,129),(15,140),(53,139)]:
+        d.point((ox+x,oy+y), fill=frost)
+    return Image.alpha_composite(image, layer)
+
+
+def lacquer_cup(image, id):
+    layer = Image.new("RGBA", image.size)
+    d = ImageDraw.Draw(layer)
+    height = 29 if id == "hammer" else 18
+    ox, oy = 16, height
+    outer, _, _ = PROFILES[id]
+    top_a = outer[1]
+    color = {"shield": (255,231,177,224), "blade": (243,165,166,230),
+             "bell": (215,173,229,228), "hammer": (244,186,162,224)}[id]
+    d.line([(ox+outer[0][0],oy+outer[0][1]),(ox+top_a[0],oy+top_a[1]),
+            (ox+top_a[0]+4,oy+top_a[1])], fill=color)
+    d.point((ox+outer[2][0],oy+outer[2][1]), fill=color)
+    if id == "hammer":
+        d.line([(ox-9,oy-14),(ox-9,oy-7)], fill=color)
+        d.line([(ox+9,oy+4),(ox+8,oy+12)], fill=(199,145,167,157))
+    else:
+        d.line([(ox-10,oy-5),(ox-9,oy-2)], fill=color)
+        d.line([(ox+8,oy+1),(ox+7,oy+5)], fill=(232,181,177,155))
+    return Image.alpha_composite(image, layer)
+
+
+def put(image, part, x, y, ox, oy):
+    image.alpha_composite(part, (x - ox, y - oy))
+
+
+def build():
+    ART.mkdir(parents=True, exist_ok=True)
+    back, front, collar = jar_models()
+    pedestal = make_pedestal()
+    candle_left = make_candle(29)
+    candle_right = make_candle(23)
+    heart = make_heart()
+    asset_meshes = [
+        (back,(0,0,0)), (front,(0,0,0)), (collar,(0,0,0)),
+        (pedestal,(0,146,1)), (heart,(0,-23,0)),
+        (candle_left,(-110,147,20)), (candle_right,(113,147,14)),
+    ]
+
+    background = atelier()
+    for bx in (158, 354):
+        plinth = rasterize(pedestal, (155,32), (74,16), (-.61,-.72,-.41))
+        put(background, plinth, bx, 224, 74, 16)
+    put(background, rasterize(candle_left,(41,60),(19,54)), 61, 224, 19, 54)
+    put(background, rasterize(candle_right,(41,60),(19,54),(.73,-.69,-.5)), 451, 224, 19, 54)
+    background.save(ART / "atelier.png", optimize=True)
+
+    rasterize(back, (144,166), (67,18)).save(ART / "glass-back.png", optimize=True)
+    left_glass = rasterize(front, (144,166), (67,18))
+    etched_jar(left_glass).save(ART / "glass-front.png", optimize=True)
+    etched_jar(left_glass, warm=False).save(ART / "glass-front-opponent.png", optimize=True)
+    rasterize(collar, (80,36), (30,21)).save(ART / "collar.png", optimize=True)
+
+    for light, name in [((-.67,-.72,-.55),"heart"),((.65,-.73,-.54),"heart-opponent")]:
+        image = rasterize(heart, (61,57), (29,30), light)
+        image.save(ART / (name + ".png"), optimize=True)
+
+    layout = {"shield": (0,61,0), "blade": (-22,105,0),
+              "bell": (22,105,0), "hammer": (175,72,0)}
+    for id in PROFILES:
+        back_part, front_part, core = cup_back(id), cup_front(id), cup_core(id)
+        oy = 29 if id == "hammer" else 18
+        size = (36, oy * 2)
+        rasterize(back_part, size, (16,oy)).save(ART / (id + "-back.png"), optimize=True)
+        lacquer_cup(rasterize(front_part, size, (16,oy)), id).save(
+            ART / (id + "-front.png"), optimize=True)
+        rasterize(core, size, (16,oy)).save(ART / (id + "-core.png"), optimize=True)
+        for mesh in (back_part, front_part, core):
+            asset_meshes.append((mesh, layout[id]))
+    masks = {id: inner for id, (_, inner, _) in PROFILES.items()}
+    masks["glass"] = JAR_INNER
+    (ART / "profiles.js").write_text('globalThis.GlassProfiles = ' + json.dumps(masks) + ';\n', encoding="utf-8")
+    write_obj(asset_meshes, SRC / "atelier.obj")
+    for name in ("index.html", "screen.css", "sim.js", "art.js", "play.js"):
+        file = SRC / name
+        if file.is_file():
+            shutil.copyfile(file, BUILD / name)
+
+
+if __name__ == "__main__":
+    build()
+

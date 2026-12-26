@@ -1,0 +1,132 @@
+{
+  "receipt": {
+    "id": "B05-R02-S01-D01-A02",
+    "commonId": "e25f378a49b9bbe3e24362d3b073995b0eae2f4a84920727d4cd02556d14e0b3",
+    "inputId": "d5268b93c5802e3846e870cdfdc445ce2ae787cd287c36316c7b491a77b30e00",
+    "mode": "interactive",
+    "status": "submitted",
+    "owner": "B05-R02-S01-D01-A02",
+    "actualInputs": "input/events.json、GDD、S01、规则 03 至 07、BTL-0001、HRT-0001、VSL-0001/0002/0004/0005。规则 01、02 仅查看目录。",
+    "commands": "双击 build/index.html 离线运行。可在本目录运行 python -B src/bake.py 重新生成图层。",
+    "environment": "Windows，Edge 159，Canvas 2D 和 Web Audio。自建三维源件及正交渲染器，使用本机 Python 3.14、NumPy 2.4.3、SciPy 1.18.1、Pillow 12.2.0。系统字体 Noto Serif SC、Cambria。本机 Node 24、Playwright 用于调试与截帧。",
+    "minutes": 39,
+    "observations": [],
+    "limitations": "本场按题设采用 1.5 秒预警。浸没后按每秒容量的三分之一抽取剩余差额。",
+    "entry": "build/index.html",
+    "files": [
+      "build/crystal.png",
+      "build/flourishes.png",
+      "build/game.js",
+      "build/ground.png",
+      "build/index.html",
+      "build/physics.js",
+      "build/profiles.js",
+      "build/reliquary.png",
+      "build/sound.js",
+      "build/systole.png",
+      "build/tide.js",
+      "evidence/preview.png",
+      "src/bake.py",
+      "src/cabinet.py",
+      "src/copper.py",
+      "src/flourishes.py",
+      "src/organs.py",
+      "src/relics.py"
+    ],
+    "preview": "evidence/preview.png",
+    "failure": ""
+  },
+  "files": [
+    {
+      "name": "build/crystal.png",
+      "digest": "f9e7cbcadc93461640951632ccbf91b90be7c6e61d5a002e4d7635c1b851253c",
+      "size": 56937
+    },
+    {
+      "name": "build/flourishes.png",
+      "digest": "30d15711a63ce7ee24d132a216c4f5781b4557bb38220ac8f81683e18c8298db",
+      "size": 11385
+    },
+    {
+      "name": "build/game.js",
+      "digest": "92f389fd14623ac97e409f25320653b3cd5c3f9e8b4f63e7db49287bd7a23bb9",
+      "size": 40481
+    },
+    {
+      "name": "build/ground.png",
+      "digest": "8cfc6a4067141ec73cb0cbd62e9dfe8894b89fde14af074a92138af65123d4de",
+      "size": 287956
+    },
+    {
+      "name": "build/index.html",
+      "digest": "fae2154091d2f4cf3b20fe38b48ccbc1625f44e246e6ab6e03c0be232ac92878",
+      "size": 1341
+    },
+    {
+      "name": "build/physics.js",
+      "digest": "89b8f5086dd36b70192e02ec36085bcb2fe7a6892f65c2126959cee0207b4465",
+      "size": 5593
+    },
+    {
+      "name": "build/profiles.js",
+      "digest": "8ed55737a9222ce676efa31d4b91b23f78d195ebeda4b6a536aae6258e0f5e63",
+      "size": 1161
+    },
+    {
+      "name": "build/reliquary.png",
+      "digest": "7ead9a56c0e4b1f28dcb72d2885b4887a2301f7cd79c6c343e1490c243bb4501",
+      "size": 56173
+    },
+    {
+      "name": "build/sound.js",
+      "digest": "38ce2d7af0aa526f58bee9f787444529fa4619a52947191d4b8444a09dd79604",
+      "size": 3929
+    },
+    {
+      "name": "build/systole.png",
+      "digest": "9debbd7243a4957f27daaca549200afd1bcde66712a1f6fb1f6153accba6e0f7",
+      "size": 890987
+    },
+    {
+      "name": "build/tide.js",
+      "digest": "ec0d6c550aed88c7be6c16a5b487ae529a8390642cd18d4a2313dba3989dcaf7",
+      "size": 1490
+    },
+    {
+      "name": "evidence/preview.png",
+      "digest": "0c9d10804a04020053f16be3c0a959e8cd79ea11ace6042ed7f57340b32be080",
+      "size": 671863
+    },
+    {
+      "name": "src/bake.py",
+      "digest": "4e980980195b76931e42f95ad961469bc3507ef8e9bd29dcc891468f00181729",
+      "size": 622
+    },
+    {
+      "name": "src/cabinet.py",
+      "digest": "2eb5a37d2643c5c86c9aaf5731742a57d4f9e614d43d9d3272a7e1267e37d593",
+      "size": 20968
+    },
+    {
+      "name": "src/copper.py",
+      "digest": "ec440b321ba1b92b0b70149cf3806e4b59b1d0c4fdeeca2a89e55b14a34a7bea",
+      "size": 10598
+    },
+    {
+      "name": "src/flourishes.py",
+      "digest": "72ad8bbe6d28b5090c17560c9de11867f2c58570c0112b76e9294b01a4d4858b",
+      "size": 1651
+    },
+    {
+      "name": "src/organs.py",
+      "digest": "7d957d366b1b1b3398647aaf11752e18fe7b5e39931cc1fd4b383d4a36cde78b",
+      "size": 8289
+    },
+    {
+      "name": "src/relics.py",
+      "digest": "dc67d1f8d98f484c8c2be8b48169eca21f3278414601e089c1c56e2e3b6c9508",
+      "size": 8839
+    }
+  ],
+  "collectedAt": "2026-12-12T17:13:37.276Z"
+}

@@ -1,0 +1,89 @@
+
+// All sounds are synthesized locally. A short resonant tail gives the
+// bowls a common room sound, while their partials identify each one.
+class Glassworks{
+  constructor(){this.ctx=null;this.events=new WeakSet();this.pulse=-1}
+  open(){
+    if(!window.AudioContext)return;
+    if(this.ctx){this.ctx.resume().catch(()=>{});this.pulse=-1;return}
+    try{
+      let c=this.ctx=new AudioContext();
+      let out=this.out=c.createGain();out.gain.value=.21;
+      const sink=c.createDynamicsCompressor();out.connect(sink).connect(c.destination);
+      const echo=c.createDelay(.48);
+      echo.delayTime.value=.171;
+      const damp=c.createGain();damp.gain.value=.17;
+      out.connect(echo).connect(damp);damp.connect(echo);damp.connect(sink);
+      this.noise=c.createBuffer(1,c.sampleRate,c.sampleRate);
+      const data=this.noise.getChannelData(0);
+      for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
+    }catch(e){this.ctx=null}
+  }
+  tone(start,end,dur,gain,delay=0,kind='sine'){
+    const c=this.ctx;if(!c||c.state==='closed')return;
+    let o=c.createOscillator(),v=c.createGain(),t=c.currentTime+.003+delay;
+    o.type=kind;
+    o.frequency.setValueAtTime(start,t);
+    o.frequency.exponentialRampToValueAtTime(end,t+dur);
+    v.gain.setValueAtTime(.0001,t);
+    v.gain.exponentialRampToValueAtTime(gain,t+.008);
+    v.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    o.connect(v).connect(this.out);o.start(t);o.stop(t+dur+.02);
+  }
+  rustle(freq,dur,amp,delay=0){
+    const c=this.ctx;if(!c)return;
+    const n=c.createBufferSource(),f=c.createBiquadFilter(),v=c.createGain(),t=c.currentTime+.004+delay;
+    n.buffer=this.noise;f.type='bandpass';f.frequency.value=freq;f.Q.value=.84;
+    v.gain.value=.001;v.gain.exponentialRampToValueAtTime(amp,t+.012);
+    v.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    n.connect(f).connect(v).connect(this.out);
+    n.start(t);n.stop(t+dur+.02);
+  }
+  bell(base,vol=1){
+    [1,2.01,2.81,4.15].forEach((k,i)=>this.tone(k*base,k*base*.997,1.11-i*.16,vol*.32/(1+i*.9),.008*i));
+  }
+  start(){
+    this.open();
+    this.rustle(930,.54,.38);
+    this.bell(293.66,.87);
+    this.tone(132,74,.75,.5);
+  }
+  tick(d){
+    if(!this.ctx||document.hidden)return;
+    if(!d.outcome && this.pulse!==floor(d.seconds*1.12)){
+      this.pulse=floor(d.seconds*1.12);
+      this.tone(84,44,.24,.225);
+      this.tone(78,45,.26,.14,.157);
+    }
+    for(const a of d.journal){
+      if(this.events.has(a))continue;
+      this.events.add(a);
+      if(d.seconds-a.t>.24)continue;
+      switch(a.type){
+        case 'tap':this.tone(395,284,.12,.16);this.rustle(1700,.08,.08);break;
+        case 'full':if(a.id!==3)this.bell([659,493.88,783.99][a.id],.45);break;
+        case 'alarm':
+          this.tone(146.83,133,.92,.38,0,'triangle');
+          this.tone(220,207,.9,.19,.12);
+          this.bell(195.99,.67);
+          this.rustle(455,.43,.23);
+          break;
+        case 'use':
+          if(a.drain)this.rustle(780,.38,.27);
+          if(a.id===1){this.tone(930,133,.31,.33,0,'triangle');this.rustle(5300,.24,.19)}
+          if(a.id===0){this.bell(440);this.tone(220,440,.44,.16)}
+          if(a.id===2){this.bell(739.99,.94);this.bell(587.33,.82);this.tone(293.66,147,.54,.27)}
+          break;
+        case 'impact':
+          this.rustle(270,.48,.65,.08);this.tone(145,38,.72,.86,.075);
+          if(a.blocked)this.bell(493.88,.83);
+          break;
+        case 'disrupt':this.tone(231,55,.54,.54,.08);this.rustle(1390,.38,.44,.065);break;
+        case 'end':
+          (a.won?[293.66,392,493.88,587.33]:[220,196,146.83,110]).forEach((n,i)=>this.tone(n,n,1.1,.38,.24+i*.16,'triangle'));
+          break;
+      }
+    }
+  }
+}
+

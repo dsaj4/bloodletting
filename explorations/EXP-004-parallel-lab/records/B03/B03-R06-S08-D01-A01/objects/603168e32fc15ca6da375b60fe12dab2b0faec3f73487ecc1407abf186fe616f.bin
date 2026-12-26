@@ -1,0 +1,120 @@
+'use strict';
+
+class GlassSound {
+  constructor() {
+    this.enabled = true;
+    this.audio = null;
+    this.master = null;
+    this.hiss = null;
+  }
+
+  wake() {
+    if (!this.enabled || typeof AudioContext === 'undefined') return;
+    if (!this.audio) {
+      const context = this.audio = new AudioContext();
+      this.master = context.createGain();
+      this.master.gain.value = .26;
+      this.master.connect(context.destination);
+      const length = Math.floor(context.sampleRate * .35);
+      this.hiss = context.createBuffer(1, length, context.sampleRate);
+      const samples = this.hiss.getChannelData(0);
+      let contact = 0;
+      for (let i = 0; i < length; i += 1) {
+        contact = .41 * contact + .59 * (Math.random() * 2 - 1);
+        samples[i] = contact;
+      }
+    }
+    if (this.audio.state === 'suspended') this.audio.resume().catch(() => {});
+  }
+
+  toggle() {
+    this.enabled = !this.enabled;
+    if (this.enabled) this.wake();
+    if (this.master) this.master.gain.setTargetAtTime(this.enabled ? .26 : 0, this.audio.currentTime, .015);
+    return this.enabled;
+  }
+
+  tone(from, to, rise, length, volume, shape = 'sine', delay = 0) {
+    const context = this.audio;
+    const time = context.currentTime + delay;
+    const note = context.createOscillator();
+    const gain = context.createGain();
+    note.type = shape;
+    note.frequency.setValueAtTime(from, time);
+    note.frequency.exponentialRampToValueAtTime(to, time + length * .84);
+    gain.gain.setValueAtTime(.0001, time);
+    gain.gain.exponentialRampToValueAtTime(volume, time + rise);
+    gain.gain.exponentialRampToValueAtTime(.0001, time + length);
+    note.connect(gain).connect(this.master);
+    note.start(time);
+    note.stop(time + length + .01);
+  }
+
+  texture(volume, length, lowpass, delay = 0) {
+    const context = this.audio;
+    const time = context.currentTime + delay;
+    const noise = context.createBufferSource();
+    const wool = context.createBiquadFilter();
+    const gain = context.createGain();
+    noise.buffer = this.hiss;
+    wool.type = 'lowpass';
+    wool.frequency.value = lowpass;
+    gain.gain.setValueAtTime(.0001, time);
+    gain.gain.exponentialRampToValueAtTime(volume, time + .008);
+    gain.gain.exponentialRampToValueAtTime(.0001, time + length);
+    noise.connect(wool).connect(gain).connect(this.master);
+    noise.start(time);
+    noise.stop(time + length);
+  }
+
+  play(kind, event = {}) {
+    if (!this.enabled || !this.audio) return;
+    switch (kind) {
+      case 'start':
+        this.tone(165, 131, .015, .22, .17, 'triangle');
+        this.tone(523, 510, .01, .19, .08, 'sine', .08);
+        this.texture(.28, .16, 800);
+        break;
+      case 'warning':
+        this.tone(207, 191, .035, .34, .21, 'triangle');
+        this.tone(276, 262, .017, .25, .09, 'sine', .075);
+        break;
+      case 'imminent':
+        this.tone(366, 336, .012, .14, .17, 'triangle');
+        this.tone(313, 294, .012, .11, .09, 'sine', .06);
+        break;
+      case 'shield':
+        this.tone(538, 445, .012, .22, .2, 'triangle');
+        this.tone(738, 714, .035, .24, .096);
+        this.texture(.23, .19, 1500, .025);
+        break;
+      case 'knock':
+        this.tone(421, 392, .006, .085, .12, 'triangle');
+        this.texture(.12, .07, 700);
+        break;
+      case 'hammer':
+        this.tone(91, 42, .011, .27, event.blocked ? .23 : .39, 'triangle');
+        this.texture(.67, .24, 850);
+        if (event.blocked) this.tone(919, 542, .006, .22, .2);
+        break;
+      case 'blade':
+        this.texture(.42, .19, 3300);
+        this.tone(383, 162, .007, .16, .18, 'triangle');
+        break;
+      case 'bell':
+        this.tone(513, 484, .008, .27, .155, 'triangle');
+        this.tone(729, 686, .009, .34, .13);
+        this.tone(127, 60, .012, .29, .13, 'sine', .04);
+        if (event.spilled) this.texture(.28, .2, 1500, .07);
+        break;
+      case 'win':
+        this.tone(331, 325, .02, .35, .12);
+        this.tone(492, 486, .024, .36, .13, 'sine', .12);
+        break;
+      case 'loss':
+        this.tone(143, 98, .015, .59, .17, 'triangle');
+        this.tone(174, 155, .035, .36, .1);
+        break;
+    }
+  }
+}

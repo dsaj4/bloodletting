@@ -1,0 +1,482 @@
+"use strict";
+
+const WIDTH = 1280;
+const HEIGHT = 720;
+const GRID = { top: 284, cell: 52, bottom: 544 };
+const CHAMBERS = { player: 425, enemy: 855 };
+const INK = {
+    text: "#e0d9c9",
+    mute: "#a4aba1",
+    faint: "#718078",
+    border: "#39413e",
+    green: "#b1bca1",
+    red: "#fd665a",
+    scarlet: "#ff9a7b",
+    amber: "#f3bd78",
+    shield: "#ddd29a",
+    violet: "#d6a2cf",
+};
+
+const canvas = document.querySelector("#monitor");
+const paint = canvas.getContext("2d", { alpha: false });
+paint.imageSmoothingEnabled = false;
+const art = {};
+
+const CJK = '"Microsoft YaHei UI", "Microsoft YaHei", "DengXian", sans-serif';
+const DIGITAL = '"Consolas", "Cascadia Mono", monospace';
+
+function rect(x, y, width, height, color) {
+    paint.fillStyle = color;
+    paint.fillRect(x, y, width, height);
+}
+
+function label(value, x, y, options = {}) {
+    const { size = 15, color = INK.text, align = "left", weight = 400, mono = false } = options;
+    paint.fillStyle = color;
+    paint.textAlign = align;
+    paint.textBaseline = "alphabetic";
+    paint.font = weight + " " + size + "px " + (mono ? DIGITAL : CJK);
+    paint.fillText(value, x, y);
+}
+
+function even(value) {
+    return Math.round(value / 2) * 2;
+}
+
+function grain(seed) {
+    const value = Math.imul(seed ^ (seed >>> 15), 0x2c1b3c6d);
+    return ((value ^ (value >>> 13)) >>> 0) / 4294967296;
+}
+
+function line(points, color, width, dash = []) {
+    paint.beginPath();
+    paint.moveTo(...points[0]);
+    for (let i = 1; i < points.length; i += 1) paint.lineTo(...points[i]);
+    paint.lineWidth = width;
+    paint.strokeStyle = color;
+    paint.setLineDash(dash);
+    paint.stroke();
+    paint.setLineDash([]);
+}
+
+function plate(points, color) {
+    paint.beginPath();
+    paint.moveTo(...points[0]);
+    for (let i = 1; i < points.length; i += 1) paint.lineTo(...points[i]);
+    paint.closePath();
+    paint.fillStyle = color;
+    paint.fill();
+}
+
+function corners(x, y, w, h, length, color, thickness = 2) {
+    for (const [xx, dx] of [[x, 1], [x + w, -1]]) {
+        for (const [yy, dy] of [[y, 1], [y + h, -1]]) {
+            rect(xx + (dx < 0 ? -length : 0), yy + (dy < 0 ? -thickness : 0), length, thickness, color);
+            rect(xx + (dx < 0 ? -thickness : 0), yy + (dy < 0 ? -length : 0), thickness, length, color);
+        }
+    }
+}
+
+function sprite(name, x, y, scaleX = 2, scaleY = scaleX, alpha = 1) {
+    const image = art[name];
+    paint.save();
+    paint.globalAlpha = alpha;
+    paint.drawImage(image, even(x), even(y), even(image.width * scaleX), even(image.height * scaleY));
+    paint.restore();
+}
+
+async function loadArt() {
+    const names = ["chamber_rear", "chamber_front", "heart"];
+    for (const key of Object.keys(CUP_SPECS)) {
+        for (const part of ["rear", "motif", "front"]) names.push(key + "_" + part);
+    }
+    await Promise.all(names.map(name => new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+            art[name] = img;
+            resolve();
+        };
+        img.onerror = () => reject(new Error("无法载入 " + name));
+        img.src = "art/" + name + ".png";
+    })));
+}
+
+function measure(cup, center) {
+    return {
+        x: center + (cup.column - 2) * GRID.cell,
+        top: GRID.top + cup.row * GRID.cell,
+        width: GRID.cell,
+        height: cup.rows * GRID.cell,
+    };
+}
+
+function sectionMark(x, y, side) {
+    rect(x, y, 11, 3, side === "player" ? "#dd6256" : "#a34d48");
+    rect(x + 16, y, 5, 3, "#53594d");
+    rect(x + 24, y, 2, 3, "#394340");
+}
+
+function reserveScale(cx, volume) {
+    const x = cx + 163;
+    for (let i = 0; i <= 5; i += 1) {
+        const position = GRID.bottom - i * GRID.cell;
+        const passed = i > 0 && volume >= 10 * i;
+        rect(x, position, 8, 1, passed ? "#ac685a" : "#636b60");
+        label(String(i * 10), x + 11, position + 4,
+              { size: 12, mono: true, color: passed ? INK.red : "#98978a" });
+        if (i < 5) {
+            for (let minor = 1; minor < 4; minor += 1) rect(x + 2, position - minor * 13, 4, 1, "#343a36");
+        }
+    }
+}
+
+function glassLattice(cx) {
+    const x = cx - 130;
+    rect(x, GRID.top, 260, 260, "rgba(9, 14, 17, .34)");
+    for (let i = 0; i <= 5; i += 1) {
+        const y = GRID.top + i * GRID.cell;
+        const xx = x + i * GRID.cell;
+        rect(x, y, 260, 1, i === 0 || i === 5 ? "#50544b" : "#333d39");
+        rect(xx, GRID.top, 1, 260, i === 0 || i === 5 ? "#50544b" : "#333d39");
+        for (let j = 0; j <= 5; j += 1) {
+            const yy = GRID.top + j * GRID.cell;
+            if ((i === 0 || i === 5) && (j === 0 || j === 5)) continue;
+            rect(xx - 2, yy, 5, 1, "#526058");
+            rect(xx, yy - 2, 1, 5, "#526058");
+        }
+    }
+}
+
+function drawHeart(cx, side, bottle, model, visual) {
+    const hit = visual.last(side === "player" ? "hit" : "counter");
+    const shake = hit && hit.age < 0.32 ? Math.sin(hit.age * 106) * (1 - hit.age / 0.32) * 6 : 0;
+    const isAlive = bottle.blood > 0;
+    const beatPhase = (visual.time * (model.outcome ? 0.96 : 1.22) + (side === "enemy" ? 0.20 : 0)) % 1;
+    const firstBeat = Math.exp(-Math.pow((beatPhase - 0.13) / 0.073, 2));
+    const secondBeat = Math.exp(-Math.pow((beatPhase - 0.35) / 0.094, 2));
+    const beat = isAlive ? firstBeat * 0.10 + secondBeat * 0.044 : 0;
+    const sx = 2.17 + beat;
+    const sy = 1.78 + beat;
+    const center = cx + even(shake);
+    const y = 233 - 71 * sy;
+    const glint = paint.createRadialGradient(center, 172, 18, center, 172, 89);
+    const hurt = hit && hit.age < 0.35 ? 0.36 * (1 - hit.age / 0.35) : 0;
+    glint.addColorStop(0, "rgba(212,58,44," + ((isAlive ? 0.20 + beat : 0.025) + hurt) + ")");
+    glint.addColorStop(1, "rgba(124,34,34,0)");
+    rect(center - 90, 82, 180, 179, glint);
+    if (!isAlive) paint.filter = "grayscale(0.78) brightness(0.57)";
+    sprite("heart", center - 31 * sx, y, sx, sy);
+    paint.filter = "none";
+
+    rect(cx - 9, 232, 18, 5, "#22191a");
+    rect(cx - 5, 232, 10, 3, "#8f5140");
+    rect(cx - 1, 232, 2, 5, "#f0604b");
+    if (side === "player" && bottle.shield > 0 && model.shieldSeconds > 0) {
+        guardHalo(cx, model.shieldSeconds, bottle.shield, visual.time);
+    }
+    if (side === "player" && hit && hit.age < 0.38 && hit.absorbed > 0) guardBreak(cx, hit.age);
+}
+
+function guardHalo(cx, remaining, shield, time) {
+    const edge = shield >= 14 ? "#ffe2a2" : "#d1c38d";
+    const fraction = remaining / 3;
+    const sides = [
+        [[cx - 54, 200], [cx - 65, 187], [cx - 65, 152], [cx - 55, 138], [cx - 35, 128]],
+        [[cx + 54, 200], [cx + 65, 187], [cx + 65, 152], [cx + 55, 138], [cx + 35, 128]],
+    ];
+    paint.save();
+    paint.globalAlpha = 0.71 + 0.20 * Math.sin(time * 9);
+    for (const side of sides) {
+        line(side, "#504834", 8);
+        line(side, edge, 2, [11, 5]);
+    }
+    rect(cx - 21, 218, 42, 2, "#473d2c");
+    rect(cx - 21, 218, 42 * fraction, 2, edge);
+    paint.restore();
+}
+
+function guardBreak(cx, age) {
+    for (let i = 0; i < 12; i += 1) {
+        const angle = i * 1.047 + 0.55;
+        const spread = 52 + age * (58 + grain(i + 11) * 174);
+        const y = 174 + Math.sin(angle) * spread * 0.82;
+        const x = cx + Math.cos(angle) * spread;
+        paint.globalAlpha = 1 - age / 0.38;
+        rect(even(x), even(y), i % 2 ? 4 : 2, 2, i % 3 ? "#e8c987" : "#fff2cc");
+    }
+    paint.globalAlpha = 1;
+}
+
+function sparkTrace(cx, y, fraction, phase, alive) {
+    const x = cx - 129;
+    const width = 73;
+    const pulse = Math.min(1, Math.max(0.22, fraction)) * 20;
+    rect(x, y + 12, width, 1, "#3d4740");
+    const points = [];
+    for (let i = 0; i <= 36; i += 1) {
+        const at = (i / 38 + phase) % 1;
+        const spike = Math.exp(-Math.pow((at - 0.58) / 0.026, 2));
+        const dip = Math.exp(-Math.pow((at - 0.63) / 0.033, 2));
+        const echo = Math.exp(-Math.pow((at - 0.72) / 0.049, 2));
+        const offset = alive ? (-spike + dip * 0.53 - echo * 0.27) * pulse : 0;
+        points.push([x + i * 2, even(y + offset)]);
+    }
+    line(points, alive ? "#956354" : "#43413d", 2);
+    rect(x + width - 2, y - 2, 3, 4, alive ? "#c78962" : "#5e6358");
+}
+
+function wetSignature(bottle, cx, time, impulse = 0) {
+    const depth = bottle.pool * GRID.cell / ROW_LITRES;
+    const bottom = GRID.bottom + 2;
+    if (depth <= 0.06) return;
+    const x = cx - 135;
+    const right = cx + 136;
+    const span = right - x;
+    const ripple = Math.min(1.9 + impulse * 3.8, depth * 0.53);
+    const y = bottom - depth;
+    const surface = [];
+    for (let i = 0; i <= 23; i += 1) {
+        const envelope = 0.55 + 0.45 * Math.sin(i * 0.31);
+        const displacement = Math.sin(i * 0.58 - time * 5.3) * ripple * envelope;
+        surface.push([even(x + span * i / 23), even(y + displacement)]);
+    }
+    const points = [...surface, [right, bottom], [x, bottom]];
+    const mass = paint.createLinearGradient(0, y, 0, bottom + 1);
+    mass.addColorStop(0, "rgba(149,36,48,.56)");
+    mass.addColorStop(0.21, "rgba(102,25,37,.65)");
+    mass.addColorStop(1, "rgba(57,14,24,.82)");
+    plate(points, mass);
+    line(surface, "#b45050", depth < 6 ? 1 : 2);
+    for (let i = 0; i < 38; i += 1) {
+        const height = grain(i + 708);
+        if (height * depth < 3) continue;
+        const xx = x + ((i * 23 + time * (1.5 + height) * (i % 2 ? -2 : 3)) % span + span) % span;
+        const yy = y + height * depth;
+        rect(even(xx), even(yy), i % 5 === 0 ? 4 : 2, 2, i % 3 ? "#713644" : "#a34a4d");
+    }
+    for (let i = 0; i < 15; i += 1) {
+        const k = 1 + Math.floor(grain(i + 127) * 21);
+        const [xx, yy] = surface[k];
+        rect(xx, yy, i % 3 ? 4 : 8, 1, i % 4 ? "#f0796c" : "#f6b88d");
+    }
+    rect(cx + 133, even(y - 1), 25, 2, "#dd7e6e");
+}
+
+function cupWater(cup, box, time) {
+    const fraction = cup.liquid / cup.capacity;
+    if (fraction <= 0.001) return;
+    const low = box.top + box.height - 6;
+    const depth = (box.height - 15) * fraction;
+    const high = low - depth;
+    const xx = box.x + 1;
+    const lip = 13 + fraction * 6;
+    const curl = Math.min(2.2, depth * 0.32) * Math.sin(time * 8 + cup.column * 2.5);
+    const source = cup.submerged || cup.fromBottom;
+    const dark = source ? "#532034" : "#480f20";
+    const bright = source ? "#ffc988" : "#ff7766";
+    const red = paint.createLinearGradient(0, high, 0, low + 1);
+    red.addColorStop(0, source ? "#d06554" : "#e25151");
+    red.addColorStop(0.36, source ? "#a03e44" : "#b11d38");
+    red.addColorStop(1, dark);
+    const surface = [
+        [xx - lip, even(high)],
+        [xx - 8, even(high + curl)],
+        [xx + 7, even(high + 1 - curl * 0.36)],
+        [xx + lip, even(high)],
+    ];
+    plate([...surface, [xx + 13, low], [xx - 11, low]], red);
+    line(surface, bright, 2);
+    rect(even(xx - lip + 2), even(high + 2), 10, 2, source ? "#fff0b2" : "#ffb08a");
+    for (let i = 0; i < 17; i += 1) {
+        const ratio = ((i / 17 + time * (0.14 + (i % 4) * 0.041)) % 1);
+        if (ratio * depth <= 2) continue;
+        const x = xx + (grain(i + cup.column * 12) - 0.5) * (22 + (1 - ratio) * 9);
+        const y = low - ratio * depth;
+        rect(even(x), even(y), i % 4 ? 2 : 4, 2, i % 3 ? "#c94a51" : bright);
+    }
+}
+
+function flowCurve(host, piece, visual, wallLevel) {
+    const cup = piece.source ? measure(piece.source, host) : null;
+    const target = piece.target ? measure(piece.target, host) : null;
+    const offset = piece.source ? Math.sign(piece.column - piece.source.column) : 0;
+    const x = host + (piece.column - 2) * GRID.cell;
+    const start = cup ? cup.top + 11 : 236;
+    const ex = cup ? cup.x + offset * 19 : x;
+    const drop = target ? target.top + 8 : Math.min(GRID.bottom + 2, wallLevel);
+    if (drop <= start) return;
+    const width = piece.rate >= 2 ? 6 : piece.rate >= 1 ? 4 : 2;
+    const time = visual.time + (host === CHAMBERS.enemy ? 0.41 : 0);
+    const length = Math.max(1, drop - start);
+    const points = [];
+    for (let i = 0; i <= length; i += 2) {
+        const sway = length < 40 ? 0 : 1.65 * Math.sin(i / 12 + time * 9);
+        const travel = offset ? Math.min(1, i / 26) : 1;
+        const xx = ex + (x - ex) * travel + sway + 1;
+        points.push([even(xx), even(start + i)]);
+    }
+    if (points.length < 2) return;
+    line(points, "#621529", width + 6);
+    line(points, "#c62a43", width);
+    line(points, "#ff6857", Math.max(2, width - 2));
+    for (let i = 0; i < points.length - 2; i += 1) {
+        const pulse = ((i * 2 - Math.floor(time * 114)) % 34 + 34) % 34;
+        if (pulse < 7) {
+            const [xx, yy] = points[i];
+            rect(xx - 1, yy, width / 2, 2, pulse < 3 ? "#ffe0ad" : "#ff8261");
+        }
+    }
+    if (cup) {
+        rect(even(ex - 3), start - 1, 6, 2, "#fe9b76");
+        rect(even(ex), start + 3, 4, 3, "#fc6c59");
+    }
+    if (!target) {
+        const wave = (time * 3.6) % 1;
+        line([[x - 15 * wave, drop], [x + 15 * wave, drop]], wave > 0.65 ? "#ae544d" : "#e67c65", 2);
+    }
+}
+
+function rimFlag(x, y, w, h, cup, model, visual) {
+    const ready = isReady(cup);
+    const waiting = cup.key === "hammer" && model.warningUntil !== null && !model.outcome;
+    const hover = visual.hover === cup.key || visual.review === cup.key;
+    const empty = visual.events.findLast(event => event.kind === "empty-click" && event.key === cup.key && event.age < 0.36);
+    const color = { shield: "#f2daa0", blade: "#ff926c", quake: "#e6aaca", hammer: "#ff935c" }[cup.key];
+
+    if (waiting) {
+        corners(x - 5, y - 6, w + 10, h + 12, 12, "#ffc384", 2);
+        rect(x + 12, y - 4, w - 24, 2, "#f08a6f");
+        const segments = Math.ceil(model.warningSeconds / 1.5 * 8);
+        for (let i = 0; i < 8; i += 1) {
+            rect(x + w + 13, y + 6 + i * 10, 4, 7, i < segments ? "#fd916b" : "#623e3c");
+        }
+    } else if (ready || hover || empty) {
+        const pulse = hover ? 1 : 0.76 + 0.23 * Math.sin(visual.time * 7.5);
+        paint.globalAlpha = pulse;
+        corners(x - 1, y, w + 2, h, 8, ready ? color : "#b5a48d");
+        if (ready) {
+            rect(x + 9, y - 2, w - 18, 2, color);
+            rect(x + Math.floor(w / 2) - 3, y + h - 4, 6, 2, "#ffe3ba");
+        }
+        paint.globalAlpha = 1;
+    }
+    if (cup.submerged || cup.fromBottom) {
+        rect(x + 6, y + h - 3, w - 12, 2, "#735149");
+        rect(x + 6, y + h - 3, (w - 12) * cup.liquid / cup.capacity, 2, "#f3af69");
+    }
+}
+
+function drawVessel(cx, cup, model, visual) {
+    const box = measure(cup, cx);
+    const flash = visual.events.findLast(event => event.kind === "release" && event.key === cup.key);
+    if (flash && flash.age < 0.23) {
+        box.top += even(4 * Math.sin(flash.age / 0.23 * Math.PI));
+    }
+    const jarX = box.x - 34;
+    const jarY = box.top - 5;
+    const rail = box.top + box.height - 9;
+    for (const direction of [-1, 1]) {
+        const claw = box.x + 25 * direction;
+        rect(claw - 3, rail - 3, 7, 8, "#242c2d");
+        rect(claw - 2, rail - 3, 4, 2, cup.key === "quake" ? "#9c6b54" : "#687a73");
+    }
+    if (cup.key === "hammer" && model.warningUntil !== null && !model.outcome) {
+        const glow = paint.createRadialGradient(box.x, box.top + 45, 5, box.x, box.top + 53, 76);
+        glow.addColorStop(0, "rgba(171,67,40," + (0.42 + 0.16 * Math.sin(visual.time * 19)) + ")");
+        glow.addColorStop(1, "rgba(131,42,38,0)");
+        rect(box.x - 76, box.top - 34, 152, 169, glow);
+    }
+    sprite(cup.key + "_rear", jarX, jarY);
+    cupWater(cup, box, visual.time);
+    sprite(cup.key + "_motif", jarX, jarY);
+    sprite(cup.key + "_front", jarX, jarY);
+    return box;
+}
+
+function branchShutdown(cx, bottle, visual) {
+    const guard = visual.last("guard");
+    if (!guard || guard.age > 0.33 || isReady(bottle.cups[0])) return;
+    const decay = 1 - guard.age / 0.33;
+    paint.globalAlpha = decay;
+    for (const direction of [-1, 1]) {
+        for (let i = 0; i < 8; i += 1) {
+            const offset = 24 + i * 11 + 96 * guard.age;
+            const y = even(Math.min(GRID.top + GRID.cell * 3 + 7, GRID.top + GRID.cell + offset));
+            const x = even(cx + direction * (49 + 5 * grain(i + guard.tick)));
+            if (y < 449) rect(x, y, 2, i % 3 ? 3 : 6, i % 2 ? "#ad363c" : "#f1735b");
+        }
+    }
+    paint.globalAlpha = 1;
+}
+
+function drainParticles(cx, side, bottle, visual) {
+    const visible = visual.events.filter(event =>
+        ((event.kind === "release" && event.side === side) || (side === "enemy" && event.kind === "quake"))
+        && event.litres > 0 && event.age < 0.64
+    );
+    for (const event of visible) {
+        const cup = CUP_SPECS[event.key || "hammer"];
+        const box = measure(cup, cx);
+        const top = box.top + box.height - 9;
+        const bottom = GRID.bottom - bottle.pool * GRID.cell / ROW_LITRES;
+        const fraction = Math.min(1, event.age / 0.47);
+        const x0 = box.x + (event.kind === "quake" ? 13 : 0);
+        for (let i = 0; i < Math.min(25, event.litres * 6); i += 1) {
+            const spatter = grain(i * 7 + event.tick);
+            const birth = grain(i + event.tick) * 0.18;
+            const at = event.age - birth;
+            if (at < 0 || at > 0.47) continue;
+            const curve = Math.min(top, bottom) + (bottom - Math.min(top, bottom)) * Math.pow(at / 0.47, 1.67);
+            const drift = (spatter - 0.50) * (11 + at * 152);
+            const x = even(x0 + drift);
+            const y = even(curve - Math.sin(at * 7) * (event.kind === "quake" ? 34 : 7));
+            const width = i % 3 ? 2 : 4;
+            rect(x, y + 2, width, 4, "#8c2034");
+            rect(x, y, width, i % 3 ? 3 : 5, i % 2 ? "#f16455" : "#ff9c72");
+        }
+        if (fraction > 0.65) {
+            const diff = (fraction - 0.65) / 0.35;
+            line([[x0 - diff * 49, bottom], [x0 + diff * 49, bottom]], "#f08572", 2);
+        }
+    }
+}
+
+function glassOverflow(cx, time) {
+    for (const side of [-1, 1]) {
+        for (let j = 0; j < 9; j += 1) {
+            const p = (time * 1.8 + j / 9) % 1;
+            const x = cx + side * (46 + p * p * 112);
+            const y = 246 + Math.pow(p, 2) * 201 - Math.sin(p * Math.PI) * 14;
+            rect(even(x), even(y), j % 3 ? 2 : 4, j % 2 ? 4 : 7, j % 2 ? "#d36359" : "#ff9a76");
+        }
+    }
+}
+
+function chamber(side, bottle, model, visual, running) {
+    const cx = CHAMBERS[side];
+    const rattled = side === "enemy" && visual.last("quake");
+    const nudge = rattled && rattled.litres > 0 && rattled.age < 0.37
+        ? even(Math.sin(rattled.age * 134) * (1 - rattled.age / 0.37) * 7) : 0;
+    const keyX = cx + nudge;
+    const shellX = keyX - 180;
+    const reserveY = GRID.bottom + 2 - bottle.pool * GRID.cell / ROW_LITRES;
+    sprite("chamber_rear", shellX, 222);
+    glassLattice(keyX);
+    if (running) {
+        const streams = traceBottle(bottle);
+        for (const stream of streams) flowCurve(keyX, stream, visual, reserveY);
+        if (side === "player") branchShutdown(keyX, bottle, visual);
+    }
+    const boxes = bottle.cups.map(cup => drawVessel(keyX, cup, model, visual));
+    const surge = visual.events.findLast(e => e.side === side && e.kind === "release" && e.age < 0.5);
+    wetSignature(bottle, keyX, visual.time, surge && surge.litres > 0 ? 1 - surge.age * 2 : 0);
+    drainParticles(keyX, side, bottle, visual);
+    sprite("chamber_front", shellX, 222);
+    for (let i = 0; i < boxes.length; i += 1) {
+        const box = boxes[i];
+        rimFlag(box.x - 28, box.top, 56, box.height, bottle.cups[i], model, visual);
+    }
+    reserveScale(cx, bottle.pool);
+    if (running && bottle.pool >= MAX_POOL && bottle.spilled > 0) glassOverflow(keyX, visual.time);
+    drawHeart(cx, side, bottle, model, visual);
+}

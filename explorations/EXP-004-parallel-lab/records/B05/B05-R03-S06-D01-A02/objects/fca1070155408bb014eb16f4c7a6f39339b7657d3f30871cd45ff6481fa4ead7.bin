@@ -1,0 +1,2260 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>双路心血监测 · 截流与反制</title>
+<style>
+*{box-sizing:border-box}html,body{height:100%;margin:0;background:#040707;user-select:none;overflow:hidden}body{display:grid;place-items:center}canvas{display:block;width:min(100vw,177.777778vh);height:min(100vh,56.25vw);image-rendering:pixelated;touch-action:none;outline:none}
+</style>
+</head>
+<body>
+<canvas width="1280" height="720" aria-label="双瓶实时对战。点击开闸开始，左键点击发光的满杯，按住右键查看详情。"></canvas>
+<script>
+// flow.js
+'use strict';
+// Time in ticks and volume in 1/360 L. 2, 1, 4/3, and 8/3 L/s are
+// represented exactly at this frequency. Only the display rounds readings.
+const HZ = 120, L = 360, SECOND = HZ;
+const CUPS = [
+  {name:'凝血护盾杯', side:0, row:1, col:2, size:1},
+  {name:'分流血刃杯', side:0, row:3, col:1, size:1},
+  {name:'震响碎铃杯', side:0, row:3, col:3, size:1},
+  {name:'重击骨锤',   side:1, row:1, col:2, size:2}
+];
+
+class Duel {
+  constructor(signal = ()=>{}) {
+    this.signal = signal;
+    this.tick = 0;
+    this.end = null;
+    this.sides = [0,1].map(()=>({hp:60*L, armor:0, pool:0, absorbed:0, used:0}));
+    this.cups = CUPS.map((v,id)=>({
+      ...v, id, v:0, cap:v.size*4*L, wet:false, times:0, damage:0,
+      top:(5-v.row)*10*L, bottom:(5-v.row-v.size)*10*L
+    }));
+    this.due = this.resist = this.expires = 0;
+    this.stops = this.shaken = this.spilt = 0;
+  }
+  full(i) { return this.cups[i].v === this.cups[i].cap; }
+  remaining(until) { return Math.max(0,until-this.tick)/HZ; }
+  get split() { return this.full(0) && !this.cups[0].wet; }
+  get time() { return this.tick/HZ; }
+  advance(t) {
+    const goal = Math.floor(t*HZ+1e-7);
+    while (this.tick < goal && !this.end) this.step();
+  }
+  waterline() {
+    for(const c of this.cups) {
+      const q = this.sides[c.side].pool;
+      const wet = q>=c.top || (c.wet && q>=c.bottom && q>0);
+      if(c.wet !== wet) {
+        c.wet = wet;
+        this.signal('level',c.id,wet);
+      }
+    }
+  }
+  feed(c,q) {
+    if(c.wet || c.v === c.cap) return q;
+    const flow = Math.min(q, c.cap-c.v);
+    c.v += flow;
+    if(c.v === c.cap) this.signal('full',c.id);
+    return q-flow;
+  }
+  flow(side) {
+    const s = this.sides[side];
+    let q = Math.min(s.hp, 2*L/HZ);
+    s.hp -= q;
+    if(side === 1) {
+      // Both branches of the upright chamber lead directly into the pool.
+      s.pool += this.feed(this.cups[3],q);
+    } else {
+      const spare = this.feed(this.cups[0],q);
+      if(this.cups[0].wet) s.pool += spare;
+      else if(spare) {
+        // Each full lower cup has two open outlets, both ending in the pool.
+        s.pool += this.feed(this.cups[1],spare/2);
+        s.pool += this.feed(this.cups[2],spare/2);
+      }
+    }
+    let demand = 0;
+    for(const c of this.cups) if(c.side===side && c.wet && c.v<c.cap)
+      demand += Math.min(c.cap-c.v,c.cap/(3*HZ));
+    if(!demand) return;
+    const fraction = Math.min(1,s.pool/demand);
+    for(const c of this.cups) if(c.side===side && c.wet && c.v<c.cap) {
+      const d = fraction*Math.min(c.cap-c.v,c.cap/(3*HZ));
+      c.v += d;
+      s.pool -= d;
+      if(c.v===c.cap) this.signal('full',c.id);
+    }
+  }
+  step() {
+    this.tick++;
+    const s = this.sides[0];
+    if(this.tick === this.expires && s.armor) {
+      s.armor=0;
+      this.signal('expire',0);
+    }
+    this.flow(0);
+    this.flow(1);
+    this.waterline();
+    if(this.check('drain')) return;
+    if(this.full(3) && !this.due) {
+      this.due = this.tick + HZ*1.5;
+      this.signal('warn',3);
+    }
+    if(this.tick===this.due) this.fire(3);
+  }
+  check(reason) {
+    const [me,enemy] = this.sides;
+    if(me.hp && enemy.hp) return false;
+    this.end={win:me.hp>0,reason,both:!me.hp&&!enemy.hp};
+    this.signal('finish',+this.end.win);
+    return true;
+  }
+  hit(id,n) {
+    const c=this.cups[id], dst=this.sides[1-c.side];
+    const block=Math.min(dst.armor,n);
+    dst.armor-=block;
+    dst.absorbed+=block;
+    const pain = Math.min(dst.hp,(n-block)*L);
+    dst.hp-=pain;
+    c.damage+=pain;
+    this.signal('hit',id,pain/L,block);
+  }
+  click(id) {
+    if(this.end || id<0 || id>2) return;
+    if(!this.full(id)) { this.signal('tap',id); return; }
+    this.fire(id);
+  }
+  fire(id) {
+    const c=this.cups[id], s=this.sides[c.side], enemy=this.sides[1];
+    const wet=c.wet;
+    if(wet) s.used+=c.v;
+    else s.pool+=c.v;
+    c.v=0;
+    c.wet=false;
+    c.times++;
+    this.signal('fire',id,wet);
+    if(id===0) {
+      s.armor=Math.min(30,s.armor+7);
+      this.expires=this.tick+3*HZ;
+      this.signal('ward',id,s.armor);
+    } else if(id===1) this.hit(1,5);
+    else if(id===2) {
+      const hammer=this.cups[3];
+      this.hit(2,2);
+      if(hammer.v && this.tick>=this.resist) {
+        const interrupted=!!this.due;
+        const spill=Math.min(3*L,hammer.v);
+        hammer.v-=spill;
+        enemy.pool+=spill;
+        if(interrupted) this.stops++;
+        this.shaken++;
+        this.spilt+=spill;
+        this.due=0;
+        this.resist=this.tick+3*HZ;
+        this.signal('quake',id,spill/L,interrupted);
+      } else this.signal('dull',id,hammer.v>0);
+    } else {
+      this.due=0;
+      this.hit(3,14);
+    }
+    this.waterline();
+    this.check(id);
+  }
+}
+if(typeof module !== 'undefined' && module.exports) module.exports={Duel,HZ,L};
+
+</script>
+<script>
+// matrix.js
+'use strict';
+// Two physical pixels per art pixel. Chinese legends use the full-size layer.
+const W=640,H=360,display=document.querySelector('canvas'),out=display.getContext('2d',{alpha:false});
+out.imageSmoothingEnabled=false;
+const board=surface(W,H);
+let ctx=board.getContext('2d'), legends=[];
+ctx.imageSmoothingEnabled=false;
+const pi=Math.PI, tau=pi*2, sin=Math.sin, cos=Math.cos, abs=Math.abs,
+      min=Math.min, max=Math.max, round=Math.round, floor=Math.floor, ceil=Math.ceil;
+function clamp(v,a=0,b=1){return max(a,min(b,v))}
+function mix(a,b,t){return a+(b-a)*t}
+function hash(x,y=0,s=0){
+  let v=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(s,35012959);
+  v=Math.imul(v^(v>>>13),1274126177);
+  return ((v^(v>>>16))>>>0)/4294967296;
+}
+function surface(w,h) { const e=document.createElement('canvas');e.width=w;e.height=h;return e; }
+function layer(w,h,draw) {
+  const e=surface(w,h),old=ctx;
+  ctx=e.getContext('2d');ctx.imageSmoothingEnabled=false;
+  draw();ctx=old;return e;
+}
+function image(e,x=0,y=0){ctx.drawImage(e,round(x),round(y))}
+function push(x=0,y=0){ctx.save();ctx.translate(round(x),round(y))}
+function pop(){ctx.restore()}
+function clip(x,y,w,h){ctx.beginPath();ctx.rect(round(x),round(y),round(w),round(h));ctx.clip()}
+function fade(alpha,f){let old=ctx.globalAlpha;ctx.globalAlpha=old*clamp(alpha);f();ctx.globalAlpha=old}
+function rect(x,y,w,h,col){
+  if(!col)return;
+  if(ctx.fillStyle!==col)ctx.fillStyle=col;
+  ctx.fillRect(round(x),round(y),round(w),round(h));
+}
+function dot(x,y,col){rect(x,y,1,1,col)}
+function box(x,y,w,h,col,g=1) {
+  rect(x,y,w,g,col);rect(x,y+h-g,w,g,col);
+  rect(x,y+g,g,h-g*2,col);rect(x+w-g,y+g,g,h-g*2,col);
+}
+function line(x,y,u,v,col,w=1,dash=0,phase=0) {
+  x=round(x);y=round(y);u=round(u);v=round(v);
+  const dx=abs(u-x),dy=-abs(v-y),sx=x<u?1:-1,sy=y<v?1:-1,a=floor(w/2);
+  let er=dx+dy,k=phase;
+  while(true){
+    if(!dash||k++%(2*dash)<dash)rect(x-a,y-a,w,w,col);
+    if(x===u && y===v)break;
+    const d=er*2;
+    if(d>=dy){er+=dy;x+=sx}
+    if(d<=dx){er+=dx;y+=sy}
+  }
+}
+function trace(points,col,w=1){
+  for(let j=2;j<points.length;j+=2)line(points[j-2],points[j-1],points[j],points[j+1],col,w);
+}
+// Scanline fill with inclusive strokes, no subpixel filtering.
+function poly(p,col){
+  let lo=p[1],hi=p[1];
+  for(let i=3;i<p.length;i+=2){lo=min(lo,p[i]);hi=max(hi,p[i])}
+  for(let y=lo;y<=hi;y++){
+    const xs=[];
+    for(let i=0,j=p.length-2;i<p.length;j=i,i+=2){
+      const a=p[i+1],b=p[j+1];
+      if((a<=y&&b>y)||(a>y&&b<=y))
+        xs.push(round(mix(p[i],p[j],(y-a)/(b-a))));
+    }
+    xs.sort((a,b)=>a-b);
+    for(let i=0;i+1<xs.length;i+=2) rect(xs[i],y,xs[i+1]-xs[i]+1,1,col);
+  }
+  trace(p,col);line(p[0],p[1],p.at(-2),p.at(-1),col);
+}
+function oval(x,y,rx,ry,col){
+  for(let i=-ry;i<=ry;i++){
+    const j=round(rx*Math.sqrt(max(0,1-(i/(ry+.3))**2)));
+    rect(x-j,y+i,2*j+1,1,col);
+  }
+}
+function oct(x,y,w,h,n,col){
+  for(let i=0;i<n;i++){
+    rect(x+n-i,y+i,w-2*(n-i),1,col);rect(x+n-i,y+h-i-1,w-2*(n-i),1,col);
+  }
+  rect(x,y+n,w,h-2*n,col);
+}
+function corners(x,y,w,h,k,c,g=1) {
+  for(const a of [0,1])for(const b of [0,1]){
+    rect(x+a*(w-k),y+b*(h-g),k,g,c);
+    rect(x+a*(w-g),y+b*(h-k),g,k,c);
+  }
+}
+function plus(x,y,k,c){rect(x-k,y,k*2+1,1,c);rect(x,y-k,1,k*2+1,c)}
+function glint(x,y,k,c){plus(x,y,k,c);if(k>2)rect(x-1,y-1,3,3,c)}
+function stripe(x,y,w,h,c,phase=0,stride=6,thick=3){
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++)if((i+j+phase)%stride<thick)dot(x+i,y+j,c);
+}
+function texture(x,y,w,h,c,d=0.1,seed=11){
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(hash(i,j,seed)<d)dot(x+i,y+j,c);
+}
+const glowCache=new Map();
+function glow(x,y,rx,ry,col,alpha=1) {
+  const id=rx+','+ry+col;
+  if(!glowCache.has(id))glowCache.set(id,layer(rx*2+1,ry*2+1,()=>{
+    for(let i=16;i>0;i--)fade((17-i)/85,()=>oval(rx,ry,round(rx*i/16),round(ry*i/16),col));
+  }));
+  fade(alpha,()=>image(glowCache.get(id),x-rx,y-ry));
+}
+// Cold vacuum glass, warm oxide, and the six-step signal ramp.
+const ink='#030707',base='#080f0f',well='#0b1716',smoke='#142724',mesh='#1d3430',
+ sea='#32504a',slate='#486861',patina='#66847b',mint='#99b7a9',bone='#daead5',
+ white='#fff5cf',silver='#dbfff0',gold='#f3b356',brass='#b47b3c',rust='#77512e',
+ coal='#260a14',clot='#530d20',wine='#86112a',red='#c41332',hot='#f8253e',
+ coral='#ff5353',flame='#ff8f71',rose='#ffd4b1',violet='#c7a7ff',lilac='#9862c8';
+const tiny={
+ '0':'75557','1':'26227','2':'71747','3':'71717','4':'55711','5':'74717',
+ '6':'74757','7':'71222','8':'75757','9':'75717',
+ A:'25755',B:'65656',C:'34443',D:'65556',E:'74647',F:'74644',G:'34553',
+ H:'55755',I:'72227',J:'11152',K:'55655',L:'44447',M:'57755',N:'57555',
+ O:'25552',P:'65644',Q:'25573',R:'65655',S:'34216',T:'72222',U:'55557',
+ V:'55552',W:'55775',X:'55255',Y:'55222',Z:'71247','/':'11244','-':'00700',
+ '+':'02720','.':'00002',':':'02020',' ':'00000','>':'42124','<':'12421',
+ '[':'32223',']':'62226','!':'22202','%':'51245','?':'71202'
+};
+function micro(s,x,y,c=patina,align='left',sp=1) {
+  s=String(s).toUpperCase();
+  const width=s.length*(3+sp)-sp;
+  if(align==='center')x-=floor(width/2);else if(align==='right')x-=width;
+  for(const a of s){
+    const glyph=tiny[a]||tiny[' '];
+    for(let j=0;j<5;j++)for(let i=0;i<3;i++)
+      if(glyph[j]&(4>>i))dot(x+i,y+j,c);
+    x+=3+sp;
+  }
+}
+const bitmap={
+ '0':[14,17,19,21,25,17,14],'1':[4,12,4,4,4,4,14],'2':[14,17,1,6,8,16,31],
+ '3':[30,1,1,14,1,1,30],'4':[2,6,10,18,31,2,2],'5':[31,16,16,30,1,1,30],
+ '6':[14,16,16,30,17,17,14],'7':[31,1,1,2,4,4,4],'8':[14,17,17,14,17,17,14],
+ '9':[14,17,17,15,1,1,14],'.':[0,0,0,0,0,3,3],':':[0,3,3,0,3,3,0],
+ '/':[1,1,2,4,8,16,16],'+':[0,4,4,31,4,4,0],'-':[0,0,0,31,0,0,0],
+ 'L':[16,16,16,16,16,16,31],'S':[15,16,16,14,1,1,30],
+ 's':[0,0,7,8,6,1,14],'x':[0,0,17,10,4,10,17],'%':[25,25,2,4,8,19,19],
+ ' ':[0,0,0,0,0,0,0]
+};
+function number(s,x,y,c=bone,align='left',scale=1,space=1){
+  s=String(s);let q=scale;
+  const width=Array.from(s).reduce((w,d)=>w+(d==='.'||d===':'?2:5)*q+space,0)-space;
+  if(align==='center')x-=floor(width/2);else if(align==='right')x-=width;
+  for(const d of s){
+    const rows=bitmap[d]||bitmap[' '],k=(d==='.'||d===':')?2:5;
+    for(let j=0;j<7;j++)for(let i=0;i<k;i++)
+      if(rows[j]&(1<<(k-1-i))) rect(x+i*q,y+j*q,q,q,c);
+    x+=k*q+space;
+  }
+  return width;
+}
+function big(s,x,y,c=bone,align='left',q=1) {
+  // Beveled electro-mechanical counters, fixed advance.
+  s=String(s);let w=0;
+  for(const d of s)w+=(d==='.'||d===':'?4:10)*q;
+  if(align==='center')x-=floor((w-q)/2);else if(align==='right')x-=w-q;
+  const bar=(u,v,a,b)=>rect(x+u*q,y+v*q,a*q,b*q,c);
+  for(const d of s) {
+    if(d==='.'||d===':'){
+      if(d==='.')bar(0,12,2,2);
+      else{bar(0,3,2,2);bar(0,9,2,2)}
+      x+=4*q;continue;
+    }
+    if(d==='1'){bar(4,0,2,14);bar(3,1,1,2);bar(2,2,1,2);bar(2,12,6,2)}
+    else if(d==='-'||d==='+'){bar(0,6,8,2);if(d==='+')bar(3,3,2,8)}
+    else {
+      if('02356789'.includes(d)){bar(1,0,6,2);bar(0,1,8,1)}
+      if('045689'.includes(d))bar(0,1,2,6);
+      if('0234789'.includes(d))bar(6,1,2,6);
+      if('2345689'.includes(d))bar(1,6,6,2);
+      if('0268'.includes(d))bar(0,7,2,6);
+      if('03456789'.includes(d))bar(6,7,2,6);
+      if('0235689'.includes(d)){bar(1,12,6,2);bar(0,12,8,1)}
+      if(d==='7')bar(6,12,2,2);
+      if(d==='4'){bar(0,0,2,1);bar(6,0,2,1);bar(6,12,2,2)}
+    }
+    x+=10*q;
+  }
+}
+function cn(s,x,y,size=18,c=bone,align='center',weight=600,outline=ink) {
+  const m=ctx.getTransform();
+  legends.push({s,x:round(2*(m.a*x+m.e)),y:round(2*(m.d*y+m.f)),size,c,align,weight,outline});
+}
+function flush() {
+  out.drawImage(board,0,0,1280,720);
+  out.textBaseline='middle';out.lineJoin='round';out.lineWidth=4;
+  for(const t of legends){
+    out.font=t.weight+' '+t.size+'px "Microsoft YaHei UI","Microsoft YaHei","Noto Sans SC",sans-serif';
+    out.textAlign=t.align;
+    if(t.outline){out.strokeStyle=t.outline;out.strokeText(t.s,t.x,t.y+1)}
+    out.fillStyle=t.c;out.fillText(t.s,t.x,t.y+1);
+  }
+  legends=[];
+  ctx.clearRect(0,0,W,H);
+}
+
+</script>
+<script>
+// type.js
+'use strict';
+// Cut-metal 16 x 16 title punches. Each stroke is a one- or two-pixel trace.
+// Small explanatory legends retain native Chinese hinting for legibility.
+const punches={
+  '放':[
+    [3,1,4,2],[1,4,7,4],[3,5,3,9,2,12,1,14],
+    [4,7,6,7,6,13,5,14,4,14],
+    [10,1,9,4,7,7],[10,4,15,4],[13,5,12,9,10,12,7,15],
+    [9,7,11,11,13,13,15,15]
+  ],
+  '血':[
+    [7,1,5,4],[2,5,13,5],[2,5,2,14],[6,6,6,14],
+    [10,6,10,14],[14,5,14,14],[1,14,15,14]
+  ],
+  '对':[
+    [1,3,7,3],[7,3,6,8,4,11,1,14],
+    [1,6,4,8,7,13],[9,5,15,5],[13,1,13,14,12,15,10,15],[9,8,10,10]
+  ],
+  '决':[
+    [1,2,3,4],[1,14,3,9],[5,4,13,4,13,9],[4,9,15,9],
+    [9,1,9,8,8,11,6,13,4,15],[10,10,12,12,15,15]
+  ],
+  '胜':[
+    [2,2,6,2,6,14,5,15,4,15],[2,2,2,10,1,14],[2,6,5,6],[2,10,5,10],
+    [9,2,8,5,7,6],[9,5,15,5],[12,1,12,14],[8,9,15,9],[7,14,15,14]
+  ],
+  '利':[
+    [8,1,5,2,1,2],[1,6,9,6],[5,3,5,15],[4,7,2,10,1,11],
+    [6,8,8,10],[11,3,11,11],[15,1,15,14,14,15,12,15]
+  ],
+  '战':[
+    [4,1,4,8],[4,4,7,4],[2,8,7,8,7,14,2,14,2,8],
+    [8,6,15,5],[10,1,11,9,12,12,14,15,15,13],
+    [15,8,13,11,9,15],[13,1,14,2]
+  ],
+  '败':[
+    [1,10,1,2,7,2,7,10],[4,5,4,10,3,12,1,14],
+    [6,12,8,14],[11,1,10,4,8,7],[10,4,15,4],
+    [14,5,13,9,11,12,9,14],[10,7,11,10,13,13,15,15]
+  ]
+};
+function headline(s,x,y,light,shadow){
+  const sp=s.length===2?4:3;
+  const w=(16+sp)*s.length-sp;
+  push(x-floor(w/2),y-8);
+  for(const ch of s){
+    const paths=punches[ch];
+    const fine=(ch==='战'||ch==='放'||ch==='败')?[2,3,7]:[];
+    push(1,2);
+    for(const p of paths)trace(p,ink,3);
+    pop();
+    push(0,1);
+    paths.forEach((p,k)=>trace(p,shadow,fine.includes(k)?1:2));
+    pop();
+    paths.forEach((p,k)=>trace(p,light,fine.includes(k)?1:2));
+    ctx.translate(16+sp,0);
+  }
+  pop();
+}
+
+</script>
+<script>
+// organ.js
+'use strict';
+// A hand-plotted anatomical sprite. Coordinates are native pixel clusters.
+// The aortic arch stays tethered while the ventricular wall contracts.
+const heartFrames=[];
+function paintMuscle(frame) {
+  const P=['#130b11','#2a0c15','#430d1a','#671023','#8b1328','#ae172b',
+           '#d61e32','#f52e37','#ff5147','#ff7f62','#ffad80','#ffe1af'];
+  const f=(tone,...p)=>poly(p,P[tone]),t=(tone,...p)=>trace(p,P[tone]),
+        m=(tone,x,y,w=1,h=1)=>rect(x,y,w,h,P[tone]);
+  function vein(points,w=2,c=3,h=8) {
+    trace(points,P[1],w+1);trace(points,P[c],w);
+    for(let i=0;i<points.length;i+=2)points[i]--;
+    trace(points,P[h]);
+  }
+  function specks(tone,...p){for(let i=0;i<p.length;i+=2)dot(p[i],p[i+1],P[tone])}
+  function stipple(tone,...p){
+    for(let i=0;i<p.length;i+=2)if(i%4===0)m(tone,p[i],p[i+1],2);else m(tone,p[i],p[i+1]);
+  }
+  // Return vessels behind the atria.
+  f(0,19,37,15,25,16,14,13,9,14,6,23,4,26,7,28,15,31,26,29,35);
+  f(3,18,26,18,15,15,9,23,6,25,9,26,19,28,23);
+  f(5,19,22,19,14,16,9,19,8,21,12,21,21);
+  t(8,18,12,20,16,20,20);t(7,23,9,24,12,24,15);
+  f(0,9,30,4,25,6,18,14,20,18,23,20,31,19,37);
+  f(4,6,24,7,20,12,21,18,25,17,30,12,27);
+  t(7,7,21,11,22,14,24,16,24);m(9,8,21,2);
+  f(0,47,24,57,22,67,23,71,21,75,29,70,33,59,34,53,39);
+  f(3,53,27,65,26,70,23,73,29,67,31,58,31);
+  t(6,60,27,66,27,70,25);m(8,67,27,2);
+  // Cut branches of the arch. The dark ellipses are lumen, not outlines.
+  f(0,30,17,30,12,25,5,26,2,31,1,35,6,36,1,42,1,43,8,47,3,52,4,53,7,49,13,55,18,54,30,30,31);
+  f(4,31,12,27,5,31,3,35,9,37,9,37,2,41,2,41,10,44,10,48,5,51,6,48,12,53,18,53,27,34,28);
+  f(6,29,5,31,5,34,10,33,12);m(7,38,3,2,6);m(9,38,4,1,3);
+  t(7,46,10,49,6,50,6);m(8,48,8);
+  t(2,30,5,33,9,36,10);m(2,41,5,1,4);
+  t(7,27,4,30,3);t(7,37,2,40,2);t(6,48,4,51,5);
+  // Arch bends behind the lighter pulmonary trunk.
+  f(1,24,28,23,20,26,15,31,11,36,9,44,9,50,12,54,17,56,24,54,32,39,33,31,35);
+  f(4,26,27,25,20,29,15,35,11,44,11,49,13,53,18,54,25,51,29,46,27,43,21,39,20,35,23,36,31,31,32);
+  f(6,26,23,27,18,32,13,39,11,44,12,49,15,51,19,47,18,42,15,36,16,32,19,31,26,28,26);
+  f(8,28,19,32,15,37,13,43,13,44,14,37,14,33,16,30,20,30,22,28,22);
+  t(10,31,17,34,15,36,15);m(9,40,13,3);
+  t(2,34,26,36,20,39,18,42,18,46,20,48,24);
+  t(5,48,13,50,16,51,20);m(8,48,15,2);
+  specks(9,28,21,31,19,36,12,46,14);
+  // Main outline and lower muscle.
+  f(0,9,35,11,28,16,24,24,22,30,25,40,24,51,24,59,28,65,34,68,42,68,52,65,62,60,69,54,73,45,73,35,69,25,63,17,57,12,49,9,42);
+  f(2,11,37,13,28,20,25,32,26,45,27,57,28,62,34,66,42,66,53,64,61,59,67,53,71,45,71,35,67,24,61,17,54,13,47);
+  // Visible left ventricle, on viewer's right.
+  f(4,35,39,40,34,49,29,57,29,63,37,65,47,63,59,59,65,53,69,47,69,43,65,42,54);
+  f(5,39,40,44,34,51,30,57,31,62,38,64,45,62,53,58,61,54,66,49,66,49,61,45,57,45,52);
+  f(6,42,39,49,33,57,33,61,39,63,44,62,50,59,54,56,60,52,62,53,58,51,53,47,51,47,47);
+  f(7,45,40,50,35,55,35,59,39,61,43,61,49,59,52,57,51,56,47,52,44,49,45);
+  f(8,48,40,51,36,55,36,58,40,59,43,57,44,55,42,52,41,51,43);
+  f(9,50,39,52,37,55,37,56,39,54,39,52,41);
+  m(11,52,38,3);m(10,56,40);m(9,59,46,1,3);
+  t(8,58,46,58,49,57,51);m(8,55,54,1,2);
+  t(4,63,46,62,52,57,59,55,63);t(3,64,53,63,58,60,62);
+  t(6,65,49,64,54,62,59);t(6,57,62,56,65,53,68);
+  t(3,48,70,54,69,58,66);m(7,54,67,2);
+  specks(8,61,44,60,47,55,57,52,46,57,52,59,42,51,36,49,41,54,58);
+  stipple(4,44,46,46,48,45,50,47,51,46,55,49,57,50,61,51,63,54,64,59,57);
+  stipple(5,52,51,51,53,54,54,52,55,54,52,55,56,56,59,57,57,59,53);
+  // Right ventricle and its oblique planes.
+  f(4,15,42,19,34,29,31,35,34,39,41,42,48,46,54,46,60,50,67,45,68,36,65,28,60,21,55,17,49);
+  f(5,17,40,24,35,33,35,37,39,41,48,42,55,46,62,43,65,34,62,24,56,19,50);
+  f(6,19,42,24,38,31,36,36,38,40,48,39,53,42,59,39,61,31,58,24,53,20,48);
+  f(7,20,44,23,40,31,37,35,39,38,44,37,48,33,52,36,56,30,55,25,51);
+  f(8,22,43,28,39,34,39,36,43,33,48,29,47,27,49,24,47);
+  f(9,24,44,27,41,32,40,34,41,31,43,29,45,26,45);
+  m(10,27,42,4);m(11,29,41,3);m(11,26,43,2);
+  t(8,23,49,27,52,30,53);m(9,24,49,2);m(8,34,50);
+  t(5,18,47,22,54,29,59,34,61);t(3,19,52,24,58,30,61,32,63);
+  t(3,34,62,42,65,45,67);t(6,35,62,40,64);
+  t(8,37,54,39,56,39,58);t(5,42,51,43,57);
+  specks(8,20,44,23,41,25,48,30,51,33,49,28,51,31,54,34,45,38,50);
+  stipple(5,20,49,22,51,24,52,25,54,27,55,29,57,32,57,35,59,38,60);
+  // Corrugated atrium.
+  f(1,10,33,12,26,18,22,25,21,30,25,30,32,24,36,22,41,16,44,10,41);
+  f(3,11,34,14,27,18,24,24,23,28,26,26,31,20,37,19,41,14,41,12,39);
+  f(5,12,32,15,27,20,25,24,25,27,28,21,32,18,37,17,39,14,38);
+  f(7,14,31,18,27,23,26,24,28,19,30,16,35,14,35);
+  t(9,15,31,18,28,20,28);m(10,16,30,2);
+  t(3,13,37,16,38,19,33,23,30);t(6,21,35,23,32,25,32);
+  specks(7,13,33,15,36,23,27,21,29,20,31,19,35);
+  // Pulmonary bifurcation over the aorta.
+  f(1,25,34,30,29,34,25,40,23,47,23,53,21,59,16,66,14,69,19,66,23,59,24,53,28,45,29,40,34,36,40,32,37);
+  f(4,29,33,34,27,40,25,49,25,55,21,61,17,65,16,67,19,65,21,59,22,53,26,45,28,40,32,36,38);
+  f(6,30,32,37,26,46,26,41,29,36,35,35,37);
+  t(8,31,32,37,27,42,27);t(9,33,31,37,28);
+  t(7,48,26,55,22,61,18,65,17);
+  t(8,56,22,61,19,64,18);m(10,60,19,2);
+  t(2,38,37,42,31,46,29,50,29);
+  f(2,46,32,50,27,57,25,60,28,60,32,58,35,54,34,51,36);
+  f(5,48,32,52,28,56,27,58,29,58,32,55,31,52,33);
+  t(7,50,32,53,29,56,28,57,30);m(9,53,29,2);
+  // Coronary sulcus and branching vessels.
+  vein([51,32,45,34,40,38,39,43,43,47,45,53,49,56,49,61,52,66,51,69],3,4,7);
+  t(10,41,38,39,40,39,43);m(9,41,45,2);
+  t(8,44,49,45,53,48,55);t(8,49,61,50,63);
+  vein([41,45,37,49,36,53,32,55,31,58],1,5,8);
+  vein([46,53,43,54,41,59,39,61],1,4,7);
+  vein([43,36,46,40,46,44,53,49,54,52],1,5,8);
+  t(4,51,48,55,48,57,46);t(8,51,47,54,47);
+  vein([49,56,53,55,57,52,60,52],1,4,8);
+  t(3,49,62,54,60,58,56);t(7,51,61,54,59);
+  t(4,52,65,56,64,59,61);t(5,55,54,56,57);
+  t(5,36,50,33,50,28,47);t(8,34,51,31,50);
+  vein([28,31,27,35,22,38,19,43,19,48],2,4,7);
+  vein([26,35,30,36,33,39],1,4,8);
+  t(4,19,43,22,45,24,50);t(8,20,43,23,46);
+  t(2,14,41,15,46,18,51);t(6,13,42,14,46);
+  t(7,14,47,16,50,18,51);m(9,14,47);
+  // Individual contraction highlights.
+  if(frame===0 || frame===1){
+    t(11,27,43,29,42,31,42);m(10,25,45,1);m(10,57,41,1,2);
+    m(11,53,38,2);m(10,28,20,1,2);
+  }
+  if(frame>=2){m(9,34,44,1,2);m(10,55,39,2);m(9,51,35,2)}
+}
+function organFrame(f) {
+  if(!heartFrames[f]) {
+    const src=layer(80,80,()=>paintMuscle(f));
+    heartFrames[f]=layer(80,80,()=>{
+      // Pixel-row cels: upper vessels retain their coordinates. The apex
+      // twists left and the cavity shortens at peak systole.
+      for(let y=0;y<78;y++){
+        const k=clamp((y-18)/48);
+        const neck=round(y+f*k*1.16);
+        const inL=round((sin(k*2.65)*.96+k*.19)*f);
+        const inR=round((sin(k*2.85)*1.2+k*.68)*f);
+        if(neck<79)ctx.drawImage(src,0,neck,80,1,inL,y,80-inL-inR,1);
+      }
+    });
+  }
+  return heartFrames[f];
+}
+function beatPhase(now,i) {return (now*1.23+.08*i)%1}
+function beatAt(now,i) {
+  const ph=beatPhase(now,i);
+  return max(0,1-abs(ph-.10)*9,.54-abs(ph-.29)*7);
+}
+function clampRing(x,y,w,rot=0){
+  push(x,y);if(rot)ctx.rotate(rot);
+  rect(-floor(w/2)-1,-1,w+2,6,ink);
+  const a=-floor(w/2);
+  rect(a,0,w,4,sea);rect(a,0,w,1,mint);rect(a+2,1,3,3,patina);rect(a+3,0,1,3,bone);
+  rect(a+w-3,0,2,4,smoke);rect(a+w-1,1,1,2,slate);
+  pop();
+}
+function drawOrgan(x,i,now,q,alive,guard,injury) {
+  const pulse=alive?beatAt(now,i):0;
+  const frame=round(pulse*3);
+  push(x,4);
+  glow(0,40,55,50,alive?red:sea,.18+pulse*.17);
+  // Leads that disappear behind the specimen, with steel couplings.
+  for (const [a,b,v] of [[-20,9,-5],[0,2,0],[10,8,4],[30,24,19],[-34,20,-14]]) {
+    const z=a+v;
+    trace([a,b,a,b-4,z,b-abs(v)-4,z,-6],ink,5);
+    trace([a,b,a,b-4,z,b-abs(v)-4,z,-6],mesh,3);
+    trace([a-1,b-1,a-1,b-4,z-1,b-abs(v)-4,z-1,-6],slate);
+    if(abs(a)>10)trace([a+1,b-1,a+1,b-4,z+1,b-abs(v)-4,z+1,-6],sea);
+  }
+  rect(-8,61,16,14,ink);rect(-6,64,12,12,clot);rect(-4,67,8,9,red);
+  rect(-3,68,2,8,coral);
+  fade(alive?1:.42,()=>image(organFrame(frame),-40,0));
+  clampRing(-21,5,12);clampRing(30,21,9);clampRing(-34,17,8);
+  clampRing(0,71,20);
+  rect(-11,75,22,3,ink);rect(-10,75,20,1,brass);
+  rect(-8,76,6,1,gold);rect(5,76,3,1,rust);
+  if(guard>0){
+    const col=guard<.22&&floor(now*10)%2?mint:silver;
+    glow(0,37,50,48,'#46bc9f',.24);
+    const casing=[-40,12,-29,6,0,3,29,6,40,12,40,43,32,60,15,73,0,79,-15,73,-32,60,-40,43,-40,12];
+    fade(.18,()=>poly(casing,'#55c9cc'));
+    trace(casing,'#438c89',3);trace(casing,col);
+    const n=round(78*guard);
+    rect(-39,10,n,2,col);glint(-39+n,10,2,white);
+    for(let k=0;k<10;k++){
+      const yy=11+(floor(now*14)+k*6)%59;
+      const xx=round(39-max(0,yy-42)*.73);
+      if(k%2===0)plus(xx,yy,1,mint);else plus(-xx,yy,1,mint);
+    }
+  }
+  if(injury>0){
+    glow(0,40,52,45,hot,injury*.6);
+    fade(injury,()=>{line(-29,58,31,20,white,2);line(-26,56,30,23,rose)});
+  }
+  pop();
+}
+
+</script>
+<script>
+// tanks.js
+'use strict';
+const CENTERS=[176,464], RIM=103, BED=303, CELL=40;
+const cupsXY=CUPS.map(c=>({x:CENTERS[c.side]+40*(c.col-2),y:RIM+40*c.row+20*c.size}));
+const glassCache=[], tubeCache=[], iconCache=[];
+const bottleWall=['#080e0e','#101e1f','#173330','#25453f','#3b625c','#5d8378','#83b09e','#b7d4c4','#e2f4d5'];
+const G=bottleWall;
+function screw(x,y,o=0) {
+  rect(x-2,y-2,5,5,ink);rect(x-1,y-2,3,5,smoke);rect(x-2,y-1,5,3,mesh);
+  rect(x-1,y-1,3,3,slate);rect(x-1,y-1,2,1,mint);
+  line(x-1,y+1-o*2,x+1,y-1+o*2,well);
+}
+function insulator(x,y) {
+  rect(x-2,y-2,5,5,ink);rect(x-1,y-2,3,5,rust);rect(x-2,y-1,5,3,brass);
+  rect(x-1,y-1,3,3,mesh);dot(x-1,y-1,gold);dot(x,y,patina);
+}
+function glassPanel(i) {
+  if(glassCache[i])return glassCache[i];
+  return glassCache[i]=layer(246,251,()=>{
+    push(123,-78);
+    oct(-111,89,223,228,16,ink);
+    oct(-109,91,219,223,15,G[4]);
+    oct(-108,92,217,221,14,G[1]);
+    oct(-107,93,215,219,14,G[2]);
+    oct(-105,95,211,216,12,G[3]);
+    oct(-103,97,207,212,11,G[1]);
+    oct(-102,99,205,208,8,G[4]);
+    oct(-101,100,203,206,8,G[0]);
+    // A smoked pressure window. Scratches remain outside the optical centre.
+    oct(-100,102,201,202,5,'#0a1516');
+    oct(-96,106,193,194,4,'#0b1717');
+    rect(-92,110,185,187,'#0b1717');
+    glow(-5,191,119,114,'#112322',.52);
+    push();clip(-100,103,201,200);
+    for(let y=104;y<BED;y+=4)for(let x=-99+(y%8?0:2);x<100;x+=4){
+      if(hash(x,y,i)>.23)dot(x,y,'#142421');
+    }
+    for(let y=105;y<BED;y+=2)rect(-100,y,201,1,'#08121135');
+    texture(-99,104,199,198,'#49615520',.016,i);
+    // Etched five-by-five reticle.
+    for(let j=1;j<=4;j++){
+      let xp=-100+CELL*j, yp=RIM+CELL*j;
+      line(-100,yp,100,yp,'#1b302e',1,2);
+      line(xp,RIM,xp,BED,'#1b302e',1,2);
+      for(let k=1;k<=4;k++){
+        let xp2=-100+CELL*k;
+        plus(xp2,yp,2,sea);dot(xp2,yp,patina);
+      }
+    }
+    for(let n=0;n<2;n++){
+      push();
+      if(n){ctx.translate(0,406);ctx.scale(-1,-1)}
+      poly([-100,104,-60,104,-100,172],'#21383147');
+      poly([-100,104,-69,104,-100,146],'#34534c30');
+      poly([-100,168,-61,104,-56,104,-100,175],'#44655a23');
+      poly([-100,181,-53,104,-52,104,-100,185],'#4d6a5e21');
+      rect(-100,103,3,194,'#26483e40');
+      rect(-94,108,1,129,'#83b09e19');
+      rect(-92,144,1,75,'#83b09e10');
+      pop();
+    }
+    pop();
+    // Glass sidewall, internal dark lip, bright fractured exterior.
+    for(let b=0;b<2;b++){
+      push();if(b)ctx.scale(-1,1);
+      rect(-109,109,1,189,G[4]);rect(-108,109,1,188,G[1]);
+      rect(-107,107,1,190,G[3]);rect(-106,107,2,190,G[4]);
+      rect(-104,108,1,189,G[2]);rect(-103,109,1,188,G[5]);
+      rect(-102,109,1,188,G[2]);rect(-101,109,1,190,G[0]);
+      rect(-100,109,1,187,G[3]);rect(-99,110,1,185,G[1]);
+      rect(-98,112,1,74,G[2]);
+      for(let n=0;n<11;n++){
+        const y=110+floor(hash(n,33+b,7)*173),h=2+floor(hash(n,18,9)*14);
+        rect(n%3===0?-107:-106,y,1,h,G[n%2+5]);
+        if(n%2)rect(-104,y+2,1,h-1,G[3]);
+      }
+      rect(-106,114,1,b?12:32,G[7]);rect(-105,114,1,11,G[6]);
+      rect(-106,148,1,3,G[6]);rect(-106,153,1,1,G[6]);
+      rect(-103,115,1,8,G[7]);rect(-100,139,1,11,G[5]);
+      rect(-106,265,1,21,G[b?7:6]);rect(-107,284,2,5,G[6]);
+      rect(-103,271,1,9,G[6]);rect(-99,287,1,7,G[4]);
+      rect(-106,188,1,14,G[6]);rect(-107,196,1,4,G[5]);
+      for(let n=0;n<20;n++)dot(-107+floor(hash(n,2)*4),116+floor(hash(n,4)*173),G[2+n%5]);
+      trace([-109,108,-109,106,-94,91,-76,91],G[6]);
+      trace([-108,109,-108,106,-94,92,-73,92],G[1]);
+      trace([-107,110,-107,106,-94,93,-64,93],G[7]);
+      trace([-106,126,-106,106,-94,94,-57,94],G[6]);
+      trace([-103,111,-103,108,-93,98,-86,98],G[5]);
+      trace([-100,115,-100,108,-95,103,-85,103],G[5]);
+      trace([-98,112,-98,109,-94,105,-79,105],G[3]);
+      trace([-92,312,-81,312,-77,311],G[4]);
+      trace([-109,287,-109,299,-95,313,-58,313],G[4]);
+      trace([-108,294,-108,299,-95,312,-89,312],G[5]);
+      trace([-106,292,-106,299,-95,310,-73,310],G[6]);
+      trace([-104,286,-104,298,-94,308,-72,308],G[3]);
+      trace([-100,294,-100,298,-94,304,-83,304],G[4]);
+      trace([-102,293,-102,299,-96,305,-86,305],G[5]);
+      line(-102,290,-102,295,G[6]);line(-104,296,-97,303,G[7]);
+      // Hanging steel retaining pieces.
+      rect(-114,110,5,13,ink);rect(-113,111,3,10,G[2]);
+      rect(-112,112,2,5,G[4]);rect(-113,120,3,1,rust);
+      rect(-114,279,5,13,ink);rect(-113,280,3,11,G[2]);
+      rect(-112,280,1,9,G[4]);rect(-113,282,3,2,brass);
+      for(const y of [114,285]){
+        rect(-110,y-3,5,7,ink);rect(-110,y-2,4,4,sea);
+        rect(-110,y-2,4,1,mint);rect(-109,y,3,2,mesh);
+      }
+      // Internal etched ticks on the wall.
+      for(let n=1;n<25;n++){
+        const y=BED-n*8,major=n%5===0;
+        rect(-101,y,major?9:4,1,major?G[6]:G[4]);
+        if(major)dot(-90,y,G[4]);
+      }
+      for(const [x,y,s] of [[-93,95,2],[-106,130,1],[-89,98,1],[-103,296,1],[-78,94,1]]) {
+        if(b===0||s===1)glint(x,y,s,G[8]);
+      }
+      pop();
+    }
+    rect(-86,91,173,1,G[5]);rect(-82,92,165,1,G[2]);rect(-83,93,167,1,G[6]);
+    rect(-88,94,177,1,G[4]);rect(-80,95,161,1,G[5]);rect(-80,96,161,1,G[3]);
+    rect(-83,97,167,1,G[1]);rect(-84,98,169,1,G[4]);rect(-86,99,173,1,G[3]);
+    rect(-87,100,175,1,G[1]);rect(-91,101,183,1,G[2]);rect(-97,102,195,1,G[3]);
+    rect(-84,103,169,1,G[2]);
+    for(const a of [-82,-46,27,49,79]) {
+      rect(a,93,7,1,G[8]);rect(a+3,94,6,1,G[6]);dot(a-2,93,G[7]);
+    }
+    rect(-63,93,13,1,G[7]);rect(-89,95,31,1,G[6]);rect(52,98,23,1,G[6]);
+    for(const x of [-60,-20,20,60]){
+      rect(x-1,100,3,2,ink);rect(x,101,1,4,patina);
+      rect(x-1,302,3,2,ink);rect(x,301,1,3,slate);
+    }
+    // Glass footing. The strip under it is the pool gauge.
+    rect(-93,303,187,1,G[4]);rect(-88,304,177,1,G[2]);
+    rect(-85,305,171,1,G[5]);rect(-88,306,177,3,G[2]);
+    rect(-88,307,177,1,G[3]);rect(-90,309,181,1,G[4]);
+    rect(-90,310,181,1,G[3]);rect(-90,311,181,1,G[2]);rect(-90,312,181,1,G[1]);
+    rect(-82,313,165,1,G[5]);rect(-67,314,135,1,G[2]);
+    for(let n=0;n<30;n++){
+      let x=floor(hash(n,24)*173)-90;
+      rect(x,306+floor(hash(n,82)*5),2+floor(hash(n,87)*6),1,G[2+n%4]);
+    }
+    rect(-86,305,19,1,G[6]);rect(-80,309,21,1,G[6]);rect(38,305,13,1,G[6]);
+    rect(53,305,3,1,G[7]);rect(61,306,19,1,G[5]);
+    for(let b=0;b<2;b++){
+      push();if(b)ctx.scale(-1,1);
+      // Steel/oxide compression jaw above each shoulder.
+      poly([-98,91,-91,86,-74,86,-70,90,-70,99,-76,103,-94,103,-98,98],ink);
+      poly([-96,91,-90,87,-75,87,-72,90,-72,98,-76,101,-94,101,-96,98],mesh);
+      rect(-94,90,20,8,sea);rect(-94,90,20,2,slate);
+      rect(-91,88,15,1,patina);rect(-89,88,7,1,mint);
+      rect(-96,95,24,4,smoke);rect(-95,97,22,1,sea);
+      rect(-92,99,16,1,rust);rect(-86,99,8,1,brass);
+      screw(-90,93,b);screw(-77,93,1-b);
+      rect(-86,91,5,6,ink);rect(-85,92,3,4,rust);rect(-85,92,3,1,gold);
+      rect(-85,96,3,1,brass);
+      // Foot and its lock screw.
+      poly([-101,313,-101,305,-96,302,-80,302,-76,306,-74,315,-78,321,-98,321],ink);
+      oct(-100,304,23,14,3,mesh);oct(-99,305,21,10,2,sea);
+      rect(-98,306,20,2,slate);rect(-96,305,15,1,mint);rect(-99,311,21,4,smoke);
+      rect(-97,316,18,1,slate);rect(-97,319,18,1,sea);
+      insulator(-94,310);screw(-83,310,b);
+      rect(-90,307,3,6,ink);rect(-89,308,1,4,brass);
+      pop();
+    }
+    pop();
+  });
+}
+function nozzle(x,active,now){
+  push(x,0);
+  // Thick-lipped stopper with a transparent pipette below.
+  oct(-28,83,57,17,4,ink);oct(-26,84,53,13,3,sea);
+  oct(-25,85,51,11,2,smoke);rect(-26,89,53,2,slate);
+  rect(-24,85,49,1,mint);rect(-26,88,53,1,patina);
+  rect(-22,86,45,1,sea);rect(-22,93,45,2,mesh);
+  rect(-23,96,47,1,patina);rect(-20,97,41,2,G[2]);
+  for(let i=0;i<2;i++){
+    push();if(i)ctx.scale(-1,1);
+    rect(-22,82,8,16,ink);rect(-21,83,6,14,sea);
+    rect(-21,83,6,1,patina);rect(-20,84,2,11,slate);
+    rect(-20,84,1,7,mint);rect(-20,95,5,1,mesh);
+    screw(-18,90,i);
+    poly([-15,80,-11,77,-7,77,-7,101,-11,100,-15,95],ink);
+    rect(-13,81,5,13,rust);rect(-12,81,2,13,brass);rect(-12,82,1,9,gold);
+    rect(-11,94,4,3,sea);rect(-11,94,3,1,mint);
+    pop();
+  }
+  rect(-8,80,17,21,ink);rect(-7,81,15,18,mesh);
+  rect(-6,81,13,19,sea);rect(-5,81,11,19,clot);rect(-7,82,1,10,G[6]);
+  rect(-4,81,9,19,active?red:wine);rect(-3,81,6,20,active?hot:red);
+  rect(-3,81,2,17,active?coral:hot);rect(-6,83,1,6,bone);
+  rect(-2,83,1,3,rose);rect(6,87,1,7,G[5]);
+  if(active)rect(1,81+floor(now*31)%14,2,3,flame);
+  rect(-10,98,21,4,ink);rect(-9,99,19,1,patina);rect(-6,99,4,1,silver);
+  rect(-8,100,17,1,sea);rect(-6,101,13,2,mesh);rect(-5,102,11,1,G[5]);
+  if(active){rect(-4,101,9,3,wine);rect(-3,101,7,4,hot);rect(-2,101,2,3,flame)}
+  else{rect(-3,101,7,3,clot);rect(-2,102,5,2,red);dot(-1,103,flame)}
+  pop();
+}
+
+function splash(x,y,now,strength=1,seed=0){
+  let w=round(3+strength*2);
+  rect(x-w,y-1,w*2+1,2,wine);
+  rect(x-w+1,y-2,w*2-1,2,hot);
+  rect(x-2,y-1,5,1,flame);
+  for(let n=0;n<5;n++) {
+    const h=hash(n,13,seed);
+    const k=(now*(2.6+h)+hash(n,59,seed))%1;
+    const xx=x+(n%2?-1:1)*(1+k*(4+h*6));
+    const yy=y-sin(k*pi)*(1+h*5)-2;
+    rect(xx,yy,n%2===0?1:2,k<.3?2:1,k<.26?flame:k>.77?red:hot);
+  }
+  rect(x-4,y,3+floor(2*sin(now*14)),1,coral);
+}
+function falling(x,y0,y1,now,q,seed,isPool=false){
+  if(y1<y0)return;
+  const w=q>=1.9?7:q>=.95?4:2, d=floor(w/2);
+  const h=y1-y0+1;
+  const t=now*(74+q*18)+seed*11;
+  for(let j=0;j<h;j++){
+    const y=y0+j,p=floor((20000+j-t)%41),k=clamp(min(j,h-j)/13);
+    const a=sin((y-t)*.21+seed),b=sin((y-t)*.47-seed);
+    const displacement=round(k*(.58*sin(y*.1-now*4.5+seed)+.32*a));
+    const bulge=round(k*(.6*a+.36*b));
+    const ww=max(2,w+bulge)+(j<3?1:0)+(h-j<=4?1:0);
+    const left=x-floor(ww/2)+displacement;
+    rect(left-1,y,ww+2,1,wine);
+    rect(left,y,ww,1,red);
+    rect(left,y,ww-1,1,hot);
+    if(w>2)rect(left,y,1+(b>.1&&w>4?1:0),1,coral);
+    if(a<-.45)dot(left-1,y,b>.2?hot:red);
+    if(b>.68&&w>2)dot(left+ww,y,red);
+    if(p===2||p===3||p>=10&&p<15||p===21||p>=28&&p<=30)
+      dot(left+(w>=4?1:0)+(b>.64&&w>3?1:0),y,p<3?rose:flame);
+    if(w>4 && a<-.6)dot(x+1,y,coral);
+    if(p===21&&w>3)dot(left+2,y,rose);
+  }
+  for(let k=0;k<h/17;k++){
+    const speed=71+hash(k,seed)*31;
+    let p=(now*speed/h+hash(seed,k,43))%1;
+    const dx=round(d+2+hash(seed,k)*2+sin(p*pi)*2);
+    const xx=x+dx*(k%2===1?-1:1);
+    const yy=round(y0+max(0,h-4)*p);
+    if(k%4===0){
+      rect(xx,yy,1,3,red);rect(xx-1,yy+2,2,2,hot);
+      dot(xx-1,yy+2,flame);
+    }else rect(xx,yy,1,k%3?2:1,k%2?red:coral);
+  }
+  splash(x,y1,now,q,seed);
+  if(isPool) {
+    const a=(now*2.6+seed*.3)%1;
+    for(const side of [-1,1])rect(x+side*(6+a*7),y1+1,2+a*4,1,coral);
+  }
+}
+function fork(x,y,dir,until,now,q,seed,ghost=false,closed=false,intoPool=false,drop=true) {
+  const p=[14,0,19,0,23,-2,29,-2,33,-1,37,2,39,6,40,12];
+  if(q<1)p[0]=13;
+  for(let k=0;k<p.length;k+=2){p[k]=x+p[k]*dir;p[k+1]+=y}
+  const x1=x+dir*40;
+  if(ghost) {
+    for(let k=2;k<p.length;k+=2)line(p[k-2],p[k-1],p[k],p[k+1],mesh,1,2);
+    if(drop && until>y+12)line(x1,y+12,x1,until,sea,1,2);
+    if(closed&&until>y+32){
+      // Two shut contact bars and a retained bead mark the dry branches.
+      const h=y+27;
+      line(x1,y+9,x1,h-5,slate,1,2);
+      line(x1,h+6,x1,until-3,slate,1,3);
+      oct(x1-7,h-5,15,10,2,ink);
+      rect(x1-6,h-3,13,6,mesh);
+      rect(x1-5,h-2,11,4,rust);
+      rect(x1-5,h-2,11,1,gold);
+      rect(x1-5,h+1,11,1,brass);
+      rect(x1-2,h-2,5,1,white);
+      rect(x1-1,h-6,3,3,wine);rect(x1-1,h-6,2,2,hot);
+      dot(x1-1,h-6,flame);
+      for(let i=-1;i<=1;i++)dot(x1+i*3,h,gold);
+    }
+    return;
+  }
+  trace(p,wine,q===1?6:4);
+  trace(p,hot,q===1?4:2);
+  for(let i=1;i<p.length;i+=2)p[i]-=q===1?1:0;
+  trace(p,coral,1);
+  const t=floor(now*56+seed*9);
+  for(let k=0;k<2;k++) {
+    const a=(t+k*13)%26;
+    const xx=x+dir*(14+a);
+    const yy=y-1-round(2*sin(pi*a/25))+round(7*Math.pow(a/26,6));
+    rect(xx,yy,k+1,1,flame);
+  }
+  for(let k=0;k<4;k++) {
+    let a=(now*(1.6+hash(k,seed))+hash(k,1,seed))%1;
+    const xx=x+dir*(22+a*21);
+    const yy=y-4-round(sin(pi*a)*(2+hash(k)*3))+round(14*a*a);
+    rect(xx,yy,1,k%2?1:2,k%2?coral:red);
+  }
+  if(drop)falling(x1,y+11,until,now,q,seed,intoPool);
+}
+function spillPool(x,qty,now,bump,side) {
+  if(qty<=0)return;
+  const y=BED-round(qty*4);
+  const depth=BED-y,amp=clamp(bump);
+  push(x,0);clip(-99,RIM,199,BED-RIM);
+  for(let n=-99;n<=99;n++){
+    const meniscus=max(0,abs(n)-96);
+    const a=sin(n*.118+now*3.6)+.58*sin(n*.21-now*4.1+side);
+    const w=amp*(3.2*sin(n*.29+now*7.4)+1.4*sin(n*.14-now*17));
+    const yy=min(BED-1,y+round((.6+amp*.7)*a+w-meniscus*.8));
+    rect(n,yy,1,BED-yy,'#6f13299a');
+    rect(n,yy+1,1,min(8,depth),'#870c2287');
+    rect(n,yy+3,1,2,'#b0183077');
+    rect(n,yy+1,1,1,wine);
+    dot(n,yy,red);
+    if(a<-.46||hash(n,side)<.16)dot(n,yy,coral);
+    if(hash(n,side)<.09)dot(n,yy+1,flame);
+  }
+  for(let k=0;k<abs(depth);k++){
+    const a=hash(k,side,1),b=hash(k,side,23);
+    const xx=-94+186*a+sin(k+now*2)*2;
+    const yy=BED-round((now*(6+b*7)+b*depth)%max(1,depth-3));
+    if(k%3===0 && depth>6){
+      rect(xx,yy,2,2,'#c1274188');dot(xx,yy,'#ed6b6677');
+    } else rect(xx,yy,1+6*b,1,'#d62f3a33');
+  }
+  if(depth>1){
+    rect(-99,BED-2,199,2,'#31091d9e');rect(-99,BED-1,199,1,'#54142a');
+    for(let j=0;j<6;j++){
+      const xx=-94+j*32+3*cos(now*1.4+j);
+      const yy=max(y+2,BED-3-round(hash(j,side)*depth*.75));
+      rect(xx,yy,10+hash(j,0)*26,1,'#c61b353d');
+    }
+    rect(-97,y+1,2,depth,red+'66');rect(96,y+2,1,depth,coral+'5a');
+    rect(-92,y+4,1,depth,flame+'33');rect(92,y+5,1,depth,red+'40');
+  }
+  pop();
+  // The reflected edge of the level line is visible through both walls.
+  for(let s of [-1,1]){
+    rect(x+s*103-2,y,5,2,red);rect(x+s*103-1,y,3,1,coral);
+    rect(x+s*106,y-1,1,3,flame);
+  }
+}
+function drawFlow(f,i,now,active,bump){
+  const x=CENTERS[i],v=f.sides[i].pool/L,level=BED-round(4*v);
+  spillPool(x,v,now,bump,i);
+  const id=i?3:0,c=f.cups[id],z=RIM+40*c.row+4;
+  const split=active&&f.full(id)&&!c.wet;
+  const hit=c.wet&&level<z;
+  if(active){
+    const bottom=hit?level:z;
+    glow(x,124,11,30,red,.2);
+    falling(x,103,bottom,now,2,i,hit);
+    if(c.wet && level>=z){
+      for(const b of [-1,1]) {
+        let a=(now*1.8+(b+1)*.25)%1;
+        rect(x+b*20,z+round(a*(level-z)),2,2,red);
+      }
+    }
+  }else{
+    line(x,106,x,z,patina,1,3);line(x-3,132,x,135,patina);line(x,135,x+3,132,patina);
+  }
+  if(!i || split || !active)for(let b=0;b<=1;b++){
+    const cup=i?null:f.cups[b+1],s=b===0?-1:1;
+    const bypass=!cup||cup.wet;
+    const toPool=bypass&&level<=227 || !cup;
+    let dest=min(cup?227:BED,level);
+    if(level>z+12&&!c.wet)fork(x,z,s,dest,now,1,b+2*i,!split,!i&&active&&c.times>0,toPool);
+    if(!i&&cup&&!cup.wet&&split&&f.full(1+b)&&level>239) {
+      // The two inboard half-streams join on the centreline.
+      const other=f.cups[2-b],both=other.v===other.cap&&!other.wet;
+      fork(x+s*40,227,s,level,now,.5,5+b,false,false,true);
+      fork(x+s*40,227,-s,level,now,.5,8+b,false,false,true,!both);
+      if(both&&b)falling(x,238,level,now,1,8,true);
+    }
+  }
+}
+
+
+// The four inserts retain a dark contour even at maximum blood level.
+function sigil(id,x,y) {
+  if(!iconCache[id])iconCache[id]=layer(36,64,()=>{
+    push(18,32);
+    const pewter='#667e79',tin='#b6c7ae',ivory='#ffefb3';
+    if(id===0){
+      const p=[0,-12,6,-9,11,-8,11,-2,10,4,6,9,0,13,-6,9,-10,4,-11,-2,-11,-8,-6,-9];
+      poly(p,ink);
+      poly([0,-10,6,-7,9,-7,9,-2,8,3,5,7,0,11,-5,7,-8,3,-9,-2,-9,-7,-6,-7],pewter);
+      poly([0,-10,5,-8,9,-7,9,-2,7,4,1,9,-3,7,-7,4,-9,-2,-9,-7,-5,-8],ivory);
+      poly([0,-8,5,-6,7,-5,6,2,3,6,0,8,-4,5,-6,1,-7,-5],mesh);
+      poly([0,-6,5,-4,5,1,3,5,0,7,-5,2,-5,-4],slate);
+      poly([-5,-4,0,-6,0,6,-3,3,-5,0],mint);
+      rect(-1,-5,3,10,white);rect(-4,-2,9,3,white);
+      rect(-1,-4,1,7,silver);rect(-4,-2,9,1,silver);
+      trace([-9,-7,-5,-8,0,-10,4,-8],silver);
+      trace([-9,-6,-8,0,-6,4],silver);
+      trace([0,9,5,6,8,1],gold);rect(7,-5,1,3,bone);dot(0,10,bone);
+    }else if(id===1){
+      poly([0,-14,5,-7,4,3,9,1,9,6,4,8,2,8,3,12,0,14,-3,12,-3,8,-8,6,-9,1,-4,3,-5,-7],ink);
+      poly([0,-12,3,-6,2,5,-2,5,-3,-6],rose);
+      poly([0,-11,2,-6,2,4,0,4],wine);
+      poly([-2,-5,0,-10,0,4,-2,3],hot);
+      trace([0,-12,-3,-6,-2,2],white);trace([3,-6,2,1],coral);
+      rect(0,-6,1,9,flame);rect(-1,-6,1,4,rose);
+      poly([-8,3,-3,5,0,4,3,5,8,3,7,5,3,7,-3,7,-7,5],rust);
+      trace([-8,3,-4,4,-2,5,0,4,3,5,7,3],gold);
+      rect(-2,5,5,3,brass);rect(-1,5,3,2,white);
+      rect(-1,8,3,4,rust);rect(-1,8,1,3,gold);rect(-1,12,3,1,brass);
+      dot(0,12,ivory);dot(-6,4,white);dot(5,4,white);
+      rect(4,-10,1,3,rose);dot(-6,-2,coral);dot(-6,-4,rose);
+    }else if(id===2){
+      const copper='#d68041',topaz='#ffd68a',umber='#763736';
+      line(-11,-5,-12,-2,lilac);line(-12,-2,-11,1,lilac);
+      line(10,-7,12,-4,violet);line(12,-4,12,-1,lilac);
+      poly([-2,-12,2,-12,3,-9,7,-7,9,-3,9,2,12,5,12,8,5,9,3,12,-2,12,-4,9,-11,9,-12,6,-9,1,-8,-6,-3,-9],ink);
+      oval(0,-9,2,2,copper);dot(0,-10,white);
+      poly([-10,6,-7,2,-6,-5,-3,-7,2,-7,6,-5,7,2,10,6],umber);
+      poly([-8,5,-6,1,-5,-5,-2,-7,1,-7,4,-4,5,2,7,5],copper);
+      poly([-6,4,-4,-5,-2,-6,0,-6,-1,1,0,4],gold);
+      rect(-4,-3,2,5,topaz);rect(-4,-3,1,4,white);
+      trace([-6,-4,-3,-7,2,-7,5,-5],topaz);
+      rect(-10,5,21,3,umber);rect(-9,5,17,2,copper);rect(-7,5,11,1,topaz);
+      rect(-8,7,16,1,ink);
+      rect(-2,8,5,2,copper);rect(-1,10,3,1,umber);rect(-1,8,2,1,ivory);
+      // The split in the casting is the bell's identifying mark.
+      trace([4,-6,2,-3,4,0,1,3,2,6],ink,2);
+      trace([5,-5,3,-3,5,0,2,3,3,6],topaz);
+      rect(-9,6,3,1,white);
+    }else{
+      const marrow='#56322f',tarnish='#9c7350',oldBone='#d5b374';
+      // Jointed pale piston and a notched crushing head.
+      poly([-5,-21,-4,-25,-1,-27,3,-26,5,-23,5,20,7,23,7,26,3,28,-4,28,-7,25,-7,22,-5,19],ink);
+      rect(-3,-22,7,45,marrow);rect(-2,-23,4,44,oldBone);rect(-2,-25,2,47,ivory);
+      rect(-2,-24,4,2,tin);rect(1,-13,2,31,tarnish);
+      for(let i=0;i<5;i++){
+        let y=3+3*i;
+        trace([-4,y+2,3,y,4,y],ink,3);trace([-4,y+2,3,y,4,y],tarnish);
+        rect(-3,y+1,2,1,ivory);
+      }
+      oct(-5,21,11,6,2,tarnish);rect(-4,22,8,2,ivory);rect(-3,25,3,1,oldBone);
+      rect(-4,19,9,2,ink);rect(-3,19,6,1,gold);
+      const p=[-14,-18,-10,-22,-6,-20,0,-23,6,-20,10,-22,14,-19,14,-4,10,-1,6,-3,4,1,0,3,-5,1,-6,-3,-11,-1,-14,-4];
+      poly(p,ink);
+      for(let j=0;j<2;j++){
+        push();if(j)ctx.scale(-1,1);
+        poly([-13,-17,-10,-20,-6,-18,-5,-5,-10,-3,-13,-5],marrow);
+        poly([-12,-17,-10,-19,-7,-17,-7,-6,-11,-5,-12,-6],oldBone);
+        rect(-12,-16,2,9,ivory);rect(-11,-17,2,3,white);rect(-10,-9,3,2,tarnish);
+        rect(-11,-6,3,1,ivory);rect(-9,-13,1,3,marrow);
+        rect(-7,-19,2,15,ink);rect(-6,-18,1,13,tarnish);
+        pop();
+      }
+      poly([-6,-16,-4,-19,0,-21,5,-18,6,-12,4,-8,4,-2,0,0,-4,-2,-4,-8,-6,-10],oldBone);
+      poly([-5,-16,-4,-18,-1,-20,3,-18,4,-14,-1,-11,-5,-13],ivory);
+      rect(-3,-17,4,2,white);rect(-4,-15,2,2,white);rect(-4,-7,7,2,tarnish);
+      poly([-5,-12,-2,-11,-1,-9,-4,-9],ink);poly([5,-12,2,-11,1,-9,4,-9],ink);
+      dot(-3,-10,hot);dot(3,-10,hot);
+      rect(-1,-7,3,2,marrow);dot(0,-8,marrow);
+      for(let z=-3;z<=3;z+=2)rect(z,-4,1,z===3?2:3,ivory);
+      rect(-3,-1,7,1,marrow);dot(0,-1,oldBone);
+    }
+    pop();
+  });
+  image(iconCache[id],x-18,y-32);
+}
+const accents=[silver,coral,violet,coral];
+function tube(id) {
+  if(tubeCache[id])return tubeCache[id];
+  const h=id===3?76:36,bell=id===2,hammer=id===3;
+  const deep=bell?'#412d51':hammer?'#52272a':G[2],
+        shade=bell?'#704f8a':hammer?'#936459':G[4],
+        bright=bell?'#aa83c8':hammer?'#cf9c75':G[6],
+        edge=bell?'#e1b9ef':hammer?'#ffe6ad':G[7];
+  return tubeCache[id]=layer(44,h+4,()=>{
+    push(22,1);
+    for(let b=0;b<2;b++) {
+      push();if(b)ctx.scale(-1,1);
+      // The fluted lip opens into the left/right channels.
+      rect(-18,0,16,2,ink);rect(-17,1,14,2,shade);rect(-15,1,10,1,edge);
+      rect(-19,2,9,4,ink);rect(-18,2,7,1,bright);rect(-18,3,6,1,shade);
+      rect(-19,5,6,1,bright);rect(-17,5,6,1,deep);
+      rect(-16,6,4,h-12,ink);rect(-15,6,3,h-13,shade);
+      rect(-15,7,1,h-15,bright);rect(-13,7,1,h-16,deep);
+      rect(-14,7,1,6,edge);rect(-15,8,1,4,edge);
+      rect(-12,7,1,5,bright);rect(-12,13,1,3,shade);
+      rect(-12,h-12,1,4,bright);rect(-14,h-14,1,7,deep);
+      rect(-15,h-12,1,5,edge);
+      rect(-15,h-7,5,3,ink);rect(-14,h-7,4,2,shade);rect(-14,h-6,3,1,edge);
+      rect(-11,h-5,6,1,bright);rect(-11,h-4,12,2,deep);
+      rect(-10,h-3,10,1,shade);rect(-9,h-2,9,1,bright);
+      rect(-7,h-1,7,1,ink);
+      if(hammer || bell){
+        const metal=hammer?brass:'#b46c47';
+        for(const y of [7,h-13]) {
+          oct(-19,y,7,7,1,ink);rect(-18,y+1,5,5,rust);rect(-18,y+2,4,3,metal);
+          rect(-18,y+1,4,1,gold);rect(-17,y+2,1,1,white);rect(-17,y+4,3,1,ink);
+        }
+        if(hammer){
+          rect(-17,20,1,38,shade);rect(-17,21,1,9,bright);rect(-17,47,1,8,bright);
+          rect(-18,33,4,10,ink);rect(-17,34,3,8,rust);rect(-17,34,3,1,brass);
+          rect(-16,35,1,4,gold);rect(-16,22,2,6,deep);
+          for(let a=0;a<4;a++)rect(-15,47+3*a,2,1,edge);
+          rect(-14,17,2,8,bright);rect(-14,18,1,4,white);
+        }else{
+          rect(-17,15,2,6,shade);rect(-17,16,1,3,bright);
+        }
+      }else if(id===1) {
+        poly([-17,13,-20,8,-18,19,-15,24,-15,18],ink);
+        trace([-19,12,-17,19,-15,21],bright);rect(-17,17,1,2,white);
+        rect(-17,h-10,3,5,ink);rect(-16,h-9,2,3,shade);
+      }else{
+        rect(-17,13,2,10,deep);rect(-17,15,1,6,bright);
+        rect(-16,14,2,2,edge);rect(-15,17,1,3,bone);
+      }
+      pop();
+    }
+    rect(-6,h-5,13,1,shade);rect(-6,h-4,13,1,deep);
+    rect(-8,h-3,17,1,shade);rect(-5,h-2,11,1,edge);
+    rect(-7,h-1,15,1,ink);rect(-3,h-1,7,1,slate);rect(-2,h-2,5,1,white);
+    // Sharp glints on the near lip.
+    rect(-14,1,4,1,silver);rect(-17,2,4,1,white);rect(-14,8,1,3,silver);
+    rect(-14,h-10,1,3,bright);rect(12,8,1,3,edge);dot(13,12,edge);
+    pop();
+  });
+}
+
+
+function drawCup(f,c,now,active,hover,popIn=0,review=false) {
+  const id=c.id,{x,y}=cupsXY[id],h=40*c.size-4,yy=y-h/2;
+  const loading=(id===3||id===0||f.split)&&!c.wet&&active;
+  const ready=f.full(id),canClick=ready && active && !c.side,alert=id===3&&!!f.due&&active;
+  const p=clamp(c.v/c.cap),clr=accents[id];
+  const wave=.5+.5*sin(now*(alert?19:id===2?13:7)+id*1.3);
+  push(x,yy);
+  if(canClick||alert||review){
+    glow(0,h/2,36,id===3?62:34,clr,.16+.17*wave);
+    fade(.12+.1*wave,()=>oct(-21,-3,43,h+6,6,clr));
+  }
+  oct(-16,1,33,h-2,5,ink);
+  oct(-14,2,29,h-5,4,id===2?'#251930':id===3?'#2c191c':'#152322');
+  rect(-12,4,25,h-10,id===2?'#1e1827':id===3?'#230e17':well);
+  // The interior uses a wide region of visible dyed glass to either side
+  // of the insert. A bright meniscus follows the exact stored volume.
+  const top=h-5-round(p*(h-8));
+  if(loading&&!ready){
+    fade(.63,()=>{
+      rect(-1,2,3,top-1,wine);rect(0,2,1,top-1,hot);
+      rect(1,3+floor(now*36)%max(1,top-4),1,2,coral);
+    });
+  }
+  if(c.v>0) {
+    push();clip(-13,3,27,h-7);
+    for(let a=-13;a<=13;a++) {
+      const surf=top+(ready?0:round(.8*sin(now*8+a*.55)+.5*sin(now*5-a*.31))-floor(abs(a)/11));
+      const q=h-4-surf;
+      rect(a,surf,1,q,clot);
+      rect(a,surf,1,q*.8,wine);
+      rect(a,surf,1,q*.52,red);
+      rect(a,surf,1,min(4,q),hot);
+      rect(a,surf,1,1,flame);
+      if(abs(a)===11)rect(a,surf+1,1,q,red);
+      if(abs(a)===10)rect(a,surf+2,1,q,hot);
+      if(abs(a)===9&&ready)rect(a,surf+2,1,q*.5,coral);
+    }
+    for(let j=0;j<(id===3?14:8);j++){
+      const xx=-11+round(hash(j,13)*22);
+      const v=(now*(.5+hash(j)*.4)+hash(j,id,2))%1;
+      const zz=h-6-round(v*(h-6-top));
+      rect(xx,zz,1,1,j%3?coral:flame);
+    }
+    if(ready) {
+      rect(-16,2,33,2,hot);rect(-16,3,33,1,coral);
+      for(let b=0;b<2;b++)rect(b?7:-12,2,5,1,rose);
+    }
+    pop();
+  }
+  if(c.wet){
+    // Pump chevrons ascend through the draining pool.
+    for(let b of [-1,1])for(let k=0;k<3;k++){
+      const a=(k/3+now*.9)%1,xx=b*21,yy=h-2-round(a*(h-4));
+      fade(sin(pi*a),()=>trace([xx-2,yy+2,xx,yy,xx+2,yy+2],gold));
+    }
+    rect(-18,h,37,2,ink);rect(-18,h,round(37*p),2,gold);
+  }
+  const jiggle=canClick&&id===2&&sin(now*43)>.55?1:0;
+  const lift=alert?-2-floor(wave*2):ready?round(wave-.9):0;
+  fade(active?.65+.35*p:1,()=>sigil(id,jiggle,h/2+lift));
+  image(tube(id),-22,-1);
+  if(active&&!ready){
+    // Calibrated edge catches the light at the current liquid height.
+    for(let d of [-1,1]){
+      const x=d*16,y=clamp(top,3,h-5);
+      if(p>.005){
+        rect(x,y,1,h-y-4,red);
+        rect(x-1,y,3,1,c.wet?gold:flame);
+        dot(x,y,white);
+      }
+    }
+  }
+  if(ready&&active){
+    if(loading){
+      // Blood spills over the steel lip instead of disappearing behind it.
+      for(let d of [-1,1]){
+        const offset=d<0?-19:11;
+        rect(offset,2,9,2,red);rect(offset,2,7,1,coral);
+        dot(offset+(d<0?3:5),2,rose);
+        if(wave>.57)rect(d*18,4,1,1+(wave>.8?2:0),hot);
+      }
+    }
+    const c=alert?coral:clr;
+    const flash=wave>.75?white:c;
+    for(let b=0;b<2;b++){
+      push();if(b)ctx.scale(-1,1);
+      rect(-18,1,12,1,flash);rect(-18,5,6,1,c);
+      rect(-16,7,1,h-14,c);rect(-15,h-7,1,3,c);rect(-14,h-5,3,1,c);
+      rect(-12,h-4,12,1,c);
+      if(!b&&wave>.45)glint(-15,8,2,white);
+      pop();
+    }
+    const k=round(1+wave);
+    corners(-20-k,-k,41+2*k,h+k*2,6,c,1);
+    if(alert) {
+      for(let j=0;j<5;j++){
+        let a=(now*1.7+hash(j,id))%1;
+        let xx=(20+j%4)*(j%2?1:-1);
+        let yl=round(h-4-a*(h-8));
+        rect(xx,yl,2,floor(2+a*3),a>.5?red:coral);
+      }
+    }
+    if(id===2){
+      for(const b of [-1,1])for(let j=0;j<2;j++){
+        let d=b*(18+round(8*((now*2+j/2)%1)));
+        fade(.7,()=>trace([d,h/2-5,d+b*2,h/2-2,d+b*2,h/2+3,d,h/2+5],violet));
+      }
+    }
+  }
+  if(hover||review){
+    corners(-21,-3,43,h+6,8,canClick||review?white:mint,2);
+    rect(-20,h+1,41,1,canClick||review?white:mint);
+  }
+  if(popIn>0){
+    fade(popIn,()=>corners(-23,-5,47,h+11,8,white));
+  }
+  pop();
+}
+
+
+</script>
+<script>
+// instruments.js
+'use strict';
+// Fixed etched artwork and a noisy monitor bezel are separate from the
+// live traces. Corrupted scanlines never cross the playfield.
+let cabinet=null;
+function mounting() {
+  if(cabinet)return cabinet;
+  cabinet=layer(W,H,()=>{
+    rect(0,0,W,H,'#050a0a');
+    rect(18,6,604,323,'#080e0e');
+    for(const x of CENTERS)glow(x,194,159,151,'#0f2520',.56);
+    for(let y=1;y<330;y+=3){
+      rect(0,y,W,1,'#040a0b44');
+      for(let x=(y%2)*2;x<W;x+=4)if(hash(x,y)<.4)dot(x,y,'#24302b49');
+    }
+    for(let i=0;i<2;i++){
+      push();if(i){ctx.translate(W,0);ctx.scale(-1,1)}
+      // Layers of perforated ECG paper and broken horizontal sync.
+      for(let y=0;y<330;y+=2){
+        const w=floor((1+sin(y*.1)*.46)*hash(i,y,8)*34);
+        if(hash(i,y,5)<.38)rect(0,y,w,1,hash(i,y,9)<.6?'#17231f':'#1c2f28');
+        for(let x=0;x<w;x+=2)if(hash(y,x,1)<.54)dot(x,y,hash(y,x,9)<.8?'#080f0e':mesh);
+      }
+      for(const y of [9,80,103,143,183,223,263,303,326]) {
+        rect(0,y,31,1,sea);rect(7,y+1,19,1,mesh);rect(1,y-2,6,1,slate);
+        for(let k=0;k<9;k++){
+          let a=floor(hash(k,y,i)*37),b=y-5+floor(hash(k,y+2,i)*9);
+          rect(a,b,1+hash(k,y,2)*7,1,hash(k,y,1)<.7?mesh:sea);
+        }
+      }
+      for(let n=0;n<3;n++){
+        const y=114+n*80;
+        for(let j=0;j<16;j++){
+          const w=round(2+hash(j,n,i)*15);
+          rect(0,y+j*3,w,1,hash(n,j,9)<.7?mesh:slate);
+          if(j%4===1)rect(8,y+j*3,3,1,ink);
+        }
+      }
+      rect(15,9,101,1,sea);rect(121,9,11,1,mesh);
+      rect(11,11,20,1,mesh);rect(33,11,6,1,slate);
+      rect(11,77,105,1,mesh);rect(39,79,76,1,sea);
+      rect(6,0,1,21,sea);rect(10,7,2,5,patina);
+      for(let x=16;x<111;x+=5)dot(x,6,slate);
+      for(let k=0;k<4;k++)rect(119+4*k,77,2,1,patina);
+      stripe(19,28,14,27,mesh,0,7,2);
+      rect(22,27,1,32,sea);rect(28,63,2,4,slate);rect(32,62,1,5,sea);
+      // Outer scale. Numerals are added after reflection so they remain legible.
+      rect(59,102,1,202,mesh);
+      for(let j=0;j<=50;j++){
+        const y=BED-j*4,n=j%10?j%5?2:5:9;
+        rect(61-n,y,n,1,j%10?j%5?sea:slate:brass);
+        if(j%10===0){rect(62,y,4,1,gold);rect(39,y-5,1,11,mesh)}
+      }
+      rect(47,84,15,1,sea);rect(46,87,2,5,slate);
+      rect(52,312,9,1,sea);stripe(41,315,21,5,sea);
+      rect(32,326,80,1,sea);rect(41,324,42,1,mesh);
+      // A cross-connection behind the warning instrument.
+      for(const y of [103,293]){
+        trace([265,y,281,y,293,y+(y<180?11:-11),310,y+(y<180?11:-11)],ink,9);
+        trace([266,y,281,y,293,y+(y<180?11:-11),310,y+(y<180?11:-11)],smoke,6);
+        trace([266,y-2,281,y-2,293,y-2+(y<180?11:-11),310,y-2+(y<180?11:-11)],sea);
+      }
+      rect(275,126,25,2,mesh);rect(275,264,25,2,mesh);
+      for(const y of [154,181,211,240]){rect(277,y,26,1,sea);rect(280,y+2,19,1,mesh)}
+      rect(218,9,71,1,sea);rect(222,7,46,1,smoke);
+      rect(274,7,6,1,slate);rect(277,9,9,1,patina);
+      rect(219,77,71,1,mesh);rect(245,79,37,1,sea);
+      // Waveform scope.
+      rect(220,18,62,39,'#091412');
+      for(let t=0;t<8;t++)line(221+t*8,19,221+t*8,56,mesh,1,1);
+      for(let t=0;t<5;t++)line(221,21+t*8,280,21+t*8,mesh,1,1);
+      corners(218,16,66,43,4,sea);
+      pop();
+    }
+    for(let side=0;side<2;side++){
+      const x=side?595:45;
+      for(let j=0;j<=5;j++)number(j*10,x,BED-j*40-3,brass,'center');
+      micro('L',x,87,patina,'center');
+    }
+    // Fine central cable and clamp marks around the clock.
+    rect(318,72,5,251,well);rect(318,76,1,248,mesh);rect(322,76,1,248,mesh);
+    for(let y=78;y<325;y+=4)rect(320,y,1,2,sea);
+    for(let y of [88,271,300,316]){
+      rect(311,y,19,1,mesh);rect(314,y+2,13,1,sea);rect(318,y+2,5,1,slate);
+    }
+    for(let y of [94,308]){
+      rect(284,y,13,1,mesh);rect(343,y,13,1,mesh);
+      plus(300,y,2,sea);plus(340,y,2,sea);
+    }
+    for(let x of [291,349]){
+      rect(x,82,1,23,smoke);rect(x,285,1,19,smoke);
+      rect(x,99,1,4,sea);rect(x,285,1,4,sea);
+    }
+    // Footer hatching and rails.
+    rect(0,330,640,30,ink);rect(12,331,616,1,slate);
+    rect(26,333,588,1,mesh);rect(16,356,608,1,mesh);
+    for(let side=0;side<2;side++) {
+      const x=side?621:6;
+      rect(x,331,13,1,mint);stripe(x,335,13,19,mesh);
+      rect(x,356,13,1,sea);
+    }
+  });
+  return cabinet;
+}
+function interference(now,intensity) {
+  // Sparse torn readings along the edge of the phosphor.
+  const step=floor(now*13);
+  for(let i=0;i<2;i++) {
+    push();if(i){ctx.translate(W,0);ctx.scale(-1,1)}
+    for(let k=0;k<9+round(intensity*17);k++){
+      const y=round(hash(k,step,i)*317)+5;
+      const x=floor(hash(k,step+12,i)*21),len=2+floor(hash(k,i+14,step)*14);
+      const lit=hash(step,k,i)<intensity*.55;
+      rect(x,y,len,1,lit?wine:k%3?mesh:sea);
+      if(k%3===2)rect(0,y+2,len*.8,1,lit?hot:slate);
+      if(k%5===3)rect(x,y-1,3,2,lit?flame:patina);
+    }
+    if(intensity>.1) {
+      fade(.5*intensity,()=>glow(0,178,65,160,wine,.72));
+      for(let k=0;k<40;k++)dot(k%3*2+3,k*7+24,k%3?red:wine);
+    }
+    pop();
+  }
+}
+function drop(x,y,c) {
+  poly([x,y-5,x+3,y,x+3,y+2,x+1,y+4,x-1,y+4,x-3,y+2,x-3,y],c);
+  rect(x-2,y,1,2,white);dot(x-1,y+2,rose);
+}
+function ecg(x,now,i,dead,alarm){
+  const p=beatPhase(now,i),h=floor(59*p);
+  let prev=0;
+  for(let a=0;a<60;a++){
+    // A fixed ECG morphology, overwritten by the phosphor sweep.
+    const k=(a+14)%60;
+    let v=0;
+    for(const [pos,span,amp] of [[9,3,-3],[17,2,4],[20,2,-15],[23,2,10],[26,2,-3],[39,6,-5],[49,4,1]])
+      v+=amp*max(0,1-abs(pos-k)/span);
+    if(dead)v=0;
+    const phase=(h-a+60)%60;
+    const c=dead?sea:phase<6?flame:phase<23?coral:phase<46?red:wine;
+    if(a>0)line(x+a-1,36+prev,x+a,36+v,c);
+    if(a===h&&!dead){glow(x+a,36+v,7,7,red,.56);rect(x+a-1,35+v,2,2,rose)}
+    prev=v;
+  }
+  for(let j=0;j<5;j++)dot(x+4+j*13,52,alarm?brass:slate);
+}
+function healthReadout(f,i,now,active,loss=0) {
+  const s=f.sides[i], hp=s.hp/L,critical=hp<=14&&hp>0&&active;
+  const ox=i?515:39,mid=i?389:251;
+  const flare=critical&&sin(now*8)>.15;
+  const cc=flare?coral:bone;
+  push(ox,0);
+  const badge=i?gold:silver;
+  oct(0,16,31,13,2,i?'#6d3922':'#23453e');
+  rect(0,17,2,11,i?gold:mint);
+  cn(i?'敌方':'我方',16,22,19,badge);
+  cn('心血',48,22,18,mint);
+  micro('/60',76,20,patina,'center');
+  const val=(hp>0?max(.1,hp):0).toFixed(1);
+  if(loss||critical)glow(34,48,48,26,red,loss*.4+(critical?.15:0));
+  big(val,0,34,cc,'left',2);
+  number('L',73,48,patina,'left',2);
+  // Sixty litres in fifteen increments, with a partial last segment.
+  for(let k=0;k<15;k++){
+    let x=k*6;
+    rect(x,68,5,4,'#30121b');
+    const amount=ceil(5*clamp(hp/4-k));
+    if(amount>0){
+      rect(x,68,amount,4,critical?hot:red);
+      rect(x,68,amount,1,flare?white:coral);
+      rect(x,71,amount,1,wine);
+    }
+  }
+  // The threatened part of the blood gauge flickers until the actual hit.
+  if(!i&&active&&f.due){
+    const protectedHp=f.expires>f.due?min(14,s.armor):0;
+    const left=max(0,hp-14+protectedHp);
+    const marker=x=>floor(x*1.5);
+    const start=marker(left),end=min(89,marker(hp));
+    const bright=sin(now*13)>.12;
+    for(let x=start;x<end;x++)if(x%6<5){
+      rect(x,68,1,2,bright?gold:coral);rect(x,70,1,1,bright?brass:red);
+    }
+    if(start!==end){
+      rect(start,66,1,8,bright?white:gold);rect(start-1,65,3,1,gold);
+    }
+    if(protectedHp)rect(max(0,start-round(protectedHp*1.5)),66,min(start,round(protectedHp*1.5)),1,silver);
+  }
+  pop();
+  ecg(mid-29,now,i,!s.hp,critical);
+  if(i===0&&s.armor&&active){
+    const t=f.remaining(f.expires);
+    oct(mid-32,61,65,15,2,mesh);
+    cn('盾',mid-24,68,17,silver);
+    number(s.armor,mid-11,65,bone,'center');number((ceil(t*10)/10).toFixed(1)+'s',mid+14,65,t<.75?gold:silver,'center');
+    rect(mid-29,74,round(58*t/3),1,silver);
+  }else{
+    drop(mid-20,68,active?hot:brass);
+    number(active||!f.end?'2.0':'0.0',mid-12,65,bone);number('L/s',mid+7,65,mint);
+  }
+}
+function monitorClock(f,now,phase) {
+  const active=phase==='live',x=320;
+  corners(291,9,59,69,6,sea);
+  rect(300,9,41,1,mesh);rect(300,77,41,1,mesh);
+  if(active)glow(301,22,7,7,hot,.7);
+  rect(299,20,4,4,active?(sin(now*7.7)>0?hot:coral):brass);
+  cn(active?'交战中':phase==='idle'?'待开闸':'已终止',325,22,18,active?bone:mint);
+  big((floor(f.time*10+1e-6)/10).toFixed(1).padStart(4,'0'),x,35,active?gold:patina,'center');
+  micro('SEC',x,57,patina,'center',2);
+  for(let j=0;j<11;j++)rect(300+j*4,68,2,j===5?4:2,j<=floor(f.time*10)%10?brass:sea);
+}
+function reservoir(f,i) {
+  const x=CENTERS[i],v=f.sides[i].pool/L;
+  push(x,0);
+  oct(-43,307,87,19,3,ink);oct(-42,308,85,17,3,mesh);oct(-41,309,83,15,2,well);
+  cn('底池',-26,316,17,mint);
+  number(v.toFixed(1),7,313,v>0?flame:bone,'center');
+  micro('/50 L',27,315,patina,'center');
+  for(const dir of [-1,1]){
+    for(let k=0;k<7;k++)rect(dir*(47+4*k)-1,316,3,2,k===0?slate:mesh);
+    rect(dir*69-1,312,2,1,patina);
+  }
+  pop();
+}
+
+
+function fillLegend(c,x,y){
+  const label=min(c.v===c.cap?c.cap/L:c.cap/L-.1,c.v/L).toFixed(1)+'/'+(c.cap/L)+'L';
+  oct(x-22,y-5,45,11,2,'#050c0ce0');
+  number(label,x,y-3,c.wet?gold:mint,'center');
+}
+function readyTag(x,y,c,text='点击'){
+  oct(x-24,y-6,49,13,2,ink);oct(x-23,y-5,47,11,1,c);
+  cn(text,x,y,18,ink,'center',800,null);
+}
+function nameplates(f,now,phase) {
+  const active=phase==='live',a=CENTERS[0],b=CENTERS[1],v=f.cups;
+  for(const c of v) {
+    const id=c.id,done=f.full(id),x=cupsXY[id].x;
+    if(id===0) {
+      cn('护盾 +7',x,192,20,done?silver:bone);
+      if(done&&active)readyTag(x,206,silver,'点击开盾');
+      else if(c.times&&active&&!c.wet){
+        const t=ceil((c.cap-c.v)*5/L)/10;
+        cn('截流 '+t.toFixed(1)+'s',x,206,18,gold);
+      }else fillLegend(c,x,206);
+    } else if(id===3) {
+      cn('重击骨锤',x,235,21,done?rose:bone);
+      fillLegend(c,x,249);
+      if(active&&f.tick<f.resist) {
+        oct(x-32,256,65,15,3,'#211332');
+        cn('免震 '+(ceil(f.remaining(f.resist)*10)/10).toFixed(1)+'s',x,263,18,violet);
+        rect(x-26,270,round(f.remaining(f.resist)*52/3),1,violet);
+      }
+    } else {
+      cn(id===1?'血刃 −5':'震铃 −2',x,273,20,done?(id===1?flame:violet):bone);
+      if(done&&active)readyTag(x,287,id===1?flame:violet,id===1?'点击攻心':'震洒 3L');
+      else fillLegend(c,x,287);
+    }
+    if(active && c.wet){
+      const side=id===1?-1:1,xx=x+36*side;
+      const yy=id===3?179:id===0?153:241;
+      oct(xx-10,yy-6,21,13,2,ink);
+      cn('抽水',xx,yy,16,gold);
+    }
+  }
+  if(active&&f.split)for(let d of [-1,1]){
+    const x=a+d*40,xx=x+d*19;
+    if(f.sides[0].pool/L>26)continue;
+    for(let k=0;k<2;k++) {
+      const q=(now*.9+k*.5)%1;
+      const y=164+round(q*51);
+      fade(sin(q*pi)*.8,()=>{
+        trace([x-4,y-2,x,y+2,x+4,y-2],wine,3);
+        trace([x-4,y-2,x,y+2,x+4,y-2],rose);
+      });
+    }
+    number('1L/s',xx,187,mint,'center');
+  }
+  if(active&&f.due) {
+    const pulse=.5+.5*sin(now*15);
+    for(let dir of [-1,1]) {
+      const x=b+dir*73;
+      for(let k=0;k<3;k++) {
+        const zz=x-(round(now*24+k*7)%21)*dir;
+        fade(.35+pulse*.5,()=>trace([zz,175,zz-dir*4,179,zz,183],k===0?hot:red,2));
+      }
+      const end=b+dir*83;
+      rect(end-5,179,10,1,wine);rect(end-2,176,4,1,red);rect(end,182,2,1,red);
+    }
+  }
+}
+function warning(f,now,phase) {
+  if(phase!=='live')return;
+  const alert=!!f.due,jammed=f.tick<f.resist&&!alert;
+  const h=f.cups[3],charge=h.v/h.cap,level=alert?f.remaining(f.due)/1.5:charge;
+  const color=alert?coral:jammed?violet:gold;
+  const mid=alert?red:jammed?lilac:rust;
+  const muted=alert?wine:jammed?'#48354f':sea;
+  const deep=alert?'#3c101a':jammed?'#201526':well;
+  const wave=.5+.5*sin(now*17);
+  push(320,0);
+  if(alert)glow(0,185,56,98,red,.24+wave*.14);
+  oct(-32,110,65,148,7,ink);
+  oct(-31,111,63,145,6,muted);
+  oct(-30,112,61,143,6,ink);
+  oct(-28,114,57,139,4,deep);
+  rect(-27,116,55,135,'#02090aaa');
+  for(let j=0;j<43;j++)rect(-27,119+j*3,55,1,alert?'#9d1e3125':'#46716124');
+  for(let d of [-1,1]){
+    rect(30*d,134,1,90,mid);
+    rect(29*d,144,1,17,muted);
+    rect(31*d,194,1,25,muted);
+    for(let j=0;j<3;j++)rect(29*d,210+j*4,2,2,color);
+  }
+  stripe(-21,114,43,4,mid,alert?floor(now*16)%7:0,7,3);
+  stripe(-21,248,43,4,mid,alert?floor(now*16)%7:0,7,3);
+  if(alert){
+    glow(0,137,29,28,hot,.55+wave*.23);
+    const t=[-2,123,2,123,16,147,15,149,-15,149,-16,147];
+    poly(t,hot);trace(t,flame);rect(-14,149,29,1,red);
+    poly([-1,126,1,126,13,147,-13,147],'#51101b');
+    poly([-2,132,2,132,1,141,-1,141],white);rect(-1,143,3,3,white);
+    for(let k=0;k<3;k++){
+      const y=134+k*4;
+      for(let d of [-1,1])rect(d*20-k,y,2+k*2,1,k===1?flame:red);
+    }
+  } else if(jammed) {
+    glow(0,135,24,22,lilac,.26);
+    trace([-19,136,-12,136,-9,131,-5,144,-1,125,4,147,8,132,12,136,19,136],violet,2);
+  } else {
+    // Waiting shutter is a real-time, rising hydraulic gauge.
+    for(let j=0;j<11;j++){
+      const hh=round(3+abs(sin((j+2)*.51+now*3)*6)+charge*9);
+      rect(-21+j*4,138-hh/2,3,hh,j/11<charge?brass:mesh);
+      rect(-21+j*4,138-hh/2,3,1,j/11<charge?gold:slate);
+    }
+  }
+  cn(alert?'重击预警':jammed?'重新蓄血':'距预警',0,162,22,alert?rose:jammed?violet:bone);
+  rect(-22,173,45,1,muted);
+  const t=alert?f.remaining(f.due):(h.cap-h.v)/L/(h.wet?8/3:2);
+  const label=(ceil(t*10-1e-8)/10).toFixed(1);
+  big(label,-4,181,alert?white:color,'center');number('s',11,188,color);
+  for(let k=0;k<12;k++){
+    const x=-23+4*k,lit=k<ceil(level*12-1e-6);
+    rect(x,202,3,5,lit?mid:muted);
+    if(lit)rect(x,202,3,2,color);
+  }
+  cn('攻心',0,218,17,alert?rose:mint);
+  big('14',0,226,alert?flame:bone,'center');
+  if(alert){
+    for(let k=0;k<3;k++){
+      let x=-14-k*4;
+      trace([x,229,x-3,232,x,235],k%2===0?hot:flame);
+    }
+  }
+  pop();
+}
+function mouseMark(x,y,button,c) {
+  oct(x-5,y-7,11,15,3,c);
+  oct(x-4,y-6,9,13,3,ink);
+  rect(x-4,y-1,9,1,c);rect(x,y-6,1,5,c);rect(x+(button?1:-4),y-5,4,4,c);
+  dot(x+(button?1:-1),y-6,c);dot(x+(button?2:-2),y-6,c);
+}
+function advice(f,phase) {
+  if(phase==='idle')return ['留满盾杯给两侧供血。开盾会截流 2 秒。',bone];
+  if(phase==='end'){
+    if(f.end.win)return ['换个时机再试。重击预警越接近结束，震铃打断争取的时间越多。',silver];
+    if(f.sides[0].absorbed<14)return ['在 3 秒内连续开盾两次，就能挡住一次 14 点重击。',silver];
+    if(!f.cups[1].times)return ['底池达到 20 L，两侧就能抽血。点满血刃抢先攻心。',gold];
+    if(!f.stops)return ['把震铃留到红色预警出现，震洒 3 L 就能打断重击。',violet];
+    return ['开盾会抬高水位。让底池涨到 20 L，两侧就能自己抽血。',gold];
+  }
+  const me=f.sides[0];
+  if(f.due && f.full(2) && f.resist<=f.tick)return ['重击预警中。点震铃，震洒 3 L 打断重击！',violet];
+  if(f.due && me.armor>=14 && f.expires>f.due)return ['护盾足以挡下重击。留满盾杯可继续分流。',silver];
+  if(f.due && f.full(0))return ['重击将至！开盾抵 7 点伤害，截流 2 秒。',flame];
+  if(f.due && f.tick<f.resist)return ['骨锤暂时免震。开盾抵伤，或用血刃抢攻。',violet];
+  if(f.due && me.armor && f.expires>f.due)return ['护盾可挡 '+min(14,me.armor)+' 点。这次重击还会损失 '+max(0,14-me.armor)+' L 心血。',silver];
+  if(f.due)return ['骨锤即将攻心。满盾杯可抵伤，震铃可打断。',flame];
+  if(f.resist>f.tick)return ['骨锤已被震洒。重新蓄满后才会预警。',violet];
+  if(f.cups[1].wet||f.cups[2].wet)return ['下层从底池抽血。抽满后点击，杯中血不再回流。',gold];
+  if(f.full(1)&&f.full(2))return ['点血刃攻心，留震铃等预警时打断重击。',bone];
+  if(f.full(0))return ['盾杯正向两侧分流。开盾截流 2 秒，护盾持续 3 秒。',silver];
+  if(f.cups[0].times&&me.armor>0)return ['开盾已截流。护盾可叠加，每次开盾刷新 3 秒。',silver];
+  if(f.cups[0].times)return ['开盾截流中。盾杯重新蓄满后，两侧恢复供血。',mint];
+  return ['心血每秒流失 2 L。盾杯蓄满后会向两侧分流。',bone];
+}
+function footer(f,phase) {
+  if(phase==='end'){
+    mouseMark(39,345,0,silver);
+    cn('再来一局',70,345,19,bone);
+    corners(109,338,13,13,4,gold);plus(115,344,2,brass);
+    cn('悬停回看贡献',163,345,19,mint);
+  }else{
+    mouseMark(38,345,0,silver);cn('左键点满杯',72,345,19,bone);
+    mouseMark(123,345,1,gold);cn('按住右键查阅',162,345,19,mint);
+  }
+  rect(213,338,1,14,sea);rect(215,338,1,14,mesh);
+  const [s,c]=advice(f,phase);
+  trace([231,342,234,345,231,348],c,2);
+  trace([236,342,239,345,236,348],patina);
+  cn(s,250,345,20,c,'left');
+}
+
+
+function inspectFooter(f,id) {
+  const c=f.cups[id], q=v=>(v/L).toFixed(1);
+  let title,sub,first,second,col=bone;
+  if(c){
+    title=c.name;sub=min(c.v===c.cap?c.cap/L:c.cap/L-.1,c.v/L).toFixed(1)+' / '+(c.cap/L)+' L';col=accents[id];
+    first=[
+      '点击加 7 点护盾，可叠至 30 点。每次开盾刷新 3 秒。',
+      '点击对敌方心脏造成 5 点伤害。满杯未点时，来水均分入底。',
+      '点击攻心 2 点，令骨锤震洒至多 3 L 入敌池，打断预警。',
+      '蓄满即预警 1.5 秒，随后攻心 14 点，先扣护盾。'
+    ][id];
+    const state=c.wet?'已浸没，抽取底池补满。释放后消耗杯中血。':
+      (id===0?'留满时两路各得 1 L/s。开盾后截流 2 秒。':
+       id===1?'盾杯留满才有来水。未浸没时释放会把 4 L 倒入底池。':
+       id===2?'骨锤受震后免震 3 秒。它重满时，会重新发出预警。':
+       '预警期间仍分流。释放前点满震铃，可震洒并取消这次重击。');
+    second=state;
+  }else if(id===4||id===5){
+    const s=f.sides[id-4];
+    title=(id===4?'我方':'敌方')+' · 常搏凡心';sub=q(s.hp)+' / 60 L';col=flame;
+    first='持续放血 2 L/s，同时为下方容器供血。任一方心血耗尽即停。';
+    second='当前护盾 '+s.armor+' 点。护盾只抵挡攻击，无法阻挡自然放血。';
+  }else if(id===6||id===7){
+    title=(id===6?'我方':'敌方')+' · 透明瓶';sub=q(f.sides[id-6].pool)+' / 50 L';col=mint;
+    first='每 10 L 抬升一格。液面升到杯口，容器改从底池抽血。';
+    second='浸没时空杯 3 秒抽满，释放时直接消耗，不再回流到底池。';
+  }else{
+    title='实时监测';sub='2.0 L/s';
+    first='按住右键，指向杯子、心脏或瓶身，查看实时读数。';
+    second='只有发光满杯可以释放。查阅期间战斗仍在进行。';
+  }
+  cn(title,82,340,20,col);number(sub,82,348,bone,'center');rect(148,336,1,18,sea);
+  cn(first,162,339,18,bone,'left');cn(second,162,350,17,mint,'left');
+}
+const START={x:262,y:226,w:116,h:29};
+const AGAIN={x:260,y:265,w:120,h:28};
+const SUMMARY=[{x:254,y:148,w:132,h:20},{x:254,y:171,w:132,h:20},{x:254,y:194,w:132,h:20},{x:254,y:217,w:132,h:20}];
+function plate(x,y,w,h,accent) {
+  oct(x-2,y+2,w+4,h+4,6,'#020605cc');
+  oct(x-1,y-1,w+2,h+2,6,ink);
+  oct(x,y,w,h,5,sea);oct(x+1,y+1,w-2,h-2,5,ink);
+  oct(x+3,y+3,w-6,h-6,3,mesh);oct(x+4,y+4,w-8,h-8,3,base);
+  for(let k=7;k<h-6;k+=3)rect(x+5,y+k,w-10,1,'#13211e74');
+  rect(x+13,y,w-26,1,patina);rect(x+20,y+4,w-40,1,sea);
+  rect(x+13,y+h-1,w-26,1,slate);
+  for(const xx of [x+8,x+w-9])for(const yy of [y+8,y+h-9])screw(xx,yy,1);
+  stripe(x+15,y+7,22,3,accent);stripe(x+w-37,y+7,22,3,accent);
+}
+function lever(bounds,text,hover,now) {
+  const {x,y,w,h}=bounds;
+  glow(x+w/2,y+h/2,82,33,hot,hover?.38:.18+.07*sin(now*4));
+  oct(x-1,y-1,w+2,h+3,4,ink);oct(x,y,w,h,3,hover?white:flame);
+  oct(x+1,y+1,w-2,h-2,2,hover?flame:wine);oct(x+2,y+2,w-4,h-6,2,hover?coral:red);
+  rect(x+4,y+2,w-8,1,hover?rose:coral);
+  rect(x+5,y+h-4,w-10,1,hover?red:clot);
+  stripe(x+6,y+5,9,h-12,hover?red:wine);
+  stripe(x+w-15,y+5,9,h-12,hover?red:wine);
+  cn(text,x+w/2,y+h/2-1,26,hover?white:'#fff5db','center',800,wine);
+  for(let d of [-1,1]){
+    const xx=x+w/2+d*(39+round(sin(now*6)*1.2)),yy=y+h/2-1;
+    trace([xx,yy-3,xx-d*3,yy,xx,yy+3],white,2);
+  }
+}
+function startup(f,now,hover) {
+  plate(246,103,149,173,brass);
+  micro('FLOW',320,110,brass,'center',2);
+  glow(320,135,58,22,wine,.23);
+  headline('放血对决',320,132,white,brass);
+  const p=[262,151,293,151,297,149,302,151,311,151,314,154,318,143,322,159,325,151,332,151,338,148,342,151,378,151];
+  trace(p,wine,2);trace(p,coral);
+  rect(265+floor(now*46)%109,150,3,2,flame);
+  cn('双方每秒流失 2 L 心血',320,169,19,bone);
+  cn('先流干的一方落败',320,183,19,bone);
+  rect(267,195,106,1,mesh);
+  cn('留满分流  /  震铃打断',320,208,20,gold);
+  lever(START,'开闸战斗',hover,now);
+  cn('实时对抗 · 无暂停',320,264,16,patina);
+}
+function fmtDamage(n){return Number((n/L).toFixed(1)).toString()}
+function debrief(f,now,index,hover) {
+  const me=f.sides[0],cs=f.cups,win=f.end.win;
+  const color=win?silver:flame;
+  plate(245,84,151,226,win?mint:red);
+  micro('END',320,91,patina,'center',2);
+  headline(win?'胜利':'战败',320,111,color,win?slate:red);
+  const cause=f.end.both?'双方同时流干':f.end.reason==='drain'?(win?'敌方心血流干':'我方心血流干'):
+    win?(f.end.reason===1?'血刃击破敌心':'震铃击破敌心'):'骨锤击破我方心脏';
+  cn(cause,320,132,20,bone);
+  rect(260,141,120,1,sea);
+  const names=['护盾','血刃','震铃','骨锤'];
+  const values=['抵挡 '+me.absorbed,'攻心 '+fmtDamage(cs[1].damage),'打断 '+f.stops+' 次','攻心 '+fmtDamage(cs[3].damage)];
+  for(let i=0;i<4;i++){
+    const {x,y,w,h}=SUMMARY[i],selected=i===index;
+    const c=i===3?flame:accents[i];
+    oct(x,y,w,h,2,selected?mesh:well);rect(x,y+2,2,h-4,c);
+    if(selected)corners(x,y,w,h,4,c);
+    cn(names[i],x+9,y+9,18,c,'left');
+    number('x'+cs[i].times,x+35,y+6,patina);
+    cn(values[i],x+w-7,y+9,18,selected?white:bone,'right');
+  }
+  const more=['护盾每次 +7，持续 3 秒','点击时对敌心造成 5 点伤害',
+    '另造成 '+fmtDamage(cs[2].damage)+' 伤，震洒 '+fmtDamage(f.spilt)+' L','骨锤总共释放 '+cs[3].times+' 次'];
+  const idea=(win?'我方剩余 ':'敌方剩余 ')+(f.sides[win?0:1].hp/L).toFixed(1)+' L 心血';
+  cn(index<0?idea:more[index],320,251,17,index<0?mint:accents[index]);
+  lever(AGAIN,'再来一局',hover,now);
+}
+
+
+</script>
+<script>
+// signals.js
+'use strict';
+// Every effect is a read-only echo of an already resolved simulation event.
+function sparks(x,y,r,age,n,colors,seed,down=0){
+  if(age<0||age>=1)return;
+  for(let k=0;k<n;k++){
+    const a=tau*hash(k,1,seed),speed=.35+.65*hash(k,2,seed);
+    const d=r*speed*(1-(1-age)**2);
+    const xx=x+cos(a)*d, yy=y+sin(a)*d+down*age**2;
+    const trail=(1-age)*3*speed;
+    const color=colors[k%colors.length];
+    if(hash(k,3,seed)+.26>age)
+      line(xx,yy,xx-trail*cos(a),yy-trail*sin(a),color,k%5?1:2);
+  }
+}
+function projectile(e,t){
+  const {id}=e,heavy=id===3;
+  const age=t/(heavy?.38:.32);
+  if(age>1)return;
+  const {x,y}=cupsXY[id];
+  const target=CENTERS[heavy?0:1],dir=heavy?-1:1;
+  const path=a=>{
+    const dx=mix(x,target,a);
+    const h=(1-a)**2*(y-12)+2*(1-a)*a*(heavy?57:id===2?35:7)+a*a*45;
+    return [dx,h];
+  };
+  const head=clamp(age*2.9),tail=clamp((age-.17)*1.32);
+  const length=max(1,round((head-tail)*90));
+  const pts=[];
+  for(let k=0;k<=length;k++)pts.push(...path(mix(tail,head,k/length)));
+  const [endX,endY]=path(head);
+  fade(clamp((1-age)*2.3),()=>{
+    trace(pts,clot,heavy?8:5);trace(pts,red,heavy?5:3);trace(pts,coral,heavy?2:1);
+    if(head<1){
+      glow(endX,endY,23,18,red,.8);
+      const v=heavy?7:4;
+      poly([endX+dir*v,endY-3,endX-dir*v,endY-v,endX-dir*2,endY,endX-dir*v,endY+v],flame);
+      line(endX,endY,endX-dir*13,endY+2,rose,2);
+    }
+    for(let k=0;k<18;k++){
+      const j=hash(k,9,id);
+      const [sx,sy]=path(mix(tail,head,j));
+      const off=round(12*hash(k,id)-6);
+      rect(sx,sy+off,1+round(j*4),1,k%2?red:flame);
+    }
+  });
+}
+function tremor(e,t) {
+  const age=t/.49;
+  if(age>=1)return;
+  const [u,v]=[216,464];
+  const head=clamp(age*3), tail=clamp((age-.23)*1.37);
+  const pts=[];
+  for(let x=round(mix(u,v,tail));x<=round(mix(u,v,head));x+=2){
+    const z=(x-u)/(v-u);
+    const y=mix(243,182,z)+sin(z*pi)*62+(3+sin(z*pi)*4)*sin(x*.29-age*17);
+    pts.push(x,y);
+  }
+  if(pts.length>2)fade(clamp((1-age)*2.5),()=>{
+    trace(pts,'#381849',8);trace(pts,'#724286',4);trace(pts,violet,2);
+    for(let i=2;i<pts.length;i+=8)rect(pts[i],pts[i+1]-2,1,4,white);
+  });
+  if(age>.21){
+    const a=clamp((age-.21)/.79);
+    fade(1-a,()=>{
+      const d=6+round(24*a);
+      corners(v-d,181-d*1.6,2*d+1,3.2*d,10,violet,2);
+      sparks(v,183,47,a,32,[white,violet,lilac,hot,coral],2,19);
+    });
+  }
+}
+function discharge(f,id,age,wet,spill=false){
+  if(age>=1||age<0)return;
+  const c=f.cups[id],p=cupsXY[id];
+  const color=spill?violet:accents[id];
+  const h=c.size*20;
+  const y0=p.y+h-6,target=BED-round(4*f.sides[c.side].pool/L);
+  const d=round(3+age*13);
+  fade(1-age,()=>{
+    corners(p.x-18-d,p.y-h-d,37+d*2,h*2+d*2,7,color);
+    sparks(p.x,p.y,38,age,20,[white,color,spill?violet:gold],id,wet?-28:10);
+  });
+  if(wet) {
+    fade(1-age,()=>{
+      for(let j=0;j<8;j++){
+        const x=p.x-14+4*j+sin(15*age+j)*2;
+        const y=p.y+10-27*age-hash(j,id)*18;
+        rect(x,y,1,5,gold);
+      }
+    });
+    return;
+  }
+  // Lateral spill avoids the labels below each cup.
+  for(let b of [-1,1]){
+    const width=id===0?28:id===3?31:25;
+    for(let i=0;i<14;i++){
+      const t=clamp((age-i*.026)*1.46);
+      const a=clamp((age-.014-i*.026)*1.46);
+      if(t<=a)continue;
+      const path=k=>[p.x+b*(8+(width-8)*sin(min(1,k*1.85)*pi/2)),
+        mix(y0,max(y0+4,target),k**1.8)+5*sin(pi*k)];
+      const [x1,y1]=path(a),[x2,y2]=path(t);
+      line(x1,y1,x2,y2,wine,6);line(x1,y1,x2,y2,hot,3);
+      if(i%3===0)dot(x1-1,y1,flame);
+    }
+    if(age>.47)sparks(p.x+b*width,target,15,(age-.47)/.53,12,[coral,hot,red,flame],9,8);
+  }
+}
+function floating(x,y,age,s,c) {
+  if(age<0||age>1)return;
+  const yy=round(y-9*age);
+  const w=ceil(s.length*5.6)+8;
+  oct(x-w/2,yy-7,w,15,3,ink);
+  rect(x-w/2+3,yy+7,w-6,1,c);
+  cn(s,x,yy,19,c);
+}
+function transient(f,fx,now) {
+  for(const e of fx){
+    const t=now-e.at;
+    if(t<0)continue;
+    const {type,id,a,b}=e;
+    const p=cupsXY[id];
+    if(type==='hit'){
+      projectile(e,t);
+      const heavy=id===3,x=CENTERS[heavy?0:1],age=(t-(heavy?.13:.108))/.43;
+      if(age>=0&&age<1){
+        const g=b>0?silver:flame;
+        fade(1-age,()=>{
+          glow(x,44,53,40,g,.34);
+          sparks(x,46,60,age,34,[g,white,b?mint:hot,gold],id,13);
+          if(b){
+            const n=6+round(27*age);
+            corners(x-n,44-n,n*2,n*2,8,g,2);
+          }else{
+            line(x-24,63+age*14,x+27,23-age*10,flame,3);
+            line(x-18,62+age*13,x+22,27-age*10,white);
+          }
+        });
+      }
+      if(t<.86){
+        const dmg=Number(a.toFixed(1));
+        const label=b>0?(dmg>0?'挡 '+b+'  −'+dmg:'格挡 '+b):'−'+dmg;
+        floating(heavy?x-52:x+(id===2?49:-49),129,t/.86,label,b?silver:flame);
+      }
+    }
+    if(type==='fire')discharge(f,id,t/.5,a);
+    if(type==='ward'&&t<.6){
+      const q=t/.6;
+      const yy=mix(155,42,clamp(q*2.1));
+      glow(176,yy,19,19,silver,.32*(1-q));
+      for(let d of [-1,1]){
+        let xx=176+d*16*sin(q*pi);
+        fade(1-q,()=>line(xx,yy+18,xx,yy,silver,2));
+      }
+      floating(225,128,q,'盾 +7',silver);
+    }
+    if(type==='tap'&&t<.17){
+      const n=t/.17;
+      fade(1-n,()=>corners(p.x-19-n*4,p.y-19-n*5,39+n*8,39+n*10,5,patina));
+    }
+    if(type==='full'&&id<3&&t<.32)sparks(p.x,p.y,29,t/.32,18,[accents[id],white],id,-5);
+    if(type==='quake'||type==='dull'){
+      tremor(e,t);
+      if(type==='quake')discharge(f,3,(t-.05)/.6,false,true);
+      if(t<1.08){
+        const tag=type==='dull'?a?'免震':'骨锤已空':(b?'打断 · 震洒':'震洒')+' '+Number(a.toFixed(1))+' L';
+        floating(464,126,t/1.08,tag,violet);
+      }
+    }
+    if(type==='warn'&&t<.27){
+      const a=t/.27,k=round(a*12);
+      fade(1-a,()=>corners(442-k,140-k,45+2*k,86+2*k,8,hot,2));
+    }
+    if(type==='level'&&a&&t<.36){
+      const n=t/.36;
+      sparks(p.x,p.y+14,31,n,14,[gold,white,brass],id,-30);
+    }
+    if(type==='expire'&&t<.43)floating(224,129,t/.43,'盾消退',mint);
+  }
+}
+function reactions(f,fx,now) {
+  const r={jolt:[0,0],bruise:[0,0],surface:[0,0],flash:[0,0,0,0],noise:0};
+  for(const e of fx){
+    let t=now-e.at;
+    if(t<0)continue;
+    if(e.type==='hit'){
+      const i=e.id===3?0:1;
+      const arrival=e.id===3?.13:.105;
+      const intensity=(i?.52:1)*clamp(1-(t-arrival)/.31);
+      if(t>arrival){
+        r.jolt[i]+=round(4*intensity*sin(t*85));
+        r.bruise[i]=e.a?intensity:0;
+        r.noise+=intensity;
+      }
+    }else if(e.type==='fire'&&!e.a){
+      r.surface[+(e.id===3)]=max(r.surface[+(e.id===3)],clamp(1-t/.75));
+    }else if(e.type==='quake'){
+      r.jolt[1]+=round(4*clamp(1-t/.39)*sin(t*90));
+      r.surface[1]=max(r.surface[1],clamp(1-t/.75));
+      r.noise+=clamp(1-t/.52);
+    }else if(e.type==='full')r.flash[e.id]=clamp(1-t/.27);
+  }
+  return r;
+}
+
+</script>
+<script>
+// acoustics.js
+'use strict';
+// Procedural foley. Only a user gesture opens an audio context.
+const sound=(()=>{
+  let audio,master,dust,beat=-1,siren=-1,low=false;
+  function unlock(){
+    try{
+      if(!audio){
+        const AC=window.AudioContext||window.webkitAudioContext;
+        if(!AC)return;
+        audio=new AC();
+        const limiter=audio.createDynamicsCompressor();
+        limiter.threshold.value=-14;limiter.knee.value=12;limiter.ratio.value=5;
+        master=audio.createGain();master.gain.value=.42;
+        master.connect(limiter);limiter.connect(audio.destination);
+        const n=ceil(audio.sampleRate*.6);
+        dust=audio.createBuffer(1,n,audio.sampleRate);
+        const data=dust.getChannelData(0);
+        for(let i=0;i<n;i++)data[i]=hash(i,19)*2-1;
+      }
+      audio.resume().catch(()=>{});
+    }catch{audio=null}
+  }
+  function play(src,duration,level,delay,pan,fx,attack=.006){
+    const t=audio.currentTime+delay;
+    const gain=audio.createGain();
+    gain.gain.setValueAtTime(.00001,t);
+    gain.gain.exponentialRampToValueAtTime(level,t+attack);
+    gain.gain.exponentialRampToValueAtTime(.00001,t+duration);
+    if(fx){src.connect(fx);fx.connect(gain)}else src.connect(gain);
+    if(audio.createStereoPanner&&pan){
+      const p=audio.createStereoPanner();
+      p.pan.value=pan;gain.connect(p);p.connect(master);
+    }else gain.connect(master);
+    src.start(t);src.stop(t+duration+.01);
+  }
+  function tone(freq,end,len,amp,delay=0,type='sine',pan=0,attack=.005){
+    const oc=audio.createOscillator(),t=audio.currentTime+delay;
+    oc.type=type;
+    oc.frequency.setValueAtTime(freq,t);
+    oc.frequency.exponentialRampToValueAtTime(end,t+len);
+    play(oc,len,amp,delay,pan,null,attack);
+  }
+  function noise(freq,end,len,amp,delay=0,pan=0){
+    const n=audio.createBufferSource(),b=audio.createBiquadFilter();
+    n.buffer=dust;n.loop=true;
+    b.type='bandpass';b.Q.value=1.3;
+    b.frequency.setValueAtTime(freq,audio.currentTime+delay);
+    b.frequency.exponentialRampToValueAtTime(end,audio.currentTime+delay+len);
+    play(n,len,amp,delay,pan,b,.003);
+  }
+  function cue(kind,i,a,b){
+    if(!audio||audio.state==='closed')return;
+    const pan=i===3?.53:-.47;
+    if(kind==='begin'){
+      beat=siren=-1;
+      noise(1600,110,.45,.27);
+      tone(211,83,.2,.16,0,'triangle');
+      tone(720,530,.22,.08,.035);tone(1020,1010,.18,.07,.09);
+    }else if(kind==='tap'){
+      tone(320,280,.12,.1,0,'triangle',pan);
+      noise(1000,680,.06,.08,0,pan);
+    }else if(kind==='full'&&i<3){
+      const n=[660,880,1108][i];
+      tone(n,n*1.01,.4,.10,i*.031,'sine',pan);
+      tone(n*2.12,n*2.08,.19,.04,i*.031,'sine',pan);
+      if(i===0)noise(400,1040,.26,.09,0,pan);
+    }else if(kind==='ward'){
+      tone(720,486,.38,.18,0,'triangle',-.4);
+      tone(990,980,.53,.075,.032,'sine',-.4);
+      tone(1470,1460,.29,.06,.042,'sine',-.4);
+      noise(2400,320,.22,.16,0,-.46);
+    }else if(kind==='fire'){
+      if(!a)noise(270,590,.36,.13,.05,pan);
+      if(i===1){
+        tone(850,82,.21,.22,0,'triangle',-.32);
+        noise(4700,640,.19,.29);
+      }else if(i===2){
+        for(let k=0;k<4;k++)tone([522,796,1281,1620][k],[508,775,1250,1580][k],.73-k*.11,.14-k*.024,.005*k,'sine',-.26);
+      }else if(i===3)noise(160,920,.27,.37,.015,.28);
+    }else if(kind==='quake'){
+      tone(300,42,.54,.23,.02,'triangle',.43);noise(1500,60,.53,.23,.06,.45);
+      tone(1024,180,.33,.16,.08,'sine',.4);
+    }else if(kind==='warn'){
+      siren=-1;
+      tone(152,182,.63,.12,0,'triangle',.22);
+      noise(910,338,.11,.11,0,.22);
+    }else if(kind==='hit'){
+      if(i===3){
+        if(b>0){
+          tone(860,460,.28,.13,.07,'triangle',-.5);
+          tone(1560,1490,.36,.09,.1,'sine',-.5);
+          noise(4500,2200,.19,.2,.08,-.5);
+        }
+        tone(135,38,.55,.51,.08,'sine',-.3);
+        tone(340,48,.31,.17,.08,'triangle',-.2);
+        noise(940,80,.46,.36,.08,-.28);
+      }else{
+        tone(160,49,.26,i===1?.33:.16,.085,'triangle',.4);
+        noise(810,220,.18,.17,.1,.48);
+      }
+    }else if(kind==='level'&&a&&i!==2){
+      tone(148,531,.26,.09,.03);
+      tone(264,583,.19,.057,.13);
+    }else if(kind==='finish'){
+      if(i){
+        [330,440,554,660].forEach((n,k)=>tone(n,n,.55,.13,.11*k+.1,'triangle'));
+      }else{
+        tone(420,410,1.2,.11,.1,'sine',0,.04);
+        tone(110,42,1.3,.19,.08,'triangle');
+      }
+    }
+  }
+  function clock(f){
+    if(!audio||audio.state!=='running'||f.end||document.hidden)return;
+    const at=floor(f.time*1.23);
+    low=f.sides[0].hp<14*L;
+    if(at!==beat){
+      beat=at;
+      tone(116,52,.19,low?.32:.185,.04);
+      tone(91,58,.13,low?.24:.126,.195);
+      noise(135,62,.13,.12,.045);
+    }
+    if(f.due){
+      const n=floor((1.5-f.remaining(f.due))/.5);
+      if(n!==siren){
+        siren=n;
+        tone(692+n*48,692+n*48,.165,.12,0,'triangle',.20,.014);
+        tone(1384+n*96,1384+n*96,.095,.025,0,'sine',.23,.012);
+      }
+    }
+  }
+  return {unlock,cue,clock};
+})();
+
+
+</script>
+<script>
+// player.js
+'use strict';
+(()=>{
+  let f=new Duel(),phase='idle',began=0,target=0,now=0,events=[];
+  const mouse={x:-50,y:-50,inspect:false};
+  function inside(r){
+    return mouse.x>=r.x&&mouse.y>=r.y&&mouse.x<r.x+r.w&&mouse.y<r.y+r.h;
+  }
+  function picked(){
+    for(const c of f.cups){
+      const {x,y}=cupsXY[c.id];
+      // The plate and the physical chamber share a single control.
+      if(abs(mouse.x-x)<=20&&abs(mouse.y-y)<=20*c.size)return c.id;
+      const z=y+20*c.size;
+      if(abs(mouse.x-x)<=25&&mouse.y>z&&mouse.y<=z+31)return c.id;
+    }
+    for(let j=0;j<2;j++){
+      const x=CENTERS[j];
+      if(abs(mouse.x-x)<44&&mouse.y<83)return 4+j;
+      if(abs(mouse.x-x)<110&&mouse.y>=83&&mouse.y<325)return 6+j;
+    }
+    return -1;
+  }
+  function signal(type,id,a,b) {
+    if(target-f.time>1.15)return;
+    events.push({type,id,a,b,at:f.time});
+    if(target-f.time<.18&&!document.hidden)sound.cue(type,id,a,b);
+  }
+  function begin(at) {
+    events=[];target=now=0;f=new Duel(signal);phase='live';began=at;
+    mouse.inspect=false;
+    sound.unlock();sound.cue('begin');
+  }
+  function sync(at) {
+    if(phase==='idle'){now=at/1000;return}
+    // Always catch up to actual elapsed time, including background intervals.
+    // Event delivery is serialized at input time, not at a future paint.
+    target=max(target,(at-began)/1000);
+    if(phase==='live'){
+      f.advance(target);
+      if(f.end)phase='end';
+    }
+    now=target;
+  }
+  function replayOpen(){return phase==='end'&&now-f.time>=.24}
+  function position(e) {
+    const r=display.getBoundingClientRect();
+    mouse.x=(e.clientX-r.left)*W/r.width;
+    mouse.y=(e.clientY-r.top)*H/r.height;
+  }
+  display.addEventListener('mousemove',position);
+  display.addEventListener('mouseleave',()=>{mouse.x=mouse.y=-50;mouse.inspect=false});
+  window.addEventListener('mouseup',e=>{if(e.button===2)mouse.inspect=false});
+  window.addEventListener('blur',()=>{mouse.inspect=false});
+  display.addEventListener('contextmenu',e=>e.preventDefault());
+  display.addEventListener('mousedown',e=>{
+    e.preventDefault();position(e);
+    const at=performance.now();
+    sync(at);
+    if(e.button===2){mouse.inspect=true;return}
+    if(e.button!==0)return;
+    if(phase==='idle'){
+      if(inside(START))begin(at);
+    }else if(phase==='live'){
+      const id=picked();
+      if(id>=0&&id<=2)f.click(id);
+      if(f.end)phase='end';
+    }else if(replayOpen()&&inside(AGAIN))begin(at);
+  });
+  function paint() {
+    const live=phase==='live',menu=phase==='idle',end=replayOpen(),id=picked();
+    const hover=menu?inside(START):end?inside(AGAIN):false;
+    const index=end?SUMMARY.findIndex(inside):-1;
+    display.style.cursor=hover||index>=0||live&&id>=0&&id<3&&f.full(id)?'pointer':'default';
+    events=events.filter(e=>now-e.at<1.16);
+    const r=reactions(f,events,now);
+    const t=phase==='end'?f.time:now;
+    image(mounting());
+    const hazard=f.due&&live?.35:0;
+    interference(now,clamp(hazard+.04+r.noise));
+    for(let i=0;i<2;i++){
+      const x=CENTERS[i],s=f.sides[i];
+      push(r.jolt[i],0);
+      image(glassPanel(i),x-123,78);
+      drawFlow(f,i,t,live,r.surface[i]);
+      drawOrgan(x,i,now,s.hp/L,!!s.hp,s.armor?f.remaining(f.expires)/3:0,r.bruise[i]);
+      nozzle(x,live,t);
+      for(const c of f.cups)if(c.side===i){
+        drawCup(f,c,t,live,live&&id===c.id,r.flash[c.id],index===c.id);
+      }
+      pop();
+      healthReadout(f,i,now,live,r.bruise[i]);
+      reservoir(f,i);
+    }
+    monitorClock(f,now,phase);
+    nameplates(f,t,phase);
+    warning(f,t,phase);
+    transient(f,events,now);
+    if(mouse.inspect&&!end)inspectFooter(f,id);else footer(f,phase);
+    flush();
+    if(menu||end){
+      if(menu)startup(f,now,hover);
+      else debrief(f,now,index,hover);
+      flush();
+    }
+  }
+  let last=-Infinity;
+  function animate(){
+    const wall=performance.now();
+    if(wall-last>=(phase==='live'?14:29)){
+      last=wall;
+      sync(wall);
+      if(phase==='live')sound.clock(f);
+      paint();
+    }
+    requestAnimationFrame(animate);
+  }
+  animate();
+})();
+
+
+</script>
+</body>
+</html>
+

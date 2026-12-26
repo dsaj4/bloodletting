@@ -1,0 +1,28 @@
+#pragma once
+// Lossless PNG stills. Stored DEFLATE blocks keep the capture tool self-contained.
+inline void big32(unsigned char *d,uint32_t t){d[0]=t>>24;d[1]=t>>16;d[2]=t>>8;d[3]=t;}
+inline void pngPart(FILE *fp,const char *tag,unsigned char *p,size_t n){
+    uint32_t crc=~0u; unsigned char b[4];big32(b,(uint32_t)n);
+    fwrite(b,1,4,fp); fwrite(tag,1,4,fp); if(n)fwrite(p,1,n,fp);
+    for(size_t i=0;i<n+4;++i){
+        crc^=i<4?(unsigned char)tag[i]:p[i-4];
+        for(int k=0;k<8;++k)crc=(crc>>1)^(0xedb88320u&-(crc&1u));
+    }
+    big32(b,~crc);fwrite(b,1,4,fp);
+}
+inline int png(const char *file){
+    FILE *fp=fopen(file,"wb"); if(!fp)return 1;
+    unsigned char head[13]={};big32(head,PW);big32(head+4,PHYS);head[8]=8;head[9]=2;
+    fwrite("\211PNG\r\n\032\n",1,8,fp);pngPart(fp,"IHDR",head,13);
+    static unsigned char enc[(PW*3+6)*PHYS+32];
+    unsigned char *d=enc;*d++=120;*d++=1;
+    unsigned a=1,b=0;
+    for(int y=0;y<PHYS;++y){
+        int n=PW*3+1;*d++=(y==PHYS-1);*d++=n&255;*d++=(n>>8);*d++=(~n&255);*d++=((~n>>8)&255);
+        unsigned char *start=d;*d++=0;
+        for(int x=0;x<PW;++x){Color c=surface.pixels[y*PW+x];*d++=R(c);*d++=G(c);*d++=B(c);}
+        for(int j=0;j<n;++j){a=(a+start[j])%65521;b=(b+a)%65521;}
+    }
+    big32(d,a|(b<<16));d+=4;pngPart(fp,"IDAT",enc,size_t(d-enc));pngPart(fp,"IEND",nullptr,0);
+    int status=ferror(fp);fclose(fp);return status;
+}

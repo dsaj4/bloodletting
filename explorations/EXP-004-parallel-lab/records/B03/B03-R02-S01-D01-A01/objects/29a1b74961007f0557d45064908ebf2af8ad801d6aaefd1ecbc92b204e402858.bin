@@ -1,0 +1,556 @@
+/* Low-resolution artwork and live liquid passes for the etched chamber. */
+(function publish(root) {
+  'use strict';
+
+  const { HZ, L, WINDUP, SHIELD_TIME, PROTECTION, ready } = root.Duel;
+  const TAU = 2*Math.PI;
+  const LEFT = 170;
+  const RIGHT = 470;
+  const GRID_TOP = 146;
+  const GRID_BOTTOM = 291;
+  const ROW = 29;
+  const assets = ['chamber', 'bottle-back', 'bottle-front', 'cradle', 'heart'];
+  const pieces = {
+    shield: { x: 170, y: 171, h: 29, color: '#e9ded0', halo: '#9b979f' },
+    blade: { x: 138, y: 229, h: 29, color: '#ffafb3', halo: '#a66070' },
+    bell: { x: 202, y: 229, h: 29, color: '#ebc4ff', halo: '#9272ad' },
+    hammer: { x: 470, y: 171, h: 58, color: '#ffc8a5', halo: '#a75058' },
+  };
+  for (const id of Object.keys(pieces)) {
+    for (const part of ['back', 'core', 'front']) assets.push(id+'-'+part);
+  }
+
+  function load() {
+    return Promise.all(assets.map(name => new Promise((resolve, reject) => {
+      const image = new Image();
+      image.onload = () => resolve([name, image]);
+      image.onerror = () => reject(new Error('Missing art '+name));
+      image.src = 'art/'+name+'.png';
+    }))).then(Object.fromEntries);
+  }
+
+  function create(canvas, art) {
+    const ctx = canvas.getContext('2d', { alpha: false });
+    ctx.imageSmoothingEnabled = false;
+
+    function ink(color, opacity=1) {
+      ctx.fillStyle = color;
+      ctx.globalAlpha = opacity;
+    }
+
+    function dot(x, y, color, width=1, height=width, opacity=1) {
+      ink(color, opacity);
+      ctx.fillRect(Math.round(x), Math.round(y), width, height);
+    }
+
+    function shape(points, color, opacity=1) {
+      ink(color, opacity);
+      ctx.beginPath();
+      ctx.moveTo(points[0][0], points[0][1]);
+      for (let i=1; i<points.length; i++) ctx.lineTo(points[i][0], points[i][1]);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function pixelLine(x1, y1, x2, y2, width=1) {
+      const ax = Math.round(x1), ay = Math.round(y1);
+      const bx = Math.round(x2), by = Math.round(y2);
+      const dx = Math.abs(ax-bx), dy = -Math.abs(ay-by);
+      const sx = Math.sign(bx-ax), sy = Math.sign(by-ay);
+      let x=ax, y=ay, error=dx+dy;
+      const offset = Math.floor(width/2);
+      for (;;) {
+        ctx.fillRect(x-offset, y-offset, width, width);
+        if (x===bx && y===by) break;
+        const move=2*error;
+        if (move>=dy) { error+=dy; x+=sx; }
+        if (move<=dx) { error+=dx; y+=sy; }
+      }
+    }
+
+    function trace(points, color, width=1, opacity=1) {
+      ink(color, opacity);
+      for (let i=1; i<points.length; i++) {
+        pixelLine(...points[i-1], ...points[i], width);
+      }
+    }
+
+    function sprite(name, x, y, width, height, opacity=1) {
+      const image = art[name];
+      ctx.globalAlpha = opacity;
+      ctx.drawImage(image, Math.round(x), Math.round(y), width ?? image.width, height ?? image.height);
+    }
+
+    function diamond(x, y, r, color, opacity=1) {
+      shape([[x-r,y],[x,y-r],[x+r+1,y],[x,y+r+1]], color, opacity);
+    }
+
+    function circle(x, y, rx, ry, start, angle, color, width=1, opacity=1) {
+      const points=[];
+      const segments=Math.max(1, Math.ceil(Math.abs(angle)*Math.max(rx,ry)/2.4));
+      for (let i=0; i<=segments; i++) {
+        const a = start + angle*i/segments;
+        points.push([x+Math.cos(a)*rx, y+Math.sin(a)*ry]);
+      }
+      trace(points,color,width,opacity);
+    }
+
+    function grid(x) {
+      const left=x-80, right=x+80;
+      for (let i=0; i<=5; i++) {
+        const y=GRID_TOP+i*ROW, gx=left+i*32;
+        trace([[gx,GRID_TOP],[gx,GRID_BOTTOM]], '#796d85', 1, i===0 || i===5 ? .42 : .25);
+        trace([[left,y],[right,y]], '#786b80', 1, i===0 || i===5 ? .43 : .23);
+        for (let j=0; j<=5; j++) {
+          const py=GRID_TOP+j*ROW;
+          dot(gx,py,'#baadb5',1,1,.33);
+        }
+        for (const edge of [left,right]) {
+          const d=edge===left ? -1 : 1;
+          trace([[edge,y],[edge+d*6,y]],'#b9aebc',1,.44);
+          for (let k=1; k<5 && i<5; k++) {
+            dot(edge+2*d,y+k*5,'#9e8c9a',1,1,.31);
+          }
+        }
+      }
+      for (let row=0; row<5; row++) {
+        for (let col=0; col<5; col++) {
+          const cx=left+16+32*col, cy=GRID_TOP+14+ROW*row;
+          trace([[cx-1,cy],[cx+1,cy]], '#8b738a', 1, .22);
+          trace([[cx,cy-1],[cx,cy+1]], '#8b738a', 1, .22);
+        }
+      }
+      trace([[x-16,143],[x-2,143]], '#ab879e', 1, .5);
+      trace([[x+2,143],[x+16,143]], '#ab879e', 1, .5);
+    }
+
+    function poolHeight(box) {
+      return GRID_BOTTOM-(box.pool/L)*ROW/10;
+    }
+
+    function pool(x, box, t, jolt) {
+      const level=poolHeight(box);
+      if (box.pool < .01*L) return;
+      const face=[];
+      const far = Math.min(3, box.pool/L*.9);
+      for (let i=-77; i<=77; i+=3.5) {
+        const offset=Math.sin(i*.19+t*4)*(.48+jolt) + Math.cos(i*.071-t*3)*(.35+jolt*.4);
+        face.push([x+i,Math.round(level+offset)]);
+      }
+      const silhouette = [...face,[x+77,294],[x+73,296],[x-73,296],[x-77,294]];
+      shape(silhouette, '#602e43', .55);
+      for (let i=4; i<5+(GRID_BOTTOM-level); i+=5) {
+        const y=level+i;
+        const shrink = (y>291) ? 6 : 0;
+        trace([[x-76+shrink,y],[x+76-shrink,y]], '#a8505e', 1, .16*(1-i/155));
+      }
+      shape([...face.map(([px,py])=>[px,py-far]), ...face.slice().reverse()], '#ac5568', .40);
+      trace(face, '#c27f87', 1, .72);
+      const first = face[3], last = face[face.length-4];
+      trace([[first[0],first[1]-1],[first[0]+8,first[1]-1]], '#f1a5a2', 1, .61);
+      trace([[last[0]-11,last[1]-1],[last[0],last[1]-1]], '#d48c94', 1, .44);
+      for (let i=0; i<11; i++) {
+        const py=level + 4+(i*11 % Math.max(2,293-level));
+        if (py>=295) continue;
+        const px=x-67 + ((i*37+t*(2+i%3))%129);
+        dot(px,py,'#bd6b78',i%3+1,1,.35);
+      }
+    }
+
+    function flow(points, t, seed, strong) {
+      trace(points,'#502333',strong?4:3,.90);
+      trace(points,'#a7364d',strong?2:1,.92);
+      const segments=[];
+      let total=0;
+      for (let i=1;i<points.length;i++) {
+        const a=points[i-1], b=points[i], length=Math.hypot(b[0]-a[0],b[1]-a[1]);
+        if (length===0) continue;
+        segments.push({a,b,length,start:total});
+        total+=length;
+      }
+      const phase=(t*(strong?52:43)+seed*3.9)%10;
+      for (let i=phase;i<total;i+=10) {
+        const {a,b,length,start}=segments.find(s=>s.start+s.length>=i);
+        const q=(i-start)/length;
+        const x=a[0]+q*(b[0]-a[0]), y=a[1]+q*(b[1]-a[1]);
+        dot(x,y,'#ef7178',1,strong?3:2,.81);
+        if (strong && i%3<1.15) dot(x-1,y+1,'#ffc39e',1,1,.84);
+      }
+    }
+
+    function streamBend(x, y, sign, bottom, t) {
+      return [[x+sign*9,y],[x+sign*15,y],[x+sign*21,y+4],[x+sign*26,y+8],
+              [x+sign*30,y+15],[x+sign*32,y+22],
+              [x+sign*32+Math.sin(t*8+sign)*.7,(y+22+bottom)/2],[x+sign*32,bottom]];
+    }
+
+    function splash(x, y, t, strong) {
+      for (let i=0; i<(strong?4:3); i++) {
+        const drift=(t*3.2+i*.31)%1;
+        const sign=i%2===0 ? -1 : 1;
+        const px=x+(2+drift*(4+i))*sign;
+        const py=y-3-Math.sin(drift*Math.PI)*(3+i);
+        dot(px,py,i%3===0?'#ffb29d':'#d66a79',1,1,.82*(1-drift));
+      }
+    }
+    function aliveWater(battle, x, player, t) {
+      const box=player ? battle.player : battle.enemy;
+      if (box.hp<=.001) return;
+      const v=box.vessels[player?'shield':'hammer'];
+      const bottom=poolHeight(box);
+      const surfaceY=176;
+      const submerged=v.submerged;
+      const end=submerged ? Math.max(132,bottom-2) : surfaceY+Math.max(0,5-(v.water/v.capacity)*4);
+      const trunk=[[x,132], [x+Math.sin(t*5)*.6,(132+end)*.5], [x,end]];
+      flow(trunk,t,x,true);
+      splash(x,end,t,true);
+      if (submerged || !ready(v)) return;
+
+      for (const sign of [-1,1]) {
+        const other=box.vessels[sign===-1?'blade':'bell'];
+        const spillX=x+sign*32;
+        const y=other && !other.submerged ? 234+Math.max(0,4-(other.water/other.capacity)*3) : Math.max(197,bottom-2);
+        const points=streamBend(x,181,sign,y,t);
+        if (y>195) flow(points,t,sign+3,false);
+        splash(spillX,y,t+sign*.29,false);
+        if (!other || !ready(other) || other.submerged) continue;
+        for (const branch of [-1,1]) {
+          if (bottom<=256) continue;
+          flow(streamBend(spillX,240,branch,bottom-1,t),t,branch+sign+8,false);
+          splash(spillX+branch*32,bottom-1,t+branch*.21,false);
+        }
+      }
+    }
+
+    function poolPull(v, piece, box, t) {
+      if (!v.submerged || ready(v)) return;
+      const level=poolHeight(box);
+      const h=Math.max(2, (piece.y+piece.h-1)-level);
+      for (let i=0; i<8; i++) {
+        const a=(i/8+t*.77)%1;
+        const x=piece.x+Math.sin(a*TAU+i)*5;
+        const y=piece.y+piece.h-1 - a*Math.max(4,h*.62);
+        dot(x,y,'#f7aa89',1,2,.3+a*.5);
+      }
+    }
+
+    function cupLevel(id, x, y, ratio, front, t) {
+      if (ratio===0) return;
+      const steps=VESSEL_LEVELS[id];
+      const volume=steps[Math.max(0,Math.round((steps.length-1)*ratio))];
+      const body=volume.body.map(p=>[x+p[0],y+p[1]]);
+      const surface=volume.surface.map(p=>[x+p[0],y+p[1]]);
+      if (!front) {
+        shape(body,'#8c2542',.86);
+        for (let i=1;i<=3;i++) {
+          const row=Math.min(surface[0][1]+i*3,body[body.length-3][1]-1);
+          const cut=5+i;
+          if (row>surface[0][1]) trace([[surface[6][0]+cut,row],[surface[3][0]-cut,row]],'#e56068',1,.21);
+        }
+        shape(surface,'#631d31',.99);
+        const rim=[surface[6],surface[7],surface[0],surface[1],surface[2]];
+        trace(rim,'#d25d70',1,.94);
+        const slant=(Math.sin(t*6)+1)*.5;
+        const a=surface[0], b=surface[1];
+        trace([[a[0]+2+slant*5,a[1]-1],[Math.min(b[0],a[0]+10+slant*5),b[1]-1]],'#ffb298',1,.8);
+      } else {
+        shape(body,'#a62843',.21);
+        dot(surface[0][0]+2,surface[0][1],'#f19c90',2,1,.63);
+      }
+    }
+
+    function corners(x, y, width, height, color, opacity, size=5) {
+      for (const s of [-1,1]) {
+        const px=x+s*width;
+        for (const d of [-1,1]) {
+          const py=y+d*height;
+          trace([[px,py-size*d],[px,py],[px-s*size,py]],color,1,opacity);
+        }
+      }
+    }
+
+    function cup(id, v, t, focused, event, fx) {
+      const piece=pieces[id];
+      const { x, y, h, color, halo }=piece;
+      const full=ready(v);
+      const threat=v.warningUntil!==null;
+      const still=timeSince(event,fx);
+      const knocking=event?.kind==='knock' && still<.24;
+      const draining=event?.kind===id && still<.25;
+      const active=full || focused;
+      const flick=(.5+.5*Math.sin(t*(threat?15:7)));
+      const motion=(threat && v.warningUntil-fx<38 && Math.floor(t*33)%4===0 ? 1 : 0)+(id==='bell' && full && Math.floor(t*10)%7===0 ? 1 : 0)+(knocking ? Math.round(Math.sin(still*73)*1.6) : 0);
+      const left=x-22+motion;
+      const centerY=y+(id==='hammer'?32:17);
+      if (active || v.submerged || knocking) {
+        const alpha=focused ? (full ? .92 : .46) : .38+.37*flick;
+        if (full) diamond(x,y-2,focused?3:2,color,alpha);
+        corners(x,centerY,20,h/2,threat?'#e38a79':color,alpha,focused?6:5);
+        if (full) {
+          trace([[x-15,y+6],[x+15,y+6]],color,1,.25+.38*flick);
+          trace([[x-10,y+h+2],[x+10,y+h+2]],halo,1,.42+.39*flick);
+        }
+      }
+      sprite(id+'-back',left,y);
+      cupLevel(id,left,y,v.water/v.capacity,false,t);
+      sprite(id+'-core',left,y+(draining ? Math.floor(Math.sin(still/.25*Math.PI)*2):0));
+      cupLevel(id,left,y,v.water/v.capacity,true,t);
+      sprite(id+'-front',left,y);
+      if (v.submerged && !full) {
+        const fill=v.water/v.capacity;
+        const steps=Math.round(24*fill);
+        trace([[x-12,y+h+5],[x+12,y+h+5]],'#423247',1,.91);
+        if (steps>0) trace([[x-12,y+h+5],[x-12+steps,y+h+5]],'#edab8d',1,.95);
+      }
+      if (threat) {
+        const due=Math.max(0,Math.min(1,(v.warningUntil-fx)/WINDUP));
+        corners(x,centerY,24,h/2+4,'#ce6158',.38+.35*flick,6);
+        trace([[x+24,y+12],[x+24,y+49]],'#673743',1,.63);
+        trace([[x+24,y+49],[x+24,y+49-37*due]],'#f1ad85',1,.9);
+        for (let i=0;i<7;i++) {
+          const a=(i/7+t*1.4)%1;
+          const px=x+(i%2===0?-1:1)*(17+8*a);
+          dot(px,y+10+(i*13)%44-3*a,'#ffad8d',1,1,1-a);
+        }
+      } else if (id==='hammer' && v.guardedUntil>fx) {
+        const protectedFor=(v.guardedUntil-fx)/PROTECTION;
+        trace([[x+22,y+48],[x+22,y+48-33*protectedFor]],'#b38bd4',1,.72);
+      }
+    }
+
+    function heart(x, box, player, t, harm, fx) {
+      const beat = t%1.12;
+      const alive=box.hp>0;
+      const muscle=alive ? .084*Math.exp(-((beat-.09)**2)/.0017)+.045*Math.exp(-((beat-.25)**2)/.0018) : 0;
+      const injured=timeSince(harm,fx);
+      const kick=injured>0 && injured<.35 ? (1-injured/.35)*Math.sin(injured*69) : 0;
+      const scale=.89+muscle-.05*Math.abs(kick);
+      const w=Math.round(96*scale), h=Math.round(88*scale);
+      const dy=player ? -2*kick : 1.5*kick;
+      if (player && box.shield>0) {
+        const pct=Math.min(1,(box.shieldUntil-fx)/SHIELD_TIME);
+        const glimmer=(Math.sin(t*11)+1)/2;
+        const points=[[x-35,75],[x-25,72],[x,67],[x+25,72],[x+35,75],[x+36,103],
+                      [x+26,118],[x,131],[x-26,118],[x-36,103],[x-35,75]];
+        shape(points,'#b8b0a6',.07+glimmer*.035);
+        trace(points,'#a19181',1,.78);
+        circle(x,99,39,34,-Math.PI/2,TAU*pct,'#f6dec0',1,.94);
+        for (const sx of [-1,1]) {
+          for (let line=0;line<6;line++) {
+            trace([[x+(31-line)*sx,96+line*3],[x+(35-line)*sx,92+line*3]],'#e4d3ab',1,.48);
+          }
+        }
+      }
+      sprite('cradle',x-43,56,86,79,.9);
+      sprite('heart',x-w/2+dy,95-h/2,w,h,alive ? .65+.35*Math.sqrt(box.hp/(60*L)) : .39);
+      if (injured<.47 && (harm.intercepted || harm.applied)) {
+        const color=harm.applied ? '#e45c6a' : '#e8d7bb';
+        circle(x,99,29+injured*24,24+injured*19,.12,TAU-.25,color,1,.72-injured);
+        for (let i=0;i<10;i++) {
+          const a=i*2.39;
+          const d=13+injured*48+(i*11)%17;
+          dot(x+d*Math.cos(a),99+d*Math.sin(a),color,i%4===0?2:1,1,.9-injured*1.4);
+        }
+      }
+    }
+
+    function lastEvent(battle, check) {
+      return battle.events.findLast(check);
+    }
+
+    function timeSince(event, fx) {
+      return event ? (fx-event.t)/HZ : Infinity;
+    }
+
+    function recentDrop(event, enemy, fx) {
+      if (!event) return 0;
+      const dt=timeSince(event,fx);
+      const amount=enemy && event.kind==='bell' ? event.spill : event.dumped;
+      return dt>=0 && dt<.85 ? Math.min(3,amount/L*.43)*Math.max(0,1-dt/.85) : 0;
+    }
+
+    function shakeOffset(event, fx) {
+      const t=timeSince(event,fx);
+      return t>=0 && t<.32 ? Math.round(Math.sin(t*100)*(1-t/.32)*4) : 0;
+    }
+
+    function sceneBottle(x, box, isPlayer, settings, last) {
+      const { battle,t,fx,focus,jolt }=settings;
+      ctx.save();
+      if (jolt && !isPlayer) ctx.translate(jolt,0);
+      sprite('bottle-back',x-104,118);
+      grid(x);
+      pool(x,box,t,recentDrop(last,!isPlayer,fx));
+      if (settings.running) aliveWater(battle,x,isPlayer,t);
+      for (const [id,v] of Object.entries(box.vessels)) {
+        poolPull(v,pieces[id],box,t);
+        const event=lastEvent(battle,e=>e.kind===id || (e.kind==='knock' && e.id===id));
+        cup(id,v,t,focus===id,event,fx);
+      }
+      sprite('bottle-front',x-104,118);
+      ctx.restore();
+    }
+
+    function quadArc(p0,p1,p2,u) {
+      return [(1-u)**2*p0[0]+2*(1-u)*u*p1[0]+u*u*p2[0],
+              (1-u)**2*p0[1]+2*(1-u)*u*p1[1]+u*u*p2[1]];
+    }
+
+    function heartStrike(event, fx) {
+      const age=timeSince(event,fx);
+      if (age>=.55) return;
+      const player=event.kind!=='hammer';
+      const piece=pieces[event.kind];
+      const start=[piece.x, piece.y+11];
+      const p1=player ? [367,80] : [327,77];
+      const source=player ? [256,129] : [400,125];
+      const rise=player ? [188,173] : [451,144];
+      const destination=player ? [RIGHT,99] : [LEFT,100];
+      const position=Math.min(1,age/.26);
+      const tail=Math.max(0,position-.53);
+      const steps=[];
+      for (let i=0;i<29;i++) {
+        const u=tail+(position-tail)*i/28;
+        steps.push(u<.28 ? quadArc(start,rise,source,u/.28) : quadArc(source,p1,destination,(u-.28)/.72));
+      }
+      if (age<.22) {
+        const rose=3+age*36;
+        diamond(piece.x,piece.y+11,rose,'#c6636b',.5-age*2);
+        if (age<.09) diamond(piece.x,piece.y+11,3,'#ffb6a4',.84);
+      }
+      const fade=Math.min(1,1.36-age*2.5);
+      trace(steps,'#672334',5,fade*.32);
+      trace(steps,'#a9374d',3,fade*.7);
+      trace(steps,'#f48783',1,fade*.85);
+      const tip=steps[steps.length-1];
+      diamond(tip[0],tip[1],2,event.intercepted ? '#fae6c7' : '#fdb293',fade);
+    }
+
+    function wave(fx,event) {
+      const dt=timeSince(event,fx);
+      if (dt>=.68) return;
+      const take=Math.min(1,dt/.25);
+      const start=Math.max(0,take-.45);
+      const track=[];
+      for (let i=0;i<=38;i++) {
+        const u=start+(take-start)*i/38;
+        const x=202+268*u;
+        const amp=4.5*Math.sin(u*Math.PI);
+        const y=241-37*u+Math.sin(u*75-dt*25)*amp;
+        track.push([x,y]);
+      }
+      const alpha=Math.min(1,1.6-dt*2.32);
+      trace(track,'#4b2d69',6,alpha*.4);
+      trace(track,'#9f6fb8',3,alpha*.71);
+      trace(track,'#e2afed',1,alpha*.89);
+      if (!event.spill) return;
+      for (const angle of [0,Math.PI]) {
+        circle(RIGHT,204,14+dt*48,9+dt*42,angle+.17,Math.PI-.34,'#d69ce3',1,alpha*.84);
+      }
+      if (event.interrupt) {
+        for (let i=0;i<10;i++) {
+          const a=i*TAU/10+dt*2.4;
+          const spread=14+dt*41;
+          dot(RIGHT+Math.cos(a)*spread,205+Math.sin(a)*spread,'#d8b6e6',i%3===0?2:1,1,alpha);
+        }
+      }
+    }
+
+    function spill(id, amount, box, fx, event) {
+      const since=timeSince(event,fx);
+      if (amount<=0 || since>=.76) return;
+      const {x,y,h}=pieces[id];
+      for (let i=0;i<16;i++) {
+        const age=since-i*.009;
+        if (age<0) continue;
+        const px=x-9+(i*23)%19+Math.sin(i*3.78)*age*32;
+        const py=y+h-2+age*23+age*126*age;
+        const water=poolHeight(box);
+        if (py<water) {
+          dot(px,py,i%4 ? '#b5485c' : '#f8a28a',i%5?1:2,1+Math.floor(age*5),.92-age*.62);
+        } else if (py<water+19) {
+          dot(px+(py-water)*Math.sin(i*8)*.65,water-1,'#f7a89b',1,1,.52);
+        }
+      }
+    }
+
+    function cutLines(event, fx) {
+      const since=timeSince(event,fx);
+      if (since>.32 || !event.dumped) return;
+      for (const sign of [-1,1]) {
+        for (let i=0;i<6;i++) {
+          const fall=(i/6+since*1.9);
+          const x=LEFT+sign*Math.min(32,17+fall*25);
+          const y=182+fall*51;
+          if (y<237) dot(x,y,'#cf6972',1,i%2+1,(1-since/.32)*.8);
+        }
+      }
+    }
+
+    function brim(x, t) {
+      for (const sign of [-1,1]) {
+        const wave=Math.sin(t*11+sign);
+        trace([[x+sign*11,122],[x+sign*20,123],[x+sign*25,130]],
+              '#f19b9a',1,.6+wave*.21);
+        for (let i=0;i<6;i++) {
+          const a=(t*2+i*.21)%1;
+          dot(x+sign*(20+5*a+i),124+a*a*21,'#da7984',i%3===0?2:1,1,.8-a*.55);
+        }
+      }
+    }
+    function dial(mode, ratio, t) {
+      const x=320,y=191;
+      const main={quiet:'#5d445d',warning:'#a05859',quake:'#936aa9',guard:'#a08c7a'}[mode];
+      const light={quiet:'#9a7887',warning:'#f8a48d',quake:'#e5b6ee',guard:'#eadac6'}[mode];
+      if (!main) return;
+      circle(x,y,38,34,0,TAU,main,1,.68);
+      for (const a of [-Math.PI/2, Math.PI/2]) {
+        circle(x,y,41,37,a-.87,1.74,main,1,.76);
+        circle(x,y,42,38,a-.68,1.36,main,1,.45);
+      }
+      for (let i=0;i<24;i++) {
+        const a=i*TAU/24;
+        dot(x+Math.cos(a)*34,y+Math.sin(a)*30,main,1,1,.73);
+      }
+      if (mode==='warning' && ratio>0) {
+        circle(x,y,38,34,-Math.PI/2,TAU*ratio,light,1,.88);
+        const a=-Math.PI/2+TAU*ratio;
+        diamond(x+Math.cos(a)*38,y+Math.sin(a)*34,2,light);
+        trace([[x+40,y],[x+76,y],[x+86,y+10],[x+106,y+10]],main,1,.56);
+        for (let i=0;i<4;i++) dot(x+76+i*9,y+(i===0?0:10),light,1,1,.4+Math.sin(t*8+i)*.2);
+      }
+    }
+
+    return function render(battle, settings) {
+      const { t, fx, focus, scene }=settings;
+      const bell=lastEvent(battle,e=>e.kind==='bell');
+      const blade=lastEvent(battle,e=>e.kind==='blade');
+      const hammer=lastEvent(battle,e=>e.kind==='hammer');
+      const pDump=lastEvent(battle,e=>e.dumped && e.kind!=='hammer');
+      const eDump=lastEvent(battle,e=>e.spill || (e.kind==='hammer' && e.dumped));
+      const eHarm=lastEvent(battle,e=>e.kind==='blade'||e.kind==='bell');
+      const jolt=bell?.spill ? shakeOffset(bell,fx) : 0;
+      const params={battle,t,fx,focus,jolt,running:scene==='running'};
+      sprite('chamber',0,0);
+      sceneBottle(LEFT,battle.player,true,params,pDump);
+      sceneBottle(RIGHT,battle.enemy,false,params,eDump);
+      heart(LEFT,battle.player,true,t,hammer,fx);
+      heart(RIGHT,battle.enemy,false,t,eHarm,fx);
+      if (scene!=='start') {
+        const shield=lastEvent(battle,e=>e.kind==='shield');
+        if (pDump) spill(pDump.kind,pDump.dumped,battle.player,fx,pDump);
+        if (shield) cutLines(shield,fx);
+        if (eDump) spill('hammer',eDump.spill ?? eDump.dumped,battle.enemy,fx,eDump);
+        if (battle.player.overloaded) brim(LEFT,t);
+        if (battle.enemy.overloaded) brim(RIGHT,t);
+        if (blade) heartStrike(blade,fx);
+        if (hammer) heartStrike(hammer,fx);
+        if (bell) wave(fx,bell);
+        if (scene==='running') dial(settings.meter,settings.ratio,t);
+      }
+      ctx.globalAlpha=1;
+    };
+  }
+
+  root.ChamberPixels={load,create};
+})(globalThis);

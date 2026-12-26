@@ -1,0 +1,66 @@
+<!--T-034--><!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bloodletting · 6.3 同题重试</title>
+<style>
+*{box-sizing:border-box}body{background:#111316;color:#f0eadd;margin:auto;width:min(94%,1720px);font:15px/1.55 "Microsoft YaHei UI",sans-serif}
+header,.bar,nav,footer{display:flex;align-items:center;flex-wrap:wrap;gap:12px}header{padding:25px 0;border-bottom:1px solid #37373a}
+h1{font:small-caps 30px Georgia;margin:0 10px 0 0}h1 i{color:#f38a73;font-size:23px}span,p{color:#b9b3ac}nav{margin:24px 0}
+button,a,select{border:1px solid #48494e;background:#22242a;color:#f0eadd;border-radius:6px;padding:8px 13px;text-decoration:none;cursor:pointer;font:inherit}
+button:hover,a:hover,.chosen{background:#4b302c;color:#ffe3d6;border-color:#b9715e}button:disabled{opacity:.4;cursor:default}.space{flex:1}
+main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}main.dual{grid-template-columns:repeat(2,minmax(0,1fr))}
+article{min-width:0;background:#1a1c20;border:1px solid #383a40;border-radius:9px;overflow:hidden}
+article button,article a{font-size:14px}article b{color:#ffab92;letter-spacing:1px}.bar{padding:12px 16px;gap:8px}
+img,.empty{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#08090d;cursor:zoom-in}
+.empty{display:grid;place-items:center;color:#969ba0;cursor:default}footer{padding:24px 0}p{margin:10px 0 18px;font-size:14px}
+dialog{width:96vw;max-width:1800px;background:#090b0e;border:1px solid #716056;padding:0}dialog::backdrop{background:#000c}dialog img{cursor:zoom-out;max-height:90vh}
+[hidden]{display:none!important}@media(max-width:1070px){main{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:820px){main,main.dual{grid-template-columns:1fr}button,a,select{font-size:14px}}
+</style>
+<header><h1><i>◆</i> Bloodletting</h1><span>截流与反制　/　同题重试</span><div class="space"></div><button id="new">只看 6.3</button><button id="ab">新旧对照</button><button id="export">导出选择 ↓</button></header>
+<nav><select id="route" aria-label="技术路线"><option value="">所有路线</option></select><select id="style" aria-label="美术方向"><option value="">全部风格</option></select><div class="space"></div><span id="stat"></span></nav>
+<div id="pair" hidden><div class="bar"><button id="back">← 上一组</button><strong id="name"></strong><button id="next">下一组 →</button><div class="space"></div><button id="show">揭晓本组</button></div></div>
+<main id="cards"></main>
+<footer id="vote" hidden><span>我的选择</span><button>左侧 A</button><button>右侧 B</button><button>相当</button><button>待定</button><div class="space"></div><span id="saved"></span></footer>
+<p>点击画面放大。左右位置按组打乱，试玩路径可能透露批次。选择保存在当前浏览器，不写入项目。仅按文件收件，未做统一实机验收。</p>
+<dialog id="zoom" aria-label="点击图片关闭"><img alt="预览大图"></dialog>
+<script>
+const pairs=/*PAIRS*/[], $=id=>document.getElementById(id),key='bloodletting-t034-v1';
+let compare=false,sel=0,reveal=false,marks={};
+try{marks=JSON.parse(localStorage.getItem(key)||'{}')}catch{}
+for(const q of pairs)for(const k of ['route','style'])if(![...$(k).options].some(o=>o.value===q[k]))$(k).add(new Option(q[k]+' '+q.title.split(' · ')[k==='route'?0:1],q[k]));
+const filtered=()=>pairs.filter(q=>['route','style'].every(k=>!$(k).value||$(k).value===q[k]));
+function node(t,text='',cls=''){const n=document.createElement(t);n.textContent=text;n.className=cls;return n}
+function draw(){
+ const a=filtered();sel=Math.min(sel,a.length-1);
+ const q=a[sel],div=$('cards');div.className=compare?'dual':'';div.replaceChildren();
+ $('new').classList.toggle('chosen',!compare);$('ab').classList.toggle('chosen',compare);
+ $('pair').hidden=$('vote').hidden=!compare;
+ $('stat').textContent=compare?'已选 '+Object.keys(marks).length+' / 20':'已收 '+a.filter(x=>x.newer.src).length+' / '+a.length;
+ $('name').textContent=(sel+1)+' / '+a.length+'　'+q.title;
+ $('show').textContent=reveal?'隐藏本组':'揭晓本组';
+ const list=compare?q.cards:a.map(p=>p.newer);
+ list.forEach((x,i)=>{
+  const el=node('article'),bar=node('div','','bar'),item=compare?q:a[i];
+  const label=compare?['A','B'][i]+(reveal&&x.model?'　'+x.model+' · '+x.label:''):x.label||item.route;
+  bar.append(node('b',label));if(!compare)bar.append(node('span',item.style));
+  bar.append(node('div','','space'));
+  if(x.src){
+   const img=node('img');img.loading='lazy';img.src=x.src;img.alt=label;img.onclick=()=>{$('zoom').firstChild.src=x.src;$('zoom').showModal()};el.append(img);
+   const link=node('a',x.web?'试玩 ↗':'启动目录 ↗');link.href=x.web?x.url:x.url.slice(0,x.url.lastIndexOf('/')+1);link.target='_blank';link.rel='noopener';bar.append(link);
+  }else el.append(node('div',x.status==='failed'?'未交付':'等待收件','empty'));
+  if(!compare){const b=node('button','对照');b.onclick=()=>switchTo(true,i);bar.append(b)}
+  el.append(bar);div.append(el);
+ });
+ for(const b of $('vote').querySelectorAll('button')){
+  b.disabled=!q.cards.every(c=>c.src);b.classList.toggle('chosen',marks[q.id]?.pick===b.textContent);
+  b.onclick=()=>{marks[q.id]={pick:b.textContent,revealed:reveal};try{localStorage.setItem(key,JSON.stringify(marks));$('saved').textContent='已保存到本机'}catch{$('saved').textContent='仅在本次页面有效，请导出'}draw()};
+ }
+}
+function switchTo(c,i){compare=c;sel=i;reveal=false;$('saved').textContent='';draw();window.scrollTo(0,0)}
+$('route').onchange=$('style').onchange=()=>switchTo(compare,0);
+$('new').onclick=()=>switchTo(false,0);$('ab').onclick=()=>switchTo(true,0);
+$('back').onclick=()=>switchTo(true,(sel+filtered().length-1)%filtered().length);
+$('next').onclick=()=>switchTo(true,(sel+1)%filtered().length);
+$('show').onclick=()=>{reveal=!reveal;draw()};
+$('zoom').onclick=()=>$('zoom').close();
+$('export').onclick=()=>{const rows=pairs.filter(p=>marks[p.id]).map(p=>({id:p.id,...marks[p.id],A:p.cards[0].model,B:p.cards[1].model}));const a=node('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(rows,null,2)],{type:'application/json'}));a.download='Bloodletting-comparison.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)};
+draw();
+</script></html>

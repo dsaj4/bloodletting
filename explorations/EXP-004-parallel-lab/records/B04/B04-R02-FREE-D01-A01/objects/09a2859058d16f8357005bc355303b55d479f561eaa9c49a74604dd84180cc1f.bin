@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0c1514">
+<title>双瓶血仪 · Bloodletting</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main id="stage" aria-label="双瓶血仪">
+  <canvas id="field" width="1600" height="900" aria-hidden="true"></canvas>
+
+  <header class="masthead">
+    <span class="device-mark" aria-hidden="true"><i></i></span>
+    <div>
+      <h1>双瓶血仪</h1>
+      <div class="brand" lang="en">BLOODLETTING</div>
+    </div>
+    <div class="run-clock"><span id="clock-state">待开闸</span><time id="elapsed">00:00.0</time></div>
+  </header>
+
+  <section class="vitals self" aria-labelledby="self-label">
+    <div class="side-label"><i></i><h2 id="self-label">我方</h2><span>常搏凡心</span></div>
+    <div class="vital">
+      <output id="self-blood">60.0</output><span class="unit">L</span><span class="limit">/ 60</span>
+    </div>
+    <div class="health-track"><i id="self-meter"></i><b id="self-shield-track"></b></div>
+    <div class="vital-foot"><span>流速 <b id="self-rate">2.0</b> L/s</span><span id="self-shield">护盾 —</span></div>
+  </section>
+
+  <section class="vitals foe" aria-labelledby="foe-label">
+    <div class="side-label"><i></i><h2 id="foe-label">敌方</h2><span>常搏凡心</span></div>
+    <div class="vital">
+      <output id="foe-blood">60.0</output><span class="unit">L</span><span class="limit">/ 60</span>
+    </div>
+    <div class="health-track"><i id="foe-meter"></i></div>
+    <div class="vital-foot"><span>流速 <b id="foe-rate">2.0</b> L/s</span><span>心血</span></div>
+  </section>
+
+  <section id="tools" aria-label="我方器皿">
+    <div class="section-label"><i></i>我方器皿</div>
+    <div class="instrument" id="read-shield">
+      <span class="tool-symbol crest" aria-hidden="true"></span>
+      <div class="tool-main"><h3>凝血盾杯</h3><span class="tool-quantity"><output id="amount-shield">0.0</output><em> / 4 L</em></span></div>
+      <div class="thin-track"><i id="fill-shield"></i></div>
+      <p id="state-shield">护盾 7 · 维持 3 秒</p>
+    </div>
+    <div class="instrument" id="read-blade">
+      <span class="tool-symbol edge" aria-hidden="true"></span>
+      <div class="tool-main"><h3>分流血刃</h3><span class="tool-quantity"><output id="amount-blade">0.0</output><em> / 4 L</em></span></div>
+      <div class="thin-track"><i id="fill-blade"></i></div>
+      <p id="state-blade">满溢后可用 · 创击 5</p>
+    </div>
+    <div class="instrument" id="read-bell">
+      <span class="tool-symbol bell" aria-hidden="true"></span>
+      <div class="tool-main"><h3>震响碎铃</h3><span class="tool-quantity"><output id="amount-bell">0.0</output><em> / 4 L</em></span></div>
+      <div class="thin-track"><i id="fill-bell"></i></div>
+      <p id="state-bell">满溢后可用 · 震洒 3 L</p>
+    </div>
+  </section>
+
+  <section id="intent" aria-label="敌方意图">
+    <div class="section-label"><i></i>敌方意图</div>
+    <div class="intent-top"><h3>重击骨锤</h3><span><output id="hammer-amount">0.0</output> / 8 L</span></div>
+    <div class="intent-reading"><output id="intent-number">—</output><span id="intent-unit"></span></div>
+    <div class="intent-rail" aria-hidden="true"><i id="intent-fill"></i></div>
+    <p class="intent-effect" id="intent-effect">蓄满后预警 1.5 秒</p>
+    <p class="intent-state" id="intent-state">重击直取我方心脏，造成 14 点创击。</p>
+  </section>
+
+  <div id="detail" aria-live="off" hidden>
+    <span>器皿详读</span>
+    <strong id="detail-title"></strong>
+    <p id="detail-first"></p>
+    <p id="detail-second"></p>
+  </div>
+
+  <div class="vessel-hits" aria-label="装置交互区域">
+    <button type="button" class="hit" data-cup="shield" aria-label="凝血盾杯"></button>
+    <button type="button" class="hit" data-cup="blade" aria-label="分流血刃"></button>
+    <button type="button" class="hit" data-cup="bell" aria-label="震响碎铃"></button>
+    <div class="hit enemy-hit" data-cup="hammer" aria-label="重击骨锤"></div>
+  </div>
+
+  <div class="base-label self-base"><span id="self-pool-label">瓶底</span><output id="self-pool">0.0</output><b>L</b></div>
+  <div class="base-label foe-base"><span id="foe-pool-label">瓶底</span><output id="foe-pool">0.0</output><b>L</b></div>
+
+  <section class="begin" id="begin" aria-label="开始对战">
+    <button type="button" id="start"><span></span> 开闸</button>
+    <p>点击满溢的器皿</p>
+  </section>
+
+  <section class="verdict" id="verdict" aria-labelledby="verdict-title" hidden>
+    <p id="verdict-cause"></p>
+    <h2 id="verdict-title"></h2>
+    <button type="button" id="replay"><span></span> 重新开闸</button>
+  </section>
+
+  <footer>
+    <div class="action-guide"><span class="mouse left-mouse" aria-hidden="true"></span>左键释放满杯<span class="mouse right-mouse" aria-hidden="true"></span>按住右键查阅</div>
+    <div id="log" role="status" aria-live="polite"><i></i><span>心脏放血，杯满分流。</span></div>
+    <div id="stats" aria-label="本局器皿贡献" hidden>
+      <button type="button" class="stat" data-cup="shield">护盾 <output id="stat-shield"></output></button>
+      <button type="button" class="stat" data-cup="blade">血刃 <output id="stat-blade"></output></button>
+      <button type="button" class="stat" data-cup="bell">碎铃 <output id="stat-bell"></output></button>
+    </div>
+  </footer>
+</main>
+<script src="plates.js"></script>
+<script src="battle.js"></script>
+<script src="scene.js"></script>
+<script src="screen.js"></script>
+</body>
+</html>
+
+

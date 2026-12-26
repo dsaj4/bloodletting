@@ -1,0 +1,15 @@
+@echo off
+setlocal
+cd /d "%~dp0.."
+if not defined ZIG if exist "%LOCALAPPDATA%\uv\cache\archive-v0\K7nyQXBeT3trALGZhamu0\ziglang\zig.exe" set "ZIG=%LOCALAPPDATA%\uv\cache\archive-v0\K7nyQXBeT3trALGZhamu0\ziglang\zig.exe"
+if not defined ZIG set ZIG=zig
+if not exist cache mkdir cache
+if not exist build mkdir build
+if not exist logs mkdir logs
+if not exist evidence mkdir evidence
+set "ZIG_GLOBAL_CACHE_DIR=%CD%\cache\global"
+set "ZIG_LOCAL_CACHE_DIR=%CD%\cache\local"
+set "TEMP=%CD%\cache"
+set "TMP=%TEMP%"
+"%ZIG%" c++ -target x86_64-windows-gnu -std=c++17 -DNOMINMAX -DUNICODE -D_UNICODE -O2 -s -fno-exceptions -fno-rtti -fno-threadsafe-statics src/main.cpp -o build/Vein.exe -luser32 -lgdi32 -lopengl32 -lwinmm -lgdiplus
+exit /b %errorlevel%

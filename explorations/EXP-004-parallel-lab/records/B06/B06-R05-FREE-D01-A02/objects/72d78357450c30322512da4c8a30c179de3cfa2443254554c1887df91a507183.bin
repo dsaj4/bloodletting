@@ -1,0 +1,257 @@
+'use strict';
+// 活心。三维曲面和导管仅用于播种，不生成纹理或三角面片。
+// 采样保存静息位置、法线、切面/厚度半径、组织材质。搏动时改变点位、法线和镜头。
+// 以投影后的协方差计算椭圆高斯点，按深度桶从后往前进行透明度合成。
+const Tissue = (()=>{
+  let R=random(83465),cloud=[];
+  const vsub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
+  const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  const norm=a=>{let l=Math.hypot(...a)||1;return a.map(n=>n/l);};
+  function sample(p,n,size,material=0,strength=1,opacity=.94,scatter=.15) {
+    const [x,y,z]=p;
+    const shift=(R()-.5)*scatter;
+    const fibre=sin(.37*y+sin(x*.09)+x*.32+.003*x*y+sin(z*.19))*.045+
+      sin(x*.18+y*.14+sin(y*.1)+sin(.22*z))*.045+.027*sin(.89*x+.65*y+1.6*sin(.05*y));
+    const hue=(.91+fibre+(R()-.5)*.18)*strength;
+    cloud.push([x+n[0]*shift,y+n[1]*shift,z+n[2]*shift,...n,size,material,hue,opacity,R()]);
+  }
+  function surface(where,nu,nv,width,m=0,power=()=>1) {
+    for(let i=0;i<nu;i++) for(let j=0;j<nv;j++){
+      const u=TAU*(i+.73*R())/nu,v=(j+.85*R()+.07)/nv;
+      const p=where(u,v),du=vsub(where(u+.007,v),where(u-.007,v)),dv=vsub(where(u,clamp(v+.002)),where(u,clamp(v-.002)));
+      const n=norm(cross(du,dv));
+      if(n[2]<-.48)continue;
+      sample(p,n,width*(.82+.34*R()),m,power(u,v));
+    }
+  }
+  const Xs=[-6,-8,-6,-4,-2,0,4,8,13,18,24,29,32];
+  const RX=[1,46,60,66,67,64,60,54,47,40,31,20,1];
+  const RZ=[1,35,48,53,55,54,52,49,44,34,26,16,1];
+  function body(phi,t) {
+    const x=smooth(t,Xs)+smooth(t,RX)*sin(phi),y=t*148-49;
+    const a=-.07-.24*sin(t*PI)+.25*t+sin(7*t)*.08;
+    const groove=exp(-((phi-a)**2)/.013)+exp(-((phi-TAU-a)**2)/.013);
+    const b=exp(-(((t-.25)*22-1.12*cos(phi+.4))**2)*.8);
+    let z=(smooth(t,RZ)-groove*3.8-b*3.4)*cos(phi)+1.3*sin(x*.1+y*.07)+.68*sin(.21*y-.11*x);
+    return [x,y,z];
+  }
+  surface(body,245,123,1.32,0,(u,t)=>.94+.14*cos(u-.45)-.10*sin(4*t)+.06*sin(5*u+t*11));
+  function lobe(x,y,z,rx,ry,rz,angle,m,f=.9) {
+    surface((u,t)=>{
+      let b=(t-.5)*PI,foot=cos(b),a=rx*foot*sin(u),d=ry*sin(b);
+      return [x+cos(angle)*a-sin(angle)*d,y+sin(angle)*a+cos(angle)*d,z+rz*foot*cos(u)+1.33*sin(u*3+b*2)];
+    },ceil(rx*4.3),ceil(ry*2.5),1.3,m,(u,t)=>f*(.98+.09*sin(u*4+t*2)));
+  }
+  function cubic(P,t) {
+    const n=P.length-1,i=min(n-1,floor(t*n)),u=t*n-i;
+    return P[0].map((v,k)=>cat(P[max(0,i-1)][k],P[i][k],P[i+1][k],P[min(n,i+2)][k],u));
+  }
+  function pipe(P,mat,sz=1.04,mottled=0,light=1,open=false){
+    let length=0;
+    for(let i=1;i<P.length;i++) length+=Math.hypot(...vsub(P[i],P[i-1]));
+    const steps=ceil(length/(sz*1.22));let prev=null;
+    for(let k=0;k<=steps;k++){
+      const q=k/steps,center=cubic(P,q),axis=norm(vsub(cubic(P,min(1,q+.002)),cubic(P,max(0,q-.002))));
+      const b=norm(cross(axis,prev||[0,0,1])),a=norm(cross(b,axis));prev=a;
+      const r=center[3]*(1+mottled*.018*sin(q*length*.88));
+      const n=max(3,ceil(r*TAU/(sz*1.42)));
+      for(let i=0;i<n;i++){
+        let phi=TAU*(i+R()*.55)/n;
+        let normal=a.map((v,j)=>v*cos(phi)+b[j]*sin(phi));
+        let p=normal.map((v,j)=>center[j]+r*v+(R()-.5)*sz*.42);
+        sample(p,normal,sz*(.91+.2*R()),mat,light*(1+.055*mottled*sin(length*q*1.07)),.91,.22);
+      }
+      if(open && !k) {
+        for(let i=0;i<ceil(r*r*2);i++) {
+          let phi=R()*TAU,u=sqrt(R());
+          let p=a.map((v,j)=>center[j]+r*u*(v*cos(phi)+b[j]*sin(phi)));
+          sample(p,axis.map(v=>-v),sz,u<.74?2:1,u<.74?.29:1.24);
+        }
+      }
+    }
+  }
+  // 升主动脉、弓分支与腔静脉，近端独立管口。
+  pipe([[-54,-91,-5,11],[-57,-70,-15,12],[-55,-46,-18,15],[-40,12,-20,20]],3,1.24,1,.8,true);
+  pipe([[61,-64,-17,9],[48,-55,-22,13],[23,-22,-30,17]],1,1.17,.8,.71,true);
+  pipe([[-12,-24,2,23],[-20,-54,0,19],[-8,-77,-5,18],[14,-80,-12,18],[32,-59,-23,18],[29,-11,-27,17]],1,1.28,.75,.92);
+  for(let i=0;i<3;i++){
+   const x=-16+i*17;
+   pipe([[x+5*i-6,-111+abs(i-1)*5,5-i*5,6],[x+2*i-4,-97,-6,6.6],[x,-79,-7,7]],1,.91,.85,.97,true);
+  }
+  pipe([[60,-70,7,11],[34,-66,1,13],[13,-55,17,15],[-6,-37,29,17],[2,-16,37,18]],3,1.13,.3,.87,true);
+  lobe(-40,-23,16,28,32,19,.69,0,.82);
+  lobe(43,-27,11,27,20,18,-.33,1,.84);
+  lobe(-34,-15,28,23,13,11,.38,0,.94);
+  lobe(26,-28,28,18,12,12,-.68,2,.94);
+  function skinPoint(phi,t,lift,r){
+    let [x,y,z]=body(phi,t);return [x+sin(phi)*lift,y,z+cos(phi)*lift,r];
+  }
+  function vein(path2,weight,mat,light,branch=true){
+    const p=path2.map(([u,t],i)=>skinPoint(u,t,1.1+weight*.42,weight*(1-.92*i/(path2.length-1))));
+    if(weight>1.35)pipe(p.map(([x,y,z,r])=>[x-1.4,y+.82,z-1.74,r*1.26]),2,min(1,weight*.54),0,.75);
+    pipe(p,mat,clamp(weight*.4,.46,1.05),0,light);
+    if(branch) for(let i=1;i<path2.length-1;i++){
+      let [u,t]=path2[i],side=i%2?1:-1;
+      let span=(.13+R()*.32)*side;
+      let end=clamp(t+.06+R()*.135,.12,.92);
+      const ws=weight*(1-.65*i/path2.length)*.46;
+      vein([[u,t],[u+span*.41,t+.022],[u+span*.68,lerp(t,end,.72)],[u+span,end]],ws,mat,light*.91,false);
+    }
+  }
+  vein([[.12,.24],[-.05,.33],[-.14,.42],[-.21,.53],[-.18,.6],[-.1,.72],[.15,.79],[.29,.88],[.48,.97]],2.5,4,1.02);
+  vein([[.3,.19],[.18,.28],[.06,.34],[-.41,.33],[-.69,.309],[-.87,.26],[-1.32,.192]],2.22,1,1.28);
+  vein([[.05,.33],[.44,.29],[.79,.26],[1.11,.28],[1.35,.38],[1.41,.63]],2,4,.92);
+  vein([[-.08,.39],[.13,.46],[.38,.48],[.54,.53],[.78,.62],[.88,.79]],1.39,1,1.11);
+  vein([[-.16,.46],[-.4,.51],[-.62,.52],[-.84,.58],[-.93,.67]],1.46,4,.87);
+  vein([[.79,.265],[.69,.36],[.71,.46],[.98,.52],[1.03,.63]],1.32,2,1.3);
+  vein([[-1.12,.31],[-1.02,.39],[-1.1,.44],[-1.16,.48],[-1.12,.57]],1.01,4,.7);
+  // 组织的松散边缘与悬浮血珠。不同景深得到不同焦斑。
+  for(let i=0;i<2240;i++) {
+    let a=R()*TAU,t=R(),p=body(a,t),d=pow(R(),3)*23;
+    let n=norm([sin(a),t*2-1,cos(a)]);
+    if(n[2]<-.48)continue;
+    p=p.map((v,k)=>v+d*n[k]+R()*2);
+    sample(p,n,.24+R()**3*1.32,R()>.915?5:1,1.21,1,.72);
+  }
+  const data=new Float32Array(cloud.flat());cloud=null;
+  const count=data.length/11, stride=10,dim=342,scale=1.39;
+  const splats=new Float32Array(count*stride),head=new Int32Array(256),next=new Int32Array(count);
+  const gaussian=Float32Array.from({length:769},(_,i)=>exp(-i/256));
+  const base=[[175,15,26],[186,25,29],[95,11,26],[123,22,39],[208,41,36],[255,174,78]];
+  const cache=[];
+  function render(p,stone=false){
+    const img=c.createImageData(dim,dim),pixels=img.data,theta=.22*(p-.43)-.075,cs=cos(theta),sn=sin(theta);
+    head.fill(-1);
+    for(let i=0;i<count;i++){
+      const k=i*11;
+      let x=data[k],y=data[k+1],z=data[k+2],nx=data[k+3],ny=data[k+4],nz=data[k+5];
+      let anim=clamp((y+89)/110);
+      x=x*(1+.091*p*anim)+(y+44)*.035*p;y=y-(y+70)*.06*p*anim+1.2*p;z*=1+.105*p*anim;
+      const u=x*cs+z*sn,d=z*cs-x*sn,vx=nx*cs+nz*sn,vz=nz*cs-nx*sn;
+      const mat=data[k+7];
+      if(vz<-.21&&mat!==5)continue;
+      const perspective=690/(690-d),rad=data[k+6]*scale*perspective,rad2=rad*rad+.095;
+      const a=rad2*(1-.79*vx*vx),b=rad2*(-.79*vx*ny),e=rad2*(1-.79*ny*ny);
+      const inv=.5/(a*e-b*b);
+      let m=i*stride;
+      splats[m]=171+u*scale*perspective;splats[m+1]=176+y*scale*perspective;
+      splats[m+2]=e*inv;splats[m+3]=-2*b*inv;splats[m+4]=a*inv;
+      splats[m+5]=min(8,ceil(2.42*sqrt(rad2)));
+      let lam=clamp(-.58*vx-.64*ny+.52*vz),edge=pow(1-clamp(vz),3);
+      let rim=clamp(vx*.84-ny*.49-vz*.16);
+      let spec=clamp(-.41*vx-.49*ny+.769*vz);
+      let gloss=(pow(spec,32)*129+pow(spec,121)*114)*(data[k+10]*.93+.38);
+      let sheen=pow(clamp(vx*.73-ny*.55+vz*.41),25)*139;
+      let grain=data[k+8],value=(.36+lam*.96+rim*.49)*grain;
+      if(mat===1||mat===4)value*=1.06;
+      if(mat===5)value=1.23;
+      let color=base[mat];
+      const scatter=edge*grain;
+      splats[m+6]=min(255,color[0]*value+gloss+sheen+82*scatter+23*rim);
+      splats[m+7]=min(255,color[1]*value+gloss*.85+sheen*.7+29*scatter+10*rim+lam*lam*12);
+      splats[m+8]=min(255,color[2]*value+gloss*.7+sheen*.46+20*scatter+11);
+      if(stone){
+        const brightness=clamp((splats[m+6]*.53+splats[m+7]*.39+splats[m+8]*.08)/210);
+        splats[m+6]=12+brightness*99; splats[m+7]=22+brightness*126; splats[m+8]=27+brightness*146;
+      }
+      splats[m+9]=data[k+9];
+      const bucket=clamp(floor(121+d*1.68),0,255);
+      next[i]=head[bucket];head[bucket]=i;
+    }
+    for(let bin=0;bin<256;bin++) for(let i=head[bin];i>=0;i=next[i]){
+      const m=i*stride,x=splats[m],y=splats[m+1],u=splats[m+2],v=splats[m+3],w=splats[m+4],r=splats[m+5];
+      const red=splats[m+6],g=splats[m+7],b=splats[m+8],alpha=splats[m+9];
+      const left=max(0,floor(x)-r),right=min(dim-1,floor(x)+r),bottom=min(dim-1,floor(y)+r);
+      for(let yy=max(0,floor(y)-r);yy<=bottom;yy++){
+        let dy=yy-y,j=(yy*dim+left)*4;
+        for(let xx=left;xx<=right;xx++,j+=4){
+          const dx=xx-x,idx=(256*(u*dx*dx+v*dx*dy+w*dy*dy))|0;
+          if(idx>768)continue;
+          const a=gaussian[idx]*alpha,h=1-a;
+          pixels[j]=pixels[j]*h+red*a; pixels[j+1]=pixels[j+1]*h+g*a;
+          pixels[j+2]=pixels[j+2]*h+b*a; pixels[j+3]=pixels[j+3]*h+255*a;
+        }
+      }
+    }
+    for(let i=0;i<pixels.length;i+=4){
+      let a=pixels[i+3]; if(!a||a===255)continue;
+      pixels[i]*=255/a;pixels[i+1]*=255/a;pixels[i+2]*=255/a;
+    }
+    return layer(dim,dim,()=>c.putImageData(img,0,0));
+  }
+  // 缓存的是本机同一三维模型在不同收缩相位的重投影。画面未使用外部资源。
+  const N=18;
+  function warm(){let order=[0,18,9,5,13,2,16,7,11,1,3,4,6,8,10,12,14,15,17];
+    let i=order.find(n=>!cache[n]);if(i===undefined)return false;cache[i]=render(i/N);return true;
+  }
+  function paintHeart(p,x,y,side,hp) {
+    const i=round(clamp(p)*N);
+    if(!cache[0])warm();
+    let j=i;
+    if(!cache[j])for(let steps=1;steps<=N;steps++){
+      if(cache[i-steps]){j=i-steps;break;}if(cache[i+steps]){j=i+steps;break;}
+    }
+    local(x,y,()=>{
+      if(hp<.32) c.globalAlpha*=.63+hp*1.15;
+      c.drawImage(cache[j],-138,-138,276,276);
+    },side?-1:1,0,1);
+  }
+  let ash=null;
+  function still(x,y,side,seconds) {
+    // 终局将原位点云凝成灰蓝色，少量外层采样点自组织表面脱离。
+    if(!ash)ash=render(.04,true);
+    const amount=ease(clamp(seconds/.59));
+    local(x,y,()=>{
+      c.drawImage(ash,-138,-138,276,276);
+      if(amount<1)opacity(1-amount,()=>c.drawImage(cache[0],-138,-138,276,276));
+      if(seconds<1.76)add(()=>{
+        for(let i=7;i<count;i+=132){
+          let j=i*11,delay=data[j+10]*.28,q=clamp((seconds-delay)/1.2);
+          if(q===0||q===1)continue;
+          const shift=4+136*q,phase=i*2.31;
+          const x=data[j]+data[j+3]*shift+sin(phase+q*4)*q*42;
+          const y=data[j+1]+data[j+4]*shift*.37+64*q*q-142*q;
+          const z=data[j+2]+shift*data[j+5],f=775/(775-z);
+          Dust.point(x*f,y*f,1.15*data[j+6]*f*(3.4-q),q<.4?'ruby':'brass',1-q);
+        }
+      });
+    },side?-1:1,0,1);
+  }
+  return {warm,paintHeart,still,count};
+})();
+
+function beat(time){
+ let t=wrap(time,.88);
+ return exp(-(((t-.14)/.072)**2))+.46*exp(-(((t-.328)/.062)**2));
+}
+
+// 流体、火星和雾用同一个体积点发射器。按投影深度控制大小、光斑与亮度。
+const Dust=(()=>{
+ const R=random(71245), sprites={},samples=[];
+ const palette={ember:['#fffbcc','#ffc267','#e24c24'],ruby:['#ffeed6','#ff5d47','#b0092d'],mist:['#d7ffff','#92efea','#3295a7'],violet:['#fff8fc','#ef9dfc','#743ad9'],brass:['#fff8da','#ffd38b','#a96732']};
+ for(let key of Object.keys(palette)) {
+   let [a,b,d]=palette[key];
+   sprites[key]=layer(48,48,()=>rect(0,0,48,48,rg(24,24,24,a,[.11,b+'e5'],[.27,d+'a6'],[.6,d+'33'],d+'00')));
+ }
+ for(let i=0;i<690;i++)samples.push([R()*2600-1300,R()*1480-740,R()*1380-950,R()*TAU,R()*TAU,1+R()**4*6]);
+ function point(x,y,size,key,alpha=1,sy=size){
+   if(alpha<=0||size<=0||sy<=0)return;
+   const a=c.globalAlpha;c.globalAlpha*=clamp(alpha);c.drawImage(sprites[key],x-size,y-sy,size*2,sy*2);c.globalAlpha=a;
+ }
+ function field(time,front) {
+   add(()=>{
+    for(let [x,y,z,s,a,r] of samples) {
+      let depth=z+cos(time*.34+a)*76;
+      if((depth>120)!==front)continue;
+      const f=1160/(1160-depth);
+      let xx=960+(x+cos(time*.25+s)*54)*f, yy=540+(wrap(740+y-time*(8+r*2.9)+sin(a+time*.46)*22,1480)-740)*f;
+      if(xx<-14||xx>1934||yy<-14||yy>1094)continue;
+      let key=a<2.4?'mist':a<3.7?'ruby':'ember';
+      let alpha=(.56+.41*cos(time*(1.05+sin(a)*.7)+s))*(front?.46:.74);
+      point(xx,yy,r*f,key,alpha);
+      if(a>5.5 && r>6 && alpha>.59)opacity(alpha*.5,()=>sparkle(xx,yy,4*f,'#ffd7a4',1.4));
+    }
+   });
+ }
+ return {point,field};
+})();

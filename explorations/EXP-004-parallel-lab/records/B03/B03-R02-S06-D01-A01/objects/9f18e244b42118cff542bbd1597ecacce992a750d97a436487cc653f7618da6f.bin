@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <title>截流与反制</title>
+    <link rel="stylesheet" href="../src/monitor.css">
+    <script src="../src/battle.js" defer></script>
+    <script src="../src/glass.js" defer></script>
+    <script src="../src/monitor.js" defer></script>
+</head>
+<body>
+    <main id="stage" aria-label="截流与反制，双瓶实时对抗">
+        <canvas id="monitor" width="1280" height="720" aria-hidden="true"></canvas>
+        <button type="button" id="start" class="hit" hidden>开闸</button>
+        <button type="button" data-cup="shield" class="hit cup" hidden>凝血护盾杯</button>
+        <button type="button" data-cup="blade" class="hit cup" hidden>分流血刃杯</button>
+        <button type="button" data-cup="quake" class="hit cup" hidden>震响碎铃杯</button>
+        <button type="button" id="mute" class="hit" aria-label="关闭声音" hidden>声音</button>
+        <p id="announce" class="sr" role="status" aria-live="polite"></p>
+        <p id="load-status" role="alert">正在载入装置</p>
+        <noscript><p class="error">请启用 JavaScript 后打开本页。</p></noscript>
+    </main>
+</body>
+</html>
+

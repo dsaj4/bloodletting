@@ -1,0 +1,242 @@
+"""Manufacture the apparatus. Small orthographic software renderer, no scene import.
+Coordinate system is stage pixels, X right, Y down and Z towards viewer.
+"""
+import math
+import numpy as np
+from PIL import Image,ImageDraw,ImageFilter,ImageChops,ImageOps,ImageColor
+from pathlib import Path
+import os
+import random
+from functools import lru_cache
+from math import sin,cos,pi,sqrt
+
+ROOT=Path(__file__).resolve().parents[1]
+TMP=ROOT/'tmp'
+def col(h):
+    return tuple(bytes.fromhex(h[1:] if h.startswith('#') else h)) if isinstance(h,str) else h
+def ramp(s):return np.array([col(a) for a in s.split()],float)
+def flat(sz,c=(0,0,0,0)):return Image.new('RGBA',sz,col(c))
+def over(a,b,x=0,y=0):
+    a.alpha_composite(b,(int(x),int(y)))
+    return a
+def halo(im,x,y,r,c,intensity=0.75,aspect=1,steps=10,add=False,falloff=1.5):
+    x0,y0=max(0,math.floor(x-r)),max(0,math.floor(y-r*aspect))
+    x1,y1=min(im.width,math.ceil(x+r+1)),min(im.height,math.ceil(y+r*aspect+1))
+    if x1<=x0 or y1<=y0:return
+    yy,xx=np.mgrid[y0:y1,x0:x1]
+    d=np.sqrt((xx-x)**2+((yy-y)/aspect)**2)/r
+    t=(np.maximum(0,1-d))**falloff
+    t=np.floor(t*steps+.3)/steps*intensity
+    if add:
+        a=np.array(im.crop((x0,y0,x1,y1)),float)
+        a[:,:,:3]=np.clip(a[:,:,:3]+t[:,:,None]*np.array(col(c))[:3],0,255)
+        im.paste(Image.fromarray(a.astype(np.uint8)),(x0,y0))
+    else:
+        f=flat((x1-x0,y1-y0),col(c))
+        f.putalpha(Image.fromarray(np.minimum(255,t*255).astype(np.uint8)))
+        over(im,f,x0,y0)
+def line(d,c,*p,w=1):d.line(p,fill=col(c),width=w)
+def dot(d,c,x,y):d.point((x,y),fill=col(c))
+def box(d,c,*p):d.rectangle(p,fill=col(c))
+def poly(d,c,*p):d.polygon(p,fill=col(c))
+def oval(d,c,x,y,w,h,c2=None):d.ellipse((int(x-w),int(y-h),int(x+w),int(y+h)),col(c),col(c2) if c2 else None)
+def cross(d,x,y,a='ffe9aa',b='d58a47',r=2):
+    line(d,b,x-r,y,x+r,y);line(d,b,x,y-r-1,x,y+r+1);dot(d,a,x,y)
+    if r>=2:line(d,a,x,y-1,x,y+1)
+def outline(im,c='160f21',th=1,cut=127):
+    a=im.getchannel('A').point(lambda n:255 if n>cut else 0)
+    grow=a.filter(ImageFilter.MaxFilter(2*th+1))
+    out=flat(im.size,col(c))
+    out.putalpha(grow)
+    return over(out,im)
+def save(im,name,s=1):
+    if s>1:im=im.resize((im.width*s,im.height*s),Image.Resampling.NEAREST)
+    im.save(TMP/(name+'.png'))
+def unit(n):return n/np.maximum(1e-10,np.linalg.norm(n,axis=-1,keepdims=True))
+def sgnpow(x,k):return np.sign(x)*np.abs(x)**k
+def spin(P,a):
+    return np.einsum('...j,ij->...i',P,np.array([[cos(a),-sin(a),0],[sin(a),cos(a),0],[0,0,1]]))
+
+# Named hue ramps are deliberately irregular and do not pass through grey.
+M={
+    'flesh':ramp('210e24 490f2c 721432 981335 b41a39 d6223c f13d44 ff6550 ff9a77 ffd9a1'),
+    'atria':ramp('200e24 351029 641332 8d1833 b62337 dc2e3a f55a48 ff8a62 ffbc8b ffe4b5'),
+    'vein':ramp('1a1028 320e2e 531133 791536 9e183f bf2540 d84147 f75554 ff9366 ffc681'),
+    'artery':ramp('190d28 41102f 711139 9d1838 c72538 e8353d f55d4b ff8464 ffb588 ffe6b9'),
+    'clot':ramp('170b20 1b0d22 290c21 370e24 48102a 641632 7d1935 962e3d b34941 d26745'),
+    'brass':ramp('180f20 321932 4d2332 743839 985239 bf7141 e6a259 f7cc7c ffe19a fff1c4'),
+    'bronze':ramp('150f22 24152a 361e2d 4e2a35 704038 92503c b57247 d99255 f5c27d ffe1a0'),
+    'gold':ramp('2b1324 4d2331 773238 a4523a ca773b e79747 f5b94e ffdb79 ffe899 fff9c7'),
+    'pewter':ramp('130e24 211733 39284c 4a3a64 625884 81759c a795b3 cdb6cb f6dcbf fff8da'),
+    'bone':ramp('23142a 3b2438 60364a 86575c ad7b67 c4977a dcb18c f4cc9f ffe1b3 fff1ce'),
+    'crystal':ramp('140d26 271538 4b2053 632771 8e4191 b55bb0 d079cb f7ace6 ffd1e6 fff2dd'),
+    'ruby':ramp('1a0a26 350e2c 600d31 961234 c91436 f0283a ff4839 ff7750 ffb67c fff1b3'),
+    'indigo':ramp('0b0818 110c20 160f29 211638 302140 402c54 503764 664577 8c6384 c7938c')
+}
+class Press:
+    def __init__(self,w,h,tip=.10):
+        self.w,self.h=w,h
+        self.f=[];self.mats=[];self.tip=tip
+    def surface(self,p,mat,wrap=True,flip=False,normals=None):
+        # Row-major quad mesh, optionally closed in U. Normals interpolate within
+        # triangles, while the pixel centers use exact barycentric coverage.
+        p=np.array(p,dtype=float)
+        if normals is None:
+            u=(np.roll(p,-1,axis=1)-np.roll(p,1,axis=1)) if wrap else np.gradient(p,axis=1)
+            v=np.gradient(p,axis=0)
+            normals=unit(np.cross(u,v))
+        if flip:normals=-normals
+        a=np.concatenate([p,normals],axis=-1)
+        b=np.roll(a,-1,axis=1)
+        stop=None if wrap else -1
+        v1=a[:-1,:stop];v2=b[:-1,:stop];v3=b[1:,:stop];v4=a[1:,:stop]
+        face=np.concatenate([np.stack([v1,v2,v3],axis=-2).reshape(-1,3,6),
+                             np.stack([v1,v3,v4],axis=-2).reshape(-1,3,6)])
+        self.f.append(face);self.mats.append(mat)
+    def lathe(self,x,y,z,prof,mat,aspect=1,exp=1,steps=56,rotate=0):
+        t=np.linspace(0,2*pi,steps,endpoint=False)[None,:]
+        h,r,d=np.array([(a[0],a[1],a[2] if len(a)>2 else a[1]*aspect) for a in prof],float).T[:,:,None]
+        co,si=sgnpow(np.cos(t),exp),sgnpow(np.sin(t),exp)
+        p=np.stack([r*si,h+np.zeros_like(t),d*co],axis=-1)
+        if rotate:p=spin(p,rotate)
+        self.surface(p+np.array([x,y,z]),mat)
+    def lobe(self,center,radii,mat,rotate=0,taper=0,steps=24,expo=1,f=None):
+        u=np.linspace(0,2*pi,steps,endpoint=False)[None,:]
+        v=np.linspace(-pi/2,pi/2,steps//2+1)[:,None]
+        x=sgnpow(np.sin(u)*np.cos(v),expo)
+        y=sgnpow(np.sin(v),expo)+np.zeros_like(u)
+        z=sgnpow(np.cos(u)*np.cos(v),expo)
+        p=np.stack([x*(1-taper*y),y,z*(1-taper*y)],axis=-1)
+        if f is not None:p=f(p)
+        self.surface(spin(p*np.array(radii),rotate)+np.array(center),mat)
+    def pipe(self,control,mat,k=12,sub=3):
+        # Catmull-Rom centerline with a radius at every control point, and
+        # parallel transported ring coordinates to keep branches from twisting.
+        controls=np.array(control,float)
+        q=np.vstack([2*controls[0]-controls[1],controls,2*controls[-1]-controls[-2]])
+        p=[]
+        for i in range(1,len(q)-2):
+            a,b,c,d=q[i-1:i+3]
+            for t in np.linspace(0,1,sub,endpoint=False):
+                p.append(b+.5*((c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*(b-c)+d-a)*t*t*t))
+        p=np.array(p+[q[-2]])
+        tangent=unit(np.gradient(p[:,:3],axis=0))
+        old=np.array([0.,0.,1.])
+        t=np.linspace(0,2*pi,k,endpoint=False)
+        rings=[]
+        for a,b in zip(p,tangent):
+            axis=np.cross(b,old)
+            if np.linalg.norm(axis)<1e-7:axis=np.cross(b,[0,1,0])
+            axis=unit(axis)
+            old=np.cross(axis,b)
+            rings.append(a[:3]+a[3]*(axis[None,:]*np.sin(t[:,None])+old[None,:]*np.cos(t[:,None])))
+        self.surface(np.stack(rings),mat)
+    def render(self,back=False,light=1):
+        w,h=self.w,self.h
+        coords=np.zeros((h*w,6),float);coords[:,2]=-1e6
+        mids=np.full(h*w,-1,int)
+        for m,face in enumerate(self.f):
+            tri=face.copy()
+            for j in (0,3):
+                yy=tri[:,:,1+j].copy();zz=tri[:,:,2+j].copy()
+                tri[:,:,1+j]=yy*cos(self.tip)+zz*sin(self.tip)
+                tri[:,:,2+j]=zz*cos(self.tip)-yy*sin(self.tip)
+            if back:
+                tri[:,:,2]*=-1;tri[:,:,3:6]*=-1
+            lo=np.maximum(np.ceil(tri[:,:,:2].min(1)).astype(int),[0,0])
+            hi=np.minimum(np.floor(tri[:,:,:2].max(1)).astype(int),[w-1,h-1])
+            size=np.maximum(0,1+hi-lo)
+            count=np.prod(size,axis=1)
+            ix=np.repeat(np.arange(len(tri)),count)
+            if not len(ix):continue
+            k=np.arange(len(ix))-np.repeat(count.cumsum()-count,count)
+            x=lo[ix,0]+k%size[ix,0]
+            y=lo[ix,1]+k//size[ix,0]
+            a=tri[ix,0];u=tri[ix,1]-a;v=tri[ix,2]-a
+            denom=u[:,0]*v[:,1]-v[:,0]*u[:,1]
+            good=np.abs(denom)>1e-6
+            denom[~good]=1
+            fx=x-a[:,0];fy=y-a[:,1]
+            t=(fx*v[:,1]-fy*v[:,0])/denom;s=(fy*u[:,0]-fx*u[:,1])/denom
+            inc=good&(t>=-1.e-6)&(s>=-1.e-6)&(t+s<1.000001)
+            hits=a[inc]+t[inc,None]*u[inc]+s[inc,None]*v[inc]
+            ids=x[inc]+w*y[inc]
+            ok=hits[:,2]>coords[ids,2]
+            hits,ids=hits[ok],ids[ok]
+            np.maximum.at(coords[:,2],ids,hits[:,2])
+            same=hits[:,2]>=coords[ids,2]-1e-6
+            coords[ids[same]]=hits[same]
+            mids[ids[same]]=m
+        out=np.zeros((h*w,4),np.uint8)
+        for m,mat in enumerate(self.mats):
+            hit=mids==m
+            if not np.any(hit):continue
+            p=coords[hit,:3];n=unit(coords[hit,3:])
+            out[hit]=self.shade(p,n,mat,back,light)
+        self.front_samples=coords.reshape(h,w,6)
+        return Image.fromarray(out.reshape((h,w,4)))
+    def shade(self,p,n,mat,back,light):
+        x,y,z=p.T
+        nx,ny,nz=n.T
+        nx*=light
+        u=x*light-self.w/2*light
+        sat=lambda a:np.clip(a,0,1)
+        L=sat((-nx*.58-ny*.72+nz*.36))
+        G=sat((nx*.78-ny*.57+nz*.15))
+        violet=sat(nx*.88-.30*ny-.15*nz)
+        wick=sat(-.84*nx+.19*ny+.13*nz)
+        spec=sat(-.44*nx-.54*ny+.714*nz)
+        checker=((x+y)%2-.5)*.45
+        if mat in ('glass','cut','iris','vial'):
+            deep=(mat=='glass')
+            r=sat(1-nz)
+            f=.17+.58*r**.7+.30*L+.20*G+.18*spec**15-.05*ny
+            s=(.08+.53*r**1.1+.48*sat(-ny)**2+.22*sat(ny)**3)
+            a=sat(-.79*nx-.12*ny+.599*nz)**55
+            b=sat(.83*nx-.085*ny+.549*nz)**100
+            c=sat(-.93*nx+.28*ny+.231*nz)**48
+            d=sat(-.24*nx-.82*ny+.519*nz)**65
+            # Stained and beveled layers have different edge thicknesses.
+            if back:
+                s=.08+.63*r**1.25+.15*sat(ny)
+                f=f*.36+.09+.18*sat(ny)
+            else:
+                s+=a*.72+b*.65+c*.8+d*.62
+                f+=a*.33+b*.27+c*.33+d*.29
+                if deep:
+                    s-=.055
+                    f-=.23*sat(-ny-.2)
+                    s-=.19*sat(-ny-.22)
+                if mat in ('cut','vial'):s+=.065
+                if mat=='vial':f+=.09
+            pal=ramp('100e22 1d1732 31284b 493b64 584c80 796b9e 9c8cc3 c1b2d9 e8d4ec fff3da')
+            if mat=='iris':pal=ramp('170e24 221134 351949 53245d 793376 9d549b b877bd e492cf fcc9e4 fff5d8')
+            j=np.clip((f*8.1+checker*.32).astype(int),0,9)
+            rgb=pal[j]
+            warm=sat(((-nx-.27)*1.6+sat(ny)**3)*sat(wick*1.2))
+            amber=ramp('130e21 2b162d 442239 633448 8a4a56 af655c cd815c eaac77 fbd69a fff4da')
+            rgb=rgb+(amber[j]-rgb)*warm[:,None]
+            alpha=np.rint(sat(s)*16)/16
+            return np.column_stack((rgb,alpha*255)).astype(np.uint8)
+        if mat in ('flesh','artery','vein','clot','atria'):
+            f=.13+L*.51+G*.16+.08*nz+.07*wick+.030*checker+.20*spec**15+.15*spec**55
+            f+=.22*sat(nx*.73-.47*ny+.493*nz)**21
+            if mat=='vein':f-=.1
+            if mat=='clot':f*=.7
+            if mat=='flesh':f+=.050+.041*np.sin(x*.51+y*.21+z*.53)
+            if mat in ('flesh','atria','artery'):f+=.059*sat(y/30)+.04*sat((y-24)*.2)
+        else:
+            f=.13+.28*L+.16*G+.13*nz+.14*wick+.08*violet+checker*.035+.18*spec**13
+            f+=.28*sat(-nx*.72-ny*.08+nz*.688)**55
+            f+=.19*sat(nx*.6-ny*.35+nz*.719)**40
+            if mat in ('bronze','brass','pewter','gold'):
+                f+=.10*np.cos(11*nx+ny+1.4)+.11*np.sin(9*ny+1.8*nx)
+                f+=.22*sat(-ny)**10-.12*sat(ny)
+            if mat=='indigo':f*=.64
+            if mat=='bone':f+=.12
+        j=np.clip((f*9.8).astype(int),0,9)
+        rgb=M[mat][j]
+        cool=sat(violet*1.85-1.02)
+        rgb=rgb+(np.array([189,128,180])-rgb)*cool[:,None]*.68
+        return np.column_stack([rgb,np.full_like(j,255)]).astype('uint8')
+

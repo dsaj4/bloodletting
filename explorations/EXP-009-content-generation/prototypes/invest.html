@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>四个路口 · Bloodletting</title>
+<style>
+:root{color-scheme:dark;--ink:#f4e7d3;--muted:#c3b3a4;--edge:#514344;--red:#f39083;--gold:#edc88e;--green:#91d7bf}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:radial-gradient(ellipse at 22% 13%,#3c2025,transparent 54%),#151217;font:16px/1.7 "Microsoft YaHei",sans-serif;min-height:100vh}
+main{max-width:1100px;margin:auto;padding:2.5rem 4%}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:.7rem;flex-wrap:wrap}
+h1,h2,h3,p{margin:0}
+h1,h2{font-family:Georgia,"Songti SC",SimSun,serif}
+h1{font-size:clamp(30px,4vw,44px);letter-spacing:.08em}
+h2{font-size:clamp(22px,2.6vw,29px);line-height:1.42;margin-bottom:.65rem}
+small,footer,.note{font-size:14px;color:var(--muted)}
+.brand{letter-spacing:.21em;color:var(--gold);font:bold 12px Georgia,serif}
+.logo{display:flex;align-items:center;gap:14px}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:1.4rem 0}
+button,select{font:inherit;font-size:15px;color:inherit;border:1px solid #675252;border-radius:6px;background:#251f23;padding:8px 13px;cursor:pointer;min-height:44px;max-width:100%}
+button:hover,select:hover{background:#3d2a2d}
+button:focus-visible,select:focus-visible{outline:3px solid var(--green);outline-offset:3px}
+nav b{color:var(--gold);margin-right:8px;font-family:Georgia,serif}
+button[aria-pressed=true]{border-color:var(--gold);background:#4b2d29;color:#ffe7bd}
+article{display:grid;grid-template-columns:1fr 1.16fr;gap:1rem}
+section{border-radius:14px;border:1px solid var(--edge);padding:clamp(15px,2.5vw,29px);background:#221b20e6;min-width:0}
+#brief{color:#dfcdbc;font-size:15px}
+label{display:block;color:var(--muted);font-size:14px;margin-top:1rem}
+select{width:100%;margin-top:5px;color:var(--ink)}
+#play{display:block;background:var(--gold);color:#261a1a;width:100%;font-weight:bold;margin-top:1.4rem;border:none;font-size:16px}
+#play:hover{background:#ffe1ac}
+#cover{display:grid;place-content:center;text-align:center;min-height:240px;background:radial-gradient(#3f282a,transparent 72%)}
+#cover svg{width:74%;margin:0 auto 1.6em}
+strong{color:var(--gold)}
+.score{font:32px Georgia,serif;color:var(--gold)}
+#grid{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:3px;margin:15px 0 10px}
+#grid span{display:grid;place-items:center;color:#1b1c1d;border-radius:3px;height:19px;font:bold 13px/1 system-ui}
+.common{background:#b9ac99}.gain{background:var(--green)}.loss{background:var(--red)}
+#grid .dead{background:#48393d;color:#d6c6bb}
+#legend{display:flex;flex-wrap:wrap;gap:3px 12px;font-size:14px;color:var(--muted)}
+h3{font-size:16px;margin:18px 0 6px;color:var(--gold);font-weight:500}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;text-align:right}
+td,th{padding:5px 1px;border-block-end:1px solid var(--edge);font-weight:400}
+th{color:var(--muted)}th:first-child,td:first-child{text-align:left}
+#reason{margin-top:15px;padding:12px 14px;border-left:2px solid var(--gold);font-size:15px;background:#39272b}
+footer{margin-top:20px;border-top:1px solid var(--edge);padding-top:15px}
+#sub{font-size:15px;color:var(--muted)}
+[hidden]{display:none!important}
+@media(max-width:760px){article{grid-template-columns:1fr}main{padding:1.35rem 4%}nav{grid-template-columns:1fr 1fr}nav button{padding:5px 2px}#cover{min-height:120px}#cover svg{display:none}#grid{grid-template-columns:repeat(8,minmax(0,1fr))}header{align-items:flex-start}}
+#water{margin-top:14px;padding:9px 12px;border:1px solid var(--edge);border-radius:7px;font-size:14px}
+#water b{color:var(--green)}#water.off b{color:var(--red)}
+#water .waterbar{height:7px;margin:6px 0;background:repeating-linear-gradient(90deg,#bd786e 0% calc(33.333% - 2px),#221b20 calc(33.333% - 2px) 33.333%);border-radius:2px}
+#water.on .waterbar{background:linear-gradient(90deg,#bd786e 0 32.8%,#221b20 32.8% 33.33%,#bd786e 33.33% 66.1%,#221b20 66.1% 66.66%,var(--green) 66.66% 100%)}
+</style>
+<main>
+<header><div class="logo">
+<svg aria-hidden="true" width="47" height="66" viewBox="0 0 54 76" fill="none" stroke="#eaca96" stroke-width="1.5">
+<path d="M20 6h14m-11 1v14L5 47a22 22 0 1 0 44 0L31 21V7"/>
+<path d="M8 49Q22 40 31 48T46 50A19 19 0 0 1 8 49Z" fill="#b64c50" stroke="none"/>
+<path d="M27 23q-14 17 0 17 14 0 0-17Z" fill="#f29781" stroke="none"/>
+</svg>
+<div><span class="brand">BLOODLETTING · I</span><h1>四个路口</h1></div></div>
+<p id="sub">先押一次判断，再看同样的 64 组出手时刻。</p></header>
+<nav id="tabs" aria-label="选择对照场景"></nav>
+<article>
+<section><h2 id="title"></h2><p id="brief"></p><div id="controls"></div>
+<button id="play" aria-controls="results">看这一步的后果　→</button>
+</section>
+<section id="results" aria-live="polite">
+<div id="cover">
+<svg aria-hidden="true" viewBox="0 0 330 110" fill="none" stroke="#b99a78" stroke-width="1.6">
+<path d="M12 55H72L125 12H208L262 55H319M72 55L125 98H208L262 55M72 55H262" stroke-dasharray="5 5"/>
+<g fill="#47262a"><circle cx="72" cy="55" r="7"/><circle cx="262" cy="55" r="7"/><path d="M156 12l10-10 10 10-10 10zm0 86 10-10 10 10-10 10z"/></g><circle cx="166" cy="55" r="16" fill="#8d4440"/><path d="M166 45q-13 18 0 18 13 0 0-18Z" stroke="none" fill="#f2cba5"/></svg>
+<p><strong id="prompt"></strong></p><p class="note">先想想，这次打算放弃什么？</p>
+</div>
+<div id="out" hidden>
+<div class="row"><div><span id="chosen"></span><br><b class="score" id="score"></b> <small>组通关</small></div>
+<div style="text-align:right"><small id="other"></small><br><span id="refScore"></span></div></div>
+<div id="grid" role="img"></div><div id="legend"></div>
+<p id="stops" class="note"></p>
+<h3 id="sample"></h3>
+<table><thead><tr><th>战斗</th><th>入场 L</th><th>战后 L</th><th>用时 s</th></tr></thead><tbody id="flow"></tbody></table>
+<p id="detail" class="note"></p><div id="water" hidden><span>巨坝第 5 至 8 秒 · 底水 12 L</span><div class="waterbar"></div>
+<div id="cups"></div><div class="row"><b id="left"></b><span id="extra"></span></div></div><p id="reason"></p>
+</div>
+</section></article>
+<footer><span>第一幕工作副本　·　组数只描述给定打法对时机的敏感性，不能换算为玩家胜率。</span><button id="reset">恢复起始局面</button></footer>
+</main>
+<script id="cases" type="application/json">{"t2plain":[["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW6WW",[["6B",54,18,15],["8A",60,11.4,14]],47],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW6WW6WW66WWW66W",[["6B",47,11,15],["8A",60,11.4,14]],47],["WWWWWWWWWWWWWWWW6WWWWWWW6WWWWWWWWWWWWWWWWWWW6WWW6W6W6WW6WWWWW6WW",[["6B",47,0,16.667]],20],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW6WW6WW66WWW66W",[["6B",47,11,15],["8A",60,14.76,12.6]],47],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["6B",54,11,15],["8A",60,11.4,14]],47],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["6B",47,11,15],["8A",60,14.76,12.6]],47],["WWWWWWWW666666666666666666666666666666666W6666666666666666666666",[["6B",47,0,16.667]],20],["6666666666666686686666686686886888868888888888888868688688888688",[["6B",47,0,13.75]],20]],"t2blade":[["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["6B",54,18,15],["8A",60,11.4,14]],47],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW6WW",[["6B",47,11,15],["8A",60,11.4,14]],47],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW6WWWWWWWWWWWWWWW",[["6B",47,4,15],["8A",57.7,12.46,12.6]],47],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW6WW",[["6B",47,11,15],["8A",60,14.76,12.6]],47],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["6B",54,11,15],["8A",60,11.4,14]],47],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["6B",47,11.9,14.625],["8A",60,14.76,12.6]],47],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW6WWWWW6W6W666W6666666666666",[["6B",47,4,15],["8A",57.7,12.46,12.6]],47],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["6B",47,9.4,12.75],["8A",60,9.2,12]],47]],"t2mark":[["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["6B",60,24,15],["8A",66,17.4,14]],47],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW6WW",[["6B",53,17,15],["8A",66,17.4,14]],47],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW6WWWWWWWWWWWWWWW",[["6B",53,2.8,18],["8A",62.2,16.96,12.6]],47],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW6WW",[["6B",53,17,15],["8A",66,20.76,12.6]],47],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["6B",60,17,15],["8A",66,17.4,14]],47],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["6B",53,17,15],["8A",66,20.76,12.6]],47],["WWWWWWWWWWWWWWWWWWWWWWWWWWW6WWWWWWW6W6WW6WWWW66W6666666W66666666",[["6B",53,2.8,18],["8A",62.2,16.96,12.6]],47],["66666666666666W66W66666W66WWWW6WWWWWWWWWWWWWWWWWWW6WWWWWWWWWW6WW",[["6B",53,0,16.25]],20]],"s2":[["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["5B",54,19.04,10.4],["8A",54,5.4,14]],37],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["5B",54,19.04,10.4],["8A",54,7.8,13]],31],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["5B",54,19.04,10.4],["8A",54,8.28,12.8]],25],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["5B",54,19.04,10.4],["8A",54,8.28,12.8]],19],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["5B",54,19.04,10.4],["8A",54,9,12.5]],13],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["5B",54,19.04,10.4],["8A",54,11.4,11.5]],7],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["5B",54,19.04,10.4],["8A",54,18.8,10.5]],1]],"t4plain":[["WWWWWWWWWWWWWW6WWWWWWWW6WWW6W6W6W6W66666W66W666WWWWWWWWWWWWW6WWW",[["6B",54,0.4,16.5],["8A",54.1,5.9,13]],47],["666W6666WWWWWW6W6WWWWWW6WWW6W6W6W6W6666666666666W66868W6W6W866W8",[["6B",47,0,16.217]],20],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["6B",47,8.32,13.2],["8A",60,28.8,13]],47],["666W6666WWWWWW6W6WWWWWW6WWW6W6W6W6W6666666666666W66W6WW6W6WW66WW",[["6B",47,0,16.217]],20],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["6B",54,11,15],["8A",60,11.8,13]],47],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["6B",47,8.8,13],["8A",60,32.4,11.5]],47],["WWWWWWWWWWWWWW6WWWWWWWW6WWW6WWW6WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["6B",47,8.32,13.2],["8A",60,28.8,13]],47],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["6B",47,8.8,13],["8A",60,36,10]],47]],"t4blade":[["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["6B",54,18,15],["8A",60,11.8,13]],47],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW6WW",[["6B",47,11,15],["8A",60,11.8,13]],47],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW6WWWWWWWWWWWWWWW",[["6B",47,4,15],["8A",57.7,26.5,13]],47],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW6WW",[["6B",47,11,15],["8A",60,28.8,13]],47],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["6B",54,11,15],["8A",60,11.8,13]],47],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["6B",47,11.9,14.625],["8A",60,32.4,11.5]],47],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW6WWWWW6W6W666W6666666666666",[["6B",47,4,15],["8A",57.7,26.5,13]],47],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["6B",47,9.4,12.75],["8A",60,36,10]],47]],"t4mark":[["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["6B",60,6.4,16.5],["8A",65.8,17.6,13]],47],["666W6666WWWWWW6W6WWWWWW6WWW6W6W6W6W66666W66W666WWWWWWWWWWWWW6WWW",[["6B",53,0,16.25]],20],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["6B",53,14.32,13.2],["8A",66,34.8,13]],47],["666W6666WWWWWW6W6WWWWWW6WWW6W6W6W6W66666W66W666WWWWWWWWWWWWW6WWW",[["6B",53,0,16.25]],20],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["6B",60,17,15],["8A",66,17.8,13]],47],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["6B",53,14.8,13],["8A",66,38.4,11.5]],47],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["6B",53,14.32,13.2],["8A",66,34.8,13]],47],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["6B",53,14.8,13],["8A",66,42,10]],47]],"s4":[["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW8WWWWW888888W88W8W8W8W8W8W8WWW8",[["5B",54,14.04,10.4],["8A",54,0,13.408]],37],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW8WWWWW888888WW8W8WWWWW8W8WWWWWW",[["5B",54,14.04,10.4],["8A",54,0,13.408]],31],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["5B",54,14.04,10.4],["8A",54,24,12.5]],25],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["5B",54,14.04,10.4],["8A",54,26.4,11.5]],19],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["5B",54,14.04,10.4],["8A",54,28.8,10.5]],13],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["5B",54,14.04,10.4],["8A",54,29.04,10.4]],7],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["5B",54,14.04,10.4],["8A",54,29.04,10.4]],1]],"t8plain":[["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["6B",54,37,15],["8A",60,23.76,12.6]],47],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["6B",47,30,15],["8A",60,23.76,12.6]],47],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["6B",47,21.4,16.5],["8A",60,23.76,12.6]],47],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["6B",47,30,15],["8A",60,23.76,12.6]],47],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["6B",54,11,15],["8A",60,23.76,12.6]],47],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["6B",47,27,15],["8A",60,26.4,11.5]],47],["WWWWWWWWWWWWWWWWWWWWWWWWWWW6WWWWWWW6WWWW6WWWWW6WW6W6W6WW6W66666W",[["6B",47,21.4,16.5],["8A",60,23.76,12.6]],47],["WWWWWWWWWWWWWWWWWWWWWWWWWWW6WWWWWWW6WWWWWWWWWWWWWWWWWWWWWWWWW6WW",[["6B",47,15.4,14],["8A",60,35,10]],47]],"t8blade":[["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["6B",54,18,15],["8A",60,23.76,12.6]],47],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW6WW",[["6B",47,11,15],["8A",60,23.76,12.6]],47],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW6WWWWWWWWWWWWWWW",[["6B",47,4,15],["8A",57.7,21.46,12.6]],47],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW6WW",[["6B",47,11,15],["8A",60,23.76,12.6]],47],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["6B",54,11,15],["8A",60,23.76,12.6]],47],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["6B",47,11.9,14.625],["8A",60,26.4,11.5]],47],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW6WWWWW6W6W666W6666666666666",[["6B",47,4,15],["8A",57.7,21.46,12.6]],47],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["6B",47,9.4,12.75],["8A",60,35,10]],47]],"t8mark":[["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["6B",60,43,15],["8A",66,29.76,12.6]],47],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["6B",53,36,15],["8A",66,29.76,12.6]],47],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["6B",53,27.4,16.5],["8A",66,29.76,12.6]],47],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["6B",53,36,15],["8A",66,29.76,12.6]],47],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["6B",60,17,15],["8A",66,29.76,12.6]],47],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["6B",53,33,15],["8A",66,32.4,11.5]],47],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW6WW",[["6B",53,27.4,16.5],["8A",66,29.76,12.6]],47],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["6B",53,21.4,14],["8A",66,41,10]],47]],"s8":[["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["5B",54,26.04,10.4],["8A",54,17.28,12.8]],37],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["5B",54,26.04,10.4],["8A",54,17.28,12.8]],31],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["5B",54,26.04,10.4],["8A",54,20,12.5]],25],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["5B",54,26.04,10.4],["8A",54,22.4,11.5]],19],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["5B",54,26.04,10.4],["8A",54,38.8,10.5]],13],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["5B",54,26.04,10.4],["8A",54,38.04,10.4]],7],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["5B",54,26.04,10.4],["8A",54,38.04,10.4]],1]],"b0rest":[["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["3A",51.333,9.667,10.833],["6A",42.667,1,10.833],["8A",63.7,17.7,12]],51],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["3A",51.333,9.667,10.833],["6A",42.667,9.333,9.167],["8A",66,20,12]],39],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["3A",51.333,21.333,10],["6A",54.333,21,9.167],["8A",66,20,12]],39],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["3A",51.333,23,9.167],["6A",56,22.667,9.167],["8A",66,20,12]],39]],"b0hit":[["8888888888888888888888888888888888888888888888888888888888888888",[["3A",51.333,9.667,10.833],["6A",42.667,1,10.833],["8A",37.3,0,9.508]],51],["8888888888888888888888888888888888888888888888888888888888888888",[["3A",51.333,9.667,10.833],["6A",42.667,9.333,9.167],["8A",45.633,0,11.383]],39],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW8WWWWW8W88W88W88888W888888888",[["3A",51.333,21.333,10],["6A",54.333,21,9.167],["8A",57.3,11.3,12]],39],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["3A",51.333,23,9.167],["6A",56,22.667,9.167],["8A",58.967,12.967,12]],39]],"b1rest":[["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["3B",51.333,12.333,16],["6A",45.333,3.667,10.833],["8A",72,26,12]],61],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["3B",51.333,12.333,16],["6A",45.333,12,9.167],["8A",72,26,12]],49],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["3B",51.333,12.333,16],["6A",45.333,12,9.167],["8A",72,26,12]],49],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["3B",51.333,12.333,16],["6A",45.333,12,9.167],["8A",72,26,12]],49]],"b1hit":[["8888888888888888888888888888888888888888888888888888888888888888",[["3B",51.333,12.333,16],["6A",45.333,3.667,10.833],["8A",43.267,0,10.633]],61],["W8WWWWWW88W88888W888W8W8W88888W888888888888888888888888888888888",[["3B",51.333,12.333,16],["6A",45.333,12,9.167],["8A",51.6,5.6,12]],49],["W8WWWWWW88W88888W888W8W8W88888W888888888888888888888888888888888",[["3B",51.333,12.333,16],["6A",45.333,12,9.167],["8A",51.6,5.6,12]],49],["W8WWWWWW88W88888W888W8W8W88888W888888888888888888888888888888888",[["3B",51.333,12.333,16],["6A",45.333,12,9.167],["8A",51.6,5.6,12]],49]],"d":[["WWWWWWWWW3W3W3W3WW33W3WWW33333W3W33333W3W33333W3W3333333W3333333",[["3B",51.333,0,18.667]],12],["WWWWWWWWW3WWW3W3WW3WW3WWW333W3W3W33333W3W33333W3W33333W3W3333333",[["3B",51.333,0,18.667]],0],["WWWWWWWWW6W3W6W6WW63W6WWW66636W6W66666W6W36666W6W3666333W6636363",[["3B",51.333,0.917,18.208],["6A",33.917,0,9.458]],3],["WWWWWWWWWWW3WWWWWWW3WWWWWWW63WW6W6W6W6WWW3W666W6W3666333W6636363",[["3B",51.333,0.917,18.208],["6A",33.917,0.583,12.167],["8A",68.983,34.65,12.167]],21],["WWWWWWWWWWW3WWWWWWW3WWWWWWWW3WWWWWWWWWWWW3WWWWWWW3WWW333WW63W3W3",[["3B",51.333,0.917,18.208],["6A",33.917,1.583,12.167],["8A",69.983,35.65,12.167]],21],["WWWWWWWWWWW3WWWWWWW3WWWWWWWW3WWWWWWWWWWWW3WWWWWWW3WWW333W6W3W3W3",[["3B",51.333,0.917,18.208],["6A",33.917,2.683,8.117],["8A",71.083,36.75,12.167]],20],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["3B",51.333,14.05,15.142],["6A",47.05,15.817,8.117],["8A",72,37.667,12.167]],20],["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",[["3B",51.333,14.05,15.142],["6A",47.05,5.383,10.833],["8A",72,25.667,12.167]],49]]}</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const data=JSON.parse($('cases').textContent);
+const piece=['首战选了什么',['震响碎铃杯','凝血护盾杯','嗜血獠牙杯']];
+const items=[4,2,8];
+const scenes=[
+ {tab:'听潮血契',title:'拿 7 L 心血换两件，值得吗？',
+ brief:'已到 5C 听潮，才看清报价。下一战是重盾巨坝。你可以拿骨爪与血祭碑，放在瓶底等水涨。起始护盾杯一直都在。离开巨坝后，休整回血，再打关底。',
+ prompt:'换掉首件，你还会签吗？',
+ fields:[piece,['此前的决定',['没拿骨锥 · 双瓣上限 54 L','已拿骨锥 · 巨坝改用骨锥','没拿骨锥 · 圣所加成至 60 L']],['此刻怎么做',['拒绝，保留原阵','付费，始终暂存','付费，两战都用','付费，关底再用','拒绝，巨坝改接初始盾杯','付费，只上血祭碑','付费，只上骨爪','付费，都上，初始盾移到右上']]],
+ init:[0,0,2],key:([a,b])=>'t'+items[a]+['plain','blade','mark'][b],ref:i=>i===0||i>=5?2:0,
+ explain:([a,b,c])=>c===7?'把初始盾杯移到右上，骨爪和血刃各抽 4 L。碑还亮着，两件都能受益。不过你也少了一轮底排护盾，换个首件再试。':c===6?'骨爪单独沉底也会抽满。试试只用血祭碑，比较它给旧件带来的收益。':c===5?'留下血刃和初始盾杯抽水，血祭碑为这两件旧物都加上创击。两件奖励不必同时上场。':c===4?'只在巨坝把初始盾杯从底角移到锤边，关底换回首件。免费变阵也能解题。':b===1?'巨坝统一改接骨锥，三种开局的差别缩小了。签约会压低入场心血，试试拒绝。':b===2?'上限变成 60 L，碎铃不签也能全过。提高上限改变了这笔交易的紧迫性。':[
+ '碎铃能把巨坝起盾推迟。底排两件给了抢先结束战斗的机会。试试只付费不使用，再试一遍改接初始盾杯。',
+ '护盾杯没有碎铃的打断。相同的底排摆法赶不上这次起盾，少了 7 L 可能让自己先耗尽。换碎铃再比较。',
+ '獠牙靠实伤回心。这几种办法都能通关，仍可比较花费、余血和需要多少次换阵。'][a]},
+ {tab:'两间工坊',title:'同样花 12，早买有用吗？',
+ brief:'常搏凡心，只用起始三件，保留上限强化。每次花 6 凝血给锤加 1 创击。两次都买完时锤完全一样。到了 7A，静养和最后一次免费精修只能选一个。',
+ prompt:'先买能让你放弃静养吗？',
+ fields:[['第三层走哪边',['3A 普通 · 右盾','3B 精英 · 巨坝']],['7A 养血亭',['静养回血','不回血，再加 1 创击']],['两次购买的时间',['两店都不消费','5A 一次买完','2A 和 5A 各买一次','2A 一次买完']]],
+ init:[0,1,3],key:([a,b])=>'b'+a+['rest','hit'][b],ref:i=>i===1?3:1,
+ explain:([a,b])=>b===0?'静养把不同的损耗补回来了。再比较不回血的打法，看看省下来的血能否换成另一次行动。':a===0?'早买使右盾更早耗尽，省下的心血能带进第六层。若在 7A 选择静养，这个通关差异就消失了。':'这两次强化没有让巨坝提前退场。普通路线上的早买优势无法照搬到这里。'},
+ {tab:'精英掉落',title:'过了巨坝，敢把碎铃收起来吗？',
+ brief:'按 1A 开局，3B 挑战巨坝。逐步比较 2A 的买法和打赢后才看见的掉落。除末项外，首件拿碎铃，5A 尽量给锤加创击。7A 优先静养。',
+ prompt:'你要救的是哪一场战斗？',
+ fields:[['两种方案都从 1A 起算',['2A 省钱，碎铃到底','2A 两次创击，碎铃到底','穿盾，碎铃到底','穿盾，6A 换獠牙','穿盾，6A 换琥珀','穿盾，6A 只撤碎铃','穿盾，碎铃只上关底','全程初始三件，工坊不消费']]],
+ init:[4],key:()=>'d',ref:i=>i===2?0:2,
+ explain:([i])=>i<3?'只看巨坝容易高估穿盾。比较之后再看 6A，有多少组能把精英奖励带到关底？':i>5?'单锤只等 8 L，接上碎铃就得等 12 L。先验证已有器物如何过关，再判断添一件的价值。':'收起碎铃和换琥珀都过 52 组。两者共同赢 51 组，各有 1 组独胜。前者抢先出手，后者靠盾多撑一轮。'},
+ {tab:'最后一锤',title:'还有 37 凝血，锤要加几次？',
+ brief:'已拿骨锥，双瓣上限 54 L。打完狂血客，放弃新器物，来到 6C 最后一间工坊。每 6 凝血换 1 创击。下一站优先静养，关底仍用首件接锤。',
+ prompt:'你想赶在哪一次敌方出手前结束？',
+ fields:[piece,['购买次数',Array.from({length:7},(_,i)=>i?('创击 +'+i+'　·　花 '+(6*i)+' 凝血'):'不买，保留 37 凝血')]],
+ init:[0,2],key:([a])=>'s'+items[a],ref:i=>i===0?2:0,
+ explain:([a])=>a===0?'看这组 400 毫秒间隔。锤只加一次，13.4 秒后巨炮和追击相继命中。加两次，敌心在 12.5 秒自行耗尽。再多买能加速收尾。':'这套固定打法不买也全过。回看碎铃，那里同一笔钱正好帮你躲掉一次巨炮。'}
+];
+const names={'3A':'3A 右盾','3B':'3B 巨坝','5B':'5B 狂血客','6A':'6A 狂血客','6B':'6B 巨坝','8A':'8A 巨潮兽'};
+let active=0,values=[];
+function hide(){
+ $('cover').hidden=false;$('out').hidden=true;
+ $('play').onclick=()=>draw(true);
+ $('play').textContent='看这一步的后果　→';
+}
+function openScene(i){
+ active=i;const s=scenes[i];values=s.init.slice();
+ [...$('tabs').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+ for(const id of ['title','brief','prompt'])$(id).textContent=s[id];
+ $('controls').replaceChildren();
+ s.fields.forEach(([label,options],j)=>{
+  const l=document.createElement('label'),m=document.createElement('select');
+  l.textContent=label;m.id='choice'+j;
+  options.forEach((text,n)=>m.add(new Option(text,n)));
+  m.selectedIndex=values[j];m.onchange=()=>{values[j]=m.selectedIndex;hide()};
+  l.append(m);$('controls').append(l);
+ });
+ hide();
+}
+function draw(scroll=false,compare=null){
+ const s=scenes[active],group=data[s.key(values)],i=values.at(-1),j=compare??s.ref(i);
+ const [sel,trail,cash]=group[i],base=group[j][0],labels=s.fields.at(-1)[1];
+ const count=str=>str.split('W').length-1;
+ $('chosen').textContent=labels[i];$('score').textContent=count(sel)+' / 64';
+ $('other').textContent='对照 · '+labels[j];$('refScore').textContent=count(base)+' / 64';
+ const total=[0,0,0,0],sign=['=','+','−','×'];
+ $('grid').replaceChildren();
+ [...sel].forEach((v,k)=>{
+  const hit=(v==='W'?0:2)+(base[k]==='W'?0:1);
+  total[hit]++;const el=document.createElement('span');
+  el.className=['common','gain','loss','dead'][hit];el.textContent=sign[hit];
+  const end=x=>x==='W'?'通关':'止于第'+x+'层';
+  el.title='第 '+(k+1)+' 组　所选'+end(v)+'，对照'+end(base[k]);
+  $('grid').append(el);
+ });
+ $('legend').replaceChildren();
+ ['都过','仅所选过','仅对照过','都没过'].forEach((t,k)=>{
+  const entry=document.createElement('span');entry.textContent=sign[k]+' '+t+' '+total[k];$('legend').append(entry);
+ });
+ $('grid').setAttribute('aria-label',$('legend').innerText);
+ const failed=['3','5','6','8'].map(k=>[k,sel.split(k).length-1]).filter(([,n])=>n);
+ $('stops').textContent=failed.length?'所选方案落败位置　'+failed.map(([k,n])=>k+' 层 '+n+' 组').join('　'):'所选方案在这 64 组节拍下全部通关。';
+ $('sample').textContent='所选方案举例 · '+['每 200 毫秒','每 200 毫秒','约每 150 毫秒，有波动','每 400 毫秒'][active]+'检查一次';
+ $('flow').innerHTML=trail.map(([id,start,end,time])=>'<tr><td>'+names[id]+'</td><td>'+start+'</td><td>'+end+'</td><td>'+time+'</td></tr>').join('');
+ const stage=active===2?'1A':active===1?'1A':'1B';
+ $('detail').textContent=stage+' 首战后逐战列出。结束时余 '+cash+' 凝血。';
+ $('reason').textContent=s.explain(values);
+ $('water').hidden=active!==0||values[1]!==0||![2,5,7].includes(values[2]);
+ if(!$('water').hidden){
+  const single=values[2]===5, pair=values[2]===2;
+  $('cups').textContent=pair?'血刃 4　骨爪 4　盾杯 4':single?'血刃 4　盾杯 4':'血刃 4　骨爪 4';
+  $('left').textContent=pair?'余 0 L · 碑灭':'余 4 L · 碑亮';
+  $('extra').textContent=pair?'血刃创击 5':'血刃创击 5 + 3';
+  $('water').className=pair?'off':'on';
+ }
+ $('cover').hidden=true;$('out').hidden=false;$('play').textContent='交换两种方案，看另一份战报';
+ $('play').onclick=()=>{
+  values[values.length-1]=j;$('choice'+(values.length-1)).selectedIndex=j;draw(true,i);
+ };
+ if(scroll&&innerWidth<=760)$('results').scrollIntoView({block:'start'});
+}
+scenes.forEach((s,i)=>{
+ const b=document.createElement('button');b.innerHTML='<b>0'+(i+1)+'</b>'+s.tab;
+ b.onclick=()=>openScene(i);$('tabs').append(b);
+});
+$('reset').onclick=()=>{openScene(0);window.scrollTo(0,0)};openScene(0);
+</script>
+</html>

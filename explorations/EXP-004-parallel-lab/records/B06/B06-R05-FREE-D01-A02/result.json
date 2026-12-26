@@ -1,0 +1,108 @@
+{
+  "receipt": {
+    "id": "B06-R05-FREE-D01-A02",
+    "commonId": "bc57ac6e8816399c597ebae7952474745d2d10279c079a5ff0aecb943972937b",
+    "inputId": "f646f062e04287ccb503295d0bf3d20b16357d15445be3260c2235ca2cccaff8",
+    "mode": "interactive",
+    "status": "submitted",
+    "owner": "B06-R05-FREE-D01-A02",
+    "actualInputs": "BRIEF.txt，input/ 下的 events.json、GDD.txt、rule-01 至 rule-07、HRT-0001、BTL-0001、VSL-0001、0002、0004、0005 文本。",
+    "commands": "双击 src/index.html，点击「开闸」。本机以 Node.js 检查脚本与结算，用 Edge 离线预览，在开闸后第 576 个仿真步截取静置画面。",
+    "environment": "Windows，Edge 159，PowerShell 7，Node.js 24。原生 Canvas 2D 与 Web Audio，系统字体。心脏、羽翼、血流采用自生成三维点云与高斯泼溅，所有图形和声音均由代码生成。",
+    "minutes": 56,
+    "observations": [],
+    "limitations": "仅本场固定阵型。临时预览和浏览器缓存留在任务临时目录，运行无需这些文件。",
+    "entry": "src/index.html",
+    "files": [
+      "src/chapel.js",
+      "src/cloud.js",
+      "src/dial.js",
+      "src/draw.js",
+      "src/engine.js",
+      "src/fluid.js",
+      "src/fx.js",
+      "src/goblet.js",
+      "src/index.html",
+      "src/plumes.js",
+      "src/ritual.js",
+      "src/score.js",
+      "src/vessel.js",
+      "evidence/preview.png"
+    ],
+    "preview": "evidence/preview.png",
+    "failure": ""
+  },
+  "files": [
+    {
+      "name": "src/chapel.js",
+      "digest": "62239d3fce96b7ee6a0e97ce70a57faf30802353240881c058852d584c310e98",
+      "size": 12111
+    },
+    {
+      "name": "src/cloud.js",
+      "digest": "72d78357450c30322512da4c8a30c179de3cfa2443254554c1887df91a507183",
+      "size": 12716
+    },
+    {
+      "name": "src/dial.js",
+      "digest": "6607a0f4acc82a7d5933c68ee0bd7bc520f9404b750cbdce5cbcd394e55a43bd",
+      "size": 16972
+    },
+    {
+      "name": "src/draw.js",
+      "digest": "bf934f8a16ae1aa4b4ef73df2c9c787e3fed386f3f53ff6425c5f04f5fb4056b",
+      "size": 6463
+    },
+    {
+      "name": "src/engine.js",
+      "digest": "4a3b21ca930b5b8b9994f1f0e51e631d2bc0548ef8736e17e7b6d78a8cc033b3",
+      "size": 5059
+    },
+    {
+      "name": "src/fluid.js",
+      "digest": "40607cece42d4f821f0fae76d252c4921eadb56678bfe5b3c37e05a288f07180",
+      "size": 19429
+    },
+    {
+      "name": "src/fx.js",
+      "digest": "a62c6a2f631d86525ca8163aff41fd3762d93a4f9896f300fba6b9909ef0831d",
+      "size": 11509
+    },
+    {
+      "name": "src/goblet.js",
+      "digest": "e1eed48fe2da0b797f8ef1489542ad09eff156949e48781942d3b44014900e82",
+      "size": 12649
+    },
+    {
+      "name": "src/index.html",
+      "digest": "7f51f682300c8b6bf64fd414f703fc062a7ff8a1f1b33be8fc8f8bb886e20106",
+      "size": 1085
+    },
+    {
+      "name": "src/plumes.js",
+      "digest": "2c481c087dbc8a2d8d4a3b08bcd00f8c542c2708d87cd738896687b3b5046fef",
+      "size": 7600
+    },
+    {
+      "name": "src/ritual.js",
+      "digest": "1ea37e3d5b3ca8930cd726514c004f0312640fad94ec3c7a719111aa42fea2f1",
+      "size": 4695
+    },
+    {
+      "name": "src/score.js",
+      "digest": "740bd6b703b48d699d2191536fd13885ebb297ab622d5e0caf46ffa42f1201a1",
+      "size": 5476
+    },
+    {
+      "name": "src/vessel.js",
+      "digest": "90dc0ef0b9b579c0d25eda9025ff7627c45ad28fcf30ccf6e3bda70821671380",
+      "size": 15810
+    },
+    {
+      "name": "evidence/preview.png",
+      "digest": "99823f169f9d0b382b0259fd416e899bc064c4c14a7c40706b23bb0950dd6b33",
+      "size": 3597059
+    }
+  ],
+  "collectedAt": "2026-12-12T18:00:10.126Z"
+}

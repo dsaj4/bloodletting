@@ -1,0 +1,139 @@
+#pragma once
+// Windows supplies outlines only. A monochrome glyph atlas is generated at
+// startup/on demand; no copied font or raster asset ships with the scene.
+enum Face { BODY,TITLE,NUMBER,CAPS };
+struct Character {
+    wchar_t code;int face;
+    float advance,em,ox,oy,width,height;
+    float x,y,x2,y2;
+};
+struct Letterpress {
+    static constexpr int atlas=4096,side=192;
+    int x,y,bottom,count;
+    Character type[1200];
+    HDC dc;
+    HBITMAP bitmap;
+    HFONT faces[4];
+    uint32_t* pixels;
+    unsigned char mono[side*side];
+    void init(){
+        dc=CreateCompatibleDC(NULL);BITMAPINFO bmi={};
+        bmi.bmiHeader.biSize=sizeof(BITMAPINFOHEADER);
+        bmi.bmiHeader.biWidth=side;bmi.bmiHeader.biHeight=-side;
+        bmi.bmiHeader.biPlanes=1;bmi.bmiHeader.biBitCount=32;bmi.bmiHeader.biCompression=BI_RGB;
+        bitmap=CreateDIBSection(dc,&bmi,DIB_RGB_COLORS,(void**)&pixels,nullptr,0);
+        if(!bitmap)fatal("Cannot create type atlas");
+        SelectObject(dc,bitmap);SetBkColor(dc,RGB(0,0,0));SetTextColor(dc,RGB(255,255,255));SetBkMode(dc,TRANSPARENT);
+        const wchar_t* fonts[]={L"Microsoft YaHei UI",L"KaiTi",L"Cambria",L"Times New Roman"};
+        int sizes[]={64,120,116,74};
+        for(int i=0;i<4;i++){
+            faces[i]=CreateFontW(-sizes[i],0,0,0,i==TITLE?FW_BOLD:FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,OUT_TT_PRECIS,
+                        CLIP_DEFAULT_PRECIS,ANTIALIASED_QUALITY,DEFAULT_PITCH|FF_DONTCARE,fonts[i]);
+        }
+        glActiveTexture(GL_TEXTURE0);glyphs=tex2D(atlas,atlas,GL_R8);
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);
+    }
+    bool dirty;
+    void finish(){
+        if(dirty){
+            glActiveTexture(GL_TEXTURE0);glBindTexture(GL_TEXTURE_2D,glyphs);
+            auto mipmap=(PFNGLGENERATEMIPMAPPROC)wglGetProcAddress("glGenerateMipmap");
+            mipmap(GL_TEXTURE_2D);dirty=false;
+        }
+    }
+    Character get(wchar_t code,int face){
+        for(int i=0;i<count;i++)if(type[i].face==face&&type[i].code==code)return type[i];
+        if(count>=1200)fatal("Glyph capacity");
+        SelectObject(dc,faces[face]);SIZE textSize;TEXTMETRICW metrics;
+        GetTextMetricsW(dc,&metrics);
+        GetTextExtentPoint32W(dc,&code,1,&textSize);
+        const int pad=11;
+        int w=textSize.cx+pad*2,h=textSize.cy+pad*2;
+        if(w>=side||h>=side)fatal("Oversize glyph");
+        if(x+w+4>atlas){x=0;y=bottom+4;}
+        if(y+h+4>atlas)fatal("Atlas overflow");
+        PatBlt(dc,0,0,side,side,BLACKNESS);
+        TextOutW(dc,pad,pad,&code,1);GdiFlush();
+        for(int j=0;j<h;j++)for(int i=0;i<w;i++)mono[j*w+i]=(unsigned char)(pixels[j*side+i]&255);
+        glActiveTexture(GL_TEXTURE0);glBindTexture(GL_TEXTURE_2D,glyphs);
+        glTexSubImage2D(GL_TEXTURE_2D,0,x,y,w,h,GL_RED,GL_UNSIGNED_BYTE,mono);
+        float em=float(metrics.tmHeight-metrics.tmInternalLeading);
+        Character c={code,face,float(textSize.cx),em,float(textSize.cx)*.5f,0,float(w),float(h),
+            x/float(atlas),y/float(atlas),(x+w)/float(atlas),(y+h)/float(atlas)};
+        x+=w+4;if(y+h>bottom)bottom=y+h;
+        type[count++]=c;dirty=true;
+        return c;
+    }
+    float width(const wchar_t* str,float px,int style,float tracking){
+        float w=0;
+        for(auto p=str;*p;p++){auto c=get(*p,style);w+=c.advance*px/c.em+tracking;}
+        return w-tracking;
+    }
+    void print(float x,float y,const wchar_t* str,float px,V color,int style,float tracking,float alpha,int align){
+        float w=width(str,px,style,tracking);
+        x-=align==0?w*.5f:align>0?w:0;
+        for(auto p=str;*p;p++){
+            auto c=get(*p,style);float k=px/c.em;
+            if(*p!=L' '){
+                V center={x+c.ox*k,y+c.oy*k,0},u=X*(k*c.width*.5f),v=Y*(k*c.height*.5f);
+                fxquad(out->ui,center+Y*1.55f,u,v,{rgb(0x040307),TEXT,.92f*alpha},c.x,c.y,c.x2,c.y2);
+                fxquad(out->ui,center,u,v,{color,TEXT,alpha},c.x,c.y,c.x2,c.y2);
+            }
+            x+=c.advance*k+tracking;
+        }
+    }
+};
+static Letterpress press;
+static const V cream=rgb(0xffedc5),warm=rgb(0xd8b782),muted=rgb(0xb7a892),teal=rgb(0x81ebdc),peach=rgb(0xffad7b),ink=rgb(0x060c10);
+static void label(float x,float y,const wchar_t* s,float size=18,V color=cream,int style=BODY,float space=0,float alpha=1,int align=0){
+    press.print(x,y,s,size,color,style,space,alpha,align);
+}
+static const wchar_t* fmt(const wchar_t* f,...){
+    static int i;static wchar_t ring[16][128];
+    wchar_t* s=ring[(i++)&15];
+    va_list a;va_start(a,f);vswprintf(s,128,f,a);va_end(a);
+    return s;
+}
+static void box(float x,float y,float w,float h,V c,float a=1,int mat=UI_FILL){
+    fxquad(out->ui,{x,y,0},X*(.5f*w),Y*(.5f*h),{c,mat,a});
+}
+static void uiLine(float x1,float y1,float x2,float y2,V color,float size=1,float alpha=1){
+    V a={x1,y1,0},b={x2,y2,0};
+    fxquad(out->ui,mix(a,b,.5f),(b-a)*.5f,norm(cross(Z,b-a))*size*.5f,{color,UI_FILL,alpha});
+}
+static void diamond(float x,float y,float r,V c,float a=1,float stretch=1){
+    fxquad(out->ui,{x,y,0},{r*.5f,-r*.5f*stretch,0},{r*.5f,r*.5f*stretch,0},{c,UI_FILL,a});
+}
+static void hairline(float x,float y,float w,V c,float a=1){
+    for(float s=-1;s<=1;s+=2){
+        Mat m={c,UI_FILL,a};
+        out->ui.tri(m.at({x,y-.86f,0}),m.at({x+s*w*.5f,y,0}),m.at({x,y+.86f,0}));
+    }
+}
+static void decoration(float x,float y,float w,V color=warm,float alpha=.76f){
+    hairline(x,y,w,color,alpha*.84f);
+    diamond(x,y,5.4f,color,alpha);diamond(x,y,3.3f,ink);
+    diamond(x-12,y,2.35f,color,alpha);diamond(x+12,y,2.35f,color,alpha);
+}
+static void panel(float x,float y,float w,float h,V c,float opacity){
+    float d=11;Mat m={c,UI_FILL,opacity};
+    V a[]={{-w+d,-h},{w-d,-h},{w,-h+d},{w,h-d},{w-d,h},{-w+d,h},{-w,h-d},{-w,-h+d}};
+    V p={x,y,0};
+    for(int i=0;i<8;i++)out->ui.tri(m.at(p),m.at(p+a[i]),m.at(p+a[(i+1)%8]));
+}
+static void lineArc(float x,float y,float r,float a,float b,V c,float thickness=1.6f,float alpha=1,int segments=72){
+    V p={x,y,0};
+    Mat m={c,UI_FILL,alpha};
+    for(int i=0;i<segments;i++){
+        V a1=polar(lerp(a,b,i/float(segments))),a2=polar(lerp(a,b,(i+1)/float(segments)));
+        out->ui.quad(m.at(p+a1*r),m.at(p+a2*r),m.at(p+a2*(r+thickness)),m.at(p+a1*(r+thickness)));
+    }
+}
+static void drop(float x,float y,V c,float r=4){
+    Mat m={c,UI_FILL,1};V p={x,y,0};
+    for(int i=0;i<18;i++){
+        V a=polar(i*twopi/18,r),b=polar((i+1)*twopi/18,r);
+        out->ui.tri(m.at(p),m.at(p+a),m.at(p+b));
+    }
+    out->ui.tri(m.at(p-X*r),m.at(p+X*r),m.at(p-Y*r*2.14f));
+}

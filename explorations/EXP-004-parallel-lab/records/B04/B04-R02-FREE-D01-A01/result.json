@@ -1,0 +1,216 @@
+{
+  "receipt": {
+    "id": "B04-R02-FREE-D01-A01",
+    "commonId": "49d97d964e907cc2349bfbe6d58be414b68bb299d793c366d93104d8835a2cbd",
+    "inputId": "0beb81ecf3806a64c0e4ec4c8a3be19cdf75a6b906399884643a25cd8044190c",
+    "mode": "interactive",
+    "status": "submitted",
+    "owner": "B04-R02-FREE-D01-A01",
+    "actualInputs": "BRIEF.txt、input/events.json、GDD、战斗规则及心脏、瓶身与四件器物内容。",
+    "commands": "双击 build/index.html 离线开闸。任务目录中执行 node src/forge.cjs 可从 3D 源件重建图层和运行文件。",
+    "environment": "Windows、Node.js 24 原生模块、Chromium Canvas 与 Web Audio。模型、图层和声效在本目录原创生成。文字使用系统字体。",
+    "minutes": 36,
+    "observations": [],
+    "limitations": "漫顶流速增幅和溢出失血系数待定。本切片按 50 L 封顶并计外溢，结算采用题设 2 L/s。",
+    "entry": "build/index.html",
+    "files": [
+      "build/battle.js",
+      "build/index.html",
+      "build/plates.js",
+      "build/plates/arterial_heart.png",
+      "build/plates/bell_face.png",
+      "build/plates/bell_rear.png",
+      "build/plates/blade_face.png",
+      "build/plates/blade_rear.png",
+      "build/plates/cabinet_back.png",
+      "build/plates/cabinet_front.png",
+      "build/plates/hammer_face.png",
+      "build/plates/hammer_rear.png",
+      "build/plates/heart_support.png",
+      "build/plates/shield_face.png",
+      "build/plates/shield_rear.png",
+      "build/scene.js",
+      "build/screen.js",
+      "build/styles.css",
+      "evidence/preview.png",
+      "src/battle.js",
+      "src/forge.cjs",
+      "src/index.html",
+      "src/models/bell.obj",
+      "src/models/blade.obj",
+      "src/models/bloodwork.mtl",
+      "src/models/cabinet.obj",
+      "src/models/hammer.obj",
+      "src/models/heart.obj",
+      "src/models/shield.obj",
+      "src/scene.js",
+      "src/screen.js",
+      "src/styles.css"
+    ],
+    "preview": "evidence/preview.png",
+    "failure": ""
+  },
+  "files": [
+    {
+      "name": "build/battle.js",
+      "digest": "451b32f464b4410f82a88831183dfaa0dadc8c68e8b077003e15fb5134eebd00",
+      "size": 7700
+    },
+    {
+      "name": "build/index.html",
+      "digest": "09a2859058d16f8357005bc355303b55d479f561eaa9c49a74604dd84180cc1f",
+      "size": 5718
+    },
+    {
+      "name": "build/plates.js",
+      "digest": "0e92a142c9cb2599e3ce94fd6fdcdf215aa0adcb538229014ca408b8e8c21961",
+      "size": 1250
+    },
+    {
+      "name": "build/plates/arterial_heart.png",
+      "digest": "9b0f0d51209def229202d60da9b365e4184d3955d2d50348ebf4e5a3b8bb60b4",
+      "size": 59667
+    },
+    {
+      "name": "build/plates/bell_face.png",
+      "digest": "9ee5014ad9bb1e20da3ba0f6e1004990ae0b70afa828db4807657d262700a23d",
+      "size": 19635
+    },
+    {
+      "name": "build/plates/bell_rear.png",
+      "digest": "33f85403debd67a99135368837750d1f6322d6bc8ea1d492b14709a4ec60966a",
+      "size": 21436
+    },
+    {
+      "name": "build/plates/blade_face.png",
+      "digest": "6830c13f373958df731d022c8bdb071def0671cfd89edce6d02feaf822b3809e",
+      "size": 17387
+    },
+    {
+      "name": "build/plates/blade_rear.png",
+      "digest": "33f85403debd67a99135368837750d1f6322d6bc8ea1d492b14709a4ec60966a",
+      "size": 21436
+    },
+    {
+      "name": "build/plates/cabinet_back.png",
+      "digest": "b0d07c9cc6528d3184d9d1e96461d12d86b2e80032f3313700cfa1e54db62fe4",
+      "size": 713669
+    },
+    {
+      "name": "build/plates/cabinet_front.png",
+      "digest": "12719793b94a8c4ea945dd1bf2fc87e5bbc4f0182ab562996051b7ce249f96b9",
+      "size": 515860
+    },
+    {
+      "name": "build/plates/hammer_face.png",
+      "digest": "dfe41ad851174192c437d85be5a9ff5d044f1089f9fb36de3100a8bf631d964c",
+      "size": 38289
+    },
+    {
+      "name": "build/plates/hammer_rear.png",
+      "digest": "cc1db7b7595471de6475bf6b16717b495b1275b35f4fc6cd83239791b5b46a32",
+      "size": 38076
+    },
+    {
+      "name": "build/plates/heart_support.png",
+      "digest": "e63deaec181b712015c25597a05f2db55320c911435913a8cc8ad3d314c8e193",
+      "size": 65813
+    },
+    {
+      "name": "build/plates/shield_face.png",
+      "digest": "4e04fcb1832594201253d32960cb51efffbe0930b55dc51cc111bd475ef67898",
+      "size": 18497
+    },
+    {
+      "name": "build/plates/shield_rear.png",
+      "digest": "33f85403debd67a99135368837750d1f6322d6bc8ea1d492b14709a4ec60966a",
+      "size": 21436
+    },
+    {
+      "name": "build/scene.js",
+      "digest": "c4eedc1fc97e631cd1dccfc748eec2e61f24afd2750d1d2b92cae8688d2a94c0",
+      "size": 37126
+    },
+    {
+      "name": "build/screen.js",
+      "digest": "ff70431ef6ae39a57fa5a3615c158768d917ff4fc9d45b37a0bdfe3590e441d6",
+      "size": 14920
+    },
+    {
+      "name": "build/styles.css",
+      "digest": "3c65fb0f7dcf4b40d70bc3f9a1fe14a2158fb40a29774286111e5247feca750d",
+      "size": 12681
+    },
+    {
+      "name": "evidence/preview.png",
+      "digest": "597361adfa5375313518247b972ce95c56a3cb816c36b8913a520c379f6c61c0",
+      "size": 1815089
+    },
+    {
+      "name": "src/battle.js",
+      "digest": "451b32f464b4410f82a88831183dfaa0dadc8c68e8b077003e15fb5134eebd00",
+      "size": 7700
+    },
+    {
+      "name": "src/forge.cjs",
+      "digest": "4783cdfb3998ca8fc1509f89cf2ff55e106dac66d802ca31dee664f96bb56be2",
+      "size": 29428
+    },
+    {
+      "name": "src/index.html",
+      "digest": "09a2859058d16f8357005bc355303b55d479f561eaa9c49a74604dd84180cc1f",
+      "size": 5718
+    },
+    {
+      "name": "src/models/bell.obj",
+      "digest": "d8491ecc7f9a722bc1923457cd32f70de434ed0c45d9b7352172d606f6878c5a",
+      "size": 482266
+    },
+    {
+      "name": "src/models/blade.obj",
+      "digest": "7899a5682c6405ac6dbcea22e5caf4cda20b66cfba3cf9ca0466a5500610c93e",
+      "size": 174597
+    },
+    {
+      "name": "src/models/bloodwork.mtl",
+      "digest": "aa84a5c035e2374ebd7ec7b2aa0ca2725bb9f361b587aa0d84f3cc88d258b85b",
+      "size": 1608
+    },
+    {
+      "name": "src/models/cabinet.obj",
+      "digest": "3981eb656c62aa54a2258a12ff0a72c2d38c13300e8e4b29b855f03a4a804ca6",
+      "size": 2011748
+    },
+    {
+      "name": "src/models/hammer.obj",
+      "digest": "ecdc85f10db19986b4eca33d0090489f62894120a25cbed98425db8acac33e1d",
+      "size": 289420
+    },
+    {
+      "name": "src/models/heart.obj",
+      "digest": "b0f12880026d4b527702a1dc5afed15722ab1007051f1b7161c6607c1b119091",
+      "size": 3308543
+    },
+    {
+      "name": "src/models/shield.obj",
+      "digest": "1f38fdcdd6d57c1820be09fdcd20da782be727f7f724e19ee9b1ba3e71317e31",
+      "size": 157666
+    },
+    {
+      "name": "src/scene.js",
+      "digest": "c4eedc1fc97e631cd1dccfc748eec2e61f24afd2750d1d2b92cae8688d2a94c0",
+      "size": 37126
+    },
+    {
+      "name": "src/screen.js",
+      "digest": "ff70431ef6ae39a57fa5a3615c158768d917ff4fc9d45b37a0bdfe3590e441d6",
+      "size": 14920
+    },
+    {
+      "name": "src/styles.css",
+      "digest": "3c65fb0f7dcf4b40d70bc3f9a1fe14a2158fb40a29774286111e5247feca750d",
+      "size": 12681
+    }
+  ],
+  "collectedAt": "2026-12-12T09:21:16.089Z"
+}

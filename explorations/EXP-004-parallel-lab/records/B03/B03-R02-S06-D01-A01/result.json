@@ -1,0 +1,174 @@
+{
+  "receipt": {
+    "id": "B03-R02-S06-D01-A01",
+    "commonId": "82e415b81215d162e1205dc88bf8be5c76e7291e2fe544ac7e428c458a1de3bf",
+    "inputId": "8eaa5f069c9a4fe441117e11210252e980270869e4aea9b5f66397b577c392cf",
+    "mode": "interactive",
+    "status": "submitted",
+    "owner": "B03-R02-S06-D01-A01",
+    "actualInputs": "本件 input 内的总纲、规则、心瓶器皿条目、S06 风格简报及 events.json。",
+    "commands": "双击 build/index.html。离线重绘运行 py -3 src/sculpt.py。",
+    "environment": "Windows，Chrome 离线运行。Python 3.14、NumPy 2.4.3、Pillow 12.2.0 单线程生成。图像、模型与音效为原创，使用系统字体。",
+    "minutes": 22,
+    "observations": [],
+    "limitations": "流速采用题面 2 L/s。满瓶显示实际外溢量的动效，规则待定的漫顶增速和额外失血系数没有试配值。",
+    "entry": "build/index.html",
+    "files": [
+      "build/art/blade_front.png",
+      "build/art/blade_motif.png",
+      "build/art/blade_rear.png",
+      "build/art/chamber_front.png",
+      "build/art/chamber_rear.png",
+      "build/art/hammer_front.png",
+      "build/art/hammer_motif.png",
+      "build/art/hammer_rear.png",
+      "build/art/heart.png",
+      "build/art/quake_front.png",
+      "build/art/quake_motif.png",
+      "build/art/quake_rear.png",
+      "build/art/shield_front.png",
+      "build/art/shield_motif.png",
+      "build/art/shield_rear.png",
+      "build/index.html",
+      "evidence/preview.png",
+      "src/battle.js",
+      "src/glass.js",
+      "src/monitor.css",
+      "src/monitor.js",
+      "src/parts.mtl",
+      "src/parts.obj",
+      "src/sculpt.py",
+      "src/启动与重绘.txt"
+    ],
+    "preview": "evidence/preview.png",
+    "failure": ""
+  },
+  "files": [
+    {
+      "name": "build/art/blade_front.png",
+      "digest": "25f1eb3ab20f67bffc46bba568d8e0774ec0aa125638b10fc9a0555a31ee42e9",
+      "size": 766
+    },
+    {
+      "name": "build/art/blade_motif.png",
+      "digest": "431488e6a2254307def93fa004ad31482bbf67e72132bab4e8d2e600c38c2e48",
+      "size": 376
+    },
+    {
+      "name": "build/art/blade_rear.png",
+      "digest": "02caf7d1f033413e0d620c1c53e2f481ca51f7df327318523626fce889ff73bb",
+      "size": 543
+    },
+    {
+      "name": "build/art/chamber_front.png",
+      "digest": "ca67018350c7924cc9b4cbd1dd35da3c96943e653a558907b248f42bc1e69953",
+      "size": 7608
+    },
+    {
+      "name": "build/art/chamber_rear.png",
+      "digest": "8dba0ffaefbbe52d689a31b6bab5bf7086efb67bbb7983a12539f1a1b186ff9f",
+      "size": 4035
+    },
+    {
+      "name": "build/art/hammer_front.png",
+      "digest": "bae115341f5ee0832c1dccddc784bcc328fdef3eb3b010281deced3bbc321ce1",
+      "size": 1433
+    },
+    {
+      "name": "build/art/hammer_motif.png",
+      "digest": "e62e5d32509022ee8c2b2839f1610cd15af9451277e8d392f445cdf4a5409ad7",
+      "size": 603
+    },
+    {
+      "name": "build/art/hammer_rear.png",
+      "digest": "6a42efe30f1a8bc2dc1014571bc23c53684f45799f03264d56558f035d07963d",
+      "size": 821
+    },
+    {
+      "name": "build/art/heart.png",
+      "digest": "712d0931bbf6dcf8fa1004566d1cb584be1dbf90c240005c897cc95bce48691d",
+      "size": 2587
+    },
+    {
+      "name": "build/art/quake_front.png",
+      "digest": "cfd7ed2aee1268a27feeeee690fef896d431b95eb70b931cb86fd805658fb33b",
+      "size": 857
+    },
+    {
+      "name": "build/art/quake_motif.png",
+      "digest": "1bc8a43867dd3ba3f56f5b52443e73ca7c4dd849965818194b7f55bbec7c3601",
+      "size": 339
+    },
+    {
+      "name": "build/art/quake_rear.png",
+      "digest": "e565810bfe6d239b040ca738e846c878cdda393875a18f52697342366e5c637d",
+      "size": 532
+    },
+    {
+      "name": "build/art/shield_front.png",
+      "digest": "57415287b05dba8e4ef02d029d29260c842ccf2e3b88a1fe1908cc6199e2a665",
+      "size": 729
+    },
+    {
+      "name": "build/art/shield_motif.png",
+      "digest": "dfc1bb673b2649fc9dd98986258e8b72dca0e2022beb27255b73e6e17d2380c4",
+      "size": 373
+    },
+    {
+      "name": "build/art/shield_rear.png",
+      "digest": "46f63760828c18a70064c66e3ab6954a63e4bd70e0af035860a411c78365d2dd",
+      "size": 516
+    },
+    {
+      "name": "build/index.html",
+      "digest": "9f18e244b42118cff542bbd1597ecacce992a750d97a436487cc653f7618da6f",
+      "size": 1325
+    },
+    {
+      "name": "evidence/preview.png",
+      "digest": "1f0a5e27a5d45047ed04b77809b85f5da001d59d53d09cef7c3a0f664719cb3d",
+      "size": 290978
+    },
+    {
+      "name": "src/battle.js",
+      "digest": "a06453d2baa379a53eb8e3424d813e83d27afb4ff25a3e734213d82daf60c99f",
+      "size": 8306
+    },
+    {
+      "name": "src/glass.js",
+      "digest": "7a2f83295571f4008b061285980e4bf911bb237d57d4b64302299ba1ca129786",
+      "size": 20196
+    },
+    {
+      "name": "src/monitor.css",
+      "digest": "7748ec4410118bd64275bcf5378d24534c3e9d27481b4d7ffeab57239cfedac7",
+      "size": 1466
+    },
+    {
+      "name": "src/monitor.js",
+      "digest": "c50aa035ce9b17eb522bc8ac060481f7f4fa4d5808f9212a9bd6df4c100abdf9",
+      "size": 28020
+    },
+    {
+      "name": "src/parts.mtl",
+      "digest": "d2a0f3c636e2cd3852d0e8164d23c76074cdcef352d82929400677785c1dd876",
+      "size": 826
+    },
+    {
+      "name": "src/parts.obj",
+      "digest": "5f589f25c355de176ec9d0f7909b0c4fc4575f2c30478c1ce36193396892c8a1",
+      "size": 206851
+    },
+    {
+      "name": "src/sculpt.py",
+      "digest": "adfc5cef20f52e508fa02b6054d6f0ecf0133d12b6213346bbb5d4aec0f638ef",
+      "size": 23732
+    },
+    {
+      "name": "src/启动与重绘.txt",
+      "digest": "e0d283bedc459f019c4fdf2463d553e9f252c59f888ba06b9a4ce7973a4ce24e",
+      "size": 765
+    }
+  ],
+  "collectedAt": "2026-12-12T08:45:13.964Z"
+}

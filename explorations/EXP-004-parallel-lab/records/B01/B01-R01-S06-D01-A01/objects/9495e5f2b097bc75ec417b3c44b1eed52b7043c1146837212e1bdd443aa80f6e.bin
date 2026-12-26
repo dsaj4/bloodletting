@@ -1,0 +1,148 @@
+------  logs/session.txt  ------
+2026-12-12T14:11:23+08:00  START  B01-R01-S06-D01-A01  owner=/root/s06  执行时限 75 分钟。 
+2026-12-12T14:11:55+08:00  HARDWARE  Intel Core Ultra 7 255HX / 20 逻辑处理器，Intel(R) Graphics 32.0.101.8860 当前桌面 1680x1050，NVIDIA GeForce RTX 5060 Laptop GPU 32.0.16.1656 共存。
+2026-12-12T14:13:00+08:00  PLAN  先读 events 后核对总纲、规则、内容和 S06。画面采取双通道脉搏监测仪，左右心脏、瓶颈和杯具直连，中央预警仪。计划自研 CPU 像素光栅，原生 C++ Win32，不需端口。
+2026-12-12T14:14:53+08:00  BUILD  首次 Zig 0.14.1 Win32 最小编译成功，缓存限定本件。
+2026-12-12T14:17:25+08:00  MODEL  120 Hz 整数模型首轮通过。E03 于 10.0 s 震洒余 5 L，11.0 s 为 7 L，11.5 s 新预警，13.0 s 新落击。原题 11 s 重满与守恒不兼容，已反馈总控。1200 局抽测按步守恒。
+2026-12-12T14:22:23+08:00  FIRST FRAME  1280×720 CPU 自研三角光栅第一次实机图像，心肌轮廓和血管可辨，玻璃边缘单薄，需增厚反射、底部折射和瓶口厚边。
+2026-12-12T14:28:39.7383690+08:00  REVIEW  第一张完整液体布局。缩小时刀刃斜线出现棋盘空洞，改密合斜线并加深心肌暗部、加亮满杯边缘。
+2026-12-12T14:40:02.5463824+08:00  POLISH  复看截流、打断、浸没、胜负等帧。移开外侧落流，补背光底字、动态杯口指针、厚壁肩反射和下杯供水提示。
+2026-12-12T14:40:13+08:00  BENCH  隐藏窗口真实时钟开始，所有逐像素三角形、玻璃、液面和图标由 CPU 完成，GDI 离屏输出。无专用 GPU 图形 API 调用。
+2026-12-12T14:40:25+08:00  BENCH  706 帧，11.8076 s，平均 59.79 fps，渲染含隐藏窗口位块传输均值 10.191 ms，p95 11.1 ms，最慢 39.299 ms，超过 16.67 ms 共 3 帧。系统 GPU 数值是设备整体采样，不能归为本程序。
+2026-12-12T14:40:51+08:00  CLIP  输出 14 秒，420 帧、两次盾、震、刃，固定步长回放录制耗时 4.797 s。FFmpeg 8.1.1 H.264 与 AAC 全量解码退出 0，音频峰值 -7.3 dB。
+2026-12-12T14:41:48+08:00  REPLAY  4.8 秒独立输入追踪生成 PNG 与 preview.png SHA256 一致。复查 11、11.5、13 和 24 秒。
+2026-12-12T14:42:59+08:00  VERIFY  src/verify.cmd 退出 0。按统一口径以 E03 11 秒 7 L 作为原预警取消检查，11.5 秒重满并重新预警，13 秒新攻击。
+2026-12-12T14:44:02.2613581+08:00  SUBMITTED  owner=/root/s06  minutes=32.64  entry=build/Pulse.exe
+
+------  logs/tests.txt  ------
+E01 at 2.000s | player=56.000 enemy=56.000 | guard=4.000 blade=0.000 bell=0.000 maul=4.000 | pools=0.000/0.000 | shield=0 warn=0.000 immune=0.000 | hit=0 blocked=0 cancelled=0 result=0 | mass=4.000/4.000
+  PASS  2.0 full and both outlets 1 L/s
+E01 at 4.000s | player=52.000 enemy=52.000 | guard=4.000 blade=2.000 bell=2.000 maul=8.000 | pools=0.000/0.000 | shield=0 warn=1.500 immune=0.000 | hit=0 blocked=0 cancelled=0 result=0 | mass=8.000/8.000
+  PASS  4.0 warning starts
+E01 at 4.800s | player=50.400 enemy=50.400 | guard=4.000 blade=2.800 bell=2.800 maul=8.000 | pools=0.000/1.600 | shield=0 warn=0.700 immune=0.000 | hit=0 blocked=0 cancelled=0 result=0 | mass=9.600/9.600
+  PASS  4.8 hearts, side cups, enemy pool
+E02 Guard at 4.500s | player=51.000 enemy=51.000 | guard=0.000 blade=2.500 bell=2.500 maul=8.000 | pools=4.000/1.000 | shield=7 warn=1.000 immune=0.000 | hit=0 blocked=0 cancelled=0 result=0 | mass=9.000/9.000
+  PASS  Guard collects 4 L, shield on
+E02 impact at 5.500s | player=42.000 enemy=49.000 | guard=2.000 blade=2.500 bell=2.500 maul=0.000 | pools=4.000/11.000 | shield=0 warn=0.000 immune=0.000 | hit=1 blocked=7 cancelled=0 result=0 | mass=11.000/11.000
+  PASS  5.5 absorbed 7, took 7
+E03 first impact at 5.500s | player=35.000 enemy=49.000 | guard=4.000 blade=3.500 bell=3.500 maul=0.000 | pools=0.000/11.000 | shield=0 warn=0.000 immune=0.000 | hit=1 blocked=0 cancelled=0 result=0 | mass=11.000/11.000
+E03 second warning at 9.500s | player=27.000 enemy=41.000 | guard=4.000 blade=4.000 bell=4.000 maul=8.000 | pools=7.000/11.000 | shield=0 warn=1.500 immune=0.000 | hit=1 blocked=0 cancelled=0 result=0 | mass=19.000/19.000
+  PASS  second warning aimed at 11.0
+E03 bell at 10.000s | player=26.000 enemy=38.000 | guard=4.000 blade=4.000 bell=0.000 maul=5.000 | pools=12.000/15.000 | shield=0 warn=0.000 immune=3.000 | hit=1 blocked=0 cancelled=1 result=0 | mass=20.000/20.000
+  PASS  10.0 interruption
+E03 blade at 10.200s | player=25.600 enemy=32.600 | guard=4.000 blade=0.000 bell=0.200 maul=5.400 | pools=16.200/15.000 | shield=0 warn=0.000 immune=2.800 | hit=1 blocked=0 cancelled=1 result=0 | mass=20.400/20.400
+  PASS  10.2 combined 7 damage
+E03 original deadline at 11.000s | player=24.000 enemy=31.000 | guard=4.000 blade=0.800 bell=1.000 maul=7.000 | pools=16.200/15.000 | shield=0 warn=0.000 immune=2.000 | hit=1 blocked=0 cancelled=1 result=0 | mass=22.000/22.000
+  PASS  11.0 no impact, 7 L per conservation (event text says full)
+E03 renewed warning at 11.500s | player=23.000 enemy=30.000 | guard=4.000 blade=1.300 bell=1.500 maul=8.000 | pools=16.200/15.000 | shield=0 warn=1.500 immune=1.500 | hit=1 blocked=0 cancelled=1 result=0 | mass=23.000/23.000
+  PASS  11.5 full after 3 L / (2 L/s)
+E03 new impact at 13.000s | player=6.000 enemy=27.000 | guard=4.000 blade=2.800 bell=3.000 maul=0.000 | pools=16.200/26.000 | shield=0 warn=0.000 immune=0.000 | hit=2 blocked=0 cancelled=1 result=0 | mass=26.000/26.000
+  PASS  13.0 landing, immunity expired
+E04 idle at 16.000s | player=0.000 enemy=28.000 | guard=4.000 blade=4.000 bell=4.000 maul=8.000 | pools=20.000/24.000 | shield=0 warn=0.500 immune=0.000 | hit=2 blocked=0 cancelled=0 result=-1 | mass=32.000/32.000
+  PASS  idle loses at 16s
+E04 reset at 0.000s | player=60.000 enemy=60.000 | guard=0.000 blade=0.000 bell=0.000 maul=0.000 | pools=0.000/0.000 | shield=0 warn=0.000 immune=0.000 | hit=0 blocked=0 cancelled=0 result=0 | mass=0.000/0.000
+click 0 fired at 3.000s | player=54.000 enemy=54.000 | guard=0.000 blade=1.000 bell=1.000 maul=6.000 | pools=4.000/0.000 | shield=7 warn=0.000 immune=0.000 | hit=0 blocked=0 cancelled=0 result=0 | mass=6.000/6.000
+click 0 fired at 5.000s | player=50.000 enemy=50.000 | guard=0.000 blade=1.000 bell=1.000 maul=8.000 | pools=8.000/2.000 | shield=14 warn=0.500 immune=0.000 | hit=0 blocked=0 cancelled=0 result=0 | mass=10.000/10.000
+click 0 fired at 8.000s | player=44.000 enemy=44.000 | guard=0.000 blade=2.000 bell=2.000 maul=5.000 | pools=12.000/11.000 | shield=7 warn=0.000 immune=0.000 | hit=1 blocked=14 cancelled=0 result=0 | mass=16.000/16.000
+click 0 fired at 10.000s | player=40.000 enemy=40.000 | guard=0.000 blade=2.000 bell=2.000 maul=8.000 | pools=16.000/12.000 | shield=14 warn=1.000 immune=0.000 | hit=1 blocked=14 cancelled=0 result=0 | mass=20.000/20.000
+click 0 fired at 13.000s | player=34.000 enemy=34.000 | guard=0.000 blade=3.000 bell=3.000 maul=4.000 | pools=20.000/22.000 | shield=7 warn=0.000 immune=0.000 | hit=2 blocked=28 cancelled=0 result=0 | mass=26.000/26.000
+click 0 fired at 15.000s | player=30.000 enemy=30.000 | guard=0.000 blade=4.000 bell=4.000 maul=8.000 | pools=22.000/22.000 | shield=14 warn=1.500 immune=0.000 | hit=2 blocked=28 cancelled=0 result=0 | mass=30.000/30.000
+click 1 fired at 17.000s | player=26.000 enemy=21.000 | guard=4.000 blade=0.000 bell=4.000 maul=1.000 | pools=22.000/33.000 | shield=0 warn=0.000 immune=0.000 | hit=3 blocked=42 cancelled=0 result=0 | mass=34.000/34.000
+click 0 fired at 18.000s | player=24.000 enemy=19.000 | guard=0.000 blade=1.333 bell=4.000 maul=3.000 | pools=26.667/33.000 | shield=7 warn=0.000 immune=0.000 | hit=3 blocked=42 cancelled=0 result=0 | mass=36.000/36.000
+click 0 fired at 20.000s | player=20.000 enemy=15.000 | guard=0.000 blade=4.000 bell=4.000 maul=7.000 | pools=28.000/33.000 | shield=14 warn=0.000 immune=0.000 | hit=3 blocked=42 cancelled=0 result=0 | mass=40.000/40.000
+click 2 fired at 21.000s | player=18.000 enemy=11.000 | guard=2.000 blade=4.000 bell=0.000 maul=5.000 | pools=28.000/37.000 | shield=14 warn=0.000 immune=3.000 | hit=3 blocked=42 cancelled=1 result=0 | mass=42.000/42.000
+click 1 fired at 22.000s | player=16.000 enemy=4.000 | guard=4.000 blade=0.000 bell=1.333 maul=7.000 | pools=26.667/37.000 | shield=14 warn=0.000 immune=2.000 | hit=3 blocked=42 cancelled=1 result=0 | mass=44.000/44.000
+click 0 fired at 23.000s | player=14.000 enemy=2.000 | guard=0.000 blade=1.333 bell=2.667 maul=8.000 | pools=30.000/38.000 | shield=7 warn=1.000 immune=1.000 | hit=3 blocked=42 cancelled=1 result=0 | mass=46.000/46.000
+E04 changed plan at 24.000s | player=12.000 enemy=0.000 | guard=2.000 blade=2.667 bell=4.000 maul=8.000 | pools=27.333/40.000 | shield=7 warn=0.000 immune=0.000 | hit=3 blocked=42 cancelled=1 result=1 | mass=48.000/48.000
+  PASS  active defense and attack can win
+  PASS  empty press no cost
+  PASS  shield expires exactly 3s later
+continuous shields at 30.000s | player=0.000 enemy=0.000 | guard=4.000 blade=4.000 bell=4.000 maul=8.000 | pools=44.000/44.000 | shield=0 warn=1.000 immune=0.000 | hit=5 blocked=70 cancelled=0 result=-1 | mass=60.000/60.000
+1200 simulations: wins=957 with-submerged-consumption=1124 peak pools 44.000/47.000
+  PASS  mass conserved every tick, no observed overflow
+assertion failures=0
+
+------  logs/window.txt  ------
+Native hidden Win32 window. Direct mouse messages through window procedure. Test clock. Client 1280x720.
+PASS start
+PASS tap empty
+PASS activate Guard
+guard test at 5.500s | player=42.000 enemy=49.000 | guard=2.000 blade=2.500 bell=2.500 maul=0.000 | pools=4.000/11.000 | shield=0 warn=0.000 immune=0.000 | hit=1 blocked=7 cancelled=0 result=0 | mass=11.000/11.000
+PASS guard impact
+PASS defeat
+PASS restart
+PASS inspect Bell
+PASS inspect does not block Bell or pause time
+PASS release inspection
+PASS activate blade
+canceled at 11.000s | player=24.000 enemy=31.000 | guard=4.000 blade=0.800 bell=1.000 maul=7.000 | pools=16.200/15.000 | shield=0 warn=0.000 immune=2.000 | hit=1 blocked=0 cancelled=1 result=0 | mass=22.000/22.000
+PASS old impact canceled
+PASS renewed warning
+PASS victory from real hitboxes
+active at 24.000s | player=12.000 enemy=0.000 | guard=2.000 blade=2.667 bell=4.000 maul=8.000 | pools=27.333/40.000 | shield=7 warn=0.000 immune=0.000 | hit=3 blocked=42 cancelled=1 result=1 | mass=48.000/48.000
+PASS reset after victory
+PASS scaled viewport hit
+PASS scaled viewport hit
+PASS scaled viewport hit
+PASS scaled viewport hit
+errors=0
+
+------  logs/repeat.txt  ------
+No input 4.8s vs preview, same SHA256 = True, 78720C0E408AEE2BEC1C440817A8534A5AE5EBB824F4723DE703A9A2321EF060
+Trace 11 10q 10.2b  exit=0
+final at 11.000s | player=24.000 enemy=31.000 | guard=4.000 blade=0.800 bell=1.000 maul=7.000 | pools=16.200/15.000 | shield=0 warn=0.000 immune=2.000 | hit=1 blocked=0 cancelled=1 result=0 | mass=22.000/22.000
+Trace 11.5 10q 10.2b  exit=0
+final at 11.500s | player=23.000 enemy=30.000 | guard=4.000 blade=1.300 bell=1.500 maul=8.000 | pools=16.200/15.000 | shield=0 warn=1.500 immune=1.500 | hit=1 blocked=0 cancelled=1 result=0 | mass=23.000/23.000
+Trace 13 10q 10.2b  exit=0
+final at 13.000s | player=6.000 enemy=27.000 | guard=4.000 blade=2.800 bell=3.000 maul=0.000 | pools=16.200/26.000 | shield=0 warn=0.000 immune=0.000 | hit=2 blocked=0 cancelled=1 result=0 | mass=26.000/26.000
+Trace 5.5 4.5g  exit=0
+final at 5.500s | player=42.000 enemy=49.000 | guard=2.000 blade=2.500 bell=2.500 maul=0.000 | pools=4.000/11.000 | shield=0 warn=0.000 immune=0.000 | hit=1 blocked=7 cancelled=0 result=0 | mass=11.000/11.000
+Trace 24 3g 5g 8g 10g 13g 15g 17b 18g 20g 21q 22b 23g  exit=0
+final at 24.000s | player=12.000 enemy=0.000 | guard=2.000 blade=2.667 bell=4.000 maul=8.000 | pools=27.333/40.000 | shield=7 warn=0.000 immune=0.000 | hit=3 blocked=42 cancelled=1 result=1 | mass=48.000/48.000
+
+------  logs/performance.txt  ------
+Real-time QPC / 120 Hz simulation / Win32 hidden window / CPU shader and GDI. Display compositor and audio excluded.
+live click at 10.008s | player=25.983 enemy=37.983 | guard=4.000 blade=4.000 bell=0.000 maul=5.000 | pools=12.017/15.017 | shield=0 warn=0.000 immune=3.000 | hit=1 blocked=0 cancelled=1 result=0 | mass=20.017/20.017
+live click at 10.208s | player=25.583 enemy=32.583 | guard=4.000 blade=0.000 bell=0.200 maul=5.400 | pools=16.217/15.017 | shield=0 warn=0.000 immune=2.800 | hit=1 blocked=0 cancelled=1 result=0 | mass=20.417/20.417
+live end at 11.792s | player=22.417 enemy=29.417 | guard=4.000 blade=1.583 bell=1.783 maul=8.000 | pools=16.217/15.583 | shield=0 warn=1.217 immune=1.217 | hit=1 blocked=0 cancelled=1 result=0 | mass=23.583/23.583
+Output 1280x720. Frames 706, wall 11.8076s, actual 59.79 fps (60 cap).
+Render+blit CPU/wall ms mean 10.191 p95 11.1 worst 39.299 >16.67ms 3.
+
+------  logs/hardware.txt  ------
+start 2026-12-12T14:40:13.0580458+08:00  --bench  CPU rasterizer, GDI DIB, no 3D GPU calls. GPU samples below are device-wide.
+timestamp, name, driver_version, utilization.gpu [%], memory.used [MiB], power.draw [W]
+2026/12/12 14:40:13.124, NVIDIA GeForce RTX 5060 Laptop GPU, 616.56, 30, 135, 8.64
+2026/12/12 14:40:14.883, NVIDIA GeForce RTX 5060 Laptop GPU, 616.56, 12, 131, 8.02
+2026/12/12 14:40:16.639, NVIDIA GeForce RTX 5060 Laptop GPU, 616.56, 12, 135, 8.47
+2026/12/12 14:40:18.400, NVIDIA GeForce RTX 5060 Laptop GPU, 616.56, 13, 135, 7.60
+2026/12/12 14:40:20.169, NVIDIA GeForce RTX 5060 Laptop GPU, 616.56, 12, 135, 7.76
+2026/12/12 14:40:21.930, NVIDIA GeForce RTX 5060 Laptop GPU, 616.56, 27, 135, 8.91
+2026/12/12 14:40:23.692, NVIDIA GeForce RTX 5060 Laptop GPU, 616.56, 13, 131, 7.99
+end 2026-12-12T14:40:25.4097321+08:00  --bench  exit=0 peakWorkingSet sampled bytes=16613376 CPU sampled seconds=6.21875
+
+------  logs/capture.txt  ------
+click 0 fired at 4.500s | player=51.000 enemy=51.000 | guard=0.000 blade=2.500 bell=2.500 maul=8.000 | pools=4.000/1.000 | shield=7 warn=1.000 immune=0.000 | hit=0 blocked=0 cancelled=0 result=0 | mass=9.000/9.000
+click 2 fired at 10.000s | player=33.000 enemy=38.000 | guard=4.000 blade=4.000 bell=0.000 maul=5.000 | pools=12.000/15.000 | shield=0 warn=0.000 immune=3.000 | hit=1 blocked=7 cancelled=1 result=0 | mass=20.000/20.000
+click 1 fired at 10.200s | player=32.600 enemy=32.600 | guard=4.000 blade=0.000 bell=0.200 maul=5.400 | pools=16.200/15.000 | shield=0 warn=0.000 immune=2.800 | hit=1 blocked=7 cancelled=1 result=0 | mass=20.400/20.400
+click 0 fired at 12.000s | player=29.000 enemy=29.000 | guard=0.000 blade=1.800 bell=2.000 maul=8.000 | pools=20.200/16.000 | shield=7 warn=1.000 immune=1.000 | hit=1 blocked=7 cancelled=1 result=0 | mass=24.000/24.000
+420 deterministic in-game frames, 1280x720 at 30 fps. Time 4.797s. Encoder exit 0.
+
+------  logs/probe.txt  ------
+[STREAM]
+codec_name=h264
+width=1280
+height=720
+pix_fmt=yuv420p
+duration=14.000000
+nb_frames=420
+[/STREAM]
+[STREAM]
+codec_name=aac
+sample_rate=24000
+duration=14.000000
+nb_frames=330
+[/STREAM]
+Full video and audio decode exit=0
+[Parsed_volumedetect_0 @ 0000016cabc98580] mean_volume: -28.6 dB
+[Parsed_volumedetect_0 @ 0000016cabc98580] max_volume: -7.3 dB
+

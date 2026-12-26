@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="color-scheme" content="dark">
+<title>放血 · 双瓶对决</title>
+<style>
+  *{box-sizing:border-box}
+  body{display:grid;place-items:center;width:100vw;height:100vh;margin:0;overflow:hidden;background:#040809;user-select:none}
+  canvas{width:min(100vw,177.77777778vh);height:min(56.25vw,100vh);display:block;touch-action:none}
+</style>
+<canvas id="display" width="1920" height="1080" aria-label="放血双瓶对决。点击中间的开始战斗。左键触发左瓶亮起的杯，右键按住查看。"></canvas>
+<script src="battle.js"></script>
+<script src="organ.js"></script>
+<script src="plate.js"></script>
+<script src="flow.js"></script>
+<script src="vessels.js"></script>
+<script src="meter.js"></script>
+<script src="effects.js"></script>
+<script src="game.js"></script>
+</html>

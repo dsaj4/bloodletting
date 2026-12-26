@@ -1,0 +1,389 @@
+'use strict'
+// A stream is a bundle of ribbons orthogonal to its curved centreline.
+// The fall widens at a lip, narrows under gravity, then pearls at impact.
+function bloodStream(x0,y0,x1,y1,rate,phase=0,flushing=false,dry=false){
+   if(y1<=y0+1)return
+   let d=x1-x0,curve=abs(d)>5,r=(rate===2?9:rate===1?6:rate<1?3.7:14)
+   let curveLen=curve?min(68,(y1-y0)*.63):0
+   const fall=y1-y0-curveLen
+   const t=clock*1.8+phase
+   const R=[],A=[],B=[],P=[],Z=[],U=[],V=[],T=[]
+   let steps=curve?18:0
+   let n=Math.max(3,Math.ceil(fall/6))
+   const head=flushing?1.15:1
+   for(let k=0;k<=n+steps;k++){
+      let u=k<steps?k/steps:1,p=k<steps?0:(k-steps)/n
+      let x=x0+d*(2*u-u*u)
+      let y=y0+(curveLen+26)*u*u-26*u+fall*p
+      let len=curve?u*abs(d)*1.27+p*fall:p*fall
+      let a=len*.043-t*8.6
+      let b=len*.15-clock*28+phase
+      let width=(.73+.32*exp(-len*.038)+.13*sin(a)+.12*sin(b)+.075*cos(b*.42))*r*head
+      let bend=sin(PI*p)
+      let wave=(.14*sin(.066*len+.15-t*6)+.22*cos(a*.48)+.095*sin(b+.7))*r*bend
+      x+=wave
+      let vx=k>=steps?0:d*(2-2*u),vy=k>=steps?1:2*(curveLen+26)*u-26
+      const inv=1/Math.max(.1,Math.hypot(vx,vy))
+      let dx=vy*inv*width,dy=-vx*inv*width
+      function pt(q){return [x+dx*q,y+dy*q]}
+      A.push(pt(-1));B.push(pt(1));P.push(pt(-.79));Z.push(pt(.65));U.push(pt(-.47));V.push(pt(-.27+.09*sin(a)));T.push(pt(.88))
+      R.push([x,y])
+   }
+   if(dry){
+      g.save();g.setLineDash([3,8]);rail(R,'#f9ccb08f',2.3);g.restore()
+      return
+   }
+   // The short travelling pressure highlight is cosmetic. Flow is fixed.
+   const flash=pulse(clock)
+   if(rate===2||rate===4){
+      glow(x0,y0+34,r*4.8,'#f02027',.15+.15*flash,72)
+   }
+   if(rate===4||flushing){
+      oval(x0,y0,r*.93,r*.67,'#a20d28')
+      oval(x0-r*.29,y0-r*.32,r*.26,r*.13,'#ffaa82')
+      for(let j=0;j<8;j++){
+         const dx=x0+(noise(.76+j)*2-1)*r*1.51,dy=y0-noise(.827+j)*31
+         const w=(.72+noise(.267+j)*2.5)
+         oval(dx,dy,w,w*1.84,'#df1034','#7e0821',.56)
+         oval(dx-w*.3,dy-1,w*.23,w*.62,'#ffb4a2')
+      }
+   }
+   // Dense garnet core, refracted ribbon and the thin hot edge
+   poly(A.concat(B.slice().reverse()),'#580621','#46081d',1.3)
+   poly(P.concat(Z.slice().reverse()),grad(x0,y0,x1,y1,'#ff333b','#db0925','#fc202a','#910417','#fc3341'))
+   poly(U.concat(V.slice().reverse()),'#ff8b72')
+   rail(A,'#ff474d',.91)
+   rail(T,'#ef3b4e',1.3)
+   for(let j=0;j<3;j++){
+      let p=((clock*(flushing?3.7:1.52)+j*.33333+phase)%1)
+      let k=Math.floor(p*(R.length-1)),a=U[k],b=U[Math.min(R.length-1,k+2)]
+      line(...a,...b,'#ffd9b2',rate>1?1.63:.95)
+   }
+   if(!curve && rate===2){
+      const y=mix(y0,y1,(clock*2.45)%1)
+      glow(x0,y,13,'#ff645a',.56,23)
+   }
+   if(curve){
+      let k=3
+      const a=R[k]
+      glint(a[0],a[1],2.9,'#ffd5a0',.56+.34*sin(18*clock))
+      if(rate>=1){
+         for(let j=0;j<5;j++){
+            const f=(t*1.35+noise(j+.19))%1
+            const xx=x0+Math.sign(d)*(13+f*(18+24*noise(j+.27)))
+            let y=y0-12*f*(1-f)*(2.3+noise(j)*2.5)+.5*f
+            oval(xx,y,.92,1.7,col('#ff7465',1-f),null,0,.5)
+         }
+      }
+   }
+   for(let j=0;j<4;j++){
+      let u=((clock*1.03+phase+j*.21)%1)
+      let k=round((u**1.34)*(R.length-1)),[x,y]=R[k]
+      let dx=r*(.71+sin(u*PI)*1.13)*(j%2?1:-1)
+      let size=r*(.072+.16*noise(phase+j))
+      oval(x+dx,y,size,size*(2+u),'#fd3643')
+      oval(x+dx-.24*size,y-size*.92,size*.42,size*.57,'#ffbea1')
+   }
+}
+function flecks(x,y,r,count,seed,t){
+   for(let j=0;j<count;j++){
+      const id=seed+12.8*j
+      let u=(t*2.75+noise(id))%1
+      let side=j%2===0?-1:1
+      let xx=x+(u*1.3+.1)*side*r*(.23+.87*noise(id-.13))
+      let yy=y-4*u*(1-u)*r*(.18+.75*noise(id+2.73))
+      let size=(.7+noise(id+3.14)*2.2)*(1-.76*u)
+      oval(xx,yy,size,size*1.42,'#f82f3f','#9a0d2d',.54,-side*(.8-u))
+      if(size>1.33)oval(xx-.28*size,yy-.56*size,.4*size,.58*size,'#ffcdbb')
+   }
+}
+function poolTop(side){return BOTTOM-game.pool[side]/L*11}
+function basin(side,fore){
+   const lvl=game.pool[side]/L;if(lvl<=0)return
+   let centerX=PX[side],centerY=poolTop(side),t=clock
+   let pulses=[]
+   for(const e of fx){
+      const u=game.time-e.t
+      if(u<0||u>=1.24)continue
+      if(e.type==='empty'&&!e.spent&&game.cups[e.id].side===side)pulses.push([X[e.id]-centerX,u,e.id===3?22:14])
+      if(e.type==='quake'&&side&&e.amount)pulses.push([0,u,25])
+   }
+   const inlets=[]
+   if(side?game.warn:game.split){
+      if(side)inlets.push(-110,110)
+      else {if(game.cups[1].full&&!game.cups[1].sub)inlets.push(-220,0);if(game.cups[2].full&&!game.cups[2].sub)inlets.push(0,220)}
+   }
+   g.save()
+   g.beginPath();g.roundRect(centerX-276,230,552,563,[25,25,24,24]);g.clip()
+   let a=[],b=[]
+   for(let x=-276;x<=276;x+=4){
+      const edge=1-(x/276)**2
+      let f=sin(x*.031-t*4)*1.15+cos(x*.074+t*4.5)*.67+sin(x*.011+t*2)*1.42
+      for(const [dx,u,v] of pulses){
+         let dist=abs(x-dx)
+         let crest=u*410
+         f+=v*exp(-u*2.4)*cos((dist-crest)*.048)*exp(-(((dist-crest)/90)**2))
+         f+=v*.34*exp(-u*2.8)*sin(x*.035+u*13)
+      }
+      for(const dx of inlets){
+         let dist=abs(x-dx)
+         f+=2.87*cos(dist*.24-15*t)*exp(-dist*.016)
+      }
+      const yy=centerY+f*clamp(lvl*.8)
+      a.push([centerX+x,yy-4*edge]);b.push([centerX+x,yy+4*edge])
+   }
+   if(!fore){
+     poly([...a,[centerX+276,796],[centerX-276,796]],grad(0,centerY,0,796,'#ba142ecd','#7f0c2adb','#480922da','#29061cc0'))
+     // Golden caustics cast down the two walls. At depth the reflections
+     // break up into dark bands, exposing the submerged progress rings.
+     const depth=BOTTOM-centerY
+     for(let s of [-1,1]){
+       glow(centerX+s*251,centerY+depth*.52,23,'#fa3738',.31,depth*.55)
+       glow(centerX+s*195,centerY+depth*.52,47,'#fe7846',.09,depth*.58)
+       for(let j=0;j<5;j++){
+         let tx=centerX+s*(251+j*3.7)
+         let pts=[]
+         for(let k=0;k<=15;k++)pts.push([tx+s*2*sin(t*2.2+k*.54+j*.17),mix(centerY+1,787,k/15)])
+         rail(pts,j%2?'#38042168':'#fb977823',2.5)
+       }
+     }
+     // Deep, slow eddies below the meniscus
+     for(let i=0;i<17;i++){
+       let x=centerX+486*noise(23+.721*i)-243+14*sin(.73*t+i),y=mix(centerY,788,noise(.74*i))
+       glow(x,y,39+noise(i)*49,i%2?'#390522':'#bf2336',.28,15+noise(i+.1)*32)
+     }
+     for(let i=0;i<44;i++){
+       const r=noise(51.12*i+.277),q=(t*(.12+r*.09)+noise(i+.111))%1
+       let x=centerX+520*noise(i+938)-260+5*sin(i+t*3)
+       let y=mix(789,centerY,q)
+       oval(x,y,.52+2*r,.77+r*2.24,'#4709214a',col('#ff937d',.39*q),.86)
+     }
+     poly([...a,...b.slice().reverse()],grad(0,centerY-7,0,centerY+7,'#fd4d47','#ba0c33','#70051d'))
+     rail(a,'#ef796d',1.5)
+     rail(b,'#8a1728',1.6)
+   } else {
+     poly([...b,[centerX+276,796],[centerX-276,796]],grad(0,centerY,0,796,'#8e05292b','#80022909','#32092519'))
+     rail(b,'#ec303fba',2.4)
+     for(let i=0;i<17;i++){
+        let r=round(126*noise(i+.358)+4*sin(i+.89*t)+5)
+        rail(b.slice(r,r+2+i%5),'#ff9280',.75+(i%3)*.42)
+     }
+     for(const dx of inlets)flecks(centerX+dx,centerY,20,10,dx*.23,t)
+     const x=centerX+(side?252:-252)
+     oval(x,centerY,7,4,'#f73937','#ffbc84',1)
+     pointLight(x,centerY,'#fd342c',.81,8)
+   }
+   g.restore()
+}
+
+
+function level(id){
+   const h=id===3?104:49, c=game.cups[id]
+   return Y[id]+mix(h-7,-h,c.v/c.cap)
+}
+function glassContents(id){
+   const x=X[id],y=Y[id],h=id===3?104:49
+   const c=game.cups[id],y0=level(id),v=c.v/c.cap, t=clock
+   const live=id===0||id===3||game.split
+   if(v<.0001)return
+   g.save()
+   g.translate(x,y)
+   g.beginPath();g.moveTo(-50,-h-4);g.lineTo(50,-h-4);g.lineTo(46,-h+28);g.lineTo(41,h-24)
+   g.quadraticCurveTo(43,h-2,26,h-3);g.lineTo(-26,h-3);g.quadraticCurveTo(-43,h-2,-41,h-24);g.lineTo(-46,-h+28);g.closePath()
+   g.clip()
+   const H=y0-y
+   const lead=[],back=[]
+   const kick=age('quake')
+   for(let i=-50;i<=50;i+=2){
+      const droop=1-i*i/2500
+      let sc=1.1
+      if(!live)sc=.38
+      if(c.full)sc=1.8
+      let height=(sin(i*.15+t*8)*.59+sin(i*.24-t*6.5)*.54+sin(i*.07+t*8.3))*sc
+      if(id===3 && kick<1.2)height+=17*exp(-4*kick)*sin(19*kick+i*.052)
+      if(live&&!c.full&&!c.sub)height+=exp(-((i/10)**2))*4
+      lead.push([i,H+6*droop+height]);back.push([i,H-4*droop+height])
+   }
+   const red=grad(0,H,0,h,'#ff3741','#d60922','#a2051c','#6c0820','#d30522')
+   poly([...back,[53,h],[-53,h]],red)
+   rect(-52,H+6,104,h-H,grad(-50,0,50,0,'#30061acc','#ff703426','#ff515733','#63061a1f','#32021cd2'))
+   glow(-24,H+22,42,'#ff4d1e',.48,54)
+   for(let k=0;k<12;k++){
+     const f=(noise(k+.4)+clock*(.4+.13*noise(k)))%1
+     const yy=mix(h,H+2,f)
+     const r=.64+noise(k+.281)*1.43
+     oval((noise(k+.392)*2-1)*40+2*sin(clock*3+k*3),yy,r,r*1.2,'#831125','#ffae8688',.72)
+   }
+   poly(back.concat(lead.slice().reverse()),grad(0,H-7,0,H+9,'#ffb185','#f52531','#d20021'))
+   rail(lead,'#ff715c',1.66);rail(back,'#ffa97d',2)
+   rail(lead.slice(4,14),'#ffe2ab',1.27)
+   g.restore()
+   if(live&&!c.sub)flecks(x,y0-1,c.full?28:16,c.full?14:7,id+.31,clock)
+}
+function aurora(id){
+   const c=game.cups[id],x=X[id],y=Y[id],t=clock,hue=OPEN[id]
+   const active=c.full&&(id!==3||game.warn)
+   let alive=game.mode==='play'
+   const accent=active&&alive
+   const beat=sin(t*6+id*.71)*.5+.5
+   if(accent){
+       glow(x,y,115,hue,.22+.12*beat,id===3?172:112)
+       glow(x,y,90,id===3?'#ff0800':hue,.42,id===3?145:88)
+       for(let j=0;j<17;j++){
+         let a=TAU*noise(j+.3*id+1.8)
+         let f=(t*.54+noise(j+.8))%1
+         let radius=58+f*38
+         let x1=x+cos(a)*radius,y1=y+sin(a)*(id===3?radius*1.77:radius)
+         oval(x1,y1,1+noise(j)*.85,1.1+noise(j)*.94,col(hue,sin(f*PI)))
+       }
+       if(id===2)for(let j=0;j<2;j++){
+          let v=(t*1.41+.5*j)%1
+          oval(x,y,62+v*41,59+v*36,null,col(hue,(1-v)*.76),1.52)
+       }
+   }else glow(x,y,98,'#070511',.6,id===3?155:106)
+   if(id===0) {
+      g.save()
+      g.globalAlpha=.48
+      center('cog',x,y,1.0,.38*sin(PI*c.v/c.cap))
+      g.restore()
+   }
+   if(id===3) hammerHalo()
+   if(pointer.cup===id && alive && id<3){
+       glow(x,y,98,hue,.33)
+       for(const s of [-1,1])for(const k of [-1,1]){
+          const ax=x+s*70,ay=y+k*67
+          rail([[ax-s*13,ay],[ax,ay],[ax,ay-k*13]],hue,2)
+       }
+   }
+   center('cup'+id+'b',x,y)
+}
+function cupFace(id){
+   const x=X[id],y=Y[id],h=id===3?104:49,c=game.cups[id]
+   let t=clock,tap=age('tap',id),used=age('empty',id)
+   let offset=c.full?1.6*sin(t*4.7):-1.1
+   const shown=c.full&&game.mode==='play'
+   const hue=OPEN[id], lit=.63+.37*sin(6.4*t+id)
+   g.save()
+   g.translate(0,tap<.31?-sin(38*tap)*exp(-tap*10)*6:0)
+   center('cup'+id+'f',x,y)
+   if(id===0){
+      const pressure=c.v/c.cap
+      const u=age('empty',0)
+      const tilt=1.74-1.48*Math.max(ease((pressure-.9)*10),1-ease(u/.12))
+      for(const s of [-1,1]){
+         g.save()
+         g.translate(x+s*48,y-43);g.scale(s,1);g.rotate(tilt)
+         center('valve',0,0)
+         g.restore()
+         pointLight(x+s*48,y-41,ICE,.09+pressure*.58,9)
+      }
+   }
+   if(shown){
+      g.save();g.globalCompositeOperation='lighter'
+      glow(x,y-h+3,74,hue,.22+.16*lit,23)
+      oval(x,y-h+1,57,8,null,col(hue,.51+.33*lit),1.5+lit*.83)
+      glow(x,y+h-4,47,hue,.19,19)
+      for(let s of [-1,1]){
+         glow(x+s*47,y,14,hue,.18,h*.95)
+         glint(x+s*48,y-h+5,4+lit*6,hue,.92)
+         if(id!==3){
+            // A pair of inward-pointing luminous catches, absent until full.
+            let xx=x+s*((id===0?89:85)+3*sin(t*5))
+            poly([[xx+s*6,y-12],[xx-s*5,y],[xx+s*6,y+12],[xx+s*1,y]],hue)
+         }
+      }
+      g.restore()
+   }
+   let spin=id===1?.57:id===2?-.24:0
+   let w=id===1?.99:id===0?.88:1
+   if(id===2&&shown)spin+=sin(t*34)*.088
+   if(id===3){
+      offset=game.warn?-10*ease(1-game.warn/1.5)+sin(t*23)*1.7:sin(t*2.8)*1
+      if(used<.57)offset+=20*exp(-6.2*used)*cos(20*used)
+   }
+   const bump=used<.51?exp(-10*used):0
+   if(id===0&&shown)offset-=1
+   glow(x,y,40,'#100211',.63,id===3?91:42)
+   center('icon'+id,x,y+offset,w*(1+.12*bump),spin)
+   if(shown)glint(x+(id===3?-30:-12),y+(id===3?-43:-19)+offset,4+lit*5,PALE,lit)
+   if(used<.5)glow(x,y,75,hue,bump*.89)
+   if(tap<.28){
+      oval(x,y,40+tap*90,40+tap*90,null,col('#ffe6c1',.94-tap*3.2),2)
+   }
+   if(c.sub){
+      const rad=id===3?121:66
+      oval(x,y,62,rad,null,'#32152d',6)
+      g.beginPath();g.ellipse(x,y,62,rad,0,-HALF,-HALF+TAU*c.v/c.cap)
+      stroke('#ffbd62',5.1)
+      const a=-HALF+TAU*c.v/c.cap
+      glint(x+cos(a)*62,y+sin(a)*rad,7,PALE)
+      if(!c.full){
+         for(let j=0;j<7;j++){
+            let u=(t*.8+j/7)%1
+            oval(x+sin(j*7+.52*u)*34,y+rad+34*(1-u),2.7-u,4.5-u,'#ffcf77')
+         }
+      }
+   }
+   g.restore()
+}
+function liquid(side){
+   const parts=side?[3]:[0,1,2]
+   let x=PX[side],end=poolTop(side),pre=game.mode==='ready'
+   const t=clock
+   basin(side,false)
+   for(const i of parts)aurora(i)
+   const feed=side?3:0,c=game.cups[feed]
+   if(game.blood[side]>0||pre){
+      bloodStream(x,248,x,c.sub?end:level(feed),2,.2,false,pre)
+      if((c.full&&!c.sub)||pre){
+         for(const s of [-1,1]){
+            const id=s<0?1:2
+            let dest=side||game.cups[id].sub?end:level(id)
+            bloodStream(x+s*43,351,x+s*110,dest,1,1.7+.8*s,false,pre)
+            if(!side&&((game.cups[id].full&&!game.cups[id].sub)||pre)){
+               for(const q of [-1,1]){
+                  bloodStream(X[id]+q*41,571,X[id]+q*110,end,.5,2.7+.8*q,false,pre)
+               }
+            }
+         }
+      }
+   }
+   for(const i of parts)glassContents(i)
+   for(const i of parts)cupFace(i)
+   if(!side&&age('empty',0)<.25){
+      const u=age('empty',0)/.25
+      for(const s of [-1,1]){
+         let dest=game.cups[s===-1?1:2].sub?end:level(s===-1?1:2)
+         if(dest<392)continue
+         g.save()
+         g.globalAlpha=1-u
+         for(let k=0;k<16;k++){
+            let p=(.5+noise(41.13*k+s)*.5)
+            const ax=x+s*(109+5*sin(k+u*4))
+            const yy=388+(dest-388)*(u*u+noise(k+.47)*(1-u*u))
+            oval(ax,yy,3.8*p,5.6*p,'#eb1436','#650b26',.65)
+            oval(ax-.7,yy-1.5,.68,1.51,'#ffd9b4')
+         }
+         g.restore()
+      }
+   }
+   // Dispatch the expelled blood into the environment, never double-count
+   // re-used fluid. A longer splash does not hold up the simulation.
+   for(const e of fx){
+      let d=game.time-e.t
+      if(e.type==='empty'&&!e.spent&&game.cups[e.id].side===side&&d<.49){
+         let from=Y[e.id]+(e.id===3?117:63)
+         let a=mix(from,end,ease((d-.13)/.31)),b=mix(from,end,ease(d/.19))
+         if(b>a)bloodStream(X[e.id],a,X[e.id],b,4,d)
+         if(d<.40)flecks(X[e.id],end,53*(1-d/.55),24,3.6,t)
+      }
+      if(e.type==='quake'&&side&&e.amount&&d<.56){
+         for(let s of [-1,1]){
+             const u=ease(d/.41)
+             const v=ease((d-.18)/.36)
+             bloodStream(x+s*(41+122*v),370+v*(end-370),x+s*(41+122*u),370+u*(end-370),2,4.15+.91*s)
+         }
+      }
+   }
+   basin(side,true)
+}

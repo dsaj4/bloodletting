@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>暮祷 · 八轮试画</title>
+<style>
+* {box-sizing:border-box}
+:root{--line:#493328;--brass:#daa065;--text:#d5c7b4;--clear:#f5dbae}
+body{background:#0e0b0f;color:var(--text);font:14px/1.7 "Microsoft Yahei","PingFang SC",sans-serif;margin:0}
+main{width:min(100% - 64px,1470px);margin:auto;padding:18px 0}
+header,nav,.row,section,footer{display:flex;align-items:center}
+header,footer{justify-content:space-between}
+h1,h2{margin:0;color:var(--clear);font-family:SimSun,"Songti SC",serif;letter-spacing:.08em}
+h1{font-size:24px}
+h2{font-size:21px;margin:.35em 0}
+header div,small,footer,#desc{font-size:12px;letter-spacing:.06em;color:#bfa48d}
+header div,#folio{font:12px/1.4 Georgia,serif;color:var(--brass);letter-spacing:.22em}
+nav{margin:14px 0 17px;display:grid;grid-template-columns:repeat(8,1fr);border:solid var(--line);border-width:1px 0}
+button,a{color:var(--text);background:none;border:0;padding:6px 10px;cursor:pointer;font:inherit;text-decoration:none;white-space:nowrap;text-align:center}
+button{font-size:13px}
+nav a{padding:11px 5px;font-size:14px}
+nav span{font:13px Georgia,serif;color:#b5825a;margin-right:8px}
+button:hover,a:hover{color:var(--clear);background:#2d211d}
+[aria-current=page],[aria-pressed=true]{color:var(--clear);box-shadow:inset 0 -2px var(--brass);background:#38251d}
+section{align-items:flex-start;gap:30px}
+section>div{flex:1;min-width:0}
+aside{width:clamp(318px,26%,390px);position:sticky;top:18px}
+aside p{font-size:14px;line-height:1.75;margin:9px 0;color:#e5ceb3}
+.row{flex-wrap:wrap;gap:6px}
+#holder{padding:0;display:block;background:#08060a;position:relative}
+#holder img{display:block;margin:0 auto;width:100%;height:auto}
+#holder img.mono{filter:grayscale(1)}
+#holder img.paper{max-width:min(100%,max(620px,77dvh))}
+#views{margin-bottom:12px}
+#views button:first-child{margin-left:0}
+#tools{margin-bottom:9px}
+#versions{margin-right:auto}
+#desc{margin:10px 0 22px;line-height:1.9}
+#verdict{margin:12px 0 0;border-left:2px solid #be7548;background:#241819;color:#decdb9;padding:11px 15px}
+#verdict b{color:#ffc98e;font-weight:500;margin-right:12px}
+#verdict.lost{border-left-color:#d94631}
+dl{margin:16px 0}
+dt{font-weight:500;color:var(--brass);font-size:13px;margin-top:9px}
+dd{margin:3px 0 10px}
+footer{padding-top:10px;border-top:1px solid var(--line)}
+footer a,header a{color:var(--brass)}
+footer div{display:flex;flex-wrap:wrap}
+@media(max-width:1020px) {
+ main{width:calc(100% - 34px);padding-top:14px}
+ nav{grid-template-columns:repeat(4,1fr);margin:10px 0}
+ nav a{padding:8px 2px;font-size:13px}
+ section{display:block}
+ aside{width:100%;margin-bottom:16px;position:static}
+ #holder img.paper{max-width:100%}
+}
+@media(max-width:585px) {
+ main{width:calc(100% - 22px)}
+ h1{font-size:19px}header div{font-size:10px}
+ h2{font-size:20px}
+ header a{font-size:12px;padding:3px}
+ nav span{font-size:11px;margin-right:5px}
+ button{padding:7px 5px;font-size:12px}
+ #views,#versions{gap:3px}
+ #tools{gap:0}
+ footer{display:block}
+}
+</style>
+<main>
+  <header>
+    <div>BLOODLETTING<h1>暮祷 · 八轮试画</h1></div>
+    <a href="../index.html">打开候选回放 ↗</a>
+  </header>
+  <nav id="rounds" aria-label="选择轮次"></nav>
+  <section>
+    <div>
+      <div class="row" id="views"></div>
+      <div class="row" id="tools">
+        <div class="row" id="versions"></div>
+        <button aria-pressed="false" id="gray">灰度</button>
+      </div>
+      <a id="holder" target="_blank" rel="noopener"><img id="image" alt=""></a>
+      <p id="desc"></p>
+    </div>
+    <aside>
+      <div id="folio"></div>
+      <h2 id="title"></h2>
+      <p id="idea"></p>
+      <dl id="notes"></dl>
+      <div id="verdict"></div>
+    </aside>
+  </section>
+  <footer>
+    <span>← → 切换轮次　·　点击画面看原图</span>
+    <div><a href="r8/pair-duel.png">整桌对照</a><a href="../play/seventh.html">第七稿</a><a href="../index.html">第八稿</a></div>
+  </footer>
+</main>
+<script>
+const rounds=[{"n":1,"title":"把对手藏进暗龛","previous":0,"idea":"假设弯曲的拱肋能在双心背后围出两片亮区，给桌沿和伸进来的手留出前后距离。","critique":[["风格与暗场","左右拱肋在上角曲成指节，中间的铜尖与桌沿刻线呼应。烛火留在袖口后面，暗处像有东西抓住了拱顶。"],["主次与材质","手、瓶、后墙已能分开。转为灰度，两圈亮白瓶口和右瓶的灰掌仍压过心肌，红色中缝显得平直。"],["器物与血路","竖罐下两条支路仍细，白盾是下半桌最先亮起的块面。"],["动态与统一","4.04 秒左手没有被拱肋切断。2.11 秒召物上方有空隙，阵与玻璃仍像两套笔触。"]],"pick":"保留","reason":"保留纵深与暗角，接下来先改瓶壁。"},{"n":2,"title":"把反光移到厚壁","previous":1,"idea":"假设内外两道曲面能让侧壁折出亮带，给瓶口与器物前方留出暗面。","critique":[["风格与暗场","瓶唇白圈断开，成束的黑箍咬住内沿，右瓶掌印压进左肩的污层。"],["主次与材质","能从口沿看进黑腔，肩侧有两道转折。灰度缩图里下缘却与桌面相连，像一只铁匣。"],["器物与血路","右侧横罐的左出口不再挤在手印里。左侧竖罐至铃杯的血丝仍偏细。"],["动态与统一","4.04 秒手下的瓶唇安静下来，1.65 秒骨尖仍从右心外露。浮盾的淡边与偏黑瓶脚之间反差过大。"]],"pick":"部分保留","reason":"保留双层玻璃和较轻的掌印，放弃整条压黑的瓶底。"},{"n":3,"title":"让心肌与血珠吃到光","previous":2,"idea":"假设刻痕随悬心一起收缩，活血只在转弯和珠头闪亮，视线会从心尖顺着血路往下走。","critique":[["风格与暗场","心肌出现向下收的黑沟和断续朱红刻面，金属束带只在转折处见光。"],["主次与材质","两颗心从同色暗墙里抬起，瓶底重新出现短弧。2.51 秒近看，心冠橙红连成一块，略热。"],["器物与血路","0.94 至 1.64 秒能分辨竖罐两肩的红珠逐渐拉长。4.92 秒铃杯外沿已出现第二层下滴。"],["动态与统一","4.04 秒指腹、心尖和链环各有边界。1.65 秒骨刺中段被心肌挡住，前后两截和新的黑沟方向不同。"]],"pick":"保留","reason":"让心部刻线成为器物的笔触参照，后续收敛橙色。"},{"n":4,"title":"让格子长出支架","previous":3,"idea":"假设把五行五列压成后壁凹龛，用从后方伸来的铜叉托杯，正面占格和侧面承重可以同时成立。","critique":[["风格与暗场","暗拱与上方龛顶同形，原来发白的十字收进铜框。右瓶的空列第一次像有深度的空位。"],["主次与材质","35° 去壳图可以从杯座沿铜叉找到后壁，底板与背板也有明确折角。正面几只杯右边却长出相似的高把手。"],["器物与血路","6.21 秒盾杯口仍能接到两股血，窄喙杯和盾杯旁的弯托太像，角钉靠近血珠时有点挤。"],["动态与统一","0.71 秒盾阵在背板上显形，杯身留在前面。2.11 秒召物没有被架脚横切。"]],"pick":"保留","reason":"以这轮为装配对照，下一轮降低侧臂，让杯子自己决定轮廓。"},{"n":5,"title":"六种杯身，骨爪失形","previous":4,"idea":"假设仅凭腹部截面、开口和悬件，就能在一格内分开六件器物。","critique":[["风格与暗场","窄喙、五铃、双牙和倒刺各有方向。高罐右腹出现一大块平滑红面，放在粗刻心肌下面像换了材料。"],["主次与材质","满杯与侧转图中能看见杯腔。第五列前方的暗筋却挡住骨节，只剩零散亮点。"],["器物与血路","缩图里左瓶右下角的骨爪成了一颗黑球。6.21 秒两股血仍进盾杯，无法弥补施法来源难找的问题。"],["动态与统一","2.11 秒橙阵和睁开的眼很醒目，回看起手前却难把它与这只杯联系起来。"]],"pick":"未入选","reason":"保留新网格供返工，比较基准退回 R4。"},{"n":6,"title":"把骨节从暗筋里分出来","previous":4,"idea":"假设让亮骨前移，暗筋退后，再沿杯腹刻出窄面，能恢复体积且不把每件器物都画成脸。","critique":[["风格与暗场","竖罐的金色划痕顺腹面下弯，铃下留出五段黑隙，隐约的肋骨感与悬心相接。"],["主次与材质","侧转空杯时，前排骨节受光、后排暗下。缩回原位，右下角不再只剩几个孤立白点。"],["器物与血路","6.21 秒能从五铃和双牙之间找到两股内流。纯黑剪影中骨爪仍近圆形，辨认要借助骨节明暗。"],["动态与统一","0.71 秒盾片起阵保持杯口可见。3.77 秒爪痕和瓶侧灰色旧划痕太接近，命中感偏轻。"]],"pick":"保留","reason":"重新纳入杯身与支架，下一轮处理受击与杯后起阵。"},{"n":7,"title":"同一种刻痕从杯后走到落点","previous":6,"idea":"假设让三种阵纹都使用拱顶的空心菱尖，用缺口、颜色和落点分开法术。","critique":[["风格与暗场","红、冷青、琥珀三套阵保留断笔和细黑缝。两心之间仍是一条偏平的红暗带。"],["主次与材质","0.71 秒青阵托出盾杯，盾面不被铺满。补上外铃短轴，39° 侧转时铃能接回杯腰。"],["器物与血路","1.65 秒红阵绕过獠牙杯，杯口与竖罐来流仍能分开。1.94 秒六角片之间能读到心尖。"],["动态与统一","2.51 秒只有接触处爆出短亮刺。2.11 秒琥珀阵压在桌上，3.77 秒暖爪痕已能从冷灰污痕中挑出。"]],"pick":"保留备选","reason":"若希望中缝更空，可独立运行这一稿核对。"},{"n":8,"title":"烛光止于两瓶之间","previous":7,"idea":"假设左暖右冷，远景只留尖影，把最亮的白交还给玻璃转折，就能同时保住暗场和两颗心的辨识度。","critique":[["风格与暗场","左侧像旧蜡，右侧偏冷灰。上方空心吊饰、两边枯枝与远处尖影分了三层，烛光止在桌面和袖口前。"],["主次与材质","心冠橙块缩小。灰度下可见肩上的断白、侧壁黑芯和压住桌面的短底边，瓶子恢复重量。中缝尖影比 R7 更吸睛。"],["器物与血路","6.21 秒红珠、暗托和五铃能够分开，双牙下方留有落滴空隙。384 像素下细流末端仍需要特写核对。"],["动态与统一","4.04 秒托心与暖光叠合，6.40 秒心尖下仍留空。2.11 秒召物背后留暗，2.51 秒薄盾亮点没有遮住搏动的心。"]],"pick":"建议送审","reason":"按八轮上限停止。优先看双心与瓶脚是否比 R7 更有分量，再判断是否保留中缝远影。"}];
+const $=id=>document.getElementById(id);
+const labels=['暗龛','厚壁','悬心','装配','失形','骨节','阵纹','烛光'];
+const plates={duel:'整桌',read:'缩图与灰度',action:'动态关键帧',rack0:'左瓶拆壳',rack1:'右瓶拆壳',cups:'六件剪影'};
+const guide={
+ duel:'护盾段 0.00 秒。留意心肌、口沿、掌印与瓶底四处的明暗次序。',
+ read:'从左到右看原稿、此前留稿和本轮。由上往下依次为彩色与灰度缩图、汇流、挂心、穿心和浮盾。',
+ action:'三列取景和时刻一致。前三排看 0.94、1.64、4.92 秒分流，随后看穿心、起盾、挡击和召物。',
+ rack0:'左侧为完整瓶体，右侧去掉瓶壳。两边均为 35° 侧转，检查杯底与背架的连接。',
+ rack1:'同一只右瓶的带壳与去壳视图。先看横罐底下的铜叉，再看两侧杯口与出口。',
+ cups:'上排满杯，中排空杯侧转，下排等比例剪影。第五列对照 R5 与 R6，单看轮廓依然接近圆球。'
+};
+function node(tag,value){const e=document.createElement(tag);e.textContent=value;return e}
+let active,view,version;
+function show(v) {
+ version=v;
+ const file='r'+v+'/'+view+'.png';
+ $('image').src=file;
+ $('image').alt='R'+v+' · '+plates[view];
+ $('holder').href=file;
+ $('image').classList.toggle('paper',view==='read'||view==='action');
+ for(const b of $('versions').children)b.setAttribute('aria-pressed',String(+b.dataset.n===v));
+ $('desc').textContent='R'+v+'　/　'+guide[view];
+}
+function select(id) {
+ view=id;
+ const {n,previous}=active;
+ for (const b of $('views').children)b.setAttribute('aria-pressed',String(b.dataset.id===id));
+ const options=new Map();
+ if(id==='duel') options.set(0,'原稿');
+ if(id==='duel' && previous>0)options.set(previous,'此前留稿');
+ if(id.startsWith('rack') && previous>=4)options.set(previous,'此前留稿');
+ if(id==='cups' && n>5)options.set(n===6?5:previous,n===6?'未入选':'此前留稿');
+ if(id!=='read'&&id!=='action')options.set(n,'本轮');
+ if(id==='cups'&&n===5)options.set(6,'返工后');
+ $('versions').replaceChildren(...[...options].map(([v,name])=>{
+    const b=node('button',name+' R'+v);b.dataset.n=v;b.onclick=()=>show(v);return b;
+ }));
+ if(!options.size)$('versions').append(node('small','原稿 R0　 /　 留稿 R'+previous+'　 /　 本轮 R'+n));
+ show(n);
+}
+function loadRound() {
+  const n=Number(location.hash.slice(1));
+  active=rounds[n-1]||rounds[7];
+  const r=active;
+  for(const [i,a] of [...$('rounds').children].entries()) {
+    if(i+1===r.n)a.setAttribute('aria-current','page');
+    else a.removeAttribute('aria-current');
+  }
+  $('folio').textContent='R0'+r.n+'　/　08';
+  $('title').textContent=r.title;
+  $('idea').textContent=r.idea;
+  $('notes').replaceChildren(...r.critique.flatMap(([k,v])=>[node('dt',k),node('dd',v)]));
+  $('verdict').replaceChildren(node('b',r.pick),document.createTextNode(r.reason));
+  $('verdict').classList.toggle('lost',r.n===5);
+  const okay=id=>id==='cups'?r.n>4:id.startsWith('rack')?r.n>3:true;
+  $('views').replaceChildren(...Object.keys(plates).filter(okay).map(id=>{
+    const b=node('button',plates[id]);b.dataset.id=id;b.onclick=()=>select(id);return b;
+  }));
+  select(r.n===5||r.n===6?'cups':r.n===7?'action':r.n===4?'rack0':'duel');
+  window.scrollTo(0,0);
+}
+$('rounds').replaceChildren(...labels.map((label,i)=>{
+  const a=node('a',label);a.href='#'+(i+1);a.prepend(node('span','0'+(i+1)));return a;
+}));
+$('gray').onclick=()=>{$('gray').setAttribute('aria-pressed',String($('image').classList.toggle('mono')))};
+window.addEventListener('hashchange',loadRound);
+window.addEventListener('keydown',ev=>{
+  if(ev.ctrlKey||ev.metaKey||ev.altKey)return;
+  if(ev.key==='ArrowLeft'&&active.n>1)location.hash=active.n-1;
+  if(ev.key==='ArrowRight'&&active.n<8)location.hash=active.n+1;
+});
+loadRound();
+</script>
+</html>

@@ -1,0 +1,72 @@
+{
+  "receipt": {
+    "id": "B03-R05-S06-D01-A01",
+    "commonId": "82e415b81215d162e1205dc88bf8be5c76e7291e2fe544ac7e428c458a1de3bf",
+    "inputId": "8eaa5f069c9a4fe441117e11210252e980270869e4aea9b5f66397b577c392cf",
+    "mode": "interactive",
+    "status": "submitted",
+    "owner": "B03-R05-S06-D01-A01",
+    "actualInputs": "BRIEF.txt、input 里的总纲、S06 风格、规则、器件条目与 events.json",
+    "commands": "直接打开 src/index.html，或双击 build/start.cmd。",
+    "environment": "Windows 本机 Microsoft Edge，HTML Canvas 2D、原生 JavaScript 与 Web Audio。高斯点云、像素器物与音色均由源程序生成。",
+    "minutes": 23,
+    "observations": [],
+    "limitations": "漫顶可显示溢出量。rule-05 的漫顶增速与额外失血系数待标定，切片沿用本题的 2 L/s。",
+    "entry": "src/index.html",
+    "files": [
+      "src/index.html",
+      "src/monitor.css",
+      "src/hydro-match.js",
+      "src/splat.js",
+      "src/instrument.js",
+      "src/monitor.js",
+      "build/start.cmd",
+      "evidence/preview.png"
+    ],
+    "preview": "evidence/preview.png",
+    "failure": ""
+  },
+  "files": [
+    {
+      "name": "src/index.html",
+      "digest": "ef02715ccc3555c69f85ad5d66102dd54dac82a60ed2349bc11424c901560e99",
+      "size": 1267
+    },
+    {
+      "name": "src/monitor.css",
+      "digest": "6d04a7f3e1b7d1934364ae2fa6d61f33b39a361998a4c6d15db356363b21ae64",
+      "size": 2279
+    },
+    {
+      "name": "src/hydro-match.js",
+      "digest": "2470babe116877aea5e8947e5fea426f1856ebf3f1c7f00e6733fdf446f92661",
+      "size": 7930
+    },
+    {
+      "name": "src/splat.js",
+      "digest": "8171c98a3217a0cf93223d761b359b2ff967209803bbf442036d0289797f497b",
+      "size": 11596
+    },
+    {
+      "name": "src/instrument.js",
+      "digest": "1b6236f08f300dcac9d65ff911d58f0ce8bfde1df2207df79bfa862dffd88d07",
+      "size": 25347
+    },
+    {
+      "name": "src/monitor.js",
+      "digest": "932e7eb95f7d9ae4a8a19e46bd2a4a7c7c2428471fe7f8632c763f6f15e86147",
+      "size": 27847
+    },
+    {
+      "name": "build/start.cmd",
+      "digest": "3b4bbb7024fdef92b72f151642f9032c6b8354ce4b57dd038a8405747cb02590",
+      "size": 46
+    },
+    {
+      "name": "evidence/preview.png",
+      "digest": "c7fb8e88cec5466f347c672e766ad70c3f06b194ee7e0ce778043d82ca7cd350",
+      "size": 451715
+    }
+  ],
+  "collectedAt": "2026-12-12T08:47:29.160Z"
+}

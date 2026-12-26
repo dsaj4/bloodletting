@@ -1,0 +1,993 @@
+'use strict';
+
+const Apparatus = (() => {
+  const W = 1440;
+  const H = 810;
+  const CELL = 58;
+  const TOP = 269;
+  const BOTTOM = TOP + 5 * CELL;
+  const HEART_Y = 167;
+  const INLET_Y = 228;
+  const TAU = Math.PI * 2;
+  const ROOMS = {
+    player: { x: 461, light: '126,197,188', metal: '180,196,185', side: -1 },
+    enemy: { x: 979, light: '222,157,114', metal: '200,174,146', side: 1 },
+  };
+  const TINTS = {
+    shield: { rgb: '169,233,220', fluid: [.94, .30, .31], rim: '#c8eee0' },
+    blade: { rgb: '255,145,117', fluid: [1, .31, .24], rim: '#ffc6a6' },
+    bell: { rgb: '197,167,253', fluid: [.79, .34, .56], rim: '#dbc7f9' },
+    hammer: { rgb: '255,166,105', fluid: [1, .38, .18], rim: '#ffd2a2' },
+  };
+
+  function rgba(rgb, alpha) { return 'rgba(' + rgb + ',' + alpha + ')'; }
+  function clamp(x, lo = 0, hi = 1) { return Math.min(hi, Math.max(lo, x)); }
+  function blend(a, b, s) { return a + (b - a) * s; }
+  function pulse(t) { return .5 + .5 * Math.sin(t); }
+  function curve(a, b, c, d, t) {
+    const u = 1 - t;
+    return [u ** 3 * a[0] + 3 * u ** 2 * t * b[0] + 3 * u * t ** 2 * c[0] + t ** 3 * d[0],
+      u ** 3 * a[1] + 3 * u ** 2 * t * b[1] + 3 * u * t ** 2 * c[1] + t ** 3 * d[1]];
+  }
+
+  function polygon(ctx, points, fill, stroke, width = 1) {
+    ctx.beginPath();
+    ctx.moveTo(...points[0]);
+    for (let i = 1; i < points.length; i++) ctx.lineTo(...points[i]);
+    ctx.closePath();
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = width; ctx.stroke(); }
+  }
+
+  function line(ctx, points, color, width = 1) {
+    ctx.beginPath();
+    ctx.moveTo(...points[0]);
+    for (let i = 1; i < points.length; i++) ctx.lineTo(...points[i]);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.stroke();
+  }
+
+  function ellipse(ctx, x, y, rx, ry, fill, stroke, width = 1, angle = 0) {
+    if (rx <= 0 || ry <= 0) return;
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, angle, 0, TAU);
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = width; ctx.stroke(); }
+  }
+
+  function arc(ctx, x, y, rx, ry, start, end, stroke, width = 1, angle = 0) {
+    if (rx <= 0 || ry <= 0 || end - start < .003) return;
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, angle, start, end);
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = width;
+    ctx.stroke();
+  }
+
+  function wash(ctx, x, y, rx, ry, rgb, alpha, soft = .27) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(rx, ry);
+    const light = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    light.addColorStop(0, rgba(rgb, alpha));
+    light.addColorStop(.44, rgba(rgb, alpha * soft));
+    light.addColorStop(1, rgba(rgb, 0));
+    ellipse(ctx, 0, 0, 1, 1, light);
+    ctx.restore();
+  }
+
+  function gradient(ctx, a, b, stops) {
+    const brush = ctx.createLinearGradient(...a, ...b);
+    for (const [point, color] of stops) brush.addColorStop(point, color);
+    return brush;
+  }
+
+  function screw(ctx, x, y, r, hue) {
+    ellipse(ctx, x + .8, y + 1, r + 1.8, r + 1.8, '#070c0ed9');
+    ellipse(ctx, x, y, r, r, gradient(ctx, [x, y - r], [x, y + r],
+      [[0, rgba(hue, .58)], [.45, '#343c3b'], [1, '#111819']]), rgba(hue, .36), .75);
+    line(ctx, [[x - r * .47, y + r * .47], [x + r * .47, y - r * .47]], '#12191a', 1.12);
+  }
+
+  function columnX(room, column) { return room.x + (column - 2) * CELL; }
+  function vesselBounds(room, vessel) {
+    const w = vessel.id === 'hammer' ? 70 : 60;
+    const x = columnX(room, vessel.x);
+    const y = TOP + vessel.y * CELL + 6;
+    return { x: x - w / 2, y, w, h: vessel.h * CELL - 10, cx: x, cy: y + (vessel.h * CELL - 10) / 2 };
+  }
+
+  function bottleShape(cx, ox = 0, oy = 0) {
+    const x = cx + ox;
+    const p = new Path2D();
+    p.moveTo(x - 36, 232 + oy);
+    p.lineTo(x + 36, 232 + oy);
+    p.quadraticCurveTo(x + 51, 251 + oy, x + 142, 254 + oy);
+    p.quadraticCurveTo(x + 162, 255 + oy, x + 163, 277 + oy);
+    p.lineTo(x + 163, 548 + oy);
+    p.quadraticCurveTo(x + 162, 569 + oy, x + 143, 574 + oy);
+    p.quadraticCurveTo(x, 588 + oy, x - 143, 574 + oy);
+    p.quadraticCurveTo(x - 162, 569 + oy, x - 163, 548 + oy);
+    p.lineTo(x - 163, 277 + oy);
+    p.quadraticCurveTo(x - 162, 255 + oy, x - 142, 254 + oy);
+    p.quadraticCurveTo(x - 51, 251 + oy, x - 36, 232 + oy);
+    p.closePath();
+    return p;
+  }
+
+  function drawChamber(ctx, room) {
+    const { x: cx, light, metal } = room;
+    wash(ctx, cx, 449, 218, 216, light, .16);
+    wash(ctx, cx + 17, 625, 282, 32, '0,0,0', .66);
+    wash(ctx, cx, 611, 219, 25, light, .20);
+
+    // Hanging yoke and the part of the iron cradle behind the glass.
+    const beam = gradient(ctx, [cx - 180, 0], [cx + 180, 0],
+      [[0, '#111919'], [.16, '#394247'], [.23, '#1a2427'], [.80, '#20282a'], [.88, '#3f4641'], [1, '#1b2221']]);
+    const frame = new Path2D();
+    frame.moveTo(cx - 179, 592);
+    frame.lineTo(cx - 179, 270);
+    frame.quadraticCurveTo(cx - 178, 170, cx - 57, 132);
+    frame.lineTo(cx - 41, 126);
+    frame.moveTo(cx + 179, 592);
+    frame.lineTo(cx + 179, 270);
+    frame.quadraticCurveTo(cx + 178, 170, cx + 57, 132);
+    frame.lineTo(cx + 41, 126);
+    ctx.strokeStyle = '#090e10';
+    ctx.lineWidth = 18;
+    ctx.stroke(frame);
+    ctx.strokeStyle = beam;
+    ctx.lineWidth = 11;
+    ctx.stroke(frame);
+    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = rgba(light, .34);
+    ctx.stroke(frame);
+
+    const haloX = cx + 2;
+    wash(ctx, haloX, HEART_Y - 8, 116, 100, light, .11);
+    ellipse(ctx, haloX, HEART_Y - 6, 87, 72, '#17202172', rgba(metal, .15), 1);
+    arc(ctx, haloX, HEART_Y - 6, 87, 72, 3.45, 5.72, rgba(metal, .30), 1.2);
+    arc(ctx, haloX, HEART_Y - 6, 94, 79, 1.72, 2.72, rgba(metal, .24), 1.2);
+    for (let i = 0; i < 24; i++) {
+      const angle = i / 24 * TAU;
+      const s = Math.sin(angle);
+      const c = Math.cos(angle);
+      const len = i % 6 === 0 ? 6 : 2.8;
+      line(ctx, [[haloX + c * 90, HEART_Y - 6 + s * 74],
+        [haloX + c * (90 + len), HEART_Y - 6 + s * (74 + len)]], rgba(metal, i % 6 ? .17 : .48), 1);
+    }
+    const back = bottleShape(cx, 11, -8);
+    ctx.fillStyle = rgba(light, .065);
+    ctx.fill(back);
+    ctx.strokeStyle = rgba(light, .28);
+    ctx.lineWidth = 1.1;
+    ctx.stroke(back);
+
+    const glass = bottleShape(cx);
+    ctx.save();
+    ctx.clip(glass);
+    ctx.fillStyle = gradient(ctx, [cx - 165, 0], [cx + 167, 0], [
+      [0, '#0c1016b9'], [.043, rgba(light, .23)], [.105, '#111c2358'], [.22, rgba(light, .1)],
+      [.48, '#0e181c6e'], [.71, '#131a1e60'], [.88, rgba(light, .095)], [.975, rgba(light, .24)], [1, '#05090dc4'],
+    ]);
+    ctx.fillRect(cx - 169, 224, 338, 367);
+    wash(ctx, cx, 250, 144, 300, light, .095);
+    wash(ctx, cx + 46, 515, 148, 134, light, .105);
+    for (let i = 0; i <= 5; i++) {
+      const gx = cx - 145 + i * CELL;
+      const gy = TOP + i * CELL;
+      line(ctx, [[gx, TOP], [gx, BOTTOM]], rgba(light, i === 0 || i === 5 ? .16 : .11), 1);
+      line(ctx, [[cx - 145, gy], [cx + 145, gy]], rgba(light, i === 0 || i === 5 ? .18 : .12), 1);
+      for (let j = 0; j <= 5; j++) {
+        const sy = TOP + j * CELL;
+        line(ctx, [[gx - 3, sy], [gx + 3, sy]], rgba(light, .23));
+        line(ctx, [[gx, sy - 3], [gx, sy + 3]], rgba(light, .23));
+      }
+    }
+    ctx.restore();
+
+    polygon(ctx, [[cx - 178, 594], [cx + 178, 594], [cx + 196, 616], [cx - 196, 616]],
+      gradient(ctx, [0, 594], [0, 616], [[0, '#222b2d'], [.58, '#181f23'], [1, '#67605a']]),
+      rgba(metal, .38));
+    polygon(ctx, [[cx - 196, 616], [cx + 196, 616], [cx + 180, 631], [cx - 180, 631]],
+      gradient(ctx, [0, 616], [0, 631], [[0, '#353f40'], [.14, '#242d2e'], [.60, '#11171a'], [1, '#15191a']]), '#605e5177');
+    line(ctx, [[cx - 155, 623], [cx + 155, 623]], rgba(light, .36));
+    for (let j = -4; j <= 4; j++) {
+      const x = cx + j * 16;
+      line(ctx, [[x, 622], [x - 3, 626]], rgba(metal, .28), 1.25);
+    }
+    for (const side of [-1, 1]) {
+      screw(ctx, cx + side * 164, 614, 3.5, metal);
+      line(ctx, [[cx + side * 152, 609], [cx + side * 132, 609]], rgba(metal, .24));
+      line(ctx, [[cx + side * 168, 590], [cx + side * 151, 588]], rgba(metal, .35));
+      ctx.beginPath();
+      ctx.moveTo(cx + side * 181, 602);
+      ctx.bezierCurveTo(cx + side * 212, 631, cx + side * 207, 642, cx + side * 258, 649);
+      ctx.strokeStyle = '#090e11';
+      ctx.lineWidth = 6;
+      ctx.stroke();
+      ctx.strokeStyle = rgba(light, .25);
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+    }
+  }
+
+  function paintRear(ctx) {
+    ctx.fillStyle = gradient(ctx, [0, 0], [0, H], [
+      [0, '#101719'], [.15, '#151d21'], [.47, '#10171c'], [.72, '#10171b'], [1, '#0d1316'],
+    ]);
+    ctx.fillRect(0, 0, W, H);
+    wash(ctx, 444, 385, 552, 415, '55,104,109', .29);
+    wash(ctx, 1027, 368, 501, 416, '118,66,50', .21);
+    wash(ctx, 721, 380, 130, 325, '0,2,5', .61);
+    wash(ctx, 718, 596, 663, 153, '113,101,80', .11);
+
+    for (const x of [63, 261, 684, 756, 1179, 1377]) {
+      line(ctx, [[x, 103], [x, 643]], '#92a8a211');
+      line(ctx, [[x - 4, 111], [x - 4, 632]], '#060a0c7a', 2);
+    }
+    line(ctx, [[65, 104], [224, 104], [255, 131], [1185, 131], [1216, 104], [1375, 104]], '#a1aa971e');
+    line(ctx, [[66, 653], [229, 653], [257, 635], [1183, 635], [1211, 653], [1374, 653]], '#a5a4912f');
+    for (const x of [65, 1375]) for (const y of [104, 653]) {
+      line(ctx, [[x - 5, y], [x + 5, y]], '#aeb3a471');
+      line(ctx, [[x, y - 5], [x, y + 5]], '#aeb3a471');
+    }
+    for (let i = 0; i < 15; i++) {
+      const y = 555 + i * 7;
+      line(ctx, [[36, y], [1404, y]], rgba('145,157,134', .053 + i * .002));
+    }
+    for (let i = 0; i < 29; i++) {
+      const x = i * 57 - 81;
+      line(ctx, [[720 + (x - 720) * .71, 562], [x, 667]], '#82917d13');
+    }
+    // The middle seam doubles as a guide for reading the two transfer heights.
+    line(ctx, [[720, 104], [720, 667]], '#647e7825');
+    for (const y of [112, 187, 464, 510, 583, 653]) {
+      line(ctx, [[714, y], [726, y]], '#a6a78b38');
+      ellipse(ctx, 720, y, 1.4, 1.4, '#a6a78b5c');
+    }
+    for (const room of Object.values(ROOMS)) drawChamber(ctx, room);
+
+    const random = ChamberSplats.seeded(36128);
+    for (let i = 0; i < 22000; i++) {
+      const x = random() * W;
+      const y = random() * H;
+      ctx.fillStyle = i % 2 ? 'rgba(214,209,191,.022)' : 'rgba(0,0,0,.040)';
+      ctx.fillRect(x, y, .5 + random() * 1.8, .5 + random() * 1.2);
+    }
+  }
+
+  function drawHousingFront(ctx, room, side, time) {
+    const { x, light, metal } = room;
+    const shape = bottleShape(x);
+    ctx.save();
+    ctx.clip(shape);
+    ctx.fillStyle = gradient(ctx, [x - 168, 0], [x + 168, 0], [
+      [0, rgba(light, .35)], [.018, rgba(light, .03)], [.038, rgba(light, .18)], [.058, 'transparent'],
+      [.12, rgba(light, .06)], [.16, 'transparent'], [.82, 'transparent'], [.91, rgba(light, .06)],
+      [.95, 'transparent'], [.98, rgba(light, .31)], [1, rgba(light, .47)],
+    ]);
+    ctx.fillRect(x - 170, 231, 340, 350);
+    ctx.fillStyle = gradient(ctx, [0, 239], [0, 580], [
+      [0, rgba(light, .11)], [.14, 'transparent'], [.80, 'transparent'],
+      [.97, rgba(light, .11)], [1, rgba(light, .26)],
+    ]);
+    ctx.fillRect(x - 166, 228, 332, 358);
+
+    // Soft reflected strips are drawn into the thickened part of the vessel wall.
+    for (const sideOfGlass of [-1, 1]) {
+      const edge = x + sideOfGlass * 146;
+      polygon(ctx, [[edge, 273], [edge + sideOfGlass * 11, 267], [edge + sideOfGlass * 7, 531], [edge, 549]],
+        gradient(ctx, [0, 270], [0, 555], [
+          [0, rgba(light, .35)], [.19, rgba(light, .09)], [.55, rgba(light, .035)], [1, rgba(light, .24)],
+        ]));
+      line(ctx, [[edge + sideOfGlass * 7, 288], [edge + sideOfGlass * 7, 337]], rgba(light, .52), 1.25);
+      line(ctx, [[edge + sideOfGlass * 5, 373], [edge + sideOfGlass * 5, 521]], rgba(light, .18), 1);
+    }
+    ctx.restore();
+
+    ctx.strokeStyle = '#060b0c99';
+    ctx.lineWidth = 6;
+    ctx.stroke(shape);
+    ctx.strokeStyle = rgba(light, .73);
+    ctx.lineWidth = 1.6;
+    ctx.stroke(shape);
+    const bevel = bottleShape(x, -3, 3);
+    ctx.strokeStyle = rgba(light, .21);
+    ctx.lineWidth = 1;
+    ctx.stroke(bevel);
+
+    const collar = gradient(ctx, [0, 219], [0, 247],
+      [[0, '#778683'], [.2, '#2c3939'], [.4, '#566362'], [.5, '#171e20'], [.72, '#233136'], [1, '#0d1517']]);
+    polygon(ctx, [[x - 30, 221], [x + 30, 221], [x + 38, 226], [x + 38, 242],
+      [x + 28, 249], [x - 28, 249], [x - 38, 242], [x - 38, 226]], collar, rgba(light, .55));
+    ellipse(ctx, x, 225, 34, 6, '#141e22', rgba(light, .80), 1.2);
+    ellipse(ctx, x, 226, 14, 3.1, '#6c3339', rgba('237,121,110', .35), 1.7);
+    line(ctx, [[x - 34, 239], [x + 34, 239]], rgba(light, .36), 1.3);
+    line(ctx, [[x - 25, 248], [x + 25, 248]], rgba(light, .24));
+    for (const sideOfCollar of [-1, 1]) {
+      const xx = x + sideOfCollar * 27;
+      screw(ctx, xx, 234, 2.2, metal);
+      const outer = x + sideOfCollar * 163;
+      const latch = gradient(ctx, [outer - 9, 0], [outer + 9, 0],
+        [[0, '#142026'], [.36, '#4e5a57'], [.60, '#273237'], [1, '#11191c']]);
+      for (const y of [285, 533]) {
+        polygon(ctx, [[outer - 6, y - 11], [outer + 6, y - 11], [outer + 7, y - 6],
+          [outer + 7, y + 9], [outer - 7, y + 9], [outer - 7, y - 6]], latch, rgba(light, .26));
+        screw(ctx, outer, y - 1, 2.7, metal);
+      }
+    }
+
+    const scaleX = x + room.side * 131;
+    ctx.textAlign = room.side < 0 ? 'left' : 'right';
+    ctx.textBaseline = 'middle';
+    ctx.font = '10px Consolas, monospace';
+    for (let n = 0; n <= 25; n++) {
+      const y = BOTTOM - n * CELL / 5;
+      const long = n % 5 === 0;
+      line(ctx, [[scaleX, y], [scaleX + room.side * (long ? 8 : 4), y]], rgba(light, long ? .49 : .20), 1);
+      if (long && n > 0) {
+        ctx.fillStyle = rgba(metal, .69);
+        ctx.fillText(String(n * 2), scaleX - room.side * 7, y);
+      }
+    }
+    const waterline = BOTTOM - side.pool / 50 * (BOTTOM - TOP);
+    if (side.pool > .06) {
+      polygon(ctx, [[scaleX + room.side * 9, waterline], [scaleX + room.side * 15, waterline - 4],
+        [scaleX + room.side * 15, waterline + 4]], rgba('255,175,139', .72 + pulse(time * 4) * .18));
+    }
+
+    // Front plinth band. The tinted ridge makes the vessel appear seated in a deep groove.
+    const band = gradient(ctx, [0, 571], [0, 604], [
+      [0, '#5d625b'], [.08, '#252d31'], [.20, '#1a2327'], [.58, '#313d3c'], [.68, '#141d21'], [1, '#181f22'],
+    ]);
+    polygon(ctx, [[x - 154, 572], [x + 154, 572], [x + 172, 580], [x + 172, 594], [x + 156, 600],
+      [x - 156, 600], [x - 172, 594], [x - 172, 580]], band, rgba(light, .40));
+    line(ctx, [[x - 157, 580], [x + 157, 580]], rgba(light, .42));
+    line(ctx, [[x - 112, 594], [x + 112, 594]], rgba(light, .25));
+    line(ctx, [[x - 157, 588], [x - 139, 588]], rgba(light, .51));
+    line(ctx, [[x + 157, 588], [x + 139, 588]], rgba(light, .51));
+    screw(ctx, x - 126, 588, 3, metal);
+    screw(ctx, x + 126, 588, 3, metal);
+    for (let i = -2; i <= 2; i++) {
+      const lit = side.pool / 50 * 5 > i + 2;
+      const hue = lit ? light : '99,110,102';
+      ellipse(ctx, x + 18 * i, 587, 3.1, 2.0, rgba(hue, lit ? .95 : .25));
+      if (lit) wash(ctx, x + 18 * i, 587, 10, 7, hue, .52);
+    }
+  }
+
+  function poolLayers(ctx, room, side, time, impact) {
+    if (side.pool <= .01) return;
+    const cx = room.x;
+    const height = side.pool / 50 * (BOTTOM - TOP);
+    const y = BOTTOM - height;
+    const left = cx - 145;
+    const right = cx + 145;
+    const surface = [];
+    for (let i = 0; i <= 28; i++) {
+      const x = blend(left, right, i / 28);
+      const breath = Math.sin(time * 2.8 + i * .26) * Math.min(height, 5) * .20;
+      let wave = 0;
+      if (impact) {
+        const spread = Math.abs(x - impact.x) - impact.age * 193;
+        wave = Math.cos(spread * .10) * Math.exp(-Math.abs(spread) / 56)
+          * Math.min(height * .31, impact.strength) * (1 - impact.age);
+      }
+      surface.push([x, y + breath + wave]);
+    }
+    const pool = new Path2D();
+    pool.moveTo(...surface[0]);
+    for (const point of surface.slice(1)) pool.lineTo(...point);
+    pool.lineTo(right, BOTTOM);
+    pool.quadraticCurveTo(cx, BOTTOM + Math.min(9, height * .23), left, BOTTOM);
+    pool.closePath();
+    ctx.fillStyle = gradient(ctx, [0, y - 2], [0, BOTTOM + 8], [
+      [0, '#a6434c6b'], [.18, '#59263274'], [.65, '#401c279b'], [1, '#240f1bbb'],
+    ]);
+    ctx.fill(pool);
+    const rearSurface = surface.map(([x, y], i) => [x + 11, y - 5.5 - Math.sin(i * .42 + time * 2.4) * .9]);
+    polygon(ctx, [...surface, ...rearSurface.reverse()], '#b26b554e', '#e8936e50', .75);
+    const lightline = gradient(ctx, [left, 0], [right, 0], [
+      [0, '#d48c7d8b'], [.12, '#eea088ac'], [.39, '#ffbf9abf'], [.51, '#eb8a7775'], [.84, '#ffd0a7bc'], [1, '#d48c7da0'],
+    ]);
+    line(ctx, surface, lightline, 1.55);
+    ctx.save();
+    ctx.clip(pool);
+    wash(ctx, cx + 19, y + 9, 147, 29, '201,89,84', .18);
+    for (let i = 0; i < 6; i++) {
+      const rippleY = y + height * (i + .8) / 7;
+      const drift = Math.sin(time * 1.2 + i * 22) * 29;
+      arc(ctx, cx + drift, rippleY, 55 + i * 12, 3.0 + i * .67, .12, 3.03, '#f28d6e26', .86);
+    }
+    if (impact) {
+      wash(ctx, impact.x, y + 3, 35 + impact.age * 56, 13, '231,113,92', (1 - impact.age) * .29);
+    }
+    ctx.restore();
+  }
+
+  function vesselOutline(vessel, b, dx = 0, dy = 0) {
+    const { x: xx, y: yy, w, h } = b;
+    const x = xx + dx;
+    const y = yy + dy;
+    const p = new Path2D();
+    if (vessel.id === 'bell') {
+      p.moveTo(x + 8, y + 3);
+      p.lineTo(x + w - 8, y + 3);
+      p.lineTo(x + w - 4, y + 29);
+      p.lineTo(x + w - 11, y + h);
+      p.lineTo(x + 11, y + h);
+      p.lineTo(x + 4, y + 29);
+    } else if (vessel.id === 'hammer') {
+      p.moveTo(x + 8, y + 1);
+      p.quadraticCurveTo(x + w / 2, y - 6, x + w - 8, y + 1);
+      p.quadraticCurveTo(x + w + 2, y + 4, x + w, y + 22);
+      p.lineTo(x + w - 5, y + h - 17);
+      p.quadraticCurveTo(x + w - 7, y + h, x + w - 22, y + h);
+      p.lineTo(x + 22, y + h);
+      p.quadraticCurveTo(x + 7, y + h, x + 5, y + h - 17);
+      p.lineTo(x, y + 22);
+      p.quadraticCurveTo(x - 2, y + 4, x + 8, y + 1);
+    } else {
+      p.moveTo(x + 4, y + 4);
+      p.lineTo(x + 13, y + 1);
+      p.lineTo(x + w - 13, y + 1);
+      p.lineTo(x + w - 4, y + 4);
+      p.lineTo(x + w - 5, y + 33);
+      p.quadraticCurveTo(x + w - 7, y + h, x + w - 13, y + h);
+      p.lineTo(x + 13, y + h);
+      p.quadraticCurveTo(x + 7, y + h, x + 5, y + 33);
+    }
+    p.closePath();
+    return p;
+  }
+
+  function drawShieldEmblem(ctx, x, y, illumination) {
+    const frame = new Path2D();
+    frame.moveTo(x, y - 17);
+    frame.quadraticCurveTo(x + 8, y - 13, x + 15, y - 13);
+    frame.bezierCurveTo(x + 15, y + 1, x + 10, y + 13, x, y + 18);
+    frame.bezierCurveTo(x - 10, y + 13, x - 15, y + 1, x - 15, y - 13);
+    frame.quadraticCurveTo(x - 8, y - 13, x, y - 17);
+    frame.closePath();
+    ctx.fillStyle = gradient(ctx, [x - 15, y - 9], [x + 14, y + 15],
+      [[0, '#c6eddb'], [.27, '#6b9991'], [.51, '#a4cbc0'], [.68, '#3d6b70'], [1, '#30484e']]);
+    ctx.globalAlpha = .65 + illumination * .35;
+    ctx.fill(frame);
+    ctx.strokeStyle = '#d5fff1';
+    ctx.lineWidth = .9;
+    ctx.stroke(frame);
+    ctx.globalAlpha = 1;
+    polygon(ctx, [[x, y - 11], [x + 5, y - 2], [x, y + 7], [x - 5, y - 2]],
+      '#e9fff0a7', '#edf9debb', .7);
+    line(ctx, [[x, y - 13], [x, y + 13]], '#edfff8a6', .65);
+    arc(ctx, x, y - 3, 11, 13, 1.02, 2.16, '#214b53aa', .8);
+  }
+
+  function drawBladeEmblem(ctx, x, y, illumination) {
+    const edge = new Path2D();
+    edge.moveTo(x + 13, y - 19);
+    edge.bezierCurveTo(x + 13, y - 1, x + 6, y + 6, x - 13, y + 18);
+    edge.lineTo(x - 7, y + 6);
+    edge.lineTo(x - 4, y - 4);
+    edge.quadraticCurveTo(x + 4, y - 5, x + 13, y - 19);
+    edge.closePath();
+    ctx.globalAlpha = .73 + illumination * .27;
+    ctx.fillStyle = gradient(ctx, [x - 9, y - 3], [x + 8, y + 7],
+      [[0, '#811e29'], [.31, '#e98678'], [.53, '#7e2d3a'], [.75, '#f0a287'], [1, '#ffc2a0']]);
+    ctx.fill(edge);
+    ctx.strokeStyle = '#ffcaba';
+    ctx.lineWidth = .75;
+    ctx.stroke(edge);
+    ctx.globalAlpha = 1;
+    line(ctx, [[x + 11, y - 15], [x + 2, y + 2], [x - 9, y + 14]], '#ffe7cca6');
+  }
+
+  function drawBellEmblem(ctx, x, y, illumination) {
+    const tongue = gradient(ctx, [x - 16, 0], [x + 16, 0],
+      [[0, '#633f62'], [.20, '#bb8b9a'], [.36, '#785777'], [.64, '#49334f'], [.83, '#9c6681'], [1, '#cba3ad']]);
+    ctx.globalAlpha = .72 + illumination * .28;
+    ellipse(ctx, x, y - 13, 4, 4.8, '#88627f', '#c6a2bd');
+    const hood = new Path2D();
+    hood.moveTo(x - 13, y + 8);
+    hood.quadraticCurveTo(x - 9, y + 4, x - 9, y - 3);
+    hood.quadraticCurveTo(x - 7, y - 14, x, y - 13);
+    hood.quadraticCurveTo(x + 7, y - 14, x + 9, y - 3);
+    hood.quadraticCurveTo(x + 9, y + 4, x + 13, y + 8);
+    hood.closePath();
+    ctx.fillStyle = tongue;
+    ctx.fill(hood);
+    ctx.strokeStyle = '#dbb6db';
+    ctx.lineWidth = .8;
+    ctx.stroke(hood);
+    ellipse(ctx, x, y + 8, 14, 3.6, '#86657dcc', '#d6abcf', 1.2);
+    ellipse(ctx, x, y + 10.5, 3.8, 4.5, '#ae829e', '#e3bdd3', .7);
+    ctx.globalAlpha = 1;
+    line(ctx, [[x + 2, y - 8], [x - 2, y - 2], [x + 2, y + 2], [x - 2, y + 5]], '#f4dbffb3', .85);
+    arc(ctx, x, y + 7, 20, 6, .17, 2.12, '#d3a7ee7d', .9);
+  }
+
+  function drawHammerEmblem(ctx, b, illumination) {
+    const x = b.cx;
+    const y = b.y + 40;
+    const bone = gradient(ctx, [x - 22, y - 25], [x + 12, y + 32],
+      [[0, '#ebcba8'], [.21, '#fff1d9'], [.45, '#dba88a'], [.65, '#c98e73'], [1, '#73534f']]);
+    const handle = gradient(ctx, [x - 6, 0], [x + 6, 0],
+      [[0, '#755343'], [.32, '#e9bb95'], [.49, '#fff0cc'], [.72, '#b88876'], [1, '#6e4a3e']]);
+    ctx.globalAlpha = .63 + illumination * .37;
+    polygon(ctx, [[x - 5, y - 2], [x + 6, y - 2], [x + 3, y + 44], [x + 1, y + 49],
+      [x - 5, y + 44], [x - 2, y + 12]], handle, '#efc9a4ab', .9);
+    ellipse(ctx, x - 1, y + 48, 6, 4.1, handle, '#e7aa82aa', .9);
+    const head = new Path2D();
+    head.moveTo(x - 21, y - 24);
+    head.bezierCurveTo(x - 18, y - 30, x - 13, y - 30, x - 7, y - 25);
+    head.quadraticCurveTo(x + 2, y - 22, x + 15, y - 26);
+    head.quadraticCurveTo(x + 23, y - 28, x + 24, y - 16);
+    head.lineTo(x + 21, y + 2);
+    head.quadraticCurveTo(x + 18, y + 8, x + 13, y + 5);
+    head.quadraticCurveTo(x, y - 2, x - 11, y + 4);
+    head.quadraticCurveTo(x - 20, y + 9, x - 23, y - 1);
+    head.quadraticCurveTo(x - 25, y - 13, x - 21, y - 24);
+    head.closePath();
+    ctx.fillStyle = bone;
+    ctx.fill(head);
+    ctx.strokeStyle = '#fdd8ae';
+    ctx.lineWidth = .85;
+    ctx.stroke(head);
+    arc(ctx, x - 19, y - 11, 4, 12, 1.78, 4.77, '#fff0d8ba', 1.3);
+    arc(ctx, x + 17, y - 11, 5, 13, -1.60, 1.34, '#74443977', 1);
+    line(ctx, [[x - 13, y - 19], [x - 9, y - 13], [x - 12, y - 9], [x - 5, y - 5]], '#6c493b97', 1);
+    line(ctx, [[x + 13, y - 20], [x + 8, y - 14], [x + 10, y - 11]], '#a8604a8a', .9);
+    ctx.globalAlpha = 1;
+  }
+
+  function drawVessel(ctx, room, vessel, time, opts) {
+    const b = vesselBounds(room, vessel);
+    const { x, y, w, h, cx, cy } = b;
+    const tint = TINTS[vessel.id];
+    const volume = clamp(vessel.volume / vessel.capacity);
+    const illumination = opts.full ? .74 + pulse(time * 5.2) * .26 : .20 + volume * .49;
+    const flash = Math.max(opts.flash || 0, opts.focus ? .92 : 0);
+    const hot = opts.warning ? .76 + pulse(time * 12) * .24 : 0;
+    const pumped = vessel.submerged || vessel.poolCharged;
+    const color = pumped ? '247,206,127' : tint.rgb;
+    const shimmer = Math.max(hot, illumination * .62 + flash * .36);
+    if (opts.full || flash > .08) wash(ctx, cx, cy + 2, w * 1.12, h * .89, color, shimmer * .43);
+    if (opts.hovered && opts.full) wash(ctx, cx, cy + 3, w * .85, h * .68, color, .23);
+    if (opts.warning) wash(ctx, cx, cy, 98, 104, '255,122,63', .32);
+
+    const back = vesselOutline(vessel, b, 5, -4);
+    ctx.fillStyle = '#0e181e7a';
+    ctx.fill(back);
+    ctx.strokeStyle = rgba(color, .28 + shimmer * .37);
+    ctx.lineWidth = 1.1;
+    ctx.stroke(back);
+    const front = vesselOutline(vessel, b);
+    ctx.save();
+    ctx.clip(front);
+    ctx.fillStyle = gradient(ctx, [x, 0], [x + w, 0], [
+      [0, '#10191ddb'], [.085, rgba(color, .38)], [.19, '#14202788'], [.52, '#1020266b'],
+      [.79, '#21283575'], [.91, rgba(color, .24)], [1, rgba(color, .47)],
+    ]);
+    ctx.fillRect(x, y, w, h + 1);
+    if (volume > .004) {
+      const base = y + h - 5;
+      const level = base - (h - 11) * volume + Math.sin(time * 2.9 + y) * Math.min(1.8, 7 * volume);
+      const tilt = opts.spilling * Math.sin(time * 37) * Math.min(6, volume * 11);
+      const surface = new Path2D();
+      surface.moveTo(x + 4, level + tilt);
+      surface.quadraticCurveTo(cx - 7, level + 4, x + w - 4, level - 1 - tilt);
+      surface.lineTo(x + w - 4, base + 2);
+      surface.lineTo(x + 4, base + 2);
+      surface.closePath();
+      ctx.fillStyle = gradient(ctx, [x, level], [x + w * .42, base], [
+        [0, pumped ? '#a46b267e' : '#c541466f'], [.32, '#6d222e55'], [.68, '#75233281'], [1, '#5d222dc4'],
+      ]);
+      ctx.fill(surface);
+      ctx.strokeStyle = pumped ? '#ffe3a289' : rgba(color, .45 + shimmer * .27);
+      ctx.lineWidth = 1;
+      ctx.stroke(surface);
+      ellipse(ctx, cx, level, w * .43, 3 + (vessel.id === 'hammer' ? 1 : 0), '#e6766e4d',
+        pumped ? '#ffe0a1d9' : '#ffd1b993', .65, -.034 * tilt);
+      line(ctx, [[cx - w * .31, level - .45 + tilt * .6], [cx - 4, level + .15], [cx + w * .32, level - .45 - tilt * .6]],
+        rgba(color, .54 + shimmer * .38), 1.25);
+      wash(ctx, cx - 12, level + 5, 28, 13, color, .22 + flash * .18);
+    }
+
+    if (vessel.id === 'shield') drawShieldEmblem(ctx, cx, cy, illumination);
+    if (vessel.id === 'blade') drawBladeEmblem(ctx, cx, cy, illumination);
+    if (vessel.id === 'bell') drawBellEmblem(ctx, cx, cy, illumination);
+    if (vessel.id === 'hammer') drawHammerEmblem(ctx, b, illumination);
+    const glare = gradient(ctx, [x, 0], [x + w, 0], [
+      [0, rgba(color, .52)], [.07, 'transparent'], [.135, rgba(color, .24)], [.21, 'transparent'],
+      [.77, 'transparent'], [.911, rgba(color, .17)], [.97, 'transparent'], [1, rgba(color, .28)],
+    ]);
+    ctx.fillStyle = glare;
+    ctx.fillRect(x, y + 1, w, h);
+    ctx.restore();
+    ctx.strokeStyle = rgba(color, .41 + shimmer * .48);
+    ctx.lineWidth = 1.45 + flash * .61;
+    ctx.stroke(front);
+
+    ellipse(ctx, cx, y + 4, w * .43, 5.4, '#2939393f', rgba(color, .45 + shimmer * .42), 1.2);
+    arc(ctx, cx, y + 4, w * .42, 5.4, .45, 2.94, rgba(color, .27 + shimmer * .43), 1.7);
+    line(ctx, [[x + 12, y + h - 2], [x + w - 12, y + h - 2]], rgba(color, .48 + shimmer * .38), 1.65);
+    for (const sign of [-1, 1]) {
+      line(ctx, [[cx + sign * (w / 2 - 4), y + 9], [cx + sign * (w / 2 - 10), y + 8], [cx + sign * (w / 2 - 12), y + 12]],
+        rgba(tint.rgb, .71 + shimmer * .25), 1.25);
+      if (opts.full && vessel.id !== 'hammer') {
+        const tip = cx + sign * (w / 2 + 8);
+        line(ctx, [[tip, cy - 9], [tip + sign * 4, cy - 5], [tip + sign * 4, cy + 5], [tip, cy + 9]],
+          rgba(color, .54 + pulse(time * 5) * .37), 1.6);
+      }
+    }
+
+    if (opts.warning) {
+      const progress = clamp(opts.warningLeft / 1.5);
+      arc(ctx, cx + 1, cy - 1, 49, 63, -.5 * Math.PI, -.5 * Math.PI + TAU * progress,
+        rgba('255,173,96', .74 + hot * .20), 2.2, .11);
+      arc(ctx, cx + 1, cy - 1, 54, 70, .30, 2.38, '#ffb87d54', .85, .11);
+      arc(ctx, cx + 1, cy - 1, 54, 70, 3.20, 5.28, '#ffb87d54', .85, .11);
+      line(ctx, [[x + w + 17, y + 21], [x + w + 23, y + 22], [x + w + 30, y + 15]], '#ffc68b95', 1.2);
+    }
+    if (opts.ward) {
+      arc(ctx, cx, cy, 43, 62, .48, 1.83, '#e9c4ff9a', 2, -.10);
+      arc(ctx, cx, cy, 43, 62, 3.24, 4.57, '#e9c4ff81', 1.45, -.10);
+    }
+    if (pumped) {
+      const start = Math.PI * .62;
+      arc(ctx, cx, cy, w * .54, h * .59, start, start + TAU * volume,
+        rgba('255,214,132', .90), 1.6);
+    }
+  }
+
+  function drawIntake(ctx, cloud, room, vessel, time) {
+    if (!vessel.submerged || Battle.isFull(vessel)) return;
+    const { cx, w, y, h } = vesselBounds(room, vessel);
+    const alpha = .43 + pulse(time * 5) * .27;
+    for (const side of [-1, 1]) {
+      const control = [[cx + side * (w * .55 + 16), y + h + 17], [cx + side * w * .64, y + h + 25],
+        [cx + side * w * .39, y + h * .66], [cx + side * w * .32, y + h * .55]];
+      const path = new Path2D();
+      path.moveTo(...control[0]);
+      path.bezierCurveTo(...control[1], ...control[2], ...control[3]);
+      ctx.strokeStyle = rgba('243,189,110', alpha * .46);
+      ctx.lineWidth = 1.75;
+      ctx.stroke(path);
+      for (let i = 0; i < 13; i++) {
+        const t = (i / 13 + time * .63) % 1;
+        const [sx, sy] = curve(...control, t);
+        const light = Math.sin(Math.PI * t) * alpha;
+        cloud.point(sx, sy, 3 + pulse(i * 7.2) * 6, 1, .73, .37, light);
+      }
+    }
+  }
+
+  function streamShape(room, path, pool) {
+    const sx = path.from ? columnX(room, path.from.x) : room.x;
+    const dx = columnX(room, path.column);
+    const source = path.from ? [sx + Math.sign(dx - sx) * 23, TOP + path.from.y * CELL + 7] : [sx, INLET_Y];
+    const end = [dx, path.target ? TOP + path.target.y * CELL + 8 : BOTTOM - pool * CELL / 10];
+    const junction = Math.min(end[1] - 3, source[1] + 34);
+    return [source, [blend(source[0], dx, .68), source[1] - (path.from ? 3 : -22)],
+      [dx, path.from ? junction : blend(source[1], end[1], .66)], end];
+  }
+
+  function drawStream(ctx, cloud, room, side, path, time, serial) {
+    const [a, b, c, d] = streamShape(room, path, side.pool);
+    if (d[1] <= a[1]) return;
+    const width = 1.65 + path.rate * .81;
+    const heat = path.from ? .78 : 1;
+    const brush = gradient(ctx, [0, a[1]], [0, d[1]], [
+      [0, rgba('255,132,104', .92 * heat)],
+      [.66, rgba('227,73,75', .70 * heat)],
+      [1, rgba('251,147,110', .93 * heat)],
+    ]);
+    const path2d = new Path2D();
+    path2d.moveTo(...a);
+    path2d.bezierCurveTo(...b, ...c, ...d);
+    ctx.strokeStyle = rgba('238,85,83', .14 * heat);
+    ctx.lineWidth = 13 * heat;
+    ctx.stroke(path2d);
+    ctx.lineWidth = 5 * heat;
+    ctx.strokeStyle = rgba('250,89,93', .36 * heat);
+    ctx.stroke(path2d);
+    ctx.lineWidth = width;
+    ctx.strokeStyle = brush;
+    ctx.stroke(path2d);
+    const count = Math.floor((d[1] - a[1]) / 4.2);
+    for (let i = 0; i < count; i++) {
+      const t = (i / count + time * (.56 + path.rate * .11) + serial * .342) % 1;
+      const [x, y] = curve(a, b, c, d, t);
+      const j = Math.sin(t * 65 + serial * .7 + time * 14.0) * width * .62;
+      const spark = pulse(i * 7.3 + time * 6.9);
+      cloud.point(x + j, y, 4 + spark * 5.9, 1, .29 + spark * .30, .26 + spark * .15,
+        .47 + spark * .45, 1.57, 2.1);
+      if (i % 3 === 0) ellipse(ctx, x + j, y, 1.05, 1.7 + spark * 1.5,
+        rgba('255,183,139', .49 + spark * .43));
+    }
+    if (path.target) {
+      const v = path.target;
+      const level = TOP + v.y * CELL + 6 + (v.h * CELL - 10) * (1 - v.volume / v.capacity);
+      if (level > d[1] + 5) line(ctx, [d, [d[0], level]], '#f781734e', width * .65);
+      const rippleY = Math.max(d[1], level);
+      arc(ctx, d[0], rippleY, 5.5 + pulse(time * 11) * 10, 1.7, .04, 3.10, '#ffc7a58d', 1);
+    } else {
+      arc(ctx, d[0], d[1] + 1, 8 + pulse(time * 10) * 18, 2.5, -.48, 2.34, '#f07b6378', 1);
+    }
+  }
+
+  function transferPorts(ctx, room, side, time, mode) {
+    const { x, light } = room;
+    for (const sign of [-1, 1]) {
+      const coilX = x + sign * 109;
+      const track = gradient(ctx, [coilX, 144], [x + sign * 54, 181],
+        [[0, '#465451'], [.52, rgba(light, .72)], [1, '#6d4544']]);
+      ctx.beginPath();
+      ctx.moveTo(coilX, 160);
+      ctx.bezierCurveTo(coilX - sign * 11, 158, x + sign * 79, 194, x + sign * 43, 191);
+      ctx.strokeStyle = '#050c10';
+      ctx.lineWidth = 6;
+      ctx.stroke();
+      ctx.strokeStyle = track;
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      screw(ctx, coilX, 160, 4, light);
+    }
+    if (mode === 'playing') {
+      wash(ctx, x, 223, 19, 19, '240,98,89', .21 + pulse(time * 4) * .14);
+      ellipse(ctx, x, 225, 6, 2.6, '#feb099b4');
+    }
+    if (side.shield > 0 && mode === 'playing') {
+      const radiance = .46 + pulse(time * 6.2) * .29;
+      wash(ctx, x, HEART_Y, 110, 99, '122,239,215', radiance * .31);
+      ellipse(ctx, x, HEART_Y - 4, 77, 70, 'rgba(161,218,209,.035)', rgba('158,235,218', .26), 1);
+      for (let i = 0; i < 4; i++) {
+        const a = time * .53 + i * TAU / 4;
+        arc(ctx, x, HEART_Y - 4, 81, 75, a, a + 1.08, rgba('171,252,230', radiance + .20), 2.1, -.04);
+        arc(ctx, x, HEART_Y - 4, 85, 80, a + .22, a + .83, rgba('204,249,230', radiance * .65), 1, -.04);
+      }
+    }
+  }
+  function drawSideLinks(ctx, state, mode) {
+    for (const [key, room] of Object.entries(ROOMS)) {
+      const sign = room.side;
+      const outer = room.x + 187 * sign;
+      const label = room.x + 214 * sign;
+      const side = state[key];
+      const wire = rgba(room.light, .37);
+      const dim = rgba(room.light, .18);
+      line(ctx, [[room.x + 113 * sign, 174], [outer + 2 * sign, 174], [label, 159]], dim);
+      ellipse(ctx, outer + 2 * sign, 174, 2, 2, rgba(room.light, .48));
+      line(ctx, [[room.x + 169 * sign, 361], [outer + 11 * sign, 361], [label + 2 * sign, 348]], wire);
+      ellipse(ctx, room.x + 169 * sign, 361, 2, 2, wire);
+      const level = BOTTOM - side.pool * CELL / 10;
+      line(ctx, [[room.x + 164 * sign, level], [outer + 11 * sign, level], [label + 2 * sign, 543]], dim);
+      if (mode !== 'ready' && side.pool > 0) {
+        ellipse(ctx, room.x + 164 * sign, level, 2.2, 2.2, '#e1a28cb0');
+      }
+    }
+  }
+
+  function atmosphere(cloud, time) {
+    const random = ChamberSplats.seeded(79003);
+    for (const room of Object.values(ROOMS)) {
+      for (let i = 0; i < 126; i++) {
+        const pageX = room.x + (random() - .5) * 278;
+        const rawY = random();
+        const rate = .013 + random() * .027;
+        const size = .9 + random() * 2.7;
+        const shimmer = pulse(i * 9 + time * 1.7);
+        const rise = rawY - time * rate;
+        const y = 251 + 310 * (rise - Math.floor(rise));
+        const x = pageX + Math.sin(time + i * .4) * 4.6;
+        const warmth = room.side > 0;
+        cloud.point(x, y, size, warmth ? .95 : .52, warmth ? .65 : .83, warmth ? .36 : .77,
+          .19 + shimmer * .45);
+      }
+    }
+  }
+
+  function drawRelease(ctx, cloud, effect, time, state) {
+    const t = time - effect.at;
+    if (t < 0 || t > .84) return;
+    const room = ROOMS[effect.side];
+    const b = vesselBounds(room, { ...Battle.devices[effect.id], id: effect.id });
+    const tint = TINTS[effect.id];
+    if (effect.fromPool) {
+      const alpha = (1 - t / .84) * .7;
+      for (let i = 0; i < 3; i++) {
+        arc(ctx, b.cx, b.cy - t * 20, 14 + t * 37 + i * 5, 3 + i * 4, .145, 6.08,
+          rgba(tint.rgb, alpha / (i + 1)), .8);
+      }
+      return;
+    }
+    const level = BOTTOM - state[effect.side].pool * CELL / 10;
+    for (let i = 0; i < 58; i++) {
+      const age = t - i * .0033;
+      if (age < 0 || age > .58) continue;
+      const progress = clamp(age / .45);
+      const x = b.cx + Math.sin(i * 7.51) * (4 + progress * 23);
+      const y = blend(b.y + b.h - 2, level, progress ** 1.55);
+      const opacity = 1 - clamp((age - .30) / .28);
+      cloud.point(x, y, 4 + pulse(i * .71) * 12, 1, .26 + pulse(i * 1.4) * .31, .23,
+        opacity * .87, Math.PI * .5, 2.1);
+      if (i % 5 === 0) ellipse(ctx, x, y, 1.3, 2.9, rgba('255,131,106', opacity * .86));
+    }
+    const splash = clamp((t - .27) / .56);
+    if (splash > 0) {
+      arc(ctx, b.cx, level + 1, 14 + splash * 75, 2 + splash * 4, .18, 3.02,
+        rgba('255,154,127', (1 - splash) * .82), 1.4);
+      wash(ctx, b.cx, level, 77, 19, '246,106,85', (1 - splash) * .30);
+    }
+  }
+
+  function arrowTrace(ctx, cloud, control, progress, accent, light) {
+    const tail = Math.max(0, progress - .54);
+    const brush = gradient(ctx, control[0], control[3], [[0, rgba(accent, .04)], [.6, rgba(accent, .81)], [1, rgba(light, .92)]]);
+    const trace = new Path2D();
+    trace.moveTo(...curve(...control, tail));
+    for (let j = 1; j <= 24; j++) trace.lineTo(...curve(...control, blend(tail, progress, j / 24)));
+    ctx.strokeStyle = rgba(accent, .21);
+    ctx.lineWidth = 15;
+    ctx.stroke(trace);
+    ctx.strokeStyle = brush;
+    ctx.lineWidth = 2.75;
+    ctx.stroke(trace);
+    for (let j = 0; j < 37; j++) {
+      const fade = 1 - j / 37;
+      const [x, y] = curve(...control, blend(tail, progress, fade));
+      cloud.point(x + Math.sin(j * 3.1) * (1 - fade) * 14, y + Math.cos(j * 7) * (1 - fade) * 11,
+        4.5 + fade * 11, 1, .30 + fade * .46, .26 + fade * .31, .47 + fade * .44);
+    }
+  }
+
+  function drawStrike(ctx, cloud, effect, time) {
+    const t = time - effect.at;
+    if (t < 0 || t > 1.12) return;
+    const room = ROOMS[effect.side];
+    const attacker = effect.side === 'player' ? ROOMS.enemy : ROOMS.player;
+    const fromHammer = effect.source === 'hammer';
+    const fromBell = effect.source === 'bell';
+    const source = fromHammer ? [attacker.x, 337] : [attacker.x + (fromBell ? 58 : -58), 451];
+    const casterSign = attacker.side;
+    const target = [room.x - room.side * (effect.blocked ? 56 : 10), HEART_Y];
+    const control = [source, [attacker.x - casterSign * 76, 155], [room.x - room.side * 115, 136], target];
+    const progress = clamp(t / (fromHammer ? .24 : .30));
+    const mainColor = effect.blocked ? '144,224,203' : '249,101,88';
+    const bright = effect.blocked ? '203,255,226' : '255,215,164';
+    if (progress < 1) arrowTrace(ctx, cloud, control, progress, '249,101,88', '255,215,164');
+    if (progress > .55) {
+      const click = clamp((t - .14) / .90);
+      const alpha = (1 - click) ** 1.22;
+      const size = 15 + click * 54;
+      wash(ctx, ...target, size * 1.5, size * 1.4, mainColor, alpha * .61);
+      arc(ctx, ...target, size, size * .78, .25, 5.1, rgba(bright, alpha * .63), 1.9, -.23);
+      for (let i = 0; i < 24; i++) {
+        const angle = i * TAU / 24 + i * .023;
+        const travel = size * (.46 + pulse(i * 16) * 1.21);
+        const x = target[0] + Math.cos(angle) * travel;
+        const y = target[1] + Math.sin(angle) * travel * .79;
+        ellipse(ctx, x, y, 1 + pulse(i * 17) * 1.8, 1.05, rgba(bright, alpha * .84));
+      }
+    }
+  }
+
+  function drawSpill(ctx, cloud, effect, time, state) {
+    const t = time - effect.at;
+    if (t < 0 || t > .91) return;
+    const from = [ROOMS.player.x + 58, TOP + 3 * CELL + 23];
+    const to = [ROOMS.enemy.x, TOP + CELL + 41];
+    const control = [from, [632, 531], [790, 557], to];
+    const ride = clamp(t / .30);
+    const alpha = 1 - t / .91;
+    if (ride < 1) {
+      const trace = new Path2D();
+      const tail = Math.max(0, ride - .65);
+      trace.moveTo(...curve(...control, tail));
+      for (let j = 1; j <= 72; j++) {
+        const u = blend(tail, ride, j / 72);
+        const [x, y] = curve(...control, u);
+        const wave = Math.sin((u - t) * 61) * Math.sin(u * Math.PI) * (6 + 11 * u);
+        trace.lineTo(x, y + wave);
+        if (j % 3 === 0) cloud.point(x, y + wave, 11.4, .67, .43, 1, .69 * (j / 72));
+      }
+      ctx.strokeStyle = '#a37cfc36';
+      ctx.lineWidth = 12;
+      ctx.stroke(trace);
+      ctx.strokeStyle = '#d0b3ffde';
+      ctx.lineWidth = 2.5;
+      ctx.stroke(trace);
+    }
+    if (ride > .62) {
+      const width = clamp((t - .19) / .70);
+      arc(ctx, to[0], to[1], 19 + width * 76, 25 + width * 54, -.34, 4.59,
+        rgba('221,179,255', alpha * .9), 2.2, -.20);
+      arc(ctx, to[0], to[1], 10 + width * 67, 18 + width * 54, 1.8, 6.16,
+        rgba('200,169,255', alpha * .65), 1.2, .13);
+      wash(ctx, to[0], to[1], 59 + width * 29, 55 + width * 34, '165,106,231', alpha * .35);
+      if (effect.type !== 'spill') return;
+      const yBed = BOTTOM - state.enemy.pool * CELL / 10;
+      for (let j = 0; j < 37; j++) {
+        const travel = clamp((t - .22 - j * .0034) / .47);
+        const x = to[0] + Math.sin(j * 6.2) * (11 + 32 * travel);
+        const y = blend(to[1], yBed, travel ** 1.4);
+        cloud.point(x, y, 6.3 + pulse(j * 1.44) * 9, 1, .38, .32, alpha, 1.57, 1.45);
+      }
+    }
+  }
+
+  function render(canvasRear, canvasFront, cloud) {
+    const back = canvasRear.getContext('2d', { alpha: false });
+    const front = canvasFront.getContext('2d');
+
+    function rescale(width, height) {
+      for (const canvas of [canvasRear, canvasFront]) {
+        canvas.width = width;
+        canvas.height = height;
+      }
+      cloud.resize(width, height);
+      back.setTransform(width / W, 0, 0, height / H, 0, 0);
+      front.setTransform(width / W, 0, 0, height / H, 0, 0);
+      paintRear(back);
+    }
+
+    function frame(state, scene) {
+      front.clearRect(0, 0, W, H);
+      const { time, mode, effects, focus, hover } = scene;
+      cloud.begin();
+      atmosphere(cloud, time);
+      drawSideLinks(front, state, mode);
+      for (const [key, room] of Object.entries(ROOMS)) {
+        const side = state[key];
+        const recentStrike = effects.find(effect => effect.type === 'strike' && effect.side === key);
+        const recoil = recentStrike ? clamp(1 - (time - recentStrike.at) / .49) : 0;
+        const heartTone = side.health / Battle.LIFE;
+        cloud.heart(room.x, HEART_Y, time, heartTone, key === 'enemy', recoil, mode === 'ready');
+        const poolEffect = effects.find(effect => (effect.type === 'release' && effect.side === key && !effect.fromPool)
+          || (effect.type === 'spill' && key === 'enemy'));
+        const waveAge = poolEffect ? time - poolEffect.at : 1;
+        const impactX = poolEffect?.type === 'release' ? columnX(room, Battle.devices[poolEffect.id].x) : room.x;
+        poolLayers(front, room, side, time, waveAge < 1 ? {
+          x: impactX, age: Math.max(0, waveAge), strength: 3 + (poolEffect.volume || poolEffect.lost) * .73,
+        } : null);
+        cloud.fluid({ x: room.x - 140, y: TOP, w: 280, h: BOTTOM - TOP - 1, depth: 6 },
+          side.pool / 50, time, [.96, .29, .32], .07, 3);
+        drawHousingFront(front, room, side, time);
+
+        for (const vessel of side.vessels) {
+          const bounds = vesselBounds(room, vessel);
+          const heat = vessel.id === 'hammer' && state.warningUntil !== null ? 1 : 0;
+          const recentUse = effects.find(effect => effect.id === vessel.id);
+          const flash = recentUse ? clamp(1 - (time - recentUse.at) / .39) * (recentUse.type === 'tap' ? .34 : 1) : 0;
+          const spill = vessel.id === 'hammer' ? effects.find(effect => effect.type === 'spill') : null;
+          cloud.fluid({ x: bounds.x + 9, y: bounds.y + 7, w: bounds.w - 18, h: bounds.h - 13, depth: 4 },
+            vessel.volume / vessel.capacity, time, TINTS[vessel.id].fluid, heat * .45 + flash * .3, 9);
+          drawVessel(front, room, vessel, time, {
+            full: Battle.isFull(vessel), flash, focus: focus === vessel.id, hovered: hover === vessel.id,
+            warning: heat, warningLeft: heat ? (state.warningUntil - state.tick) / Battle.HZ : 0,
+            ward: vessel.id === 'hammer' && state.immuneUntil > state.tick,
+            spilling: spill ? clamp(1 - (time - spill.at) / .72) : 0,
+          });
+          if (mode === 'playing') drawIntake(front, cloud, room, vessel, time);
+        }
+
+        if (mode === 'playing') {
+          Battle.flow(side).forEach((path, i) => drawStream(front, cloud, room, side, path, time, i));
+        }
+        transferPorts(front, room, side, time, mode);
+      }
+      for (const effect of effects) {
+        if (effect.type === 'release') drawRelease(front, cloud, effect, time, state);
+        if (effect.type === 'strike') drawStrike(front, cloud, effect, time);
+        if (effect.type === 'spill' || effect.type === 'ward') drawSpill(front, cloud, effect, time, state);
+      }
+      cloud.end();
+    }
+
+    return { frame, rescale };
+  }
+
+  return { render, vesselBounds, ROOMS };
+})();

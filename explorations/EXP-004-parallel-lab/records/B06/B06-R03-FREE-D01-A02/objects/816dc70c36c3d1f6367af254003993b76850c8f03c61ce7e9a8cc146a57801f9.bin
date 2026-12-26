@@ -1,0 +1,378 @@
+'use strict';
+// 夜礼堂。玻璃花窗、石像、蜡烛、植被均用原生像素绘制。
+const stone = ['#070914','#0d101e','#15182b','#21243d','#303253','#45476a','#646084','#9d92a3'];
+const moon = ['#12142a','#222345','#37345c','#474976','#616397','#7888b9','#9fb5dc','#f3dece'];
+const plum = ['#0f0a17','#231124','#39182b','#572138','#7e3242','#ab4c50','#ea7763'];
+const flames = [];
+function ogive(x,y,w,h,c) {
+  for(let j=0;j<h;j++) {
+    let a=round(w*sqrt(1-(1-min(1,j/(1.72*w)))**1.1));
+    hpix(x-a,y+j,2*a+1,c);
+  }
+}
+function lancet(x,y,w,h,p) {
+  ogive(x,y,w+8,h,stone[0]);ogive(x,y+3,w+6,h,stone[3]);
+  ogive(x,y+5,w+5,h,stone[1]);ogive(x,y+8,w+3,h,stone[3]);ogive(x,y+10,w+2,h,stone[0]);
+  for(let j=0;j<h;j++) {
+    const v=min(1,j/(1.75*w)), span=round(w*sqrt(1-(1-v)**1.1)), Y=y+13+j;
+    const l=clamp(1-j/h);
+    for(let i=-span;i<=span;i++) {
+      let step=15, a=i+j, b=i-j;
+      let value=1.12+l*3.9 + (sin(floor(a/step)*4+floor(b/step)*7))*.64 + .30*cos(i*.54) + random()*.5;
+      if(!(a%step)||!(b%step)) value*=.45;
+      if(abs(i)==span-1||abs(i)==span) value+=.66;
+      P(x+i,Y,p[min(p.length-1,floor(value))]);
+    }
+  }
+  const a=y+13+round(1.8*w), r=round(w*.82);
+  for(let i=-1;i<=1;i++) {
+    const u=x+i*round(w*.6), z=a+round(abs(i)*.4*w);
+    ogive(u,z,round(w*.29),h,stone[1]);
+    ogive(u,z+4,round(w*.29)-2,h,p[2]);
+    for(let j=1;j<5;j++) {
+      let y1=z+j*1.65*w;
+      gem(u,y1,w*.23,w*.7,p[max(1,5-j)],p[max(2,6-j)]);
+    }
+    for(let j=0;j<h;j+=ri(3,11)) R(u-ri(1,4),z+w+j,ri(1,4),ri(1,4),p[ri(2,4)]);
+  }
+  const cy=a-w*.47;
+  ring(x,cy,r*.78,p[0],2);
+  for(let i=0;i<4;i++) ring(x+cos(i*PI*.5)*r*.37,cy+sin(i*PI*.5)*r*.37,r*.37,p[1]);
+  gem(x,cy,w*.18,w*.24,p[6]);
+}
+function column(x,y,w,p) {
+  at(x,y,()=>{
+    R(-w,-150,w*2+1,430,p[0]);
+    for(let i=-w+1;i<w-1;i++) {
+      let k=2 + sin((i+w)*.84)*.98;
+      if (i>=0) k+=.55;
+      vline(i,-150,425,p[floor(k)]);
+      for(let j=ri(1,8);j<250;j+=ri(11,29))
+        vline(i,j,ri(2,11),p[floor(k+random())]);
+    }
+    for(let j of [0,127,245]) {
+      R(-w-4,j-4,2*w+9,9,p[0]);
+      R(-w-4,j-4,2*w+9,2,p[3]);hpix(-w,j-4,w+4,p[5]);R(-w-3,j,2*w+7,2,p[2]);
+      for(let d of [-1,1]) {
+        poly([d*(w+5),j+1,d*(w+5),j+8,d*w,j+17,d*(w-3),j+3],p[1],p[0]);
+        path([d*(w+5),j+2,d*(w+3),j+9,d*w,j+13],p[3]);
+      }
+      gem(0,j+1,4,6,p[1],p[3]);
+      gem(0,j+1,2,3,p[4]);
+      for(let k=0;k<5;k++) hpix(-w+k-2,j-6-k*2,w*2+5-2*k,p[2+k%2]);
+    }
+  });
+}
+function rose(x,y,r,p) {
+  at(x,y,()=>{
+    oval(0,0,r+8,r+8,stone[0]);ring(0,0,r+6,stone[3],2);
+    ring(0,0,r+4,stone[1]);ring(0,0,r+2,p[2]);ring(0,0,r,p[4]);
+    for(let j=0;j<20;j++) {
+      const a=j*TAU/20 - PI*.5;
+      function lotus(u,v) {return [round(u*cos(a)-v*sin(a)),round(u*sin(a)+v*cos(a))]}
+      function petal(k,l,col) {
+        const pts=[];
+        for(let [u,v] of [[.3,0],[.6,-.068],[.8,-.112],[.88,-.073],[.974,0],[.88,.073],[.8,.112],[.6,.068]])
+          pts.push(...lotus(u*r*k,v*r*l));
+        poly(pts,col);
+      }
+      petal(1,1,p[3+j%2]);petal(.95,.74,p[5-j%3]);petal(.87,.42,p[2]);
+      let [u,v]=lotus(.85*r,0);
+      gem(u,v,1,2,p[6]);[u,v]=lotus(.59*r,0);P(u,v,p[7]);
+      [u,v]=lotus(.95*r,.145*r);ring(u,v,r*.041,p[3]);P(u,v,p[6]);
+      [u,v]=lotus(.74*r,r*.114);P(u,v,p[4]);
+      [u,v]=lotus(r+4,0);gem(u,v,2,2,stone[4]);
+    }
+    ring(0,0,r*.52,p[2]); ring(0,0,r*.55,p[3]);
+  });
+}
+function curtain(x,y,w,dir) {
+  at(x,y,()=>{
+    for(let i=-3;i<w;i++) {
+      let q=i/w, h=round(24+156*(1-Math.sqrt(1-(1-q)**2)) + sin(i*.2)*4);
+      let k=round(1.63+sin(i*.41+q*q*6)*.64+cos(i*.1)*.39);
+      vline(i,-5,h+5,plum[k]);
+      vline(i,h-7,2,plum[k+1]);vline(i,h,3,golds[k]);P(i,h+3,golds[0]);
+      if(!(i%10)) gem(i,h+7,2,4,golds[2],golds[1]);
+    }
+  },dir);
+}
+function chain(x0,y0,x1,y1,sag,light=false) {
+  const d=hypot(x1-x0,y1-y0);
+  const g1=light?golds:stone;
+  let px=x0,py=y0;
+  const n=ceil((d+abs(sag)*1.4)/5);
+  for(let i=1;i<=n;i++){
+    const u=i/n, x=round(lerp(x0,x1,u)), y=round(lerp(y0,y1,u)+u*(1-u)*4*sag);
+    line(px,py,x,y,g1[0],3); line(px,py,x,y,g1[i%2 ? 3:2]);
+    if(i%2===1) {
+      line(px+1,py,x+1,y,g1[1]);P(x+1,y-1,g1[4]);P(px,py,g1[3]);
+    } else P(x,y,g1[4]);
+    px=x;py=y;
+  }
+}
+function chapel() {
+  seed=369;
+  ramp(0,0,W,340,['#0a091b','#303251','#616487','#38355b','#171b34','#080a18']);
+  for(let i=0;i<1200;i++) {
+    const x=ri(0,W),y=ri(60,300);
+    R(x,y,ri(2,8),ri(1,3),pick(['#35335333','#1c1b2d22','#61577922']));
+  }
+  for(let d of [-1,1]) at(320,0,()=>{
+    for(let j of [1,2,3]) {
+      const x=j*95-48;
+      lancet(x,-15+ri(0,11),31,255,moon);
+      column(x+47,78,11,stone);
+      for(let i=0;i<4;i++) {
+        const y0=230+i*11;
+        R(x-47,y0,95,8,stone[1]);hpix(x-47,y0,95,stone[3]);hpix(x-47,y0+2,95,stone[2]);
+      }
+    }
+    lancet(301,15,16,256,moon);
+    column(273,66,9,stone);
+    for(let i=0;i<6;i++) {
+      const x=ri(6,62), y=ri(120,246);
+      R(x,y,2,ri(100,140),stone[2]);
+      gem(x,y-5,4,19,stone[2]);gem(x,y-8,2,11,stone[4]);
+    }
+  },d);
+  lancet(320,-54,48,309,moon);
+  rose(320,30,62,moon);
+  for(let d of [-1,1]) at(320,0,()=>{
+    column(56,38,7,stone);
+    chain(31,-7,98,138,29);chain(70,-20,47,163,10);
+    curtain(319,-22,138,-1);
+    curtain(325,2,72,-1);
+    chain(320,-10,224,90,36,true);
+    chain(321,56,212,80,30);
+    chain(297,-15,316,269,1);
+    R(65,0,197,96,'#100f21c5');
+    R(63,91,203,187,'#131426be');
+    glow(27,108,56,'#5485be',.27,131);
+  },d);
+  // 薄雾和穹顶投下的靛色光束。
+  for(let i=0;i<38;i++) {
+    let x=ri(295,345), w=ri(1,10), dx=round((x-320)*1.8)+ri(-6,6);
+    poly([x,48,x+w,48,x+dx+w*2,267,x+dx,267],pick(['#9ecbff07','#a1a6de07','#b59dc406']));
+  }
+  R(0,0,W,305,'#07071940');
+  for(let i=0;i<1400;i++) {
+    let x=ri(0,W), y=ri(0,295);
+    P(x,y,pick(['#0c111c3b','#1c1f323d','#544f7f4c','#959ccc24']));
+  }
+  for(let x of [76,564]) glow(x,191,148,'#374a72',.39,150);
+  ramp(0,270,W,90,['#161428','#101021','#1f1a2c','#0c0b17']);
+  for(let i=0;i<12;i++) {
+    let y=260+i*4;
+    R(236-i*6,y,168+i*12,4,stone[i%2?1:0]);
+    hpix(236-i*6,y,168+i*12,stone[3]);
+    hpix(292-i*3,y,56+i*6,stone[4]);
+    for(let j=0;j<8;j++) R(ri(244,375),y,ri(2,11),1,stone[ri(1,3)]);
+  }
+  for(let x of [28,295,345,612]) distantCandles(x,270+ri(-5,19));
+  // 供桌及透视石板
+  ramp(0,303,W,57,['#0d0b1a','#242137','#14121f','#0b0a14']);
+  for(let i=-10;i<=10;i++) line(320+i*43,303,320+i*56,359,'#090912',2);
+  for(let y of [306,316,331,354]) {
+    hpix(0,y,W,ink);hpix(0,y+2,W,stone[2]);
+  }
+  for(let i=0;i<1700;i++) {
+    let x=ri(0,W),y=ri(304,360);
+    hpix(x,y,ri(1,8),pick(['#5957771d','#08061637','#9080a215','#6e627916']));
+  }
+  at(320,108,guardian);
+}
+function distantCandles(x,y) {
+  for(let j=-25;j<24;j+=ri(6,9)) {
+    let h=ri(5,24);
+    R(x+j,y-h,2,h,'#5d4542');
+    gem(x+j,y-h-2,1,2,'#e1975a');P(x+j,y-h-1,'#ffcd88');
+    glow(x+j,y-h-1,10,'#ff772a',.28,14);
+  }
+}
+
+
+// 祭坛中央的石质祷像。罩袍压成大块暗面，外缘沿羽片截出冷光。
+function guardian() {
+  const p=['#0a0b18','#131526','#202138','#2e314e','#434463','#5f5e7f','#8482a2','#b3a7b9'];
+  glow(0,35,56,'#8479c3',.36,76);
+  for(let i=0;i<28;i++) {
+    let a=TAU*i/28 - PI*.5,l=i%7===0?44:i%2?33:37;
+    line(cos(a)*23,sin(a)*23+23,cos(a)*l,sin(a)*l+23,'#9b858974');
+    if(!(i%2)) P(cos(a)*(l+2),sin(a)*(l+2)+23,'#cdc1ba99');
+  }
+  ring(0,23,29,'#8a7584'); ring(0,23,26,'#c1a4a1');
+  ring(0,23,25,'#615571');
+  for(let j=0;j<12;j++) gem(cos(j*TAU/12)*29,23+sin(j*TAU/12)*29,1,1,'#f1baa5');
+  mirrored(d=>{
+    poly([12,65,14,44,23,27,31,23,40,13,42,5,46,13,47,4,55,-4,55,27,53,65,46,94,22,109],p[1],p[0]);
+    for(let j=7;j>=0;j--) {
+      const x=20+j*1.3,y=42+j*7;
+      const dx=25-j*.4,dy=-(43-j*2.7);
+      poly([x,y,x+2,y-10,x+dx-5,y+dy+10,x+dx,y+dy,x+dx,y+dy+18,x+13,y+1,x+1,y+6],p[2],p[0]);
+      path([x,y-6,x+3,y-12,x+dx-6,y+dy+12,x+dx,y+dy],p[5]);
+      path([x+2,y-4,x+dx-8,y+dy+18,x+dx-2,y+dy+7],p[3],2);
+      path([x+1,y+1,x+11,y-10,x+17,y-18],p[4]);
+    }
+    for(let j=0;j<6;j++) {
+      let x=18+j*.95,y=37+j*6;
+      poly([x,y,x+8,y-10,x+11,y-19,x+10,y-6,x+6,y+3,x+1,y+8],p[3],p[1]);
+      path([x,y,x+5,y-6,x+11,y-18],p[6]);
+      hpix(x+3,y-1,2,p[4]);
+    }
+  });
+  // 身躯与裙摆
+  oval(0,165,38,5,p[0]);
+  mirrored(d=>{
+    poly([-1,27,10,31,20,41,21,58,18,73,22,113,28,145,34,153,30,160,21,162,15,159,8,165,-1,163],p[1],p[0]);
+    poly([5,58,13,81,15,111,25,147,34,155,27,158,16,146,8,117,0,109],p[2]);
+    poly([2,79,7,119,10,137,16,152,23,160,11,158,6,148,2,124],p[3]);
+    path([15,97,18,130,25,147,30,153],p[4]);path([3,101,6,125,12,146],p[4]);
+    poly([0,72,3,110,6,146,11,161,5,163,1,154,-1,151],p[2]);
+    path([0,98,0,141,3,154,7,159],p[3]);
+    // 披肩
+    poly([11,26,28,42,25,54,30,72,28,94,22,119,13,108,11,87,3,61,3,37],p[2],p[0]);
+    poly([10,32,23,41,20,50,23,62,22,79,16,97,11,78,9,57],p[3]);
+    poly([22,38,27,42,25,57,30,70,27,89,20,108,24,81,22,71,22,59,17,56],p[1]);
+    path([12,29,21,34,28,42,25,49],p[6]);
+    path([16,36,22,40,24,44,19,55,23,64],p[5]);
+    path([14,48,18,46,20,44],p[5]);
+    path([23,107,23,92,29,71,27,61],p[4]);
+    path([20,108,17,98,21,83,21,76],p[4]);
+    path([22,114,16,99,18,87],p[1],2);
+  });
+  // 兜帽、垂发、蒙眼与面甲
+  poly([-19,50,-15,32,-17,23,-12,11,-4,3,1,1,6,5,13,12,17,23,15,32,19,49,13,55,6,49,0,43,-6,51,-14,55],p[3],p[0]);
+  poly([-13,32,-11,21,-5,11,0,8,8,13,12,27,11,45,5,51,-7,51,-12,44],p[0]);
+  mirrored(d=>{
+    poly([0,1,8,6,15,16,17,26,12,38,15,52,9,45,9,30,8,17,1,9],p[4]);
+    path([0,1,5,3,12,10,17,21,15,28],p[6]);
+    path([2,6,8,10,13,19,13,24],p[5]);
+    path([0,8,6,12,11,20,10,32,13,45],p[2],2);
+    path([2,7,8,12,12,21,11,31],p[6]);
+    path([13,36,17,47,17,51,12,54],p[5]);
+    poly([7,20,9,27,8,34,10,45,6,50,7,40,4,34],p[3]);
+    path([8,28,7,37,9,44],p[5]);
+  });
+  poly([-7,23,-4,15,3,14,8,21,6,33,2,38,-2,38,-7,32],p[4]);
+  poly([-6,25,-3,33,1,37,0,30,4,31,5,27],p[5]);
+  poly([0,26,3,29,1,30,-1,30],p[6]);hpix(-2,33,5,p[2]);hpix(-1,34,3,p[6]);
+  poly([-9,20,0,23,8,20,8,25,1,28,-6,26],p[1]);
+  path([-7,20,0,22,8,20],p[7]);path([-7,24,0,26,8,23],p[3]);P(0,25,p[6]);
+  gem(0,7,3,6,golds[2],golds[4]);gem(0,6,1,3,golds[5]);
+  // 双手捧着血晶
+  mirrored(()=>{
+    poly([16,59,23,63,25,72,22,79,15,78,7,70,3,64,8,58,11,63],p[3],p[0]);
+    path([21,64,23,70,22,75,18,77,9,70],p[5]);
+    path([20,60,17,67,12,66,8,62],p[5]);
+    poly([1,49,4,53,6,58,10,61,8,68,4,66,1,61],p[5],p[1]);
+    path([2,51,4,55,5,59,10,63],p[7]);
+    path([1,56,4,62,8,66],p[3]);
+    for(let j=0;j<9;j++) gem(9-j,70+j*2,1,1,j%2?golds[3]:golds[4]);
+    path([16,53,15,56,13,58,11,56,10,54],golds[3]);
+  });
+  gem(0,53,5,10,golds[1],golds[4]);gem(0,53,3,7,reds[3],reds[2]);
+  gem(-1,51,1,3,reds[5]);P(0,49,reds[7]);
+  glow(0,53,21,'#fb3040',.36);
+  gem(0,91,3,8,golds[2],golds[4]);hpix(-4,89,9,golds[4]);P(0,89,golds[5]);
+  R(-40,165,80,4,p[1]);hpix(-33,164,67,p[3]);
+  R(-22,169,45,4,p[0]); hpix(-21,169,42,p[2]);
+}
+function candle(x,y,h,r) {
+  const p=['#291821','#693238','#994943','#c07152','#fcaa67','#ffdc83','#ffefba'];
+  at(x,y,()=>{
+    oval(0,0,r+2,2,p[1]);
+    R(-r,-h,2*r+1,h,p[1]);
+    R(-r,-h,r+1,h-1,p[2]);
+    for(let j=0;j<h;j++) {
+      let k=clamp(4-floor(j/h*4),1,5);
+      hpix(-r+1,j-h,r,p[k]); P(r,j-h,p[max(1,k-1)]);
+    }
+    hpix(-r+1,-h,2*r,p[5]);P(0,-h-1,p[0]);
+    for(let j=-r;j<=r;j+=2) {
+      let dr=ri(2,round(h*.7));
+      vline(j,-h+1,dr,p[j<0?4:3]);P(j,-h+dr,p[4]);P(j,-h+1,p[6]);
+    }
+    if(r>=3) { vline(-r,-h+3,round(h*.63),p[4]); vline(-r+1,-h+3,3,p[5]) }
+  });
+  flames.push([x,y-h-3,max(2,r),random()*15]);
+}
+function petals(x,y,k,d,l) {
+  const p=l? ['#100e1b','#301120','#67142d','#9c2436','#cc453f','#ff9161'] : ['#080912','#191429','#30213c','#442842','#654059','#a75a68'];
+  at(x,y,()=>{
+    function leaf(x,y,dx,dy,w,c) {
+      poly([x,y,x+dx*.55-w,y+dy*.42-w*.5,x+dx,y+dy,x+dx*.6+w,y+dy*.78+w*.5],p[c],p[0]);
+      line(x,y,x+dx*.85,y+dy*.77,p[c+1]);
+    }
+    for(let i=0;i<k;i++) {
+      let dx=ri(-9,9),dy=ri(-11,4);
+      leaf(dx,dy,ri(-13,7),ri(-14,4),ri(2,5),ri(1,2));
+    }
+    for(let j=0;j<3;j++) {
+      let dx=ri(-8,8),dy=ri(-9,1);
+      at(dx,dy,()=>{
+        for(let i=0;i<7;i++){
+          let a=TAU*i/7;
+          let u=round(cos(a)*6),v=round(sin(a)*4);
+          poly([0,1,u*.3-2,v*.4,u,v-3,u*1.5,v,0,2],p[ri(2,3)],p[1]);
+          line(u,v-2,u*1.5,v,p[4]);
+        }
+        gem(0,0,4,3,p[1]);path([-4,1,-2,-2,2,-2,3,1,0,2,-1,1],p[3]);hpix(-2,-2,3,p[5]);
+      });
+    }
+  },d);
+}
+function ironStand(x,y,h) {
+  at(x,y,()=>{
+    const p=golds;
+    R(-2,-h,5,h,p[0]);vline(-1,-h,h,p[3]);vline(1,-h,h,p[2]);
+    for(let j of [-h,-h+5,-h+13,-h+17,-12,-7,-3,-1]) {
+      let w=j===-h||j===-1?8:ri(2,5);
+      oval(0,j,w,2,p[1]);hpix(-w,j-1,2*w+1,p[3]);hpix(-w+1,j-1,w-1,p[5]);
+    }
+  });
+}
+function foreground() {
+  seed=289;
+  for(let d of [-1,1]) {
+    const sx=x=>d===-1?x:639-x;
+    for(let i=0;i<4;i++) {
+      let x=sx(ri(0,34)),y=ri(253,320);
+      ironStand(x,321,321-y);
+      candle(x,y-2,ri(15,37),ri(2,4));
+    }
+    ironStand(sx(15),329,60);
+    candle(sx(15),267,35,4);
+    candle(sx(36),333,39,4);candle(sx(44),330,24,3);candle(sx(8),330,20,3);
+    for(let i=0;i<10;i++) candle(sx(ri(288,313)),ri(306,324),ri(5,23),ri(1,2));
+    for(let i=0;i<8;i++) petals(sx(ri(0,76)),ri(340,362),11,d,i%4===0);
+    petals(sx(41),346,16,d,true);petals(sx(13),330,11,d,true);
+    petals(sx(280),337,9,d,false);petals(sx(292),332,8,d,true);
+    for(let i=0;i<41;i++){
+      let x=sx(ri(65,308)),y=ri(335,362),c=pick([plum[2],plum[3],plum[4],stone[2]]);
+      poly([x,y,x+3,y-1,x+ri(3,8),y+1,x+2,y+1],c); P(x+2,y-1,plum[4]);
+    }
+  }
+}
+function fire(t) {
+  for (let [x,y,r,p] of flames) {
+    const w=.5*sin(p+t*5)+.25*cos(2*p+t*14)+.25*sin(t*9);
+    const h=r*(2+w*.66);
+    glow(x,y-2,r*6+6,'#ff641b',.36+w*.08,r*8);
+    glow(x,y-1,r*3,'#ff971b',.43,r*4);
+    poly([x-r*.46,y,x-r*.36,y-h*.52,x+w*r*.75,y-h,x+r*.48,y-2,x+r*.38,y], '#ffb537');
+    gem(x,y-1,1,h*.43,'#ffec7b');vline(x,y-2,3,'#fffadb');
+  }
+}
+function motes(t) {
+  seed=898;
+  for(let j=0;j<140;j++) {
+    let a=random()*TAU, u=ri(0,640), v=ri(0,340), l=ri(2,11);
+    let x=u+sin(a+t*.34)*l, y=335-frac((v+t*l*.6)/337)*337;
+    if(abs(x-320)>33 && x>54 && x<586 && y>80 && y<321) continue;
+    let flick=pulse(a+t*1.9);
+    if(flick>.4) P(x,y,flick>.91?'#edbc84':flick>.67?'#a87369':'#625570');
+    if(flick>.9) glow(x,y,5,'#ffa852',.4);
+  }
+}
+

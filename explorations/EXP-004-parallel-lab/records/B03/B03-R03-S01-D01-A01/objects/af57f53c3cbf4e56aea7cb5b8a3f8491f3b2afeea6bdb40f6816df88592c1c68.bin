@@ -1,0 +1,273 @@
+(() => {
+  "use strict";
+
+  const { Battle, FPS, full } = Duel;
+  const { centers, GRID } = ScenePlate;
+  const el = id => document.getElementById(id);
+  const stage = el("stage");
+  const scene = new EtchedScene(el("plate"));
+  const result = el("result");
+  const labels = {
+    shield: ["凝血护盾杯　4 L", "触发获得 7 点护盾，维持 3 秒。排空时截断两侧供水。"],
+    blade: ["分流血刃杯　4 L", "触发对敌心造成 5 点创击。活水态排空，4 L 泄入底池。"],
+    bell: ["震响碎铃杯　4 L", "创击 2 点，震洒骨锤至多 3 L 入敌池，令预警中断。受震后保护 3 秒。"],
+    hammer: ["重击骨锤　8 L", "满后预警 1.5 秒，期间照常分流。落击造成 14 点创击。"]
+  };
+
+  let model = new Battle();
+  let beganAt = 0;
+  let endedAt = null;
+  let hovered = "";
+  let reading = false;
+  let replayFocus = "";
+  let audio = null;
+  let played = new WeakSet();
+
+  function write(id, value) {
+    const node = el(id);
+    if (node.textContent !== value) node.textContent = value;
+  }
+
+  function fit() {
+    stage.style.setProperty("--scale", Math.min(innerWidth / 1280, innerHeight / 720));
+  }
+  window.addEventListener("resize", fit);
+  fit();
+
+  function toTick(at) {
+    return Math.max(0, Math.floor((at - beganAt) * FPS / 1000 + 1e-6));
+  }
+
+  function tenths(value) {
+    return (Math.ceil(value * 10 - 1e-7) / 10).toFixed(1);
+  }
+
+  function timecode(tick) {
+    const tenths = Math.floor(tick * 10 / FPS);
+    const seconds = Math.floor(tenths / 10).toString().padStart(2, "0");
+    return "00:" + seconds + "." + (tenths % 10);
+  }
+
+  function liters(value) {
+    return value.toFixed(1) + " L";
+  }
+
+  function sound(start, end, seconds, volume, type = "triangle", delay = 0) {
+    if (!audio || audio.state !== "running") return;
+    const oscillator = audio.createOscillator();
+    const gain = audio.createGain();
+    const now = audio.currentTime + delay;
+    oscillator.type = type;
+    oscillator.frequency.setValueAtTime(start, now);
+    oscillator.frequency.exponentialRampToValueAtTime(end, now + seconds);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(volume, now + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + seconds);
+    oscillator.connect(gain);
+    gain.connect(audio.destination);
+    oscillator.start(now);
+    oscillator.stop(now + seconds + 0.005);
+  }
+
+  function play(event) {
+    if (event.type === "windup") {
+      sound(78, 68, 0.22, 0.072);
+      sound(166, 151, 0.28, 0.025, "sine", 0.08);
+    } else if (event.type === "hammer") {
+      sound(event.blocked ? 124 : 74, 43, 0.27, 0.11);
+      if (event.blocked) sound(420, 268, 0.18, 0.047);
+    } else if (event.type === "shield") {
+      sound(306, 176, 0.16, 0.055);
+      sound(536, 428, 0.25, 0.026, "sine", 0.022);
+    } else if (event.type === "blade") {
+      sound(440, 85, 0.24, 0.057);
+    } else if (event.type === "bell") {
+      sound(214, 139, 0.41, 0.057);
+      sound(292, 161, 0.34, 0.044, "sine", 0.023);
+    } else if (event.type === "empty") {
+      sound(120, 92, 0.068, 0.023, "sine");
+    }
+  }
+
+  function start() {
+    audio ??= globalThis.AudioContext ? new AudioContext() : null;
+    audio?.resume().catch(() => {});
+    model = new Battle().start();
+    played = new WeakSet();
+    beganAt = performance.now();
+    endedAt = null;
+    hovered = "";
+    reading = false;
+    replayFocus = "";
+    el("entrance").hidden = true;
+    result.hidden = true;
+    write("phase", "交战");
+    sound(142, 60, 0.22, 0.033);
+  }
+
+  function findItem(event) {
+    const bounds = stage.getBoundingClientRect();
+    const x = (event.clientX - bounds.left) * 640 / bounds.width;
+    const y = (event.clientY - bounds.top) * 360 / bounds.height;
+    for (const [index, owner] of [model.player, model.enemy].entries()) {
+      for (const item of owner.vessels) {
+        const left = centers[index] + (item.col - 2.5) * GRID.cell;
+        const top = GRID.top + item.row * GRID.cell;
+        if (x >= left && x < left + GRID.cell && y >= top && y < top + item.height * GRID.cell)
+          return { item, index };
+      }
+    }
+    return null;
+  }
+
+  function eventNote() {
+    if (reading && labels[hovered]) return labels[hovered];
+    if (model.phase === "ready") return ["开闸前", "留盾分流，或趁重击预警开盾。"];
+    if (model.phase === "ended") return ["本场结束", "再开一局，试试换一个时机。"];
+    const event = model.events.findLast(entry => model.tick - entry.tick < 102 &&
+      ["shield", "blade", "bell", "hammer"].includes(entry.type));
+    if (event?.type === "hammer") {
+      if (event.blocked > 0) return ["接下骨锤", "护盾挡掉 " + event.blocked + " 点创击，心血损失 " + event.damage.toFixed(0) + " L。"];
+      return ["骨锤命中", "己心损失 " + event.damage.toFixed(0) + " L。敌瓶重新蓄水。"];
+    }
+    if (event?.type === "shield") {
+      const water = event.poured ? "泄入底池 " + event.poured.toFixed(0) + " L" : "抽来的蓄血已消耗";
+      return ["护盾已张开", water + "。盾杯重新蓄水，两路暂歇。"];
+    }
+    if (event?.type === "blade") return ["血刃创击", "敌心损失 " + event.damage.toFixed(0) + " L。"];
+    if (event?.type === "bell") {
+      if (event.interrupted) return ["重击中断", "骨锤震洒 " + event.spill.toFixed(1) + " L 入敌池，重新蓄满才会预警。"];
+      if (event.protectedNow) return ["碎铃命中", "骨锤处于防连震保护。敌心仍受 2 点创击。"];
+      return ["碎铃命中", event.spill > 0 ? "敌心受 2 点创击，骨锤震洒 " + event.spill.toFixed(1) + " L。" : "敌心受 2 点创击，骨锤内没有蓄血。"];
+    }
+
+    const over = model.player.pool >= Duel.POOL_MAX ? model.player : model.enemy;
+    if (over.pool >= Duel.POOL_MAX)
+      return ["瓶口漫顶", (over === model.player ? "己瓶" : "敌瓶") + "已满，溢出 " + liters(over.overflow) + "。"];
+
+    const [shield, blade, bell] = model.player.vessels;
+    if (model.warningLeft > 0) {
+      if (full(bell) && model.hammer.immuneUntil <= model.tick) return ["重击将至", "碎铃可打断预警。开盾则能挡下部分创击。"];
+      if (full(shield)) return ["重击将至", "点盾可挡 7 点创击，两侧会暂停蓄血。"];
+      return ["重击将至", "留意骨锤指向的己方心脏。"];
+    }
+    if (full(bell)) return ["碎铃已满", "等骨锤开始预警，再点碎铃可打断这次重击。"];
+    if (full(blade)) return ["血刃已满", "点血刃可立刻创击敌心。"];
+    return ["活水不停", "把盾杯留满，血流才会送到两侧器物。"];
+  }
+
+  function updateHud() {
+    write("clock", timecode(model.tick));
+    write("own-life", model.player.heart.toFixed(1));
+    write("foe-life", model.enemy.heart.toFixed(1));
+    el("own-life").classList.toggle("low", model.player.heart < 15);
+    el("foe-life").classList.toggle("low", model.enemy.heart < 15);
+    const live = model.phase === "running";
+    write("own-flow", live ? "2.0 L/s" : "");
+    write("foe-flow", live ? "2.0 L/s" : "");
+    write("own-pool", liters(model.player.pool));
+    write("foe-pool", liters(model.enemy.pool));
+    write("guard", model.player.shield > 0 ?
+      "盾 " + model.player.shield + " · " + tenths((model.player.shieldUntil-model.tick) / FPS) + " s" : "");
+
+    for (const item of model.player.vessels) {
+      const id = item.id + "-read";
+      const ready = full(item);
+      let label = item.fill.toFixed(1) + " / " + item.capacity + " L";
+      if (live && ready) label = item.id === "shield" && !item.immersed ? "满杯 · 正在分流" : "满杯 · 可点";
+      else if (live && item.immersed) label = "抽底水  " + item.fill.toFixed(1) + " L";
+      write(id, label);
+      el(id).classList.toggle("full", ready);
+    }
+
+    const warn = live && model.warningLeft > 0;
+    el("threat").classList.toggle("warning", warn);
+    write("threat-title", warn ? "重击预警" : "重击骨锤");
+    write("threat-number", warn ? tenths(model.warningLeft / FPS) : model.hammer.fill.toFixed(1));
+    write("threat-unit", warn ? "秒" : "/ 8 L");
+    write("threat-state", warn ? "攻心 · 14 创击" :
+      !live ? model.phase === "ready" ? "等待注水" : "战斗已结束" :
+        model.hammer.immersed ? "正在抽底水" : "正在蓄血");
+    write("protection", model.hammer.immuneUntil > model.tick && live ?
+      "防连震  " + tenths((model.hammer.immuneUntil - model.tick) / FPS) + " 秒" : "");
+
+    const shield = model.player.vessels[0];
+    write("split", !live ? model.phase === "ready" ? "开闸后，盾杯先蓄血" : "水流已止" :
+      shield.immersed ? "盾杯浸没，活水入底池" : full(shield) ? "两侧各 1.0 L/s" :
+        "盾杯截流，两路停供");
+    const [note, explanation] = eventNote();
+    write("note-label", note);
+    write("note", explanation);
+    stage.classList.toggle("ready-cup", live && model.player.vessels.some(
+      item => item.id === hovered && full(item)));
+  }
+
+  function displayResult() {
+    write("phase", model.result === "victory" ? "胜利" : "落败");
+    write("outcome", model.result === "victory" ? "敌心已竭" : "己心已竭");
+    const causes = {
+      both: "双方同刻流干，本场落败。",
+      hammer: "骨锤命中，己方心血归零。",
+      flow: model.result === "victory" ? "敌方先一步流干。" : "持续放血耗尽了己方心血。",
+      blade: "血刃创击耗尽了敌方心血。",
+      bell: "碎铃创击耗尽了敌方心血。"
+    };
+    write("cause", causes[model.cause] || "心血归零。");
+    const stats = model.stats;
+    write("shield-stat", stats.shield ? stats.shield + " 次触发 · 抵挡 " + stats.blocked : "本场留置");
+    write("blade-stat", stats.blade ? stats.blade + " 次创击" : "本场留置");
+    write("bell-stat", stats.bell ? stats.bell + " 次触发 · 打断 " + stats.interrupted : "本场留置");
+    result.hidden = false;
+  }
+
+  function animate() {
+    const now = performance.now();
+    if (model.phase === "running") model.advanceTo(toTick(now));
+    if (endedAt === null && model.phase === "ended") {
+      endedAt = now;
+      reading = false;
+      displayResult();
+    }
+
+    for (const event of model.events) {
+      if (played.has(event)) continue;
+      if (model.tick - event.tick < 10) play(event);
+      played.add(event);
+    }
+
+    const frame = model.phase === "ready" ? now * FPS / 1000 :
+      endedAt === null ? model.tick : model.tick + Math.min(62, (now - endedAt) * FPS / 1000);
+    scene.draw(model, frame, replayFocus || hovered);
+    updateHud();
+    requestAnimationFrame(animate);
+  }
+
+  stage.addEventListener("contextmenu", event => event.preventDefault());
+  stage.addEventListener("pointermove", event => {
+    hovered = findItem(event)?.item.id || "";
+  });
+  stage.addEventListener("pointerleave", () => { hovered = ""; });
+  stage.addEventListener("pointerdown", event => {
+    if (model.phase !== "running") return;
+    const hit = findItem(event);
+    hovered = hit?.item.id || "";
+    if (event.button === 2) {
+      reading = true;
+      event.preventDefault();
+    } else if (event.button === 0 && hit?.index === 0) {
+      model.advanceTo(toTick(performance.now()));
+      model.activate(hit.item.id);
+    }
+  });
+  window.addEventListener("pointerup", event => { if (event.button === 2) reading = false; });
+  window.addEventListener("blur", () => { reading = false; });
+  window.addEventListener("pointercancel", () => { reading = false; });
+
+  for (const row of result.querySelectorAll("[data-item]")) {
+    row.addEventListener("pointerenter", () => { replayFocus = row.dataset.item; });
+    row.addEventListener("pointerleave", () => { replayFocus = ""; });
+  }
+  el("open-valve").addEventListener("click", start);
+  el("retry").addEventListener("click", start);
+  requestAnimationFrame(animate);
+})();

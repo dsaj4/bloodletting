@@ -1,0 +1,101 @@
+{
+  "receipt": {
+    "id": "B05-R06-S01-D01-A02",
+    "commonId": "e25f378a49b9bbe3e24362d3b073995b0eae2f4a84920727d4cd02556d14e0b3",
+    "inputId": "d5268b93c5802e3846e870cdfdc445ce2ae787cd287c36316c7b491a77b30e00",
+    "mode": "interactive",
+    "status": "submitted",
+    "owner": "B05-R06-S01-D01-A02",
+    "actualInputs": "BRIEF.txt、input/events.json、GDD.txt、S01.txt、rule-03 至 rule-07、HRT-0001、BTL-0001、VSL-0001/0002/0004/0005。像素原画、动画与音效均由本件源码生成。",
+    "commands": "双击 src/index.html，用 Edge 离线打开。左键点击满杯或其铭牌，按住右键查阅。",
+    "environment": "本机 Windows、Edge、Canvas 2D、Web Audio 和系统中文字体。使用本机 PowerShell、Node.js 24 与 Python Playwright 检查交互并截取 4.8 秒实机画面。运行无需安装或联网。",
+    "minutes": 37,
+    "observations": [
+      {
+        "id": "E01",
+        "result": ""
+      },
+      {
+        "id": "E02",
+        "result": ""
+      },
+      {
+        "id": "E03",
+        "result": ""
+      },
+      {
+        "id": "E04",
+        "result": ""
+      }
+    ],
+    "limitations": "只实现指定战斗。按 120 Hz 结算，半杯浸没沿用空杯 3 秒的恒定抽速，预警按本题取 1.5 秒。",
+    "entry": "src/index.html",
+    "files": [
+      "evidence/preview.png",
+      "src/chime.js",
+      "src/cut.js",
+      "src/duel.js",
+      "src/index.html",
+      "src/play.js",
+      "src/relics.js",
+      "src/saints.js",
+      "src/screen.js",
+      "src/stage.js"
+    ],
+    "preview": "evidence/preview.png",
+    "failure": ""
+  },
+  "files": [
+    {
+      "name": "evidence/preview.png",
+      "digest": "b0f65290226b600845204cc580d1d24c5d42aa64d0c5e2cf3a16ec7744d85a61",
+      "size": 314273
+    },
+    {
+      "name": "src/chime.js",
+      "digest": "138d1f65833cd125f069bcb5a034939a38c47d11bf03b2522d9b91aea95642f4",
+      "size": 4331
+    },
+    {
+      "name": "src/cut.js",
+      "digest": "b65a5b413af745539b3292fe09b69267255e56789d3b01548262d47837aa5b09",
+      "size": 7792
+    },
+    {
+      "name": "src/duel.js",
+      "digest": "6f46352cf7f1440d4378a03862d9040462a56a04dba2abfd95bce2888795f8e4",
+      "size": 5124
+    },
+    {
+      "name": "src/index.html",
+      "digest": "51b11557fa0eea0a4be3e1a0f2f103a9df13234ebcb741f37962f111a6ad936c",
+      "size": 1160
+    },
+    {
+      "name": "src/play.js",
+      "digest": "29816969cad6cfcb8c0e556ffd05c41a229d9e51bd79bf6aea0fd5bc0aba005a",
+      "size": 3281
+    },
+    {
+      "name": "src/relics.js",
+      "digest": "3db5b7be3164f61fe4cf1aba9db0c94471f7fb6fa9b9eb72921bf0401ebb076e",
+      "size": 15477
+    },
+    {
+      "name": "src/saints.js",
+      "digest": "29430bda94e889c354dd76870954ec7ea16aac079ab7d40fc4142eb4c1d47a6d",
+      "size": 21253
+    },
+    {
+      "name": "src/screen.js",
+      "digest": "91cc15df187eedd0b8c0dc35ed8cd91cedbfbc6a3c5aa79e757b1acf98bad298",
+      "size": 14957
+    },
+    {
+      "name": "src/stage.js",
+      "digest": "628d87c93916a8f0e70757cb30e529211dda44b2482b3bf55ff5f50cdf88a176",
+      "size": 24967
+    }
+  ],
+  "collectedAt": "2026-12-12T17:13:37.187Z"
+}

@@ -1,0 +1,35 @@
+{
+  "route": "R01",
+  "commonId": "09fad2e0019a0d2ee9499b3dcee22d4cdf052d8e0ad81d1b3e76fcd6ccd43bdc",
+  "owner": "R01 独立路线总控 /root",
+  "understanding": "原生 C++ 自建三维几何、实时光照、材质和动态液体。心血每秒流出 2 L 同时失去生命。己左敌右，顶心、垂流、杯液与底池须能连读。盾满时左右各分 1 L/s，点盾立得 7 护盾并泄 4 L，换来两秒截流。重击预警 1.5 秒内可以挡伤，或用震杯令敌锤少 3 L、取消旧预警、让其重新蓄满。底池与攻心伤害分开结算。验证无暂停单击、落败、重开换打法和因果可见性。只做冻结阵，省略地图、整备、抽卡、未入阵器物与不可达的 40 秒血沸。 E03 遵统筹勘误，11 秒查旧击未发生，11.5 秒重满，13 秒新击。",
+  "questions": [
+    "重复盾按 +7、刷新至 3 秒、上限 30，浸没按空杯 3 秒等速抽取剩余差额，均是本轮测试假设。",
+    "能否促使玩家主动再开一局，仍需未读规则的玩家实际试玩。"
+  ],
+  "blocked": [],
+  "recommended": "B01-R01-S01-D01-A01",
+  "component": "B01-R01-S06-D01-A01 在预警时提前显示可挡 7 点及两侧停流 2 秒，点后原位改成截流和回充。建议保留这组操作前后的代价提示。",
+  "evidence": [
+    {
+      "id": "B01-R01-S01-D01-A01",
+      "rebuild": "36 项白名单，仅取 src/ 16 件。空目录 rebuild/S01 执行 src/build.cmd，Zig 0.14.1 用时 35.346 秒，build/Vein.exe 与作者交付哈希相同。--verify、--captures、--bench 180 退出码均为 0。9 张静帧逐字节相同。",
+      "behavior": "E01–E04 按勘误通过。4.8 秒双心 50.4，5.5 秒开盾组余 42，敌池 11。震后 11 秒 7 L 无旧击，11.5 秒新预警，13 秒新击。固定步主动组合 19.5 秒胜。实时窗口静置 16 秒败，重开用另一组消息输入第 24 秒以 12/0 获胜。银白刻线、厚玻璃、血流和上下两路攻势辨识清楚，心脏细节密集。",
+      "sources": "本地 C++/OpenGL 自建网格及 GLSL 排线，解析液面和粒子，WinMM 合成声音。见 logs/S01-files.json、logs/S01-match.json、rebuild/S01/logs/events.txt、rebuild/S01/evidence/preview.png、evidence/S01-live/、logs/S01-live.json。"
+    },
+    {
+      "id": "B01-R01-S06-D01-A01",
+      "rebuild": "25 项白名单，仅取 src/ 19 件。空目录 rebuild/S06 执行 src/build.cmd 用时 29.604 秒，启动 build/Pulse.exe。src/verify.cmd、三项 --shot、--bench 退出码均为 0。3 张原帧哈希一致。PE 仅头部时间戳字段与 .buildid 的 20 字节不同，代码和数据段完全相同。",
+      "behavior": "E01–E04 按勘误通过。4.8 秒双心 50.4，5.5 秒盾组余 42，敌池 11。10 秒震、10.2 秒刃，11 秒 7 L 无旧击、11.5 秒重预警、13 秒新击。实时窗口 16 秒败后重开，24 秒以 12/0 获胜。停流代价、明牌倒计时与紫色震波明确，静态标签较多。",
+      "sources": "C++ CPU 三角光栅、动态液体、Win32/GDI 和自合成音。见 logs/S06-files.json、logs/S06-pe.json、rebuild/S06/logs/tests.txt、rebuild/S06/evidence/preview.png、evidence/S06-live/、evidence/S06-E03/ 和 logs/S06-live.json。"
+    },
+    {
+      "id": "B01-R01-S08-D01-A01",
+      "rebuild": "26 项白名单，仅取 src/ 19 件。空目录 rebuild/S08 执行 src/build.cmd 用时 26.768 秒。build/Vigil.exe 与原包哈希相同。src/review.cmd、--probe、--benchmark 均返回 0，4 张关键帧与原包逐字节相同。",
+      "behavior": "E01–E04 按勘误通过。双心 50.4、开盾后 5.5 秒余 42、敌池 11。11 秒敌锤 7 L，旧击取消，11.5 秒重满，13 秒新击。固定步非叠盾打法打断两次，21.1 秒胜，剩 3.8 L。实时窗口 16 秒负后重开，24 秒以 12/0 胜。烛光、玻璃边和木台层次突出，挡伤后给出预计损失；侧杯当前量主要靠液面读取。",
+      "sources": "C++ CPU 自研三角光栅、动态水面网格和折射，GDI、WinMM。见 logs/S08-files.json、logs/S08-match.json、rebuild/S08/logs/events.txt、rebuild/S08/evidence/preview.png、evidence/S08-live/、evidence/S08-E03/ 和 logs/S08-live.json。"
+    }
+  ],
+  "next": "建议先盲测 S01。它将盾满时的两股 1 L/s、开盾后的双断流、敌锤亮环与红紫跨瓶轨迹都放在发生位置，兼顾了题意和风格。观察首次玩家能否在第二锤前独立打断，并解释开盾为何延后两侧充满。总控实测和口径见 logs/performance.json、logs/baseline.json，窗口消息记录与程序回放分列。未收件、未合并、未代替用户采纳。",
+  "at": "2026-12-12T06:55:57.176Z"
+}

@@ -1,0 +1,96 @@
+{
+  "receipt": {
+    "id": "B06-R04-FREE-D01-A02",
+    "commonId": "bc57ac6e8816399c597ebae7952474745d2d10279c079a5ff0aecb943972937b",
+    "inputId": "f646f062e04287ccb503295d0bf3d20b16357d15445be3260c2235ca2cccaff8",
+    "mode": "interactive",
+    "status": "submitted",
+    "owner": "B06-R04-FREE-D01-A02",
+    "actualInputs": "BRIEF.txt、input/events.json、GDD、规则 01–02 相关条目及 03–07、HRT-0001、BTL-0001、VSL-0001/0002/0004/0005。图形、几何、材质及音效均由程序自行生成。",
+    "commands": "用 Edge 双击打开 src/index.html。点击开闸，左击满杯，按住右键查阅。预览为 Edge 中开闸后无操作至 4.8 秒的画布原帧。",
+    "environment": "Windows 本机已有 Microsoft Edge 159、Node.js 24.13.1。原生 JavaScript 单线程三维软件光栅化、Canvas、Web Audio、系统字体。离线运行，无外部库。",
+    "minutes": 47,
+    "observations": [],
+    "limitations": "按题面使用 1.5 秒预警。半满浸没按规则 05 推荐的恒定抽速补余量。极晚震洒可能令敌池漫顶，已限制 50 L 并单计溢出量。规则未定漫顶增速与额外失血系数，未自行赋值。",
+    "entry": "src/index.html",
+    "files": [
+      "evidence/preview.png",
+      "src/battle.js",
+      "src/cathedral.js",
+      "src/fluid.js",
+      "src/forge.js",
+      "src/hud.js",
+      "src/index.html",
+      "src/optics.js",
+      "src/play.js",
+      "src/relics.js",
+      "src/sound.js",
+      "src/theatre.js"
+    ],
+    "preview": "evidence/preview.png",
+    "failure": ""
+  },
+  "files": [
+    {
+      "name": "evidence/preview.png",
+      "digest": "f990eb0b3f8f4a7cc08dc720919b95f9c5cbbad835990377131038d6a587c7b1",
+      "size": 1627987
+    },
+    {
+      "name": "src/battle.js",
+      "digest": "993d4b3b01bc1e064603d58985019efa4733e3a73d4d1aac951ff3b1130694bd",
+      "size": 6895
+    },
+    {
+      "name": "src/cathedral.js",
+      "digest": "c95a87197402e220b3188942f2a6431fb407ccd93be7de6e21504c6ec46cf1aa",
+      "size": 20237
+    },
+    {
+      "name": "src/fluid.js",
+      "digest": "c8ff26a7f836ca0239589b8eef92e231ddf955e570a1010098eaae5c5aec856c",
+      "size": 11208
+    },
+    {
+      "name": "src/forge.js",
+      "digest": "2580f4f09aea56b5db711fb8637ec0f8cc566315b26cdcaeabea09a4297e09b3",
+      "size": 13528
+    },
+    {
+      "name": "src/hud.js",
+      "digest": "53472fdae9491991b4d7d64d608d25b4bc500513fa0caa7ad448bf9b982fd38e",
+      "size": 19537
+    },
+    {
+      "name": "src/index.html",
+      "digest": "40a01bcccb361c9a4163e8026211e2a3775f3a7c4a76b1d2b5abb1d86d68115a",
+      "size": 1191
+    },
+    {
+      "name": "src/optics.js",
+      "digest": "49600484e592310213edc0938eacd3b50b9220031eb9eb6b62ce56494ad0e52d",
+      "size": 7448
+    },
+    {
+      "name": "src/play.js",
+      "digest": "f97dd2cd46b95d0b0cdd139dd633a4ec53501bfd92cc0f5d7f88eee3d0f2873a",
+      "size": 4277
+    },
+    {
+      "name": "src/relics.js",
+      "digest": "5c8c429af1b576864aa469349a1fdd3eea0c95299f7ec8566f3e06049b4d4c70",
+      "size": 17615
+    },
+    {
+      "name": "src/sound.js",
+      "digest": "e618a4aa5542c69cf1bfe24a075d276baaae5aa0b7d1285a9722e18363140a98",
+      "size": 4324
+    },
+    {
+      "name": "src/theatre.js",
+      "digest": "00703cc89a668ac2ac19ba8c6652dac793f01ccf167758fac130683de474e193",
+      "size": 20751
+    }
+  ],
+  "collectedAt": "2026-12-12T17:57:35.488Z"
+}

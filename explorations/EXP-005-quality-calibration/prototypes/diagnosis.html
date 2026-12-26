@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Bloodletting · 局面判断</title>
+<style>
+:root{--paper:#f3e9d6;--muted:#c1b6ae;--gold:#f1cc89;--red:#eea199;--line:#524341;--cell:clamp(31px,5.3vh,53px)}
+*{box-sizing:border-box}
+body{margin:0;color:var(--paper);background:radial-gradient(ellipse at 70% -15%,#39202a,transparent 55%),#141315;font:16px/1.65 "Microsoft YaHei","PingFang SC",sans-serif;min-height:100vh}
+main{max-width:958px;margin:auto;padding:22px 26px 48px}
+header,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{border-bottom:1px solid var(--line);padding-bottom:13px;color:var(--gold)}
+strong,h1,h2,h3{font-family:Georgia,"Songti SC",SimSun,serif}
+mark{background:transparent;color:var(--gold)}
+small,.muted{color:var(--muted);font-size:14px}
+strong{letter-spacing:.17em;font-size:17px}
+h1{font-size:clamp(24px,3.2vw,33px);line-height:1.28;letter-spacing:.02em;margin:22px 0 10px}
+h2{font-size:22px;margin:14px 0 8px}h3{font-size:18px;margin:0}
+p{margin:7px 0 14px}
+button,textarea{font:inherit;color:inherit;border:1px solid #76625a;border-radius:8px;background:#282125;min-height:43px;padding:8px 15px}
+button{cursor:pointer}
+button:hover,button:focus-visible,button[aria-pressed=true]{background:#58313a;color:#fff2cf;border-color:var(--gold)}
+button:focus-visible,textarea:focus-visible{outline:3px solid #f2c979;outline-offset:3px}
+button.primary{color:#231716;background:var(--gold);font-weight:700;border-color:var(--gold)}
+button.primary:disabled{opacity:.38;cursor:default}
+textarea{width:100%;min-height:58px;resize:vertical;margin:7px 0 11px;background:#181719}
+textarea::placeholder{color:#ac9d9a}
+.progress{width:100%;height:3px;margin-top:0;background:#423737}
+.progress i{height:3px;background:var(--gold);display:block}
+.box{background:#211e21;border:1px solid var(--line);padding:16px 18px;margin:12px 0;border-radius:12px}
+.start{max-width:715px;margin:8vh auto 0}
+.start h1{font-size:clamp(32px,5vw,49px);margin-top:12px}
+.eyebrow{color:var(--gold);font-size:13px;letter-spacing:.13em}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.pair.single{display:block;max-width:462px;margin:auto}
+.figure{padding:11px 14px 14px;margin:7px 0 12px;text-align:center}
+.figure button{font-size:14px;min-height:36px;padding:4px 12px}
+.grid{display:grid;grid-template-columns:18px repeat(5,var(--cell));grid-template-rows:19px repeat(5,var(--cell)) 19px;justify-content:center;align-items:stretch;font-family:Georgia,SimSun,serif;margin:2px auto 5px}
+.grid span{display:grid;place-items:center;line-height:1;border:1px solid #41393a;background:#171719;color:#6b5b58}
+.grid .axis{font:12px/1.1 Arial,sans-serif;color:#bcaca4;background:transparent;border:0}
+.grid .inlet{font:18px/1 Arial;color:var(--red)}
+.grid .piece{border:2px solid currentColor;box-shadow:inset 0 0 0 2px #0003;border-radius:7px;font-size:clamp(16px,2.4vh,23px);font-weight:bold}
+.grid .hammer{background:#4d392b;color:#f6c98a;grid-column:3/5}
+.grid .shield{background:#203846;color:#9ad7e8}
+.grid .tooth{background:#522331;color:#ffabb3}
+.grid .blade{background:#3d332a;color:#eee0cc}
+[data-tip]{font-size:14px;color:var(--gold);min-height:26px;margin-top:5px}
+.options{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.options button{flex:1 1 115px;padding:8px}
+.price{font-weight:normal;display:block;color:var(--gold);font-size:14px}
+.result{border-left:3px solid var(--gold);padding:0 0 0 15px;margin:20px 0}
+.result p{margin:4px 0}
+#main:focus{outline:none}
+@media(max-width:610px){
+ :root{--cell:min(7.2vw,37px)}
+ main{padding:12px 12px 38px}
+ .pair{gap:6px}
+ .figure{padding:8px 3px}
+ .figure .row{display:block}
+ .grid{margin-left:-4px;grid-template-columns:14px repeat(5,var(--cell))}
+ .grid .piece{font-size:15px}
+ .box:not(.figure){padding:12px}
+ .start{margin:4vh auto 0}
+ .options button{flex-basis:112px}
+ strong{font-size:15px}
+ [data-tip]{line-height:1.5}
+}
+</style>
+</head>
+<body>
+<main>
+<header><strong>BLOODLETTING</strong><small id="count">局面判断　/　离线试用</small></header>
+<div class="progress"><i id="progress"></i></div>
+<section id="main" tabindex="-1"></section>
+</main>
+<script id="cases" type="application/json">
+[["31","32","43",10,8,21,19,0,64],["44","32","43",8,10,19,21,64,0],["35","13","34",12,8,19,21,0,64],["11","13","32",6,8,19,19,0,64]]
+</script>
+<script id="hints" type="application/json">
+{
+ "3132":[20,2,7,true],"3143":[16,2,7,false],"4432":[16,2,7,false],"4443":[20,2,7,true],
+ "3513":[12,1,0,false],"3534":[16,2,0,true],"1113":[12,2,0,false],"1132":[16,2,7,false],
+ "1135":[8,1,0,false]
+}
+</script>
+<script>
+'use strict';
+const find=id=>document.getElementById(id), main=find('main');
+const deck=JSON.parse(find('cases').textContent);
+const hints=JSON.parse(find('hints').textContent);
+const lesson=[
+ '固定打法下，四件合炉要蓄 20 L，骨锤只在第 10 秒出手。另一阵保留 16 L 的炉，在第 8、16 秒各释放一次。',
+ '獠牙换到右上方后，血刃和它共边的位置变了。照搬上一题的血刃位置会输。',
+ '獠牙在瓶口下。共边把来流直接引入骨锤所在的炉，能在第 8、16 秒释放。分开摆时，上游一满就被点掉，骨锤没能释放。',
+ '两阵创击相同。预览 6 秒的炉在第 6、12 秒出手，仍然落败。8 秒的炉还带着护盾，出手时间也不同。这里有多处变化，单靠秒数解释不完。'
+];
+const prices=['深渊骨爪','圣坝壁垒缸','嗜血獠牙杯','直接放弃'];
+const keyNames=['左阵','右阵','都能过','都过不了','说不准'];
+const notes=['示范','换位置','换连接','换节拍','预判','报价未知','报价已知'];
+let order=[],log=[],index=0,form='',feedback='',prior='',chosen=-1,views=[],changes=[],code,labels,extra;
+function page(body,tag,count){
+  main.innerHTML=body;find('count').textContent=tag;
+  find('progress').style.width=100*count/7+'%';main.focus({preventScroll:true});window.scrollTo(0,0);
+}
+function start(){
+ page('<div class="start"><span class="eyebrow">赤潮圣堂　　/　　局面判断</span>'+
+ '<h1>这一局，你会怎么选？</h1><p>七道短题。先看一次战报，再判断几个新局面。最后两题发生在战利品页。可以选“说不准”。</p>'+
+ '<div class="box"><h3>开始之前</h3><p>左边是第一列，底部是第一行。心血从瓶口向下流，共边的器物合炉。杯子留满，来流才会分给下游。锤占两格。</p>'+
+ '<p>入场心血 38.50 L，面对圣坛巨坝。每 0.2 秒检查一次，有满炉就释放其中创击最高的一座。四道摆阵题只移动血刃。</p>'+
+ '<small>按原型实测局面出题。可主动查看预览。题序和首题战报的详略有不同版本，其余结果在最后一起揭晓。</small></div>'+
+ '<p>你以前见过这里的具体解法吗？</p><div class="options" id="prior"><button>没见过</button><button>看过类似局面</button><button>见过解法</button></div>'+
+ '<div class="row"><small>答案只留在本页内存，刷新会清空。可自行下载记录。</small><button id="go" class="primary" disabled>开始判断</button></div></div>','离线试用',0);
+ const nodes=[...find('prior').children];
+ for(const b of nodes)b.onclick=()=>{prior=b.textContent;nodes.forEach(c=>c.setAttribute('aria-pressed',c===b));find('go').disabled=false};
+ find('go').onclick=()=>{
+   const x=new URLSearchParams(location.search).get('form');
+   form=['a','b'].includes(x)?x:(Math.random()<.5?'a':'b');
+   const y=new URLSearchParams(location.search).get('feedback');
+   feedback=['report','timing'].includes(y)?y:(Math.random()<.5?'report':'timing');
+   order=form==='a'?[0,1,2,3,4,5,6]:[0,1,3,2,4,5,6];
+   render();
+ };
+}
+function grid(item,blade) {
+ let html='<div class="grid" role="img" aria-label="骨锤在第 3 行第 2 至 3 列，盾在第 4 列第 2 行，牙在第 '+item[0]+' 列第 '+item[1]+' 行，刃在第 '+blade[0]+' 列第 '+blade[1]+' 行">';
+ html+='<span class="axis"></span>';
+ for(let x=1;x<=5;x++)html+='<span class="axis inlet">'+(x===3?'▼':'')+'</span>';
+ for(let y=5;y>=1;y--){
+   html+='<span class="axis">'+y+'</span>';
+   for(let x=1;x<=5;x++){
+     const a=String(x)+y;
+     if(a==='33')continue;
+     const v=a==='23'?['hammer','骨 锤']:a==='42'?['shield','盾']:a===item?['tooth','牙']:a===blade?['blade','刃']:null;
+     html+=v?'<span class="piece '+v[0]+'">'+v[1]+'</span>':'<span></span>';
+   }
+ }
+ html+='<span class="axis"></span>';
+ for(let x=1;x<=5;x++)html+='<span class="axis">'+x+'</span>';
+ return html+'</div>';
+}
+function panel(name,item,blade,i){
+ return '<article class="box figure"><h3>'+name+'</h3>'+grid(item,blade)+
+ '<button data-lookup="'+i+'" aria-expanded="false">查看骨锤预览</button><div data-tip="'+i+'" aria-live="polite"></div></article>';
+}
+function showHint(btn){
+ const i=Number(btn.dataset.lookup),el=main.querySelector('[data-tip="'+i+'"]'),a=extra.positions[i],h=hints[extra.item+a];
+ if(btn.getAttribute('aria-expanded')==='true'){el.textContent='';btn.textContent='查看骨锤预览';btn.setAttribute('aria-expanded','false');return;}
+ const hit=code===4?14:deck[code][4+deck[code].indexOf(a,1)];
+ el.textContent=h[0]+' L · 创击 '+hit+(h[2]?' · 盾 '+h[2]:'')+(h[3]?' · 实伤回心 50%':'')+'。上游留满时 '+h[1]+' L/s，约 '+(h[0]/h[1])+' 秒。';
+ views.push({blade:a,afterChoice:chosen<0?null:chosen,afterCount:changes.length});btn.textContent='收起预览';btn.setAttribute('aria-expanded','true');
+}
+function render(){
+ code=order[index];chosen=-1;views=[];changes=[];extra={};
+ let body='';
+ if(code<4){
+   const [item,x,y]=deck[code];
+   const swapped=(form==='b')!==(code===3);
+   const positions=swapped?[y,x]:[x,y];extra={item,positions};
+   body='<h1>哪一阵能过圣坛巨坝？</h1><p class="muted">心血 38.50 L。每 0.2 秒检查，满了就点，优先创击高的炉。两阵只有血刃位置不同。</p>'+
+   '<div class="pair">'+positions.map((b,i)=>panel(keyNames[i],item,b,i)).join('')+'</div>';labels=keyNames;
+ }else if(code===4){
+   extra={item:'11',positions:['35']};
+   body='<h1>按同样的点法，骨锤能出手几次？</h1><p>遇到满炉就释放。战斗结束前，只数骨锤所在的炉。</p>'+
+   '<div class="pair single">'+panel('入场心血 38.50 L','11','35',0)+'</div>';labels=['0 次','1 次','至少 2 次','说不准'];
+ }else{
+   labels=[...prices,'说不准'];
+   body='<h1>'+(code===5?'这次战利品怎么处理？':'现在有了报价，你怎么选？')+'</h1><p>持有 12 凝血。希望在下个工坊先花 12 点改造，再花 6 点强化。三件物品都不打算上场，可领一件入仓再熔解，或直接放弃得 5。</p>'+
+    '<div class="box"><h3>'+(code===5?'当前战利品页':'补充信息')+'</h3><p>'+
+    (code===5?'此处没有列出熔解价。根据你已经知道的内容选择。':'深渊骨爪可换 6 点，圣坝壁垒缸可换 7 点，嗜血獠牙杯可换 6 点。其他条件和上题相同。')+'</p></div>';
+ }
+ const actions=labels.map((v,i)=>'<button data-option="'+i+'" aria-pressed="false">'+v+'</button>').join('');
+ page(body+'<div class="options">'+actions+'</div>'+
+ '<label for="reason">当时的依据 <small>选填</small></label><textarea id="reason" rows="2" maxlength="500" placeholder="你注意到了什么？"></textarea>'+
+ '<div class="row"><small>'+(code===0?'提交后会看到这一题的结果。':'提交后不回改，最后再看结果。')+'</small><button class="primary" id="next" disabled>'+
+ (code===0?'提交并看战报':index===6?'查看整轮记录':'下一题')+'</button></div>','判断　'+(index+1)+' / 7',index);
+ for(const b of main.querySelectorAll('[data-lookup]')) b.onclick=()=>showHint(b);
+ const opts=[...main.querySelectorAll('[data-option]')];
+ for(const b of opts)b.onclick=()=>{chosen=Number(b.dataset.option);changes.push(chosen);opts.forEach(c=>c.setAttribute('aria-pressed',c===b));find('next').disabled=false};
+ find('next').onclick=()=>{
+   log.push({code,tag:notes[code],...extra,previews:views,choices:changes,answer:labels[chosen],reason:find('reason').value});
+   index++;
+   if(index===1) teach();else if(index===7)finish();else render();
+ };
+}
+function correct(r){
+ if(r.code>=4)return r.code===4?'骨锤没有出手。':'直接放弃有 17 点。领后熔解分别有 18、19、18 点，三种都够付两项费用。';
+ const d=deck[r.code],win=d[7]===64?d[1]:d[2];
+ return keyNames[r.positions.indexOf(win)]+'通过，另一阵落败。';
+}
+function teach(){
+ const r=log[0];
+ page('<h1>第一场战报</h1><p>你选了「'+r.answer+'」。'+correct(r)+'</p><div class="pair">'+
+ r.positions.map((a,i)=>'<div class="box figure"><h3>'+keyNames[i]+' · '+(a==='32'?'败北':'胜利')+'</h3>'+grid('31',a)+
+ '<p>'+(a==='32'?'17.25 秒 · 骨锤 1 次 · 回心 10 L':'17.21 秒 · 骨锤 2 次 · 回心 1 L')+'</p></div>').join('')+
+ '</div>'+(feedback==='timing'?'<p id="explain">'+lesson[0]+'</p>':'')+
+ '<label for="nextRule">接下来你准备怎么判断？<small>选填</small></label>'+
+ '<textarea id="nextRule" rows="2" maxlength="500" placeholder="此时的想法，也可以是暂时没想法"></textarea>'+
+ '<button class="primary" id="continue">继续判断</button>','一次战后反馈',1);
+ find('continue').onclick=()=>{r.afterFeedback=find('nextRule').value;render()};
+}
+function finish(){
+ page('<h1>整轮记录</h1><p>这是固定条件下的局面对照。它能帮你回看当时的依据。没有总分，也不会据此判定玩家类型。</p>'+
+  '<div class="row"><button class="primary" id="save">下载本次记录</button><button id="again">重新开始</button></div>'+
+  log.map((r,i)=>'<div class="result"><h3>'+(i+1)+'　'+r.tag+'　<mark>'+r.answer+'</mark></h3><p>'+correct(r)+'</p>'+
+  '<p class="muted">'+(r.code<4?lesson[r.code]:r.code===4?'按原打法，上游一满就被释放。若改为先留到骨锤打出一次，这一组固定节拍可以过关。换节拍并不保证成功。':r.code===5?'这次选择发生在补充报价之前。':'奖励页补价只用于本题。能够凑够与想拿最多是两个目标。')+'</p>'+
+  '<p id="note'+i+'"></p></div>').join('')+
+  '<small>四道摆放题在本次 64 组输入节拍下保持相同胜负方向。记录含题序、选项变动、预览与自填依据。刷新或重开前请自行保存。</small>','答题完毕 · '+form.toUpperCase(),7);
+ log.forEach((r,i)=>{find('note'+i).textContent=(r.reason?'你的依据　'+r.reason+'　':'')+(r.code<5?'打开预览 '+r.previews.length+' 次':'')});
+ if(log[0].afterFeedback)find('note0').textContent+='　看过战报后　'+log[0].afterFeedback;
+ find('save').onclick=()=>{
+  const data={version:'T037-1',scope:'guided',form,feedback,prior,log};
+  const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+  link.download='bloodletting-judgments-'+form+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000);
+ };
+ find('again').onclick=()=>{if(confirm('重开会清空本次未保存的答案。继续吗？'))location.reload()};
+}
+start();
+</script>
+</body>
+</html>

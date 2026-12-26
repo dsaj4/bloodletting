@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d1114">
+  <title>脉室 · 双瓶对决</title>
+  <link rel="stylesheet" href="chamber.css">
+  <script src="battle.js" defer></script>
+  <script src="splats.js" defer></script>
+  <script src="apparatus.js" defer></script>
+  <script src="game.js" defer></script>
+</head>
+<body>
+  <main id="stage" class="stage" data-mode="ready" aria-label="脉室 · 双瓶对决">
+    <canvas id="rear" width="1440" height="810" aria-hidden="true"></canvas>
+    <canvas id="cloud" width="1440" height="810" aria-hidden="true"></canvas>
+    <canvas id="front" width="1440" height="810" aria-hidden="true"></canvas>
+    <header class="masthead">
+      <div class="wordmark">
+        <span class="sigil" aria-hidden="true"><i></i></span>
+        <h1>脉室</h1>
+        <p>双瓶对决</p>
+      </div>
+      <div class="clock">
+        <span>对决时间</span>
+        <time id="clock">00:00.0</time>
+      </div>
+    </header>
+
+    <section class="meter heart-meter player" aria-label="己方心血">
+      <p class="meter-mark"><i></i>己方 <span>心血</span></p>
+      <p class="meter-value"><strong id="player-life">60.0</strong><span> L</span></p>
+      <div class="life-track"><i id="player-life-bar"></i></div>
+      <p class="metric"><span id="player-flow">2.0 L/s</span><span id="shield-readout" hidden></span></p>
+    </section>
+    <section class="meter heart-meter enemy" aria-label="敌方心血">
+      <p class="meter-mark"><i></i>敌方 <span>心血</span></p>
+      <p class="meter-value"><strong id="enemy-life">60.0</strong><span> L</span></p>
+      <div class="life-track"><i id="enemy-life-bar"></i></div>
+      <p class="metric"><span id="enemy-flow">2.0 L/s</span></p>
+    </section>
+
+    <section class="tributary status-side" id="tributary">
+      <p class="side-label"><span></span>上层水路</p>
+      <p id="flow-state">等待开闸</p>
+      <p class="side-detail" id="flow-detail">盾杯先截住主流</p>
+    </section>
+    <section class="reliquary status-side" id="reliquary">
+      <p class="side-label"><span></span>重击骨锤</p>
+      <p id="hammer-state">等待开闸</p>
+      <p class="side-detail" id="hammer-detail">满溢预警 1.5 秒</p>
+    </section>
+
+    <section class="meter pool-meter player" aria-label="己方瓶底">
+      <p class="meter-mark"><i></i>瓶底水位</p>
+      <p class="meter-value"><strong id="player-pool">0.0</strong><span> / 50 L</span></p>
+      <div class="pool-track"><i id="player-pool-bar"></i></div>
+    </section>
+    <section class="meter pool-meter enemy" aria-label="敌方瓶底">
+      <p class="meter-mark"><i></i>瓶底水位</p>
+      <p class="meter-value"><strong id="enemy-pool">0.0</strong><span> / 50 L</span></p>
+      <div class="pool-track"><i id="enemy-pool-bar"></i></div>
+    </section>
+
+    <div id="hotspots" aria-label="瓶内器皿">
+      <button class="vessel shield" id="hit-shield" type="button" aria-label="凝血护盾杯" tabindex="-1"></button>
+      <button class="vessel blade" id="hit-blade" type="button" aria-label="分流血刃杯" tabindex="-1"></button>
+      <button class="vessel bell" id="hit-bell" type="button" aria-label="震响碎铃杯" tabindex="-1"></button>
+      <div class="vessel hammer" id="hit-hammer"></div>
+    </div>
+
+    <section class="middle" id="middle" aria-live="polite">
+      <div class="encounter" id="encounter" hidden>
+        <div class="dial" id="dial" aria-hidden="true">
+          <i class="dial-progress"></i>
+          <i class="dial-cross"></i>
+          <span id="dial-text">—</span>
+        </div>
+        <p class="intent-title" id="intent-title">重锤蓄水</p>
+        <p class="intent-detail" id="intent-detail"></p>
+      </div>
+      <div class="round" id="round">
+        <p class="round-title" id="round-title">先流干的一方败</p>
+        <p class="round-text" id="round-text">心脏会持续放血。<br>左键点击满杯触发。</p>
+        <div class="recap" id="recap" hidden></div>
+        <button id="start" type="button">开闸<span aria-hidden="true">↗</span></button>
+      </div>
+    </section>
+
+    <aside id="inspect" class="inspect" hidden>
+      <h2 id="inspect-title"></h2>
+      <p id="inspect-text"></p>
+    </aside>
+
+    <footer class="console">
+      <div class="console-guide">
+        <span class="mouse-icon" aria-hidden="true"></span>
+        <p>左键点击亮杯</p>
+        <p>按住右键查看</p>
+      </div>
+      <div class="choice shield" id="choice-shield">
+        <span class="choice-icon" aria-hidden="true"><i></i></span>
+        <div class="choice-copy"><h2>盾杯</h2><p id="choice-detail-shield">护盾 +7 · 截断两侧水流</p></div>
+        <p class="choice-value" id="choice-value-shield">0.0 / 4 L</p>
+        <i class="choice-fill" id="choice-fill-shield"></i>
+      </div>
+      <div class="choice blade" id="choice-blade">
+        <span class="choice-icon" aria-hidden="true"><i></i></span>
+        <div class="choice-copy"><h2>血刃</h2><p id="choice-detail-blade">攻心 5 · 倾倒 4 L</p></div>
+        <p class="choice-value" id="choice-value-blade">0.0 / 4 L</p>
+        <i class="choice-fill" id="choice-fill-blade"></i>
+      </div>
+      <div class="choice bell" id="choice-bell">
+        <span class="choice-icon" aria-hidden="true"><i></i></span>
+        <div class="choice-copy"><h2>震杯</h2><p id="choice-detail-bell">攻心 2 · 震洒敌锤 3 L</p></div>
+        <p class="choice-value" id="choice-value-bell">0.0 / 4 L</p>
+        <i class="choice-fill" id="choice-fill-bell"></i>
+      </div>
+    </footer>
+  </main>
+</body>
+</html>

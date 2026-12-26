@@ -1,0 +1,246 @@
+/* 肌纤维以顺应肌束的刮线成调。收缩时游离壁内收，上端血管舒张。 */
+'use strict';
+const tissue=colors('120b14 2b0d19 491122 711024 94132a c31d30 e5343d f65b51 ff916b ffd8a2');
+const narrow=colors('120b14 260d1a 4c1521 6f192c 9e2531 be3237 e15045 f28360 f6aa76 ffe5ba');
+const veinBlue=colors('100b13 201321 3b1e30 5c283c 783947 96414f b26867 c98878 dca590 f0d4b5');
+function muscle(p,cx,cy,rx,ry,angle,light,palette=tissue,curl=.025){
+  const u=cos(angle),v=sin(angle);
+  shape(p,(x,y,a,b)=>{
+    const dx=x-cx,dy=y-cy,along=u*dx+v*dy,across=-v*dx+u*dy,
+      r=hypot(along/rx,across/ry);
+    const etched=fract(.373*(across+curl*along*along)+.12*sin(along*.23));
+    const plane=1.09-r*.64+(etched<.38?.16:-.06);
+    let k=floor(1+light*plane);
+    if(etched<.08 && r<1.1)k+=1;
+    if(r>1.1 && fract((along+across*.43)*.296)<.36)k--;
+    if(x-a<2||b-x<2)k-=1;
+    k+=hash(733*x+y)<.09?1:0;
+    return palette[clamp(k,1,8)];
+  },N[0]);
+}
+function vesselWall(p,rs,re,pal,light=1){
+  // 按中线弧长采样，逐截面刻纵向反光线与横向褶皱。
+  const samples=[];
+  let len=0;
+  for(let i=2;i<p.length;i+=2){
+    const x0=p[i-2],y0=p[i-1],x1=p[i],y1=p[i+1];
+    const d=hypot(x1-x0,y1-y0);
+    if(d<.001) continue;
+    const count=ceil(d*1.6);
+    for(let j=0;j<count;j++){
+      const u=j/count;
+      samples.push([lerp(x0,x1,u),lerp(y0,y1,u),(y0-y1)/d,(x1-x0)/d,len+u*d]);
+    }
+    len+=d;
+  }
+  for(const [x,y,nx,ny,t] of samples){
+    const r=lerp(rs,re,t/len);
+    oval(x,y,r+1,r+1,N[0]);
+  }
+  for(const [x,y,nx,ny,t] of samples){
+    const r=lerp(rs,re,t/len);
+    for(let n=-r;n<=r+.01;n+=.5){
+      const f=n/r;
+      let v=.74-.74*abs(f+light*.33);
+      const cut=fract((t+f*f*1.65)*.29);
+      const dry=abs(f+light*.44);
+      const spec=dry<.12?2:0;
+      const shade=cut<.33?-1:0;
+      const color=pal[clamp(floor(2+6*v)+spec+shade,1,9)];
+      dot(x+nx*n,y+ny*n,color);
+    }
+  }
+}
+function orifice(x,y,r,sign=1,pal=narrow){
+  at(x,y,()=>{
+    const rim=[-r,0,-r+1,-2,0,-3,r-1,-1,r,1,r-1,3,0,3,-r+1,2];
+    shape(rim,pal[6],N[0]);
+    wire([-r+1,0,-r+2,-1,-1,-2,r-2,0],pal[9]);
+    shape([-r+2,0,-1,-1,r-1,1,1,2,-r+2,1],pal[0]);
+    line(0,3,r-2,2,pal[3]);
+  },sign);
+}
+function artery(p,w=1,lit=narrow[7],base=R[2]){
+  outline(p,N[0],w);
+  at(0,1,()=>wire(p,base));
+  wire(p,lit);
+}
+function constructHeart(k){
+  return plate(108,119,()=>at(54,59,()=>{
+    const q=ir(3*k),a=ir(2*k),d=ir(k),b=ir(4*k);
+    // 右心房的回流管、主动脉根及三支动脉。
+    vesselWall(path(16,0,[15,-12,27,-23,36,-21]),5,3,veinBlue);
+    vesselWall(path(17,4,[21,-7,29,-12,37,-12]),5,3,veinBlue);
+    vesselWall(path(-20,-2,[-26,-10,-23,-26,-30,-38]),7,5,veinBlue,-1);
+    orifice(-30,-38,5,-1,veinBlue);
+    vesselWall(path(-5,-18,[-4,-27,-13,-37,-15,-47-a]),5,4,narrow,-1);
+    orifice(-15,-47-a,4,-1);
+    vesselWall(path(1,-19,[1,-32,-4,-36,-2,-49-a]),5,4,narrow,-1);
+    orifice(-2,-49-a,4,1);
+    vesselWall(path(7,-22,[8,-34,8,-42,13,-47-a]),5,3,narrow,-1);
+    orifice(13,-47-a,3);
+    vesselWall(path(16,-7,[17,-24,13,-37-a,1,-35-a],[-11,-34-a,-11,-24,-9,-7]),8+d,8+d,tissue,1);
+    curve(R[7],-15,-25,[-14,-37,0,-47-a,11,-39-a]);
+    curve(R[3],-12,-21,[-13,-32,0,-39-a,8,-34-a]);
+    wire([-9,-43,-7,-41,-5,-41],R[8]);
+    // 后壁与两侧心耳。
+    muscle(path(-7,-8,[-9,-21,-21,-26,-30,-17],[-42,-10,-39,8,-30,14],[-27,4,-15,0,-7,-8]),
+      -27,-14,14,12,-1.1,5.8,veinBlue);
+    muscle(path(-30,-1,[-26,-10,-29,-17,-23,-17],[-17,-18,-13,-14,-14,-7],[-14,2,-28,1,-30,-1]),
+      -21,-13,12,8,.23,6,narrow);
+    curve(R[8],-30,-15,[-33,-11,-35,-9,-34,-4]);
+    vesselWall(path(-2,2,[-9,-16,6,-29,28,-32-q]),8+d,5+d,narrow,-1);
+    orifice(29,-32-q,5+d);
+    curve(narrow[8],-8,-10,[1,-29,15,-27,24,-34-q]);
+    muscle(path(1,-5,[1,-17,7,-25,17,-23],[30,-20,38,-18,35,-4],[34,5,20,0,10,2]),
+      18,-16,17,8,.5,6,tissue,.02);
+    curve(narrow[8],5,-15,[13,-25,19,-20,25,-17]);
+    wire([18,-12,22,-10,26,-10,32,-7],R[2]);
+    // 心尖顺着左心室收缩而抬高。两室分别用不同方向的弧线刻出肌束。
+    const tip=42-b, rx=34-q;
+    muscle(path(-29+q,-2,[-13,-16,-4,-13,6,-9],[20,-9,rx,-15,rx,-2],
+      [rx+3,10,rx-2,25-b,19-a,tip-4],[16-a,tip,12,tip+2,5,tip],[-8,tip-3,-33+q,21,-35+q,8],[-36+q,2,-35+q,0,-29+q,-2]),
+      17-a,4-b,23,17,1.8,7.3,tissue,.02);
+    muscle(path(-33+q,2,[-26+q,-3,-16,-10,-6,-9],[5,-11,10-a,-6,7-a,6],
+      [4-a,17,6,28-b,9,tip-1],[-7,tip-3,-25+q,26-b,-32+q,14],[-34+q,10,-36+q,6,-33+q,2]),
+      -16+q,6-b,22,15,.9,7.2,tissue,-.023);
+    // 边缘背光。
+    curve(R[6],-32+q,1,[-36+q,9,-30+q,19,-22+q,25-b]);
+    curve(R[4],-18+q,28-b,[-8,35-b,-1,39-b,7,tip-1]);
+    curve(narrow[6],19-a,tip-5,[27-q,30-b,32-q,19-b,33-q,5]);
+    curve(R[7],13,tip-3,[17,33-b,25-q,29-b,27-q,15-b]);
+    curve(R[3],-17,-2,[-7,0,-5,6,-4,13]);
+    curve(R[3],-13,0,[-9,3,-6,10,-5,15]);
+    // 冠状动脉覆在室间沟上，细支顺肌束分叉。
+    artery(path(-39+q,3,[-34+q,0,-23,-1,-18,-5],[-13,-10,-4,-7,3,-9],[16,-12,21,-6,32-q,-9]),2,narrow[6]);
+    artery(path(-6,-8,[3,-8,6,-2,6-a,4],[6-a,11,-2+a,16,5,22-b],[7,26-b,4,32-b,11,tip-2]),2,narrow[7],R[4]);
+    artery(path(5-a,5,[13,3,18,-2,21,-9]),1,narrow[8]);
+    artery(path(13,1,[23,5,26,-2,33-q,3]),1,R[5]);
+    artery(path(19,2,[21,6,17,10,21,16-b]),1,narrow[6]);
+    artery(path(4,13,[10,12,13,14,14,22-b],[14,26-b,18,26-b,20,32-b]),1,narrow[7]);
+    artery(path(5,20-b,[-5,20-b,-14,11,-15,6-b],[-15,2,-18,0,-21,-2]),1,narrow[6]);
+    curve(narrow[8],-14,11-b,[-22,10-b,-20,7,-27+q,6]);
+    curve(R[3],4,27-b,[-4,26-b,-9,20-b,-17,19-b]);
+    curve(narrow[6],4,26-b,[-5,24-b,-7,20-b,-14,19-b]);
+    wire([-15,-4,-21,-2,-24,2,-31+q,4],narrow[8]);
+    curve(R[8],-4,1,[-3,2,-1,4,-2,7]);
+    // 零星湿润留白。
+    for(const [x,y] of [[-29+q,7],[-27+q,6],[-9,3],[-22,2],[-15,-8],[11,-5],[16,6],[24-q,5],[22-q,11],[8,-20],[4,-26],[-19,-13],[-10,-30]]){
+      dot(x,y,narrow[9]);dot(x+1,y-1,narrow[7]);
+    }
+    curve(R[4],11,tip,[11,tip+3,9,tip+4,8,tip+5]);
+    dot(8,tip+5,R[8]);
+  }));
+}
+const heartFrames = Array.from({length:11},(_,i)=>constructHeart(i/10));
+const ashen=colors('100a10 211021 3d1d2a 542337 75273b 93253a bc293e e64049 f16a5b f9bc8e');
+const spent=colors('100a10 18111e 2a1828 42202f 602538 842836 aa2036 c4373d db564c e99e75');
+function printHeart(frame,inks){
+  const data=new Int32Array(frame.data),swap=new Map();
+  for(const p of [tissue,narrow,R,veinBlue])p.forEach((c,k)=>swap.set(c,inks[k]));
+  for(let j=0;j<data.length;j++)if(swap.has(data[j]))data[j]=swap.get(data[j]);
+  return {w:frame.w,h:frame.h,data};
+}
+const flashInk=colors('160b11 4b1225 9a1e2b d53840 ee5755 fa7e6e f69b78 ffc797 ffe2bc fffbed');
+const struckHearts=heartFrames.map(f=>printHeart(f,flashInk));
+const bruisedHearts=heartFrames.map(f=>printHeart(f,ashen));
+const faintHearts=heartFrames.map(f=>printHeart(f,spent));
+function vascularPulse(x,y,phase,k,side,weak){
+  if(k>.2){
+    let frame=ir(5*k);
+    const F=weak?R:side?V:Y;
+    arc(0,0,46+frame,46+frame,-2.96,-2.03,F[frame>3?3:2]);
+    arc(0,0,46+frame,46+frame,-1.14,-.24,F[frame>3?3:2]);
+    if(weak){
+      arc(0,0,47+frame,47+frame,-2.86,-2.24,R[3]);
+      arc(0,0,47+frame,47+frame,-.94,-.31,R[3]);
+    }
+  }
+  // 沿室间沟的一道湿亮线与管口滴落的血珠。
+  const u=fract(phase-.07),vy=ir(-7+39*u-4*k),vx=ir(5+1.5*sin(u*PI*2));
+  if(u<.85){
+    line(x+vx-1,y+vy,x+vx,y+vy+1,weak?R[6]:R[8]);
+    dot(x+vx-1,y+vy,weak?R[7]:R[9]);
+  }
+  if(u<.4){
+    const a=u*2.5;
+    dot(x-20+7*a,y-8-a*18,R[7]);
+    dot(x+7+12*a,y-18-8*a,R[8]);
+  }
+  const q=fract(phase+.1);
+  const fill=ir(q*4);
+  line(x+8,y+37,x+7,y+39+fill,R[5]);
+  dot(x+7,y+39+fill,R[8]);
+  if(weak){
+    const a=2.2+sin(phase*TAU)*1.4;
+    for(let j=0;j<3;j++){
+      const x0=26+j*6,y0=15+5*(j%2);
+      dot(x0+ir(a),y0,R[4]);
+      if(j===1)dot(x0+ir(a),y0+1,R[6]);
+    }
+  }
+}
+
+
+function pulse(phase){
+  const p=fract(phase);
+  return pow(max(0,1-abs(p-.09)/.096),.7)*.98+.46*pow(max(0,1-abs(p-.26)/.09),.65);
+}
+function heart(g,side,t){
+  const v=g.a[side], woundTime=t-v.last/HZ;
+  const phase=t*1.18+.10+side*.18;
+  const beating=v.hp?pulse(phase):0;
+  const frames=v.hp>20*L||v.hp===0?heartFrames:v.hp>8*L?bruisedHearts:faintHearts;
+  const frame=(v.hp&&woundTime<.065?struckHearts:frames)[ir(beating*10)];
+  const shake=woundTime<.28?pow(1-woundTime/.28,2):0;
+  const sx=ir(shake*5*sin(t*121)+.54*sin(t*1.65+side)), sy=ir(beating*2-shake*4+.42*sin(t*4.2))+(!v.hp?4:0);
+  const X=CX[side], facing=side?-1:1;
+  at(X,CY,()=>{
+    const shield=!!v.armor&&!g.done;
+    const parryTime=t-v.parry/HZ;
+    if(parryTime>=0&&parryTime<.42){
+      const f=parryTime/.42,r=ir(48+f*12),c=G[clamp(7-floor(f*7),1,7)];
+      arc(0,0,r,r,-.94,1.25,c);
+      arc(0,0,r+2,r+2,-.64,1.13,G[3],3);
+      star(r-1,5,ir(7*(1-f)),G[7],c);
+      for(let k=0;k<5;k++)line(r+5+k*2,9-k*2,r+9+k*2,1-k*2,c);
+    }
+    if(shield) {
+      const remaining=clamp((v.expires-g.tick)/(3*HZ));
+      pair(()=>{
+        const shield=path(0,-53,[27,-45,49,-38,51,-38],[54,0,42,33,0,54]);
+        wire(shield,G[3]);
+        curve(G[6],51,-37,[53,-17,51,-6,49,1]);
+        curve(G[5],45,7,[37,27,25,37,9,47]);
+        for(let i=0;i<6;i++)line(47-i,5+i*2,50-i,2+i*2,G[4]);
+        gem(50,-36,3,G);
+      });
+      rays(0,0,49,12,94,[G[3],G[4],G[2]],floor(t*8));
+      ring(0,0,50,51,G[3]);ring(0,0,48,49,G[2]);
+      arc(0,0,51,52,-PI/2,-PI/2+remaining*TAU,G[7]);
+      arc(0,0,52,53,-PI/2,-PI/2+remaining*TAU,G[5]);
+      for(let j=0;j<6;j++){
+        const a=j*TAU/6+t;
+        star(50*cos(a),50*sin(a),j%2?2:3,G[7],G[5]);
+      }
+    }
+    if(v.hp){
+      line(8,40,5,48,R[3]);line(8,40,5,48,R[5]);
+      line(5,48,0,55,R[4]);
+    }
+    at(sx,sy,()=>{
+      if(woundTime<.12) {
+        for(const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1]])stamp(frame,-54+dx,-59+dy,R[8]);
+      }
+      stamp(frame,-54,-59,v.hp?undefined:S[0]);
+      if(v.hp)vascularPulse(0,0,phase,beating,side,v.hp<13*L);
+      if(!v.hp){
+        for(let j=-49;j<=42;j++)for(let i=-43;i<=43;i++)if(frame.data[(j+59)*108+i+54]) {
+          const d=frame.data[(j+59)*108+i+54]&255;
+          dot(i,j,d<80?N[2]:d<160?N[4]:d<215?N[6]:S[1]);
+        }
+        outline([-7,-34,2,-16,-6,-10,9,-1,-1,11,10,18,3,27,7,40],N[0],2);
+      }
+    });
+  },facing);
+}

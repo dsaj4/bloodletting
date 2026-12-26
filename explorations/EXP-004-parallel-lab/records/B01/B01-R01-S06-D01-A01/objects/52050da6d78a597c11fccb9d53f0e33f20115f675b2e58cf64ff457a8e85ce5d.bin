@@ -1,0 +1,206 @@
+#pragma once
+constexpr Color accent[]={0xb2f7fb,0xff9170,0xdc90ff,0xff6146};
+inline void shieldBadge(int x,int y,bool full){
+    // Faceted silver escutcheon. The inset splits the two outlet markers.
+    Color a=full?0xe1ffff:0xa3c3bf,b=full?0x7cbbbb:0x476465,c=full?0x204855:0x192730;
+    for(int i=-10;i<=10;++i){
+        int u=abs(i),top=y-10+(u>7?2:u>2?1:0),bottom=y+12-u*2/3-(u>6?(u-6)*2:0);
+        line(x+i,top-1,x+i,bottom+1,0x04101c);
+        line(x+i,top,x+i,bottom,i<0?a:b);
+        if(u<=8){line(x+i,top+2,x+i,bottom-2,c);line(x+i,top+3,x+i,bottom-4,i<0?0x3d6471:0x253645);}
+        if(u<=5){line(x+i,top+5,x+i,bottom-5,i<0?b:c);}
+    }
+    line(x-10,y-8,x-10,y-1,a);
+    line(x,y-10,x,y+9,full?cold:mist);
+    line(x-5,y-3,x+5,y-3,a,2);
+    line(x,y-7,x,y+4,a,2);
+    dot(x-9,y-7,ivory);dot(x+9,y-7,ivory);
+    if(full){
+        dot(x,y-2,0xffffff);box(x-7,y-10,6,1,cold);glow(x-7,y-8,9,9,mint,.43f);
+    }
+}
+inline void swordBadge(int x,int y,bool full){
+    Color bone=full?0xffefb4:0xcbd7ca;
+    line(x-9,y+10,x+6,y-6,0x260715,6);
+    line(x-11,y+5,x-4,y+12,0x380d15,4);
+    for(int i=0;i<14;++i){
+        int w=i>8?mx(0,(13-i)*2/3):3;
+        int u=x-3+i,v=y+3-i;
+        line(u-w-1,v-w-1,u+w+1,v+w+1,0x100e1d,2);
+        line(u-w,v-w,u,v,full?0xff9b74:0x799193,2);
+        line(u,v,u+w,v+w,bone,2);
+        dot(u,v,full?ivory:0xf1e4bd);
+    }
+    line(x-8,y+9,x-3,y+4,0x913b2e,3);
+    line(x-4,y+9,x-10,y+3,0x5c251c,3);
+    line(x-3,y+9,x-9,y+3,0xffbd57,2);
+    disk(x-10,y+10,2,2,0xb17939);dot(x-11,y+9,ivory);
+    dot(x-6,y+5,ivory);dot(x+10,y-10,ivory);
+}
+inline void bellBadge(int x,int y,bool full){
+    scene3(x,y,17,19);
+    spheroid({float(x),float(y-9),0},{3,3,2},COPPER,0,10);
+    spheroid({float(x),float(y+8),0},{3.2f,3.6f,3},COPPER,0,10);
+    Ring bell[]={{-9,2,1},{-8,4,3},{-6,6,5},{-3,7,6},{2,7.3f,6.4f},{5,9,7},{6,10,8},{7,10,7},{8,7,2}};
+    shape((float)x,(float)y,bell,COPPER);
+    edge3(0x1a0b12);
+    line(x-8,y+5,x+8,y+5,0x4b2923);
+    line(x-8,y+6,x+8,y+6,0xe6a656);
+    line(x+1,y-7,x-1,y-2,0x3e1522);line(x-1,y-2,x+2,y,0x1a1321,2);
+    line(x+2,y,x-1,y+7,full?violet:0x431128);
+    for(int i=-1;i<=1;i+=2){
+        line(x+i*10,y-5,x+i*12,y-1,full?violet:0xc68461);
+        line(x+i*12,y-1,x+i*11,y+2,full?violet:0xc68461);
+    }
+}
+inline void maulBadge(int x,int y,bool full,float phase){
+    // Off-axis bone head and pronounced collar bands. The stem travels up
+    // when arming. The transparent barrel retains a visible fluid margin.
+    y+=full?-5:3+ir(2*sinf(rt*2));
+    x+=full?ir(phase*.7f*sinf(rt*30)):0;
+    scene3(x,y,22,37);
+    float fx=float(x),fy=float(y);
+    tube({fx,fy-17,0},{fx-2,fy-4,1},{fx+2,fy+12,0},{fx,fy+25,1},3.8f,2.7f,BONE);
+    for(int i=0;i<5;++i)collar(x,y+5+i*3,4.2f,4.8f,2,i%2?COPPER:CARBON);
+    spheroid({fx,fy+25,1},{4.4f,4.4f,4.5f},BONE,.1f,12);
+    collar(x,y-5,5.4f,6,4,COPPER);
+    // Crosspiece sculpted from lobed bone.
+    tube({fx-12,fy-13,1},{fx-7,fy-12,0},{fx+7,fy-12,0},{fx+12,fy-13,1},5.7f,5.7f,BONE,8,12);
+    for(int d=-1;d<=1;d+=2){
+        float xx=fx+d*11;
+        spheroid({xx,fy-17,0},{4.2f,4,5},BONE,.18f*d);
+        spheroid({xx,fy-9,0},{4,4,5},BONE,-.18f*d);
+        spheroid({xx,fy-13,1},{4,6,5.4f},BONE,.14f*d);
+        V a(xx-d*4,fy-19,3),b(xx-d*4,fy-13,5.5f),c(xx-d*5,fy-8,4);
+        tube(a,b,b,c,1.3f,1.2f,COPPER,6,6);
+    }
+    spheroid({fx,fy-14,3.5f},{6.7f,7.8f,5.2f},BONE,.1f,18);
+    spheroid({fx,fy-8,4.7f},{4,3.8f,4},BONE,0,12);
+    edge3(0x26121a);
+    for(int s=-1;s<=1;s+=2){
+        disk(x+3*s,y-12,2,2,0x44101b);line(x+s,y-12,x+4*s,y-14,0x260912,2);
+        dot(x+3*s,y-12,full?0xff4329:0xa33828);
+        dot(x+s*2,y-6,0x69211f);
+    }
+    line(x,y-11,x,y-9,0x812b23);dot(x,y-6,0x6c3224);
+    if(full){glow(x,y-11,11,10,0xff270e,.37f);glow(x,y+25,7,6,0xfc3a24,.4f);}
+}
+inline void inputPreview(int x,int y,int side){
+    int h=side?38:19;
+    dash(x,95,x,side?y-h:y-h,0xa63a38,5,2);
+    for(int d=-1;d<=1;d+=2){
+        int u=x+d*STEP;
+        dash(x+16*d,y-h,u,y-h,0x8c6351);
+        dash(u,y-h,u,side?FLOOR-2:cupY[1]-19,0x896251,5,2);
+        int p=side?237:200;
+        line(u-3,p-3,u,p,0xc67850);line(u,p,u+3,p-3,0xc67850);
+    }
+}
+inline bool cupUnder(int id,int x,int y){return abs(x-cupX[id])<=21&&abs(y-cupY[id])<=(id==MAUL?39:20);}
+inline int partAt(int x,int y){
+    for(int i=0;i<4;++i)if(cupUnder(i,x,y))return i;
+    for(int i=0;i<2;++i)if(abs(x-C[i])<=34&&abs(y-53)<=35)return 4+i;
+    return -1;
+}
+inline void vessel(const Fight &g,int id,bool focus,int dx=0,int dy=0){
+    bool tall=id==MAUL,full=g.full(id);
+    const Cup &v=g.cups[id];
+    Color key=accent[id];
+    float age=(g.t-v.last)/float(HZ),mistap=(g.t-v.emptyTap)/float(HZ),surge=(g.t-v.full)/float(HZ);
+    float ratio=v.v/float(cap(id));
+    float breath=.81f+.19f*sinf(rt*(tall?13:6)+id*.31f);
+    int jolt=mistap<.19f?ir(2.3f*sinf(mistap*94)):0;
+    int x=cupX[id]+dx+jolt,y=cupY[id]+dy+(age<.23f?ir(3*expf(-age*12)*sinf(age*32)):0);
+    if(id==BELL&&full)x+=ir(.69f*sinf(rt*25));
+    int h=tall?38:18;
+    int top=y-h,base=y+h;
+    if(full||v.sub||focus)glow(x,y,42,h+21,full?key:tea,(full?.28f*breath:.1f)+(focus?.13f:0.f));
+    if(tall&&full){
+        glow(x,y,61,66,0xff1525,.27f*breath);
+        for(int k=0;k<3;++k){
+            int r=int(frac(rt*1.68f+k/3.f)*12);
+            corners(x,y,21+r,40+r,8,tint(0x471322,0xff5428,1-r/12.f));
+        }
+    }
+    int rim=tall?17:17;
+    for(int i=-h;i<=h;++i){
+        float q=i/float(h);
+        int w=rim;
+        if(i>h-6)w-=ir((i-(h-6))*.85f);
+        if(id==BLADE)w-=ir((q+1)*1.5f);
+        if(id==BELL)w-=ir(2.8f*absf(q));
+        if(id==MAUL&&i>0)w-=ir(1.8f*q);
+        span(x-w-1,x+w+1,y+i,0x030b11);
+        span(x-w,x+w,y+i,tint(0x203338,0x131620,sat(.46f*q+.5f)));
+        blend(x-w,y+i,key,110);blend(x+w,y+i,key,70);
+        if(i%4==0)line(x+w-3,y+i,x+w-1,y+i,steel);
+    }
+    disk(x,top,18,3,0x0a0d15);
+    bool input=tall?!v.sub:(id==GUARD?!v.sub:g.sides(id));
+    float plunge=id==MAUL?float(g.t-g.shaken)/HZ:age;
+    Liquid liq{float(x),float(base-3),float(tall?15:id==BLADE?13:14),7,float(h*2-6),ratio,false,plunge,input?1.f:0.f,id};
+    if(input&&!full&&g.t>0&&!g.result)column(float(x),float(top)-2,liq.top(),id==GUARD||id==MAUL?2.2f:1.6f,float(3+id));
+    liq.draw();
+    if(ratio>.01f){
+        int y1=ir(liq.top());
+        for(int d=-1;d<=1;d+=2){
+            span(x+d*11,x+d*14,y1,0xffb669);
+            span(x+d*11,x+d*14,y1+1,0xf73f39);
+        }
+        if(input&&g.t>0&&!g.result)spray(float(x),liq.top(),5,3+id,.36f);
+    }
+    // Transparent outside shell and shaped heel.
+    scene3(x,y,22,h+6);
+    float Hh=(float)h,r0=id==BLADE?13.f:15.f;
+    Ring wall[]={{-Hh,17,8},{2-Hh,17.8f,9},{6-Hh,16.5f,10},{0,17,11},{Hh-6,r0+1,10},{Hh-2,r0-1,8},{Hh,r0-4,5}};
+    shape(float(x),float(y),wall,GLASS,id==MAUL?.64f:.92f,28);
+    glassResolve(false,tall&&full,0,full?key:0x9dc9c0);
+    scene3(x,y,22,h+8);
+    collar(x,top-2,18.5f,9,3.5f,id==BELL?COPPER:CHROME);
+    collar(x,base-3,r0+1,8,3,tall?COPPER:CHROME);
+    if(tall)collar(x,base-7,r0+2,8,2,CHROME);
+    if(id==BELL)collar(x,base-6,r0+2,9,2,COPPER);
+    edge3(0x040d14);
+    if(full){
+        arc(x,top,17,2,0,PI,key,2);
+        line(x-13,base,x+13,base,key);
+    }else{
+        line(x-13,top-1,x-6,top-1,0xe9fcda);line(x+9,top-1,x+13,top-1,mist);
+    }
+    for(int d=-1;d<=1;d+=2){
+        int xx=x+d*17;
+        line(xx,top+3,xx,y-h/2,d<0?mist:steel);
+        box(xx-1,top+2,3,3,0x20262c);
+        dot(xx,top+3,full?key:0xffb356);
+        if(full){line(x+d*18,top+7,x+d*18,base-7,tint(0x19333a,key,breath));}
+    }
+    if(id==GUARD)shieldBadge(x,y,full);
+    if(id==BLADE)swordBadge(x,y,full);
+    if(id==BELL)bellBadge(x,y,full);
+    if(id==MAUL)maulBadge(x,y,full,alarm);
+    if(full||focus||v.sub){
+        Color a=full?tint(0x5d6364,key,breath):v.sub?tea:sage;
+        if(focus)a=ivory;
+        corners(x,y,21,h+4,focus?8:6,a,focus?2:1);
+        if(full&&!tall&&!g.result){
+            int shift=ir(1.4f*sinf(rt*7.5f));
+            for(int d=-1;d<=1;d+=2){
+                int p=x+(21+shift)*d;
+                line(p,y,p+d*3,y-3,a);line(p,y,p+d*3,y+3,a);
+                dot(p-d,y,ivory);glow(p,y,6,9,key,.25f*breath);
+            }
+        }
+        if(v.sub){
+            arc(x,y,20,h+3,-PI*.5f,-PI*.5f+ratio*TAU,tea,2);
+            arc(x,y,22,h+5,0,TAU,0xbc6122,1,8);
+        }
+        if(full&&!tall)for(int j=0;j<6;++j){
+            float t=frac(rt*1.15f+rnd(j+193*id));
+            int u=x+(j&1?1:-1)*(21+int(6*rnd(j*41+id)));
+            dot(u,base-ir((h*2)*t),tint(0x204042,key,sinf(t*PI)));
+        }
+    }
+    if(mistap<.2f)corners(x,y,21,h+5,5,0xb56a46);
+    if(full&&surge<.4f)corners(x,y,22+ir(surge*18),h+5+ir(surge*18),7,tint(key,0x293635,surge*2.5f));
+    if(age<.34f)arc(x,y,20+age*35,h+age*34,0,TAU,tint(key,0x31262a,age*3),1,6);
+}

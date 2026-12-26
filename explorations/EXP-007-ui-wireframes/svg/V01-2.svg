@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" stroke-linecap="round" stroke-linejoin="round" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" role="img" aria-label="左侧固定，中央按需让位 · 选货">
+<title>左侧固定，中央按需让位 · 选货</title>
+<rect x="0" y="0" width="960" height="540" rx="0" fill="#191919" />
+<g id="固定柜" >
+<rect x="2" y="2" width="150" height="536" rx="5" fill="#262626" stroke="#525252" stroke-width="1" />
+<text x="77" y="58" font-size="17" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#dedede" >暂存</text>
+<rect x="32" y="81" width="90" height="185" rx="3" fill="#262626" stroke="#737373" stroke-width="1" />
+<path d="M62 81L62 266" fill="none" stroke="#737373" stroke-width="1" />
+<path d="M92 81L92 266" fill="none" stroke="#737373" stroke-width="1" />
+<path d="M32 118L122 118" fill="none" stroke="#737373" stroke-width="1" />
+<path d="M32 155L122 155" fill="none" stroke="#737373" stroke-width="1" />
+<path d="M32 192L122 192" fill="none" stroke="#737373" stroke-width="1" />
+<path d="M32 229L122 229" fill="none" stroke="#737373" stroke-width="1" />
+<rect x="35.6" y="85.07" width="22.8" height="28.86" rx="3" fill="#989898" stroke="#bdbdbd" stroke-width="1" />
+<path d="M47 94.5l5 5 -5 5 -5 -5Z" fill="#343434" />
+<rect x="65.6" y="85.07" width="22.8" height="28.86" rx="3" fill="#525252" stroke="#bdbdbd" stroke-width="1" />
+<path d="M77 94.5l5 5 -5 5 -5 -5Z" fill="#bdbdbd" />
+<rect x="95.6" y="85.07" width="22.8" height="28.86" rx="3" fill="#525252" stroke="#bdbdbd" stroke-width="1" />
+<path d="M107 94.5l5 5 -5 5 -5 -5Z" fill="#bdbdbd" />
+<rect x="35.6" y="122.07" width="22.8" height="28.86" rx="3" fill="#989898" stroke="#bdbdbd" stroke-width="1" />
+<path d="M47 131.5l5 5 -5 5 -5 -5Z" fill="#343434" />
+<rect x="65.6" y="122.07" width="22.8" height="28.86" rx="3" fill="#525252" stroke="#bdbdbd" stroke-width="1" />
+<path d="M77 131.5l5 5 -5 5 -5 -5Z" fill="#bdbdbd" />
+<rect x="95.6" y="159.07" width="22.8" height="28.86" rx="3" fill="#525252" stroke="#bdbdbd" stroke-width="1" />
+<path d="M107 168.5l5 5 -5 5 -5 -5Z" fill="#bdbdbd" />
+<rect x="35.6" y="196.07" width="22.8" height="28.86" rx="3" fill="#989898" stroke="#bdbdbd" stroke-width="1" />
+<path d="M47 205.5l5 5 -5 5 -5 -5Z" fill="#343434" />
+<rect x="65.6" y="196.07" width="22.8" height="28.86" rx="3" fill="#525252" stroke="#bdbdbd" stroke-width="1" />
+<path d="M77 205.5l5 5 -5 5 -5 -5Z" fill="#bdbdbd" />
+<rect x="95.6" y="196.07" width="22.8" height="28.86" rx="3" fill="#525252" stroke="#bdbdbd" stroke-width="1" />
+<path d="M107 205.5l5 5 -5 5 -5 -5Z" fill="#bdbdbd" />
+<rect x="35.6" y="233.07" width="22.8" height="28.86" rx="3" fill="#989898" stroke="#bdbdbd" stroke-width="1" />
+<path d="M47 242.5l5 5 -5 5 -5 -5Z" fill="#343434" />
+<rect x="35" y="281" width="83" height="22" rx="4" fill="#343434" stroke="#737373" stroke-width="1" />
+<text x="76.5" y="292" font-size="14" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#dedede" >◆  21</text>
+<rect x="35" y="307" width="83" height="21" rx="4" fill="#343434" stroke="#737373" stroke-width="1" />
+<text x="76.5" y="317.5" font-size="13" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#dedede" >◇  1</text>
+<rect x="33" y="399" width="86" height="108" rx="2" fill="#151515" stroke="#737373" stroke-width="1" />
+<text x="76" y="416" font-size="14" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#989898" >卖出</text>
+<rect x="156" y="66" width="37" height="36" rx="3" fill="#343434" stroke="#737373" stroke-width="1" />
+<path d="M174 77l7 7 -7 7 -7 -7Z" fill="#dedede" />
+<rect x="156" y="308" width="37" height="36" rx="3" fill="#343434" stroke="#737373" stroke-width="1" />
+<path d="M174 319l7 7 -7 7 -7 -7Z" fill="#dedede" />
+<rect x="156" y="355" width="37" height="36" rx="3" fill="#343434" stroke="#737373" stroke-width="1" />
+<path d="M174 366l7 7 -7 7 -7 -7Z" fill="#dedede" />
+</g>
+<g id="远景与阶段" >
+<rect x="153" y="0" width="807" height="135" rx="0" fill="#262626" />
+<path d="M153 136L958 136" fill="none" stroke="#525252" stroke-width="1" />
+<ellipse cx="320" cy="128" rx="48" ry="21" fill="#343434" />
+<text x="550" y="72" font-size="18" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#bdbdbd" >商店</text>
+</g>
+<g id="己方格区" >
+<rect x="310" y="207" width="90" height="120" rx="3" fill="#262626" stroke="#737373" stroke-width="1" />
+<path d="M332.5 207L332.5 327" fill="none" stroke="#737373" stroke-width="1" />
+<path d="M355 207L355 327" fill="none" stroke="#737373" stroke-width="1" />
+<path d="M377.5 207L377.5 327" fill="none" stroke="#737373" stroke-width="1" />
+<path d="M310 237L400 237" fill="none" stroke="#737373" stroke-width="1" />
+<path d="M310 267L400 267" fill="none" stroke="#737373" stroke-width="1" />
+<path d="M310 297L400 297" fill="none" stroke="#737373" stroke-width="1" />
+<rect x="312.7" y="210.3" width="17.1" height="23.400000000000002" rx="3" fill="#989898" stroke="#bdbdbd" stroke-width="1" />
+<path d="M321.25 217l5 5 -5 5 -5 -5Z" fill="#343434" />
+<rect x="335.2" y="210.3" width="17.1" height="23.400000000000002" rx="3" fill="#525252" stroke="#bdbdbd" stroke-width="1" />
+<path d="M343.75 217l5 5 -5 5 -5 -5Z" fill="#bdbdbd" />
+<rect x="357.7" y="210.3" width="17.1" height="23.400000000000002" rx="3" fill="#525252" stroke="#bdbdbd" stroke-width="1" />
+<path d="M366.25 217l5 5 -5 5 -5 -5Z" fill="#bdbdbd" />
+<rect x="380.2" y="210.3" width="17.1" height="23.400000000000002" rx="3" fill="#989898" stroke="#bdbdbd" stroke-width="1" />
+<path d="M388.75 217l5 5 -5 5 -5 -5Z" fill="#343434" />
+<rect x="312.7" y="240.3" width="17.1" height="23.400000000000002" rx="3" fill="#525252" stroke="#bdbdbd" stroke-width="1" />
+<path d="M321.25 247l5 5 -5 5 -5 -5Z" fill="#bdbdbd" />
+<rect x="312.7" y="270.3" width="17.1" height="23.400000000000002" rx="3" fill="#525252" stroke="#bdbdbd" stroke-width="1" />
+<path d="M321.25 277l5 5 -5 5 -5 -5Z" fill="#bdbdbd" />
+<rect x="335.2" y="270.3" width="17.1" height="23.400000000000002" rx="3" fill="#989898" stroke="#bdbdbd" stroke-width="1" />
+<path d="M343.75 277l5 5 -5 5 -5 -5Z" fill="#343434" />
+<rect x="357.7" y="270.3" width="17.1" height="23.400000000000002" rx="3" fill="#525252" stroke="#bdbdbd" stroke-width="1" />
+<path d="M366.25 277l5 5 -5 5 -5 -5Z" fill="#bdbdbd" />
+<rect x="380.2" y="270.3" width="17.1" height="23.400000000000002" rx="3" fill="#525252" stroke="#bdbdbd" stroke-width="1" />
+<path d="M388.75 277l5 5 -5 5 -5 -5Z" fill="#bdbdbd" />
+<rect x="312.7" y="300.3" width="17.1" height="23.400000000000002" rx="3" fill="#989898" stroke="#bdbdbd" stroke-width="1" />
+<path d="M321.25 307l5 5 -5 5 -5 -5Z" fill="#343434" />
+<rect x="336" y="224" width="48" height="53" rx="5" fill="#989898" stroke="#dedede" stroke-width="1" />
+<path d="M360 236l13 13 -13 13 -13 -13Z" fill="#343434" />
+</g>
+<g id="右侧货物与短签" >
+<rect x="605" y="201" width="42" height="33" rx="4" fill="#525252" stroke="#bdbdbd" stroke-width="1" />
+<path d="M626 208l8 8 -8 8 -8 -8Z" fill="#bdbdbd" />
+<rect x="601" y="239" width="50" height="22" rx="4" fill="#343434" stroke="#737373" stroke-width="1" />
+<text x="626" y="250" font-size="13" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#dedede" >◇ 1</text>
+<rect x="686" y="150" width="42" height="33" rx="4" fill="#525252" stroke="#bdbdbd" stroke-width="1" />
+<path d="M707 157l8 8 -8 8 -8 -8Z" fill="#bdbdbd" />
+<rect x="682" y="188" width="50" height="22" rx="4" fill="#343434" stroke="#737373" stroke-width="1" />
+<text x="707" y="199" font-size="13" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#dedede" >◇ 2</text>
+<rect x="774" y="129" width="42" height="33" rx="4" fill="#525252" stroke="#bdbdbd" stroke-width="1" />
+<path d="M795 136l8 8 -8 8 -8 -8Z" fill="#bdbdbd" />
+<rect x="770" y="167" width="50" height="22" rx="4" fill="#343434" stroke="#737373" stroke-width="1" />
+<text x="795" y="178" font-size="13" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#dedede" >◇ 1</text>
+<rect x="854" y="152" width="42" height="33" rx="4" fill="#525252" stroke="#bdbdbd" stroke-width="1" />
+<path d="M875 159l8 8 -8 8 -8 -8Z" fill="#bdbdbd" />
+<rect x="850" y="190" width="50" height="22" rx="4" fill="#343434" stroke="#737373" stroke-width="1" />
+<text x="875" y="201" font-size="13" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#dedede" >◇ 1</text>
+<rect x="684" y="303" width="42" height="33" rx="4" fill="#fafafa" stroke="#bdbdbd" stroke-width="1" />
+<path d="M705 310l8 8 -8 8 -8 -8Z" fill="#151515" />
+<rect x="680" y="341" width="50" height="22" rx="4" fill="#343434" stroke="#737373" stroke-width="1" />
+<text x="705" y="352" font-size="13" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#dedede" >◇ 16</text>
+<rect x="767" y="304" width="42" height="33" rx="4" fill="#525252" stroke="#bdbdbd" stroke-width="1" />
+<path d="M788 311l8 8 -8 8 -8 -8Z" fill="#bdbdbd" />
+<rect x="763" y="342" width="50" height="22" rx="4" fill="#343434" stroke="#737373" stroke-width="1" />
+<text x="788" y="353" font-size="13" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#dedede" >◇ 10</text>
+<rect x="630" y="394" width="42" height="33" rx="4" fill="#525252" stroke="#bdbdbd" stroke-width="1" />
+<path d="M651 401l8 8 -8 8 -8 -8Z" fill="#bdbdbd" />
+<rect x="626" y="432" width="50" height="22" rx="4" fill="#343434" stroke="#737373" stroke-width="1" />
+<text x="651" y="443" font-size="13" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#dedede" >◇ 8</text>
+<rect x="717" y="394" width="42" height="33" rx="4" fill="#525252" stroke="#bdbdbd" stroke-width="1" />
+<path d="M738 401l8 8 -8 8 -8 -8Z" fill="#bdbdbd" />
+<rect x="713" y="432" width="50" height="22" rx="4" fill="#343434" stroke="#737373" stroke-width="1" />
+<text x="738" y="443" font-size="13" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#dedede" >◇ 10</text>
+<rect x="805" y="394" width="42" height="33" rx="4" fill="#525252" stroke="#bdbdbd" stroke-width="1" />
+<path d="M826 401l8 8 -8 8 -8 -8Z" fill="#bdbdbd" />
+<rect x="801" y="432" width="50" height="22" rx="4" fill="#343434" stroke="#737373" stroke-width="1" />
+<text x="826" y="443" font-size="13" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#dedede" >◇ 12</text>
+<ellipse cx="743" cy="237.2" rx="18.2" ry="18.2" fill="#525252" />
+<path d="M707.9 299.6q0 -41.6 35.1 -41.6t35.1 41.6Z" fill="#525252" />
+<rect x="405" y="327" width="274" height="111" rx="5" fill="#343434" stroke="#bdbdbd" stroke-width="1" />
+<text x="419" y="349" font-size="18" font-weight="700" text-anchor="start" dominant-baseline="central" fill="#fafafa" >货品说明</text>
+<rect x="419" y="370" width="234.64999999999998" height="3" rx="1" fill="#989898" />
+<rect x="419" y="383" width="192.66" height="3" rx="1" fill="#989898" />
+<text x="419" y="413" font-size="15" font-weight="500" text-anchor="start" dominant-baseline="central" fill="#dedede" >购买</text>
+</g>
+</svg>

@@ -1,0 +1,204 @@
+'use strict';
+function trajectory(p,points,u,wide,pal){
+  const limit=min(1,u*2.05),past=max(0,(u-.33)*1.59);
+  let [x,y,a,b,c,d,e,f]=points;
+  let last=null,head;
+  for(let j=0;j<=190;j++){
+    let q=j/190;
+    if(q>limit||q<past)continue;
+    let z=1-q,xx=x*z**3+3*a*q*z*z+3*c*z*q*q+e*q**3,yy=y*z**3+3*b*q*z*z+3*d*z*q*q+f*q**3;
+    const alpha=clamp((q-past)*9)*clamp(3-u*3);
+    let k=clamp(1-abs(q-limit)*1.5);
+    if(last){
+      const [px,py]=last;
+      p.line(px,py+2,xx,yy+2,pal[2],alpha*.9);
+      p.line(px,py+1,xx,yy+1,pal[4],alpha);
+      p.line(px,py,xx,yy,pal[6],alpha*k);
+      p.line(px,py-1,xx,yy-1,pal[5],alpha*.9);
+      if(wide){
+        p.line(px,py-3,xx,yy-3,pal[3],alpha*.66);
+        p.line(px,py+3,xx,yy+3,pal[3],alpha*.86);
+      }
+      if(j%9===1){
+        let q=hash21(j,2);
+        p.box(xx+u*6,yy+(q-.5)*19,1+q*3,1,pal[5],alpha*.68);
+      }
+      if(j%7===0)p.glow(xx,yy,13,pal[4],.17*alpha);
+    }
+    last=head=[xx,yy];
+  }
+  if(!head)return;
+  const [xx,yy]=head;
+  let k=clamp(2-u*2);
+  p.glow(xx,yy,16,pal[5],.48*k);
+  p.glint(xx,yy,k*(wide?5:3),pal[6],cream);
+  // The travelling crest uses the same solid as its parent glass. It turns
+  // through the light as it crosses the channel, then splinters at the heart.
+  if(u<.48){
+    const q=u/.48,f=sin(q*Math.PI),size=(wide?.46:.63)+.29*f;
+    const turn=wide?.47-q*2.62:.54+.87*q;
+    const pose=new Pose(xx,yy,190,.52*sin(q*TAU),-.28*cos(q*TAU),turn,size);
+    smallIcons[wide?3:1].render(p,pose,.19,blood[7],.28);
+  }
+}
+function resonance(p,u){
+  const go=clamp(u*2.1),fade=clamp((1-u)*2.4);
+  const xa=GX[2],ya=GY[2],xb=GX[3],yb=GY[3];
+  let last=[];
+  for(let i=0;i<=round(go*128);i++){
+    const q=i/128,w=clamp((q-u+.55)*4),v=sin(q*Math.PI);
+    const x=xa+q*(xb-xa),y=ya+q*(yb-ya)+v*23;
+    for(let j=0;j<2;j++){
+      let z=sin(q*TAU*5-u*12+j*Math.PI)*v*6.5;
+      if(i)p.line(last[j][0],last[j][1],x,y+z,j===0?lilac[4]:lilac[3],w*fade);
+      last[j]=[x,y+z];
+    }
+    if(i%6===2)p.glow(x,y,11,lilac[3],.34*w*fade);
+    if(i%12===1)p.arc(x,y,3,6+v*11,lilac[5],0,TAU,.65*w*fade);
+  }
+  const [xx,yy]=last[0];
+  p.glow(xx,yy,17,lilac[4],.53*fade);
+  p.glint(xx,yy,3*fade,lilac[5]);
+}
+function scatter(p,x,y,age,pal,size,speed,gravity=68){
+  for(let j=0;j<size;j++){
+    const a=hash21(11,j)*TAU,rad=speed*(.31+.76*hash21(22,j)),life=.24+.48*hash21(2,j);
+    const f=clamp(1-age/life);
+    if(!f)continue;
+    let dx=rad*cos(a),dy=rad*sin(a)-17;
+    let px=x+dx*age,py=y+dy*age+gravity*age*age;
+    const tone=pal[min(pal.length-1,3+j%5)];
+    if(j%4===2&&f>.57)p.glint(px,py,f*1.6,tone);
+    else p.line(px,py,px+dx*f*.047,py+(dy+gravity*age*2)*f*.047,tone,min(1,f*1.73));
+  }
+}
+function cascade(p,x,y,water,age,size,fling=false){
+  if(water<=y)return;
+  for(let j=0;j<size;j++){
+    const f=(age-hash21(33,j)*.16)*2.8;
+    if(f<0||f>1)continue;
+    let dx=(hash21(6,j)-.5)*2,
+      px=x+dx*((fling?21:10)+f*(fling?24:12)),
+      py=y+(water-y)*f*f-(fling?16:3)*sin(Math.PI*f);
+    const r=hash21(9,j)*1.55+.71;
+    if(f<.88&&f>.08)p.line(px-dx,py-5*f,px,py,oil[4],.8);
+    drop(p,px,py,r,oil[j%2?3:4],oil[7]);
+    if(f>.84)p.p(px,water-2,blood[7]);
+  }
+  if(age>.24&&age<.63){
+    let z=(age-.24)/.39;
+    p.arc(x,water,20*z,1+z*1.3,wine[7],0,TAU,.8-z*.8);
+    splash(p,x,water,1.4*(1-z),age,3);
+  }
+}
+class Flourish {
+  constructor(pools){
+    this.pools=pools;this.events=[];
+  }
+  add(type,i,n,b,t) {
+    if(type==='cast'&&n>0)this.pools[+(i===3)].disturb(GX[i],t,n/L);
+    if(type==='break')this.pools[1].disturb(SX[1],t,n/L);
+    this.events.push({type,i,n,b,t});
+  }
+  offset(g,side,now) {
+    const actor=side?g.rival:g.hero;
+    let d=now-actor.shock;
+    if(d<.42)return round(4.1*sin(d*75)*(1-d/.42)**2);
+    d=now-actor.hit-.19;
+    if(d>=0&&d<.25)return round((side?1.9:2.8)*sin(d*68)*(1-d/.25)**2);
+    return 0;
+  }
+  inside(p,g,t){
+    for(let {type,i,n,b,t:born} of this.events) {
+      let age=t-born;
+      if(age>.91)continue;
+      if(type==='cast'&&n>0){
+        const bottom=FLOOR-(i===3?g.rival:g.hero).pool/L*3;
+        cascade(p,GX[i],GY[i]+(i===3?22:9),bottom,age,i===3?24:15);
+      }
+      if(type==='break'){
+        cascade(p,GX[3],GY[3]-16,FLOOR-g.rival.pool/L*3,age,21,true);
+        if(age<.63){
+          const u=age/.63;
+          p.glow(GX[3],GY[3],49,lilac[4],(1-u)*.47);
+          for(let j=0;j<3;j++) {
+            let f=u-j*.15;
+            if(f>0)p.arc(GX[3],GY[3],23+f*48,34+f*38,lilac[5-j],0,TAU,(1-f)*.87);
+          }
+        }
+      }
+      if(type==='tap'){
+        let u=age/.24;
+        if(u<1)p.arc(GX[i],GY[i],11+u*5,11+u*5,litInk[2],0,TAU,1-u);
+      }
+      if(type==='ready'&&age<.4){
+        let k=age/.4;
+        p.glow(GX[i],GY[i],32,HALO[i],.36*(1-k));
+        p.arc(GX[i],GY[i],13+14*k,13+14*k,HALO_LIGHT[i],0,TAU,1-k);
+      }
+    }
+  }
+  above(p,g,t){
+    this.events=this.events.filter(a=>t-a.t<1.22);
+    let damage=[0,0],time=[0,0];
+    for(let {type,i,n,b,t:born} of this.events){
+      const age=t-born;
+      if(type==='cast'&&age<.76) {
+        const u=clamp(age/.45);
+        scatter(p,GX[i],GY[i],age,i===0?aqua:i===2?lilac:blood,17,58);
+        if(!i){
+          if(age<.46){
+            const q=age/.46;
+            p.arc(SX[0],30,23+15*q,23+15*q,aqua[4],0,TAU,1-q);
+            for(let s of [-1,1]) {
+              p.arc(SX[0],76,13*(1-q),47,aqua[4],s>0?.6:3.76,s>0?2.6:5.74,.75-q*.75);
+            }
+          }
+        }else if(i===3)trajectory(p,[GX[3],GY[3],322,104,246,-13,SX[0]+5,28],u,true,blood);
+        else if(i===1)trajectory(p,[GX[1],GY[1],144,128,249,6,SX[1]-9,28],u,false,blood);
+        else if(i===2)resonance(p,u);
+      }
+      if(type==='break'){
+        scatter(p,GX[3],GY[3],age,lilac,39,128,119);
+        if(b)scatter(p,GX[3],GY[3]+13,age,blood,35,106,131);
+      }
+      if(type==='hit'&&age<1.05){
+        const side=+(i!==3),elapsed=age-.19;
+        if(elapsed<0){
+          if(b)p.arc(SX[0],29,26.75,26.75,aqua[4],0,TAU,min(1,.35+age*4));
+          continue;
+        }
+        damage[side]+=n;time[side]=elapsed;
+        if(elapsed<.6){
+          scatter(p,SX[side],28,elapsed,b&&n===0?aqua:blood,i===3?34:19,86);
+          if(b)scatter(p,SX[side],29,elapsed,aqua,20,102);
+        }
+        if(elapsed<.19){
+          const u=elapsed/.19,x=SX[side],y=30;
+          const c=n===0?aqua[4]:blood[7];
+          p.line(x-22,y+22+u*6,x+22,y-22+u*6,c,1-u);
+          p.line(x-16,y+19+u*6,x+16,y-13+u*6,cream,1-u);
+        }
+      }
+    }
+    for(let j of [0,1])if(damage[j]>0){
+      const y=round(28-10*time[j]),x=SX[j];
+      p.write('-'+damage[j],x+1,y-1,blood[1],2,.5);
+      p.write('-'+damage[j],x,y-2,cream,2,.5,iron[0]);
+    }
+  }
+  message(p,g,t){
+    if(!g.result){
+      const strike=this.events.find(a=>a.type==='hit'&&a.b>0&&t-a.t>=.19&&t-a.t<1.04);
+      if(strike){
+        const age=t-strike.t,word=strike.n?'抵挡 ':'格挡 ';
+        label(word+strike.b,SX[0]-53,49-age*5,6.8,aqua[4]);
+      }
+    }
+    for(let {type,n,b,t:born} of this.events){
+      let a=t-born;
+      if(type!=='break'||a>=.98||g.result)continue;
+      label((b?'打断  ':'震洒  ')+(n/L).toFixed(1)+' L',SX[1],214-round(a*8),7.6,litInk[9]);
+    }
+  }
+}

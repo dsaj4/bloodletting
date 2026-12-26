@@ -1,0 +1,126 @@
+#pragma once
+#include "battle.hpp"
+#include <windows.h>
+#include <mmsystem.h>
+#include <cmath>
+#include <cstdio>
+namespace sound {
+using namespace blood;
+constexpr int RATE=48000, samples=RATE/HZ, block=512;
+inline float wave(float phase){return sinf(6.2831853f*phase);}
+inline float decay(float age,float fall){return expf(-age*fall)*std::min(1.f,age*360.f);}
+inline float noise(uint32_t k){
+    k^=k>>16;k*=0x7feb352d;k^=k>>15;k*=0x846ca68b;k^=k>>16;
+    return ((k&0xffff)/32768.f)-1.f;
+}
+inline float chime(float a,float f,float fall){
+    return decay(a,fall)*(wave(f*a)+.36f*wave(f*1.499f*a)+.18f*wave(f*2.006f*a)+.08f*wave(f*4.17f*a));
+}
+inline float drum(float a){
+    return a<0?0:decay(a,14.f)*(wave(50*a+.53f*(1-expf(-a*42)))+.45f*wave(86*a));
+}
+inline void create(const Battle& g,int start,int length,short* out){
+    for(int j=0;j<length;j++){
+        float t=(start+j)/float(RATE);
+        float phase=fmodf(t,.91f);
+        float subdued=.10f*drum(phase-.083f)+.057f*drum(phase-.268f);
+        float left=subdued,right=subdued;
+        auto since=[&](int tick){return t-tick/float(HZ);};
+        const float tuning[]={1091.6f,627.5f,876.4f,315.2f};
+        for(int i=0;i<4;i++){
+            float a=since(g.c[i].ready);
+            if(a>=0&&a<.56f&&i<3){
+                float q=.049f*chime(a,tuning[i],9);
+                left+=q;right+=q*.68f;
+            }
+            a=since(g.c[i].tap);
+            if(a>=0&&a<.14f&&g.c[i].tap!=g.c[i].last)left+=.081f*chime(a,155,37);
+            a=since(g.c[i].last);
+            if(a<0||a>1.4f)continue;
+            float rand=noise(start+j);
+            if(i==shield){
+                left+=.105f*chime(a,745.f,5.7f)+.06f*chime(a,1121.f,7.8f);
+                right+=.09f*chime(a,747.f,5.7f);
+            }else if(i==blade){
+                float q=.17f*decay(a,18)*(wave(1770*a*expf(-a*5.2f))+rand*.52f);
+                left+=q*.77f; right+=q+drum(a)*.125f;
+            }else if(i==bell){
+                left+=.16f*chime(a,363.f,3.8f);
+                right+=.14f*chime(a,365.3f,3.4f)+.07f*chime(a,899.f,5.8f);
+                right+=.08f*rand*decay(a,8);
+            }else{
+                float thud=.30f*drum(a)+.115f*decay(a,7)*(wave(41*a)+.5f*rand);
+                left+=thud;right+=thud*.83f;
+                if(g.lastBlocked)left+=.15f*chime(a,962.f,5);
+            }
+        }
+        if(g.warn()){
+            float a=since(g.alarm);
+            if(a>=0&&a<1.5f){
+                float q=.097f*chime(fmodf(a,.5f),a<1?178.f:209.f,8.f);
+                q+=.026f*std::min(1.f,a*7)*(wave(86*a+a*a*7)+wave(89*a+a*a*9));
+                right+=q;left+=q*.52f;
+            }
+        }
+        if(g.result){
+            float a=since(g.tick);
+            if(a>0){
+                float win=g.result>0?1.5f:1.f;
+                left=right=.13f*chime(a,116.f*win,2.f)+.09f*chime(a,173.5f*win,2.8f);
+            }
+        }
+        out[j*2]=short(std::clamp(left,-.94f,.94f)*25700);
+        out[j*2+1]=short(std::clamp(right,-.94f,.94f)*25700);
+    }
+}
+struct Device{
+    HWAVEOUT handle{};
+    WAVEHDR buffers[4]{};
+    short storage[4][block*2]{};
+    int next=0,cursor=0,lastTick=-1;
+    void open(){
+        WAVEFORMATEX fmt{};fmt.wFormatTag=WAVE_FORMAT_PCM;fmt.nChannels=2;fmt.nSamplesPerSec=RATE;
+        fmt.wBitsPerSample=16;fmt.nBlockAlign=4;fmt.nAvgBytesPerSec=4*RATE;
+        if(waveOutOpen(&handle,WAVE_MAPPER,&fmt,0,0,CALLBACK_NULL)!=MMSYSERR_NOERROR){handle=nullptr;return;}
+        for(int j=0;j<4;j++){
+            buffers[j].lpData=(char*)storage[j];buffers[j].dwBufferLength=sizeof storage[j];
+            waveOutPrepareHeader(handle,buffers+j,sizeof(WAVEHDR));
+        }
+    }
+    void play(const Battle& g){
+        if(!handle)return;
+        if(lastTick>g.tick){waveOutReset(handle);cursor=0;next=0;}
+        lastTick=g.tick;
+        if(g.result&&cursor>g.tick*samples+RATE*2)return;
+        if(cursor<(g.tick-8)*samples)cursor=g.tick*samples;
+        for(int j=0;j<4;j++){
+            auto& hdr=buffers[next];
+            if(hdr.dwFlags&WHDR_INQUEUE)break;
+            create(g,cursor,block,storage[next]);cursor+=block;
+            waveOutWrite(handle,&hdr,sizeof hdr);next=(next+1)%4;
+        }
+    }
+    void close(){
+        if(!handle)return;
+        waveOutReset(handle);
+        for(auto& hdr:buffers)waveOutUnprepareHeader(handle,&hdr,sizeof hdr);
+        waveOutClose(handle);
+    }
+};
+inline void movieActions(Battle& game,int tick){
+    if(game.tick<1200&&tick>=1200){game.to(1200);game.press(bell);}
+    if(game.tick<1224&&tick>=1224){game.to(1224);game.press(blade);}
+    if(game.tick<1440&&tick>=1440){game.to(1440);game.press(shield);}
+    game.to(tick);
+}
+inline int record(){
+    CreateDirectoryW(L"cache",nullptr);
+    auto fp=fopen("cache/sound.pcm","wb");if(!fp)return 2;
+    short stereo[samples*2];Battle g;
+    for(int i=0;i<330*5;i++){
+        movieActions(g,i);create(g,i*samples,samples,stereo);
+        if(fwrite(stereo,sizeof stereo,1,fp)!=1){fclose(fp);return 3;}
+    }
+    fclose(fp);return 0;
+}
+}

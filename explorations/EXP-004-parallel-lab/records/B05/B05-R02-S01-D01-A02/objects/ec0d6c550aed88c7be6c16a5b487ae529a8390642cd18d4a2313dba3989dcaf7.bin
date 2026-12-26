@@ -1,0 +1,53 @@
+/* Visual surface only. Damped 1D waves with reflecting end walls.
+ * The zero-mean perturbation is layered over the exact 10 L/row height.
+ * Beads, turnover and splashes have no access to resource accounting.
+ */
+class Tide {
+  constructor() {
+    this.elevation=new Float32Array(161);
+    this.speed=new Float32Array(161);
+    this.reset();
+  }
+  reset() {
+    this.frame=0;
+    this.elevation.fill(0);
+    this.speed.fill(0);
+  }
+  hit(dx,power,spread=4){
+    const at=80+Math.round(dx/2);
+    for(let i=-spread*3;i<=spread*3;i++){
+      const j=i+at;
+      if(j<1||j>159)continue;
+      const x=i/spread;
+      this.speed[j]+=power*(1-x*x)*Math.exp(-x*x*.5);
+    }
+  }
+  advance(frame,streams) {
+    const h=this.elevation,v=this.speed;
+    while(this.frame<frame) {
+      this.frame++;
+      for(const stream of streams) {
+        const period=stream.heavy?14:22;
+        if((this.frame+Math.abs(stream.x+51))%period===0){
+          this.hit(stream.x,stream.heavy?.58:.41,1.65);
+        }
+      }
+      for(let i=1;i<160;i++){
+        const curvature=h[i-1]+h[i+1]-2*h[i];
+        v[i]=.977*(v[i]+.44*curvature-.003*h[i]);
+      }
+      let mean=0;
+      for(let i=1;i<160;i++){
+        h[i]+=v[i];
+        mean+=h[i];
+      }
+      for(let i=1;i<160;i++)h[i]-=mean/159;
+      h[0]=h[1];h[160]=h[159];
+    }
+  }
+  at(x) {
+    const u=80+Math.max(-159,Math.min(159,x))*.5;
+    const i=Math.floor(u),h=this.elevation;
+    return Math.min(8,Math.max(-8,h[i]+(u-i)*(h[i+1]-h[i])));
+  }
+}

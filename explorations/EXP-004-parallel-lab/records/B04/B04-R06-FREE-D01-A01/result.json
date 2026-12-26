@@ -1,0 +1,60 @@
+{
+  "receipt": {
+    "id": "B04-R06-FREE-D01-A01",
+    "commonId": "49d97d964e907cc2349bfbe6d58be414b68bb299d793c366d93104d8835a2cbd",
+    "inputId": "0beb81ecf3806a64c0e4ec4c8a3be19cdf75a6b906399884643a25cd8044190c",
+    "mode": "interactive",
+    "status": "submitted",
+    "owner": "B04-R06-FREE-D01-A01",
+    "actualInputs": "BRIEF.txt、input/events.json、总纲、核心规则、心脏、瓶身及四件器物条目。",
+    "commands": "双击 src/index.html 后点击开闸。",
+    "environment": "Windows 本机 Microsoft Edge。Canvas 2D、CSS 与 Web Audio 原创程序绘制和合成。Node.js 24 用于实机截帧。运行时可离线。",
+    "minutes": 21,
+    "observations": [],
+    "limitations": "部分蓄量采用空杯 3 秒的固定抽速折算。执行策略拒绝清理临时浏览器目录 .visual-check，其内容在交付清单之外。",
+    "entry": "src/index.html",
+    "files": [
+      "src/index.html",
+      "src/stage.css",
+      "src/duel.js",
+      "src/apparatus.js",
+      "src/play.js",
+      "evidence/preview.png"
+    ],
+    "preview": "evidence/preview.png",
+    "failure": ""
+  },
+  "files": [
+    {
+      "name": "src/index.html",
+      "digest": "41813a2cc815ff852a716b71cf9ba11d5ac1cb0aa445cff9b48962e50538bfed",
+      "size": 5175
+    },
+    {
+      "name": "src/stage.css",
+      "digest": "f923ce22429da5b2ed1881d9b8505a484079d592d7f5f81f63958e8d5f922ab5",
+      "size": 12311
+    },
+    {
+      "name": "src/duel.js",
+      "digest": "d143e9f5b72a2ede25d426537189f9df5bf0d982091270293dfeafc2cfc542fc",
+      "size": 7058
+    },
+    {
+      "name": "src/apparatus.js",
+      "digest": "5ed370fd14b7fa74c8d94a7c1a7640f5e2e95f634390077428c52268b1c8d1ad",
+      "size": 41619
+    },
+    {
+      "name": "src/play.js",
+      "digest": "f66dc0d5cb6e897c7caffaaef1ed4727ab3c0f0a56801703e2a2ff84c34d0af8",
+      "size": 13486
+    },
+    {
+      "name": "evidence/preview.png",
+      "digest": "eeaab1903b26058bf3b0ae6054dd70e6d92116782167164fc0878021300ea63a",
+      "size": 804295
+    }
+  ],
+  "collectedAt": "2026-12-12T09:10:00.664Z"
+}

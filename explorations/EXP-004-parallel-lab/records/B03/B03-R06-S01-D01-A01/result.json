@@ -1,0 +1,77 @@
+{
+  "receipt": {
+    "id": "B03-R06-S01-D01-A01",
+    "commonId": "82e415b81215d162e1205dc88bf8be5c76e7291e2fe544ac7e428c458a1de3bf",
+    "inputId": "3766733d486df8b45680cb4604a6b144101dcbef042c0ba1843b455c6547417c",
+    "mode": "interactive",
+    "status": "submitted",
+    "owner": "B03-R06-S01-D01-A01",
+    "actualInputs": "input/events.json、input/S01.txt，以及 input 内的总纲、规则和器皿条目。",
+    "commands": "用本机浏览器打开 src/index.html，点击「开闸」。",
+    "environment": "Windows · Microsoft Edge。本机 Canvas 2D 像素绘制、HTML/CSS 和 Web Audio 合成，画面与声音均由源码生成。",
+    "minutes": 31,
+    "observations": [
+      {
+        "id": "E01",
+        "result": ""
+      },
+      {
+        "id": "E02",
+        "result": ""
+      },
+      {
+        "id": "E03",
+        "result": ""
+      },
+      {
+        "id": "E04",
+        "result": ""
+      }
+    ],
+    "limitations": "半杯浸没沿用空杯 3 秒的恒定抽取速度。规则 05 的漫顶增速和溢出失血系数尚未定。遇到漫顶时底池封顶 50 L 并呈现外溢，流量保留题设 2.0 L/s。",
+    "entry": "src/index.html",
+    "files": [
+      "src/index.html",
+      "src/stage.css",
+      "src/battle.js",
+      "src/etching.js",
+      "src/play.js",
+      "evidence/preview.png"
+    ],
+    "preview": "evidence/preview.png",
+    "failure": ""
+  },
+  "files": [
+    {
+      "name": "src/index.html",
+      "digest": "e044a4801effaa6ea642f89bdd2af2d30477289c8c88c04f527ad4ea34c3c04e",
+      "size": 5234
+    },
+    {
+      "name": "src/stage.css",
+      "digest": "d369a104b8ee0db5161e08447c34788e59002a4e5eb9fbb5084ce546a80a326e",
+      "size": 10454
+    },
+    {
+      "name": "src/battle.js",
+      "digest": "8e4f1b8a57c81f49492ad66978d024db73c3b3230c9c8d5d7d00af948f94cf51",
+      "size": 8545
+    },
+    {
+      "name": "src/etching.js",
+      "digest": "0e558d82d9ecf3942f76c106fd9fc7f2d63e0c4b836ba96a8788e9ced3294880",
+      "size": 48894
+    },
+    {
+      "name": "src/play.js",
+      "digest": "b4437e0cf623ae4426e67431aba2be2ac03c15a43619ab7fb331f66651bc29d5",
+      "size": 18218
+    },
+    {
+      "name": "evidence/preview.png",
+      "digest": "6cb4616d55f4ccffa06fcc65e8f036888010da7210be0ef889b9cb5b983af8d8",
+      "size": 118556
+    }
+  ],
+  "collectedAt": "2026-12-12T08:55:00.038Z"
+}

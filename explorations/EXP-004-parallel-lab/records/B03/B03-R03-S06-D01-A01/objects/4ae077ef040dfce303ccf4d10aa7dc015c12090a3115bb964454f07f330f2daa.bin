@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>双瓶截流</title>
+  <link rel="stylesheet" href="screen.css">
+  <script defer src="combat.js"></script>
+  <script defer src="pixels.js"></script>
+  <script defer src="screen.js"></script>
+</head>
+<body>
+  <main id="stage" aria-label="双瓶截流">
+    <canvas id="pixels" width="640" height="360" aria-label="左为己瓶，右为敌瓶。左右两颗心脏向各自的玻璃瓶注血。"></canvas>
+    <header class="protocol">
+      <div class="title">
+        <p>血路监测</p>
+        <h1>双瓶截流</h1>
+      </div>
+      <div id="mode" class="mode">
+        <i></i><span id="mode-text">闸门关闭</span>
+      </div>
+      <div class="watch">
+        <span>交战时钟</span>
+        <output id="clock">00.0</output>
+        <small>s</small>
+      </div>
+    </header>
+
+    <section class="vitals vitals-player" aria-label="己方心脏">
+      <div class="vital-read">
+        <div><strong>己瓶</strong><span>心血</span></div>
+        <div class="heart-number"><output id="hp-player">60.0</output><small> L</small></div>
+        <span class="feed">↓ <b>2.0</b> L/s</span>
+      </div>
+      <div class="heart-meter"><div id="bar-player"></div></div>
+      <div id="shield-status" class="shield-status" hidden></div>
+    </section>
+    <section class="vitals vitals-enemy" aria-label="敌方心脏">
+      <div class="vital-read">
+        <div><strong>敌瓶</strong><span>心血</span></div>
+        <div class="heart-number"><output id="hp-enemy">60.0</output><small> L</small></div>
+        <span class="feed">↓ <b>2.0</b> L/s</span>
+      </div>
+      <div class="heart-meter"><div id="bar-enemy"></div></div>
+    </section>
+
+    <aside class="left">
+      <h2 class="panel-title">己方器皿 <span>蓄量</span></h2>
+      <div class="item" data-cup="shield">
+        <div class="item-name"><span class="motif shield-motif"></span><strong>盾杯</strong><output id="fill-shield">0.0<small> / 4</small></output></div>
+        <p>留满分流 · 开盾截流</p>
+        <p class="item-effect">护盾 <b>+7</b> · 持续 <b>3 s</b></p>
+        <div class="item-state" id="state-shield">等待开闸</div>
+      </div>
+      <div class="item" data-cup="blade">
+        <div class="item-name"><span class="motif blade-motif"></span><strong>血刃</strong><output id="fill-blade">0.0<small> / 4</small></output></div>
+        <p>对敌心造成 <b>5</b> 点创击</p>
+        <div class="item-state" id="state-blade">等待开闸</div>
+      </div>
+      <div class="item" data-cup="bell">
+        <div class="item-name"><span class="motif bell-motif"></span><strong>震杯</strong><output id="fill-bell">0.0<small> / 4</small></output></div>
+        <p>震洒 <b>3 L</b>，可打断预警</p>
+        <p class="item-effect">另造成 <b>2</b> 点创击</p>
+        <div class="item-state" id="state-bell">等待开闸</div>
+      </div>
+      <div class="flow-label" id="flow-label">开闸后，血流先进入盾杯</div>
+    </aside>
+
+    <aside class="right">
+      <h2 class="panel-title">重击骨锤 <span>攻心</span></h2>
+      <section id="threat" class="threat" data-state="idle" aria-label="敌锤意图">
+        <p id="threat-tag">尚未供血</p>
+        <div class="threat-value"><output id="threat-value">0.0</output><small id="threat-unit">/ 8 L</small></div>
+        <div class="threat-meter" aria-hidden="true"><div id="threat-bar"></div></div>
+        <p id="threat-line">蓄满后预警 1.5 秒</p>
+        <p id="protection" hidden></p>
+      </section>
+      <section id="history" class="history" aria-label="战况记录">
+        <h2 class="panel-title">战况记录</h2>
+        <ol id="events">
+          <li class="history-empty">开闸后记录分流与反制</li>
+        </ol>
+      </section>
+      <section id="result" class="result" aria-label="交战结算" hidden>
+        <h2 class="panel-title">交战结算</h2>
+        <strong id="result-title"></strong>
+        <p id="result-cause"></p>
+        <ul id="result-stats"></ul>
+        <p id="replay-tip"></p>
+      </section>
+    </aside>
+
+    <div class="pool-read pool-player"><span>己方底池</span><output id="pool-player">0.0 <small>/ 50 L</small></output></div>
+    <div class="pool-read pool-enemy"><span>敌方底池</span><output id="pool-enemy">0.0 <small>/ 50 L</small></output></div>
+
+    <footer class="footer">
+      <p id="footer-help">左键点满杯释放 · 按住右键查器皿</p>
+      <button id="action" type="button">开启血路 <span aria-hidden="true">▸</span></button>
+      <p>心血既是生命，也是流源</p>
+    </footer>
+
+    <div id="details" class="details" hidden>
+      <strong id="details-name"></strong>
+      <span id="details-line"></span>
+    </div>
+  </main>
+</body>
+</html>

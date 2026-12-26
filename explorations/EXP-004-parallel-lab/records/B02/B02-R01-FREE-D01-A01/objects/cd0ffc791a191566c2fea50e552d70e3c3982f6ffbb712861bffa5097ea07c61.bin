@@ -1,0 +1,148 @@
+#pragma once
+// One clock edge = 1/120 s. 360 integer units/L makes every natural,
+// split and submerged flow in this duel exact, even at 1/2 L/s.
+namespace duel {
+enum Cup { AEGIS, EDGE, CHIME, MAUL, NONE };
+constexpr int Hz=120, L=360;
+constexpr int capacity[4]={4*L,4*L,4*L,8*L};
+constexpr int top[4]={40*L,20*L,20*L,40*L};
+constexpr int foot[4]={30*L,10*L,10*L,20*L};
+enum EventKind { TAP, PRIME, GUARD, FADE, WOUND, SHAKE, BREAK_CAST, RESIST, WARN, CRUSH, SUBMERGE, END };
+struct Event {int tick;EventKind kind;int which;int value;int extra;};
+struct Game {
+    int t, heart[2], pool[2], liquid[4];
+    int due, immune, shield, expiry, uses[4], damage[4], absorbed, broken, spilled, consumed[2], drained[2];
+    bool under[4], pumped[4];
+    int result; // -1 defeat, 1 victory
+    int lethal; // -1 natural loss, else cup
+    int n; Event history[512];
+    void reset(){ *this={}; heart[0]=heart[1]=60*L; lethal=-1; }
+    bool full(int c) const{return liquid[c]==capacity[c];}
+    double seconds() const{return double(t)/Hz;}
+    static double liters(int value){return double(value)/L;}
+    void emit(EventKind k,int c,int v=0,int extra=0){if(n<512) history[n++]={t,k,c,v,extra};}
+    void finish(int why){
+        if(heart[0]>0 && heart[1]>0)return;
+        result=heart[0]<=0?-1:1; lethal=why;
+        emit(END,why,result);
+    }
+    void level(){
+        for(int i=0;i<4;i++){
+            int p=pool[i==MAUL];
+            if(!under[i] && p>=top[i]){
+                under[i]=true;
+                emit(SUBMERGE,i);
+            } else if(under[i] && p<foot[i]) under[i]=false;
+        }
+    }
+    int fill(int i,int q,bool fromPool=false){
+        int need=capacity[i]-liquid[i];
+        int take=q<need?q:need;
+        if(take>0){
+            liquid[i]+=take;
+            if(fromPool)pumped[i]=true;
+            if(full(i)){
+                emit(i==MAUL?WARN:PRIME,i);
+                if(i==MAUL)due=t+3*Hz/2;
+            }
+        }
+        return q-take;
+    }
+    void flow(){
+        int q[2]={};
+        for(int s=0;s<2;s++){
+            q[s]=heart[s]<6?heart[s]:6;
+            heart[s]-=q[s];
+            drained[s]+=q[s];
+        }
+        if(under[AEGIS])pool[0]+=q[0];
+        else {
+            int down=fill(AEGIS,q[0]);
+            int left=down/2,right=down-left;
+            pool[0]+=under[EDGE]?left:fill(EDGE,left);
+            pool[0]+=under[CHIME]?right:fill(CHIME,right);
+        }
+        pool[1]+=under[MAUL]?q[1]:fill(MAUL,q[1]);
+        level();
+        // At pump entry the 10 L minimum foot exceeds all simultaneous
+        // draws by >400x. A pump cannot overdraft in this arrangement.
+        for(int i=0;i<4;i++)if(under[i]&&!full(i)){
+            int side=i==MAUL;
+            int demand=capacity[i]/(3*Hz);
+            int qThis=demand<pool[side]?demand:pool[side];
+            pool[side]-=qThis-fill(i,qThis,true);
+        }
+        level();
+    }
+    int release(int i){
+        int side=i==MAUL;
+        int out=liquid[i]; liquid[i]=0;
+        bool spent=under[i]||pumped[i];
+        if(spent)consumed[side]+=out;
+        else pool[side]+=out;
+        pumped[i]=under[i]=false;
+        uses[i]++;
+        return spent?0:out;
+    }
+    bool strike(int i){
+        if(result || i<0 || i>CHIME || !full(i)){
+            if(!result && i>=0 && i<=CHIME && (n==0||history[n-1].kind!=TAP||t-history[n-1].tick>=Hz/9)) emit(TAP,i);
+            return false;
+        }
+        int waste=release(i);
+        if(i==AEGIS){
+            shield+=7;
+            if(shield>30)shield=30;
+            expiry=t+3*Hz; emit(GUARD,i,shield,waste);
+        } else {
+            int hit=(i==EDGE?5:2)*L;
+            if(hit>heart[1])hit=heart[1];
+            heart[1]-=hit; damage[i]+=hit;
+            emit(WOUND,i,hit,waste);
+            if(i==CHIME){
+                int lost=liquid[MAUL]<3*L?liquid[MAUL]:3*L;
+                if(lost>0&&t>=immune){
+                    liquid[MAUL]-=lost; pool[1]+=lost;
+                    immune=t+3*Hz; spilled+=lost;
+                    emit(due?BREAK_CAST:SHAKE,i,lost);
+                    if(due)broken++;
+                    due=0;
+                } else emit(RESIST,i);
+            }
+        }
+        level(); finish(i);
+        return true;
+    }
+    void tick(){
+        if(result)return;
+        t++;
+        if(expiry && t>=expiry){if(shield)emit(FADE,AEGIS,shield); shield=expiry=0;}
+        flow();
+        finish(-1);
+        if(result)return;
+        if(due && t>=due){
+            due=0;
+            int waste=release(MAUL);
+            int block=shield<14?shield:14;
+            shield-=block;
+            absorbed+=block;
+            if(!shield)expiry=0;
+            int taken=(14-block)*L;
+            if(taken>heart[0])taken=heart[0];
+            damage[MAUL]+=taken;
+            heart[0]-=taken;
+            emit(CRUSH,MAUL,block,waste);
+            level();
+            finish(MAUL);
+        }
+    }
+    void until(int when){while(t<when&&!result)tick();}
+    bool conserved() const {
+        return drained[0]==pool[0]+liquid[0]+liquid[1]+liquid[2]+consumed[0] &&
+               drained[1]==pool[1]+liquid[3]+consumed[1] &&
+               heart[0]+damage[3]+drained[0]==60*L &&
+               heart[1]+damage[1]+damage[2]+drained[1]==60*L;
+    }
+};
+}
+

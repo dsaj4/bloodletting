@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>烛下双瓶</title>
+  <link rel="stylesheet" href="screen.css">
+  <script defer src="assets/profiles.js"></script>
+  <script defer src="sim.js"></script>
+  <script defer src="art.js"></script>
+  <script defer src="play.js"></script>
+</head>
+<body>
+  <main class="stage" aria-label="烛下双瓶 · 实时战斗">
+    <canvas id="art" width="512" height="288" aria-label="左边为己瓶，右边为敌瓶。满杯可释放，敌锤亮起时即将攻心。"></canvas>
+    <div class="ui">
+      <header class="masthead">
+        <div class="identity">
+          <span class="sigil" aria-hidden="true"><i></i></span>
+          <h1>烛下双瓶</h1>
+        </div>
+        <div class="time"><span>战斗用时</span><output id="clock">0.0</output><span>秒</span></div>
+      </header>
+
+      <div class="vitals ours">
+        <div class="side-name">己方心血</div>
+        <div class="level"><output id="our-heart">60.0</output><span>L</span></div>
+        <div class="heart-track"><i id="our-heart-track"></i></div>
+        <div class="flow-caption">流速 <span id="our-flow">2 L/s</span></div>
+        <output id="ward" hidden></output>
+      </div>
+      <div class="vitals theirs">
+        <div class="side-name">敌方心血</div>
+        <div class="level"><output id="their-heart">60.0</output><span>L</span></div>
+        <div class="heart-track"><i id="their-heart-track"></i></div>
+        <div class="flow-caption">流速 <span id="their-flow">2 L/s</span></div>
+      </div>
+
+      <div class="pool ours"><span>瓶底</span><output id="our-pool">0.0</output><span>L</span></div>
+      <div class="pool theirs"><span>瓶底</span><output id="their-pool">0.0</output><span>L</span></div>
+
+      <section id="intent" class="intent" aria-label="敌锤状态" hidden>
+        <div class="intent-line" aria-hidden="true"><i></i></div>
+        <p id="intent-title">骨锤蓄血</p>
+        <div class="intent-meter"><i id="intent-meter"></i></div>
+        <div class="intent-number"><output id="intent-number">0.0</output><span id="intent-unit">/ 8 L</span></div>
+        <p id="intent-detail">蓄满后预警 1.5 秒</p>
+      </section>
+
+      <div id="notice" class="notice" hidden aria-live="polite">
+        <strong id="notice-title"></strong>
+        <p id="notice-detail"></p>
+      </div>
+      <section id="inspect" class="inspect" hidden>
+        <strong id="inspect-title"></strong>
+        <p id="inspect-text"></p>
+      </section>
+
+      <section id="gate" class="gate">
+        <p id="gate-title">两颗心同时注血</p>
+        <p id="gate-detail" hidden></p>
+        <button id="gate-button" type="button" disabled>开 阀</button>
+      </section>
+
+      <footer>
+        <div class="vessels" aria-label="己瓶三件器皿">
+          <section class="vessel-guide shield" data-vessel="shield">
+            <img src="assets/shield-core.png" alt="">
+            <div class="vessel-text">
+              <div class="vessel-top"><h2>凝血护盾杯</h2><output>0.0 / 4 L</output></div>
+              <p>护盾 +7 持续 3 秒 · 截住两路分流</p>
+            </div>
+          </section>
+          <section class="vessel-guide blade" data-vessel="blade">
+            <img src="assets/blade-core.png" alt="">
+            <div class="vessel-text">
+              <div class="vessel-top"><h2>分流血刃杯</h2><output>0.0 / 4 L</output></div>
+              <p>创击 5 · 排入己方瓶底</p>
+            </div>
+          </section>
+          <section class="vessel-guide bell" data-vessel="bell">
+            <img src="assets/bell-core.png" alt="">
+            <div class="vessel-text">
+              <div class="vessel-top"><h2>震响碎铃杯</h2><output>0.0 / 4 L</output></div>
+              <p>创击 2 · 震洒 3 L，打断预警</p>
+            </div>
+          </section>
+        </div>
+        <p id="controls" class="instructions"><span>左键</span> 点击满杯释放 <b></b> <span>右键</span> 按住器皿查看</p>
+        <p id="review-help" class="instructions" hidden>指向器皿条目，可在瓶中定位它</p>
+      </footer>
+    </div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,95 @@
+{
+  "receipt": {
+    "id": "B03-R03-S01-D01-A01",
+    "commonId": "82e415b81215d162e1205dc88bf8be5c76e7291e2fe544ac7e428c458a1de3bf",
+    "inputId": "3766733d486df8b45680cb4604a6b144101dcbef042c0ba1843b455c6547417c",
+    "mode": "interactive",
+    "status": "submitted",
+    "owner": "B03-R03-S01-D01-A01",
+    "actualInputs": "BRIEF.txt、input/events.json、S01 风格文字、总纲、核心规则和题面内容条目。",
+    "commands": "在 Windows 的 Chromium 浏览器中直接打开 src/index.html，点开闸。",
+    "environment": "Windows、原生 Canvas 2D、CSS、Web Audio 和系统中文字体。绘制、动效与合成音均由本件源代码生成。Chrome 本机于开闸后 4.8 秒截取 1280×720 实机画面。",
+    "minutes": 23,
+    "observations": [
+      {
+        "id": "E01",
+        "result": ""
+      },
+      {
+        "id": "E02",
+        "result": ""
+      },
+      {
+        "id": "E03",
+        "result": ""
+      },
+      {
+        "id": "E04",
+        "result": ""
+      }
+    ],
+    "limitations": "题面给定的 2 L/s 驱动本件结算。漫顶增速与额外失血系数待定，超过 50 L 的水量计入溢出量。",
+    "entry": "src/index.html",
+    "files": [
+      "src/index.html",
+      "src/interface.css",
+      "src/battle.js",
+      "src/pixels.js",
+      "src/plates.js",
+      "src/anatomy.js",
+      "src/scene.js",
+      "src/app.js",
+      "evidence/preview.png"
+    ],
+    "preview": "evidence/preview.png",
+    "failure": ""
+  },
+  "files": [
+    {
+      "name": "src/index.html",
+      "digest": "f02a96aaccbf76d43198f3f3d800fa653e9fac1852497259defc7a893f36248c",
+      "size": 3533
+    },
+    {
+      "name": "src/interface.css",
+      "digest": "28bc8c5b60e41a66b70d9a64c770c1b1a4874c3b3c5ce59ce912abf5f6550d4d",
+      "size": 6171
+    },
+    {
+      "name": "src/battle.js",
+      "digest": "c0c549e5db30ec1ca56ca8050540a35ce668fd7ba5671cf4914c25256f9d47fc",
+      "size": 7033
+    },
+    {
+      "name": "src/pixels.js",
+      "digest": "3c3342caccfa4ed74b18b9bf4c507c90b4a091f89917ff7d965120bf8b155217",
+      "size": 4133
+    },
+    {
+      "name": "src/plates.js",
+      "digest": "da95a09379853ae690b1f276fb25bbb43a751c7567c07164890c830cc2f14337",
+      "size": 13360
+    },
+    {
+      "name": "src/anatomy.js",
+      "digest": "3488539de6f8576056e1bc0e40a33086f2b03ed589d2af8d7375b93772bc7d1e",
+      "size": 14086
+    },
+    {
+      "name": "src/scene.js",
+      "digest": "33b8cd9f4aa1393befd482f78a6f2882c52cc3d134345fc61ee8122daf33eafb",
+      "size": 14097
+    },
+    {
+      "name": "src/app.js",
+      "digest": "af57f53c3cbf4e56aea7cb5b8a3f8491f3b2afeea6bdb40f6816df88592c1c68",
+      "size": 11976
+    },
+    {
+      "name": "evidence/preview.png",
+      "digest": "5b6b88dd79a3dea3083decce26863c2624ecceaf4c235591a745305295912940",
+      "size": 96792
+    }
+  ],
+  "collectedAt": "2026-12-12T08:45:59.071Z"
+}

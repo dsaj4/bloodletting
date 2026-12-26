@@ -1,0 +1,331 @@
+'use strict';
+
+(() => {
+  const { Mesh, mat, matter, light, random, mix, clamp, curve, blend, TAU } = window.Etch;
+  const { paint, oct, walls, gridX, gridY, BOTTOM, TOP, cupCenter } = window.Apothecary;
+
+  const poolPaint = matter('9d2445', '2d0e26', 2, .91);
+  const fillPaint = matter('bc2948', '3e0d24', 2, .52);
+  const poolBody = { ...poolPaint, mode: 7 };
+  const fillBody = { ...fillPaint, mode: 7 };
+  const fluidEdge = light('e26c7c',.82);
+  const brightEdge = light('f8948d',.87);
+  const jet = matter('f24858','830e36',2,.96);
+  const jetShade = light('713044',.29);
+  const suspended = light('ee9c74',.60);
+  const dropPaint = light('f26976',.94);
+  const sprayPaint = light('b53457',.87);
+  const shieldPaint = light('ead7ad',.9);
+  const shellPaint = matter('f1dfb9','655267',3,.90);
+  const quakePaint = light('c798f4',.97);
+  const quakeShade = light('8051a3',.49);
+  const attackPaint = light('fc6e76',.94);
+  const gold = light('f6bb7b',.9);
+
+  function liquidGeometry(renderer, width, depth, corner) {
+    const bottom = oct(0,width,depth,corner);
+    const top = oct(1,width,depth,corner);
+    const body = new Mesh();
+    walls(body,[bottom,top], i=>i===0 || i===1 || i===2 || i===6 || i===7);
+    const surface = new Mesh();
+    // Tessellated horizontal surface takes a smaller wave than the falling streams.
+    for (let n=0; n<bottom.length; n++) {
+      const p=bottom[n];
+      const q=bottom[(n+1)%bottom.length];
+      const radial=8;
+      const angular=12;
+      for (let i=0;i<radial;i++) {
+        for(let j=0;j<angular;j++) {
+          const a=blend([0,0,0],blend(p,q,j/angular),i/radial);
+          const b=blend([0,0,0],blend(p,q,(j+1)/angular),i/radial);
+          const c=blend([0,0,0],blend(p,q,(j+1)/angular),(i+1)/radial);
+          const d=blend([0,0,0],blend(p,q,j/angular),(i+1)/radial);
+          surface.quad(a,b,c,d,[0,1,0]);
+        }
+      }
+    }
+    const edge=new Mesh(true);
+    for (const i of [0,1,7]) {
+      const a=bottom[i];
+      const b=bottom[(i+1)%bottom.length];
+      const n=i===0 ? 23 : 5;
+      edge.polyline(Array.from({length:n+1},(_,j)=>blend(a,b,j/n)));
+    }
+    return { body:renderer.compile(body),surface:renderer.compile(surface),edge:renderer.compile(edge) };
+  }
+
+  function drawLiquid(renderer, geometry, model, origin, height, pool = false) {
+    if (height < .005) return;
+    const [x,y,z]=origin;
+    const frame = mat.chain(model,mat.move(x,y,z),mat.size(1,height,1));
+    const surface = mat.chain(model,mat.move(x,y+height,z));
+    const color = pool ? poolPaint : fillPaint;
+    renderer.draw(geometry.body,frame,pool ? poolBody : fillBody);
+    const wave = pool ? .011 : .007;
+    renderer.draw(geometry.surface,surface,color,1,wave);
+    renderer.draw(geometry.edge,surface,pool ? fluidEdge : brightEdge,.93,wave);
+  }
+
+  function flowCurve(segment, bottle, time) {
+    const { col, source, branch, cup, wall }=segment;
+    const x=wall?Math.sign(col-2)*1.92:gridX(col);
+    const z= .24 + .033*Math.sin(time*4.2+col*2.3);
+    const endsAtCup = cup !== null;
+    const poolY=BOTTOM+(TOP-BOTTOM)*bottle.pool/50;
+    const yBottom=endsAtCup ? gridY(cup.row+cup.rows)-.008+cup.rows*.75*(cup.water/cup.capacity) : poolY;
+    let points;
+    if (source) {
+      const start = [gridX(source.col)+branch*.249,gridY(source.row)-.069,.23];
+      const y = start[1];
+      if (yBottom > y-.20) {
+        points=[start,[mix(start[0],x,.55),y+.006,.250],[x,yBottom,z]];
+      } else {
+        points=[start,[gridX(source.col)+branch*.445,y-.032,.249],[x,y-.249,z],[x+.028*Math.sin(7*time+col),yBottom*.55+(y-.25)*.45,z],[x,yBottom,z]];
+      }
+    } else {
+      points=[[0,1.466,.16],[x-.009,1.211,.235],[x+.012*Math.sin(7*time+col),(yBottom+1.211)*.5,.249],[x,yBottom,z]];
+    }
+    return curve(points,5);
+  }
+
+  function atPath(path, t) {
+    const step = clamp(t) * (path.length - 1);
+    const i = Math.min(Math.floor(step),path.length-2);
+    return blend(path[i],path[i+1],step-i);
+  }
+
+  function drawFlow(renderer, model, segments, bottle, time) {
+    const liquid = new Mesh();
+    const thin = new Mesh(true);
+    const shade = new Mesh();
+    const drops = new Mesh();
+    const ripple = new Mesh(true);
+    for (const segment of segments) {
+      const path = flowCurve(segment,bottle,time);
+      const width = .013+.011*Math.sqrt(segment.rate);
+      shade.tube(path,width*1.9,5);
+      liquid.tube(path,t=>width*(.75+.24*Math.sin(t*29.3-time*12.0+segment.col)*.5),5);
+      for (let i=0;i<11;i++) {
+        const t=(time*1.32+i/11+segment.col*.171)%1;
+        const a=atPath(path,t);
+        const b=atPath(path,Math.min(t+.027,.999));
+        const front=.012+.014*Math.sqrt(segment.rate/2);
+        thin.line([a[0]-.003,a[1],a[2]+front],[b[0]-.003,b[1],b[2]+front]);
+        if(i>5)continue;
+        const side=(i%2?1:-1)*(.026+.054*random(i*19+segment.col));
+        const h=.022+.020*random(i*41+t);
+        const dx=a[0]+side;
+        const z=a[2]+.016;
+        const dy=a[1]+.013;
+        const hw=(.007+.009*random(i*38))*Math.sqrt(segment.rate/2);
+        drops.quad([dx-hw,dy-h,z],[dx+hw,dy-h,z],[dx+hw*.64,dy,z],[dx-hw*.54,dy,z],[0,0,1]);
+      }
+      const point=path.at(-1);
+      const size= .10+.042*Math.sin(time*16+segment.col*8);
+      if ((!segment.cup && bottle.pool > .02) || segment.cup?.water > .04) {
+        for (const offset of [-.039,.024]) {
+          const px=point[0]+offset;
+          ripple.line([px-size*.37,point[1]+.012,.252],[px+size*.37,point[1]+.016,.252]);
+        }
+      }
+    }
+    renderer.draw(shade,model,jetShade);
+    renderer.draw(liquid,model,jet);
+    renderer.draw(drops,model,dropPaint);
+    renderer.draw(ripple,model,fluidEdge);
+    renderer.draw(thin,model,suspended);
+  }
+
+  function drawShield(renderer, model, time, remaining, amount) {
+    if (remaining <= 0 || amount <= 0) return;
+    const shell = new Mesh();
+    const edges = new Mesh(true);
+    const width = .894 + .028*Math.sin(time*9);
+    const ticks=Math.ceil(18*remaining/3);
+    for (let i=0; i<ticks; i++) {
+      const a = 2.4-i*TAU/18;
+      const b = a-TAU/18*.74;
+      const c = (a+b)/2;
+      const inner = a=>[width*.925*Math.cos(a), .842*Math.sin(a)+.05, .40+.19*Math.sin(a+time)];
+      const outer = a=>[width*Math.cos(a), .906*Math.sin(a)+.05, .36+.19*Math.sin(a+time)];
+      shell.quad(inner(a),outer(a),outer(b),inner(b),[0,0,1]);
+      edges.polyline([outer(a),outer(c),outer(b)]);
+      edges.line(inner(a),outer(a));
+    }
+    renderer.draw(shell,model,shellPaint);
+    renderer.draw(edges,model,shieldPaint,.61+.38*Math.min(1,remaining*2));
+  }
+
+  function drawProtection(renderer, model, time, duration) {
+    if (duration<=0) return;
+    const strokes=new Mesh(true);
+    for (let i=0;i<8;i++) {
+      const y=-.57+i*.168;
+      const w=.045+.020*(1+Math.sin(time*12-i*.9));
+      strokes.polyline([[-.415,y-.039,.315],[-.452-w,y,.315],[-.415,y+.041,.315]]);
+      strokes.polyline([[.415,y-.039,.315],[.452+w,y,.315],[.415,y+.041,.315]]);
+    }
+    renderer.draw(strokes,model,quakePaint,Math.min(1,duration*3)*.8);
+  }
+
+  function drawWindup(renderer, model, life, time) {
+    const points=new Mesh(true);
+    const rails=new Mesh(true);
+    for (const side of [-1,1]) {
+      const x=.49*side;
+      rails.polyline([[side*.33,.868,.23],[x,.71,.27],[x,-.706,.27],[side*.33,-.867,.23]]);
+      for(let i=0;i<13;i++) {
+        const y=-.73+i*.124;
+        if(i/13 >= life) continue;
+        points.polyline([[x+.034*side,y-.003,.282],[x+side*.101,y+.035,.282],[x+side*.10,y+.058,.282]]);
+      }
+      for(let i=0;i<8;i++) {
+        const y=-.74+((time*1.7+i*.231)%1)*1.53;
+        points.line([side*(.377+.03*random(i*4)),y,.325],[side*(.380+.03*random(i*4)),y+.044,.325]);
+      }
+    }
+    renderer.draw(rails,model,gold,.60+.38*Math.cos(time*16)**2);
+    renderer.draw(points,model,gold,.65+.34*Math.sin(time*11)**2);
+  }
+
+  function spray(renderer, base, from, toY, age, volume, side = 1) {
+    if (age < 0 || age > .58) return;
+    const motion = new Mesh();
+    const flecks = new Mesh(true);
+    const n=volume>5 ? 25 : 19;
+    for(let i=0;i<n;i++) {
+      const t=clamp(age*(1.69+i*.029)-i*.018);
+      if(t<=0 || t>1) continue;
+      const x=from[0]+side*Math.pow(t,.64)*(.15+random(i*13)*.22)+(random(i*23+1)-.5)*t*.26;
+      const y=mix(from[1],toY,t*t) + Math.sin(t*Math.PI)*(.10+.12*random(i*31));
+      const z=from[2]+.02+random(i*41)*.10;
+      const w=(.011+.014*random(i*4))*(1-.75*t);
+      const tail=w*(1+t*7);
+      motion.quad([x-w,y,z],[x+w,y,z],[x+w*.59,y+tail,z],[x-w*.59,y+tail,z],[0,0,1]);
+      if(i%5===0) flecks.line([x-w*.3,y,z+.001],[x,y+tail,z+.006]);
+    }
+    renderer.draw(motion,base,sprayPaint,1-age/.66);
+    renderer.draw(flecks,base,dropPaint,.9);
+  }
+
+  function warningSight(renderer, from, target, remaining, time) {
+    const sight = new Mesh(true);
+    const path = curve([
+      from,
+      [from[0]-.59,from[1]+.76,-.18],
+      [2.11,1.60,-.44],
+      [0,2.85,-.52],
+      [-2.15,3.19,-.32],
+      target
+    ],9);
+    const phase=(.78-remaining/1.5)*.24;
+    for(let i=0;i<29;i++){
+      const start=.22+i*.023+phase*.042;
+      const p=atPath(path,start);
+      const q=atPath(path,start+(i%6===0?.014:.006));
+      sight.line(p,q);
+    }
+    for(let i=0;i<3;i++){
+      const a=.56+i*.09;
+      const p=atPath(path,a);
+      const q=atPath(path,a+.014);
+      sight.polyline([[p[0]+.035,p[1]+.037,p[2]],q,[p[0]+.061,p[1]-.021,p[2]]]);
+    }
+    renderer.draw(sight,renderer.identity,gold,.28+.25*(1-remaining/1.5)+.07*Math.sin(time*9));
+  }
+
+  function firingArc(renderer, a, b, age, kind) {
+    const quake = kind === 'bell';
+    const duration = quake ? .39 : .31;
+    if (age < 0 || age > duration) return;
+    const end = clamp(age/duration*1.43);
+    const start = Math.max(0,end-.32-(1-age/duration)*.24);
+    const sparks = new Mesh(true);
+    const haze = new Mesh();
+    const points=[];
+    for(let i=0;i<25;i++) {
+      const t=mix(start,end,i/24);
+      const p=blend(a,b,t);
+      const crest = Math.sin(t*Math.PI);
+      p[1]+=quake?crest*.21*Math.sin(t*37.0-18*age):Math.pow(crest,.59)*1.31;
+      p[2]+=.29*crest;
+      points.push(p);
+      if(i%3===0) sparks.line(p,[p[0]-.032,p[1]-.023-.09*random(i*2),p[2]+.03]);
+    }
+    haze.tube(points,t=>.011+.046*Math.sin(t*Math.PI),5);
+    sparks.polyline(points);
+    const alpha=(1-age/duration)*.96;
+    renderer.draw(haze,renderer.identity,quake?quakeShade:attackPaint,alpha);
+    renderer.draw(sparks,renderer.identity,quake?quakePaint:attackPaint,alpha);
+  }
+
+  function drawMotes(renderer, time) {
+    const motes = new Mesh(true);
+    for (let i=0;i<82;i++) {
+      const x=(random(i*13+6)-.5)*16;
+      const z=-2.8+random(i*23+1)*3.0;
+      const y=-4.12+((random(i*19+41)+time*.030*(.3+random(i)))%1)*7.4;
+      const alive = Math.sin(i*32.1+time*1.6)>.61;
+      if (!alive) continue;
+      motes.line([x,y,z],[x+.025+(i%7)*.003,y+.016,z]);
+    }
+    renderer.draw(motes,renderer.identity,light('8b666c',.35));
+  }
+
+  function poolRipple(renderer, base, centerX, level, age, volume) {
+    if (age < .09 || age > .66) return;
+    const rings = new Mesh(true);
+    for(let i=0;i<4;i++){
+      const t = (age-.09-i*.047)/.49;
+      if(t<=0 || t>1) continue;
+      const radius=.068+t*(volume>.5?1.12:.43);
+      const points=[];
+      for(let j=0;j<28;j++) {
+        const a=TAU*j/27;
+        const x=centerX+radius*Math.cos(a);
+        const z=.22+radius*.37*Math.sin(a);
+        points.push([clamp(x,-1.73,1.73),level+.019 + .016*Math.sin(a*6+t*3.8),clamp(z,-.56,.57)]);
+      }
+      for(let j=1;j<points.length;j++) {
+        if((j+i)%7!==0) rings.line(points[j-1],points[j]);
+      }
+    }
+    renderer.draw(rings,base,brightEdge,Math.max(0,.83-age*.9));
+  }
+
+  function cutBranches(renderer,model,age) {
+    if (age<0 || age>.22) return;
+    const marks=new Mesh(true);
+    for(const sign of [-1,1]) {
+      for(let i=0;i<10;i++) {
+        const y=-.29-i*.15-age*(.36+age*13)+random(i*47)*.043;
+        if(y<-1.77)continue;
+        const x=sign*(i<2 ? .49+.114*i : .71)+.044*(random(i*23)-.5);
+        const z=.258+.026*random(i*17);
+        marks.line([x,y,z],[x+.014,y-.045-.148*random(i*56),z]);
+      }
+    }
+    renderer.draw(marks,model,dropPaint,Math.max(0,.88-age*4.3));
+  }
+
+  function recoil(renderer,model,age) {
+    if (age<0 || age>.32) return;
+    const arc=new Mesh(true);
+    for (let n=0;n<3;n++){
+      const phase=clamp((age-n*.041)/.31);
+      if(!phase) continue;
+      const x=.31+phase*(.91+n*.20);
+      const y=.69+phase*.19;
+      for(const sign of [-1,1]){
+        arc.polyline([[sign*x*.72,y,.33],[sign*x,y*.81,.35],[sign*x,-y*.81,.35],[sign*x*.72,-y,.33]]);
+        if(n%2===0) arc.line([sign*x,y*.42,.357],[sign*(x+.100),y*.52,.354]);
+      }
+    }
+    renderer.draw(arc,model,quakePaint,1-age/.33);
+  }
+
+  window.FluidWorkshop = {
+    liquidGeometry, drawLiquid, drawFlow, drawShield, drawProtection, drawWindup,
+    spray, poolRipple, cutBranches, recoil, warningSight, firingArc, drawMotes
+  };
+})();

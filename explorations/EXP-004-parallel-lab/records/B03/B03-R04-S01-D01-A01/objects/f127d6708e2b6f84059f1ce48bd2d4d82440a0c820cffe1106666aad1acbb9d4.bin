@@ -1,0 +1,331 @@
+'use strict';
+
+(() => {
+  const { Mesh, mix, mat, matter, light, random, curve, TAU } = window.Etch;
+  const TOP = 0.71;
+  const BOTTOM = -3.33;
+  const CELL_Y = (TOP - BOTTOM) / 5;
+  const CELL_X = 0.71;
+  const gridX = col => (col - 2) * CELL_X;
+  const gridY = row => TOP - row * CELL_Y;
+  const cupCenter = cup => [gridX(cup.col), gridY(cup.row + cup.rows / 2), .09];
+
+  const paint = {
+    graphite: matter('50414d', '120e16'),
+    darkMetal: matter('392e3a', '100c14'),
+    silver: matter('d0bfb0', '28202c'),
+    iron: matter('776779', '14101c'),
+    bronze: matter('a08a68', '261b26'),
+    plated: matter('b29673', '241923'),
+    pale: matter('e3d1ba', '4e3540'),
+    deepGlass: matter('88748e', '261b35', 3, .32),
+    mainGlass: matter('e5d4dd', '3b2b4b', 3, .23),
+    shine: light('eadfe1', .83),
+    silverEdge: light('b8aab6', .79),
+    outer: light('746578', .63),
+    darkEdge: light('5c4657', .55),
+    gold: light('c2a482', .82),
+    darkGold: light('9c7b59', .65),
+    grid: light('84717e', .26),
+    gridPoint: light('a08e9b', .46),
+    red: light('ed6673', .94),
+    purple: light('ba95e5', .95)
+  };
+
+  function oct(y, x, z, c, dx = 0, dz = 0) {
+    return [[-x+c,z],[x-c,z],[x,z-c],[x,-z+c],[x-c,-z],[-x+c,-z],[-x,-z+c],[-x,z-c]]
+      .map(p => [dx + p[0], y, dz + p[1]]);
+  }
+
+  function ellipse(y, rx, rz, sections = 24, dx = 0, dz = 0) {
+    return Array.from({ length: sections }, (_, i) => {
+      const a = TAU * i / sections;
+      return [dx + rx * Math.sin(a), y, dz + rz * Math.cos(a)];
+    });
+  }
+
+  function walls(mesh, rings, include = () => true) {
+    const count = rings[0].length;
+    for (let r = 1; r < rings.length; r++) {
+      for (let i = 0; i < count; i++) {
+        if (!include(i, r)) continue;
+        const j = (i + 1) % count;
+        mesh.quad(rings[r-1][i], rings[r-1][j], rings[r][j], rings[r][i]);
+      }
+    }
+    return mesh;
+  }
+
+  function plate(mesh, rings) {
+    walls(mesh, rings);
+    mesh.polygon(rings[0], [0, -1, 0]);
+    mesh.polygon(rings.at(-1), [0, 1, 0]);
+    return mesh;
+  }
+
+  function sweep(mesh, footprint, zBack, zFront, bez = 1) {
+    const center = footprint.reduce((mid, [x, y]) => [mid[0] + x / footprint.length, mid[1] + y / footprint.length], [0,0]);
+    const back = footprint.map(([x, y]) => [mix(center[0], x, bez), mix(center[1], y, bez), zBack]);
+    const front = footprint.map(([x, y]) => [x, y, zFront]);
+    mesh.polygon(back, [0, 0, -1]);
+    const winding = footprint.reduce((area, [x, y], i) => {
+      const next = footprint[(i + 1) % footprint.length];
+      return area + x * next[1] - y * next[0];
+    }, 0);
+    for (let i = 0; i < front.length; i++) {
+      const j = (i+1) % front.length;
+      if (winding > 0) mesh.quad(back[i], back[j], front[j], front[i]);
+      else mesh.quad(back[j], back[i], front[i], front[j]);
+    }
+    mesh.polygon(front, [0, 0, 1]);
+    return mesh;
+  }
+
+  function group(renderer) {
+    const batches = new Map();
+    return {
+      mesh(material, pass = 'solid', lines = false) {
+        if (!batches.has(pass)) batches.set(pass, new Map());
+        const layer = batches.get(pass);
+        // Some models have their own palette entries, so key by material object.
+        if (!layer.has(material)) layer.set(material, {});
+        const modes = layer.get(material);
+        if (!modes[lines]) modes[lines] = new Mesh(lines);
+        return modes[lines];
+      },
+
+      build() {
+        const layers = new Map();
+        for (const [pass, meshes] of batches) {
+          layers.set(pass, [...meshes].flatMap(([material, modes]) => Object.values(modes).map(mesh => ({
+            material, mesh: renderer.compile(mesh)
+          }))));
+        }
+        return {
+          draw(model, pass = 'solid', alpha = 1) {
+            for (const batch of layers.get(pass) || []) renderer.draw(batch.mesh, model, batch.material, alpha);
+          }
+        };
+      }
+    };
+  }
+
+  function rim(mesh, poly, length = 1) {
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i];
+      const b = poly[(i + 1) % poly.length];
+      mesh.line(a, a.map((v, k) => mix(v, b[k], length)));
+    }
+  }
+
+  function makeBottle(renderer, enemy) {
+    const item = group(renderer);
+    const foot = [
+      [-4.16, 2.09, .86, .24], [-4.115, 2.19, .93, .26],
+      [-4.05, 2.19, .93, .26], [-4.015, 2.15, .90, .24],
+      [-3.89, 2.11, .87, .23], [-3.84, 2.07, .83, .22]
+    ].map(p => oct(...p));
+    const saddle = [
+      [-3.86, 2.085, .82, .23], [-3.83, 2.085, .82, .23],
+      [-3.735, 2.02, .75, .20], [-3.70, 2.02, .75, .20],
+      [-3.65, 1.89, .57, .18]
+    ].map(p => oct(...p));
+    plate(item.mesh(paint.graphite), foot);
+    plate(item.mesh(paint.iron), saddle);
+    const footLines = item.mesh(paint.outer, 'trim', true);
+    const footGilt = item.mesh(paint.darkGold, 'trim', true);
+    const accents = item.mesh(paint.gold, 'trim', true);
+    for (const [i, profile] of foot.entries()) rim(i === 1 || i === 4 ? footGilt : footLines, profile);
+    for (const [i, profile] of saddle.entries()) rim(i === 2 || i === 4 ? footGilt : footLines, profile);
+    for (let i = 0; i < 52; i++) {
+      const x = -1.8 + i * .07;
+      if (Math.abs(x) < .68) continue;
+      footLines.line([x,-3.981,.905], [x+.03,-3.924,.889]);
+      if (i % 5 === 0) accents.line([x,-3.979,.906], [x,-3.921,.89]);
+    }
+    const plaque = [[-.65,-3.958],[-.57,-4.026],[.57,-4.026],[.65,-3.958],[.57,-3.889],[-.57,-3.889]];
+    sweep(item.mesh(paint.darkMetal), plaque, .898, .951, .91);
+    rim(footGilt, plaque.map(([x,y]) => [x,y,.953]));
+    rim(footLines, plaque.map(([x,y]) => [x*.90,y,.956]));
+    footGilt.line([-.40,-3.959,.958], [.40,-3.959,.958]);
+
+    const collar = [
+      [1.438,.65,.49,.15],[1.470,.70,.55,.18],[1.510,.70,.55,.18],
+      [1.542,.67,.528,.17],[1.62,.67,.528,.17],[1.655,.73,.58,.18],
+      [1.717,.73,.58,.18],[1.743,.69,.55,.17]
+    ].map(p => oct(...p));
+    walls(item.mesh(paint.bronze), collar);
+    const mouth = ellipse(1.75,.49,.335, 24);
+    const inMouth = ellipse(1.70,.437,.32, 24);
+    walls(item.mesh(paint.darkMetal), [inMouth, mouth]);
+    for (const [i, profile] of collar.entries()) rim(i === 2 || i === 6 ? accents : footLines, profile, i === 6 ? .94 : 1);
+    rim(footGilt, mouth);
+    for (let i = 0; i < 21; i++) {
+      const x = -.48 + .048*i;
+      footLines.line([x,1.552,.532], [x+.018,1.612,.532]);
+    }
+    for (const side of [-1, 1]) {
+      const p = side * .51;
+      sweep(item.mesh(paint.pale), [[p-.047,1.625],[p-.047,1.525],[p+.030,1.525],[p+.047,1.625]], .54, .57, .93);
+    }
+
+    const shape = [
+      [-3.70,1.90,.59,.20],[-3.59,2.00,.66,.23],[-3.39,2.055,.75,.23],
+      [.69,2.055,.75,.23],[.92,1.99,.73,.26],
+      [1.19,1.68,.67,.28],[1.41,.84,.52,.22],[1.52,.64,.48,.16]
+    ];
+    const shell = shape.map(a => oct(...a));
+    const inside = shape.map(([y, x, z, c]) => oct(y + .013, x-.095, z-.074, c-.026));
+    walls(item.mesh(paint.deepGlass,'back'), shell, i => i >= 2 && i <= 6);
+    walls(item.mesh(paint.mainGlass,'front'), shell, i => i === 0 || i === 1 || i === 7);
+    walls(item.mesh(paint.deepGlass,'front'), inside, i => i === 1 || i === 7);
+    const backRail = item.mesh(paint.outer,'back',true);
+    for (const i of [2,3,4,5,6,7]) backRail.polyline(shell.map(profile => profile[i]));
+    for (const profile of [shell[2], shell[3], shell[5]]) {
+      backRail.polyline(profile.slice(2,8));
+    }
+
+    const grids = item.mesh(paint.grid, 'grid', true);
+    const gridPoints = item.mesh(paint.gridPoint, 'grid', true);
+    for (let i = 0; i <= 5; i++) {
+      const x = (i - 2.5) * CELL_X;
+      const y = gridY(i);
+      for (let row = 0; row < 5; row++) {
+        const sy = gridY(row);
+        grids.line([x,sy-.055,.181],[x,sy-CELL_Y+.052,.181]);
+      }
+      for (let col = 0; col < 5; col++) {
+        const sx = (col-2.5)*CELL_X;
+        grids.line([sx+.055,y,.181],[sx+CELL_X-.052,y,.181]);
+      }
+      for (let j = 0; j <= 5; j++) {
+        const sy = gridY(j);
+        gridPoints.line([x-.027,sy,.182],[x+.028,sy,.182]);
+        gridPoints.line([x,sy-.025,.182],[x,sy+.025,.182]);
+      }
+    }
+
+    const dull = item.mesh(paint.outer,'front',true);
+    const frame = item.mesh(paint.silverEdge,'front',true);
+    const bevel = item.mesh(paint.shine,'front',true);
+    for (const index of [0,1,2,7]) {
+      frame.polyline(shell.map(profile => profile[index]));
+      dull.polyline(inside.map(profile => profile[index]));
+    }
+    for (const index of [0,1]) {
+      const side = index ? 1 : -1;
+      bevel.polyline([shell[0][index],shell[1][index],shell[2][index],[side*1.825,-2.87,.7505]]);
+      bevel.polyline([[side*1.825,-.41,.7505],shell[3][index],shell[4][index],shell[5][index]]);
+      bevel.polyline([inside[3][index],inside[4][index],[side*1.53,1.19,.59]]);
+      for (let i = 0; i < 41; i++) {
+        const r = random(i+side*83);
+        const y = -3.28 + i * .095 + r*.04;
+        const x = side * (1.81 + random(i*19) * .117);
+        const fan = i < 7 || i > 32 || r > .54 ? bevel : dull;
+        fan.line([x,y,.752],[x-.065*side,y+.049+.04*r,.753]);
+        if (i % 6 === 0) fan.line([x-.091*side,y-.029,.753],[x-.14*side,y+.024,.753]);
+      }
+    }
+    const offset = enemy ? -1 : 1;
+    for (let i = 0; i <= 20; i++) {
+      const y = BOTTOM + (TOP - BOTTOM) / 20 * i;
+      const w = i % 4 === 0 ? .17 : i % 2 === 0 ? .095 : .058;
+      (i % 4 === 0 ? bevel : dull).line([offset*1.745,y,.773],[offset*(1.745-w),y,.773]);
+    }
+
+    const brightSide = enemy ? 1 : -1;
+    const shineBand = item.mesh(light('e4d5dc',.14),'front');
+    for (const knot of [[.27,.37],[-.90,.25],[-2.40,.39],[-3.17,.20]]) {
+      const [y, height] = knot;
+      const a=brightSide*1.758;
+      const b=brightSide*1.827;
+      shineBand.quad([a,y,.755],[b,y+.065,.755],[b,y+height,.755],[a,y+height-.079,.755],[0,0,1]);
+      bevel.polyline([[a,y,.756],[b,y+.063,.758],[b,y+height-.062,.758]]);
+      frame.line([a-brightSide*.049,y+.035,.754],[a-brightSide*.049,y+height*.59,.754]);
+      for(let i=0;i<7;i++) {
+        const n=y+.046+i*(height-.085)/7;
+        frame.line([a+brightSide*.015,n,.757],[b+brightSide*.048,n+.067,.754]);
+      }
+    }
+    for(const s of [-1,1]) {
+      const lower=shell[3][s<0 ? 0 : 1];
+      const lift=shell[4][s<0 ? 0 : 1];
+      bevel.polyline([[lower[0]*.92,lower[1]+.032,.752],lift,[s*1.660,1.055,.701],[s*1.340,1.162,.669]]);
+      dull.polyline([[s*1.7,.697,.753],[s*1.452,.805,.749],[s*1.327,.805,.742]]);
+      for(let i=0;i<10;i++){
+        const x=s*(1.13+i*.074);
+        const y=1.26-i*.046;
+        frame.line([x,y,.681],[x+s*.090,y-.036,.697]);
+      }
+    }
+    for (const index of [0,1,2,3,4,6,7]) {
+      const a = shell[index];
+      const b = inside[index];
+      if (index !== 3) {
+        frame.polyline([a[7],a[0],a[1],a[2]]);
+        dull.polyline([b[7],b[0],b[1],b[2]]);
+      }
+      bevel.line(a[0], a[0].map((v,k) => mix(v, a[1][k], index >= 3 ? .13 : .75)));
+      if (index < 3) bevel.line(a[1], a[1].map((v,k) => mix(v, a[0][k], .12)));
+    }
+
+    const shoulderTicks = item.mesh(paint.darkEdge,'front',true);
+    for (let i = 0; i < 24; i++) {
+      const sign = i % 2 ? -1 : 1;
+      const x = sign*(.87+(i>>1)*.076);
+      const y = 1.378-(Math.abs(x)-.87)*.277;
+      shoulderTicks.line([x,y,.69],[x-sign*.093,y-.12,.724]);
+    }
+
+    const metal = item.mesh(paint.graphite);
+    const metalDetail = item.mesh(paint.bronze);
+    const armSide = enemy ? 1 : -1;
+    const arm = [[armSide*1.84,-2.87,-.49],[armSide*1.88,.69,-.62],[armSide*1.72,1.20,-.55],
+      [armSide*1.70,2.47,-.52],[armSide*1.47,2.91,-.30],[armSide*.85,3.12,.00],[armSide*.56,3.12,.04]];
+    metal.tube(curve(arm,6), .075);
+    metalDetail.tube(curve(arm.map(([x,y,z]) => [x+armSide*.043,y,z+.046]),6), .023);
+    for (const y of [-3.52,-2.84,.85,1.58,2.32]) {
+      const x = armSide*(y>1 ? 1.73 : 1.92);
+      plate(metalDetail, [ellipse(y-.046,.096,.083,8,x,-.51),ellipse(y+.046,.098,.084,8,x,-.51)]);
+    }
+    for (const sign of [-1,1]) {
+      for (const y of [-3.51,.79]) {
+        const x = sign*(y > 0 ? 1.91 : 1.94);
+        sweep(metal, [[x-.141,y+.052],[x-.105,y-.071],[x+.109,y-.071],[x+.14,y+.052],[x+.086,y+.084],[x-.086,y+.084]],
+          .59,.765,.88);
+        const screw = Array.from({length:8}, (_,i) => [x+.039*Math.cos(i*TAU/8),y+.032*Math.sin(i*TAU/8)]);
+        sweep(metalDetail, screw, .765,.78);
+        footLines.line([x-.022,y+.016,.781],[x+.021,y-.013,.781]);
+      }
+    }
+    return item.build();
+  }
+
+  function makeFloor(renderer) {
+    const item = group(renderer);
+    const floor = item.mesh(matter('302333','1b121e',5), 'floor');
+    floor.quad([-8.8,-4.19,2.16],[8.8,-4.19,2.16],[6.8,-4.19,-6.5],[-6.8,-4.19,-6.5],[0,1,0]);
+    const rules = item.mesh(light('79616a',.17),'floor',true);
+    for (const z of [-2.6,-1.7,-1.0,-.4,.35,1.11,1.78,1.98,2.1]) {
+      const w = z > 1 ? 8.7 : 7.3;
+      rules.line([-w,-4.183,z],[w,-4.183,z]);
+    }
+    for (let x = -8; x <= 8; x++) rules.line([x,-4.18,2.08],[x*.84,-4.18,-2.75]);
+    const end = item.mesh(light('89705f',.38),'floor',true);
+    end.line([-8.37,-4.161,2.11],[8.37,-4.161,2.11]);
+    for (const s of [-1, 1]) {
+      end.polyline([[s*6.71,-4.16,2.15],[s*8.34,-4.16,2.15],[s*8.67,-4.16,1.63]]);
+      const channel = item.mesh(light('b39275',.23),'floor',true);
+      channel.polyline([[s*7.81,-4.161,1.62],[s*6.12,-4.161,1.62],[s*5.97,-4.161,1.48],[s*1.41,-4.161,1.48],[s*1.24,-4.161,1.17]]);
+      for(let i=0;i<28;i++){
+        const x=s*(1.39+i*.216);
+        end.line([x,-4.158,1.57],[x+s*.036,-4.158,1.79]);
+      }
+    }
+    const shadow = item.mesh(matter('0b070d','0b070d',6,.76),'shadow');
+    shadow.quad([-1,0,1],[1,0,1],[1,0,-1],[-1,0,-1],[0,1,0]);
+    return item.build();
+  }
+
+  window.Apothecary = { TOP, BOTTOM, CELL_X, CELL_Y, gridX, gridY, cupCenter, paint, group, oct, ellipse, walls, plate, sweep, rim, makeBottle, makeFloor };
+})();

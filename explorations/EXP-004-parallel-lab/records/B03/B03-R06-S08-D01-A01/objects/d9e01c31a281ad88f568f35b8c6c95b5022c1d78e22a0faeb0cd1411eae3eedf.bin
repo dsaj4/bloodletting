@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>烛下试流</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="physics.js" defer></script>
+  <script src="atelier.js" defer></script>
+  <script src="sprites.js" defer></script>
+  <script src="paint.js" defer></script>
+  <script src="sound.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main id="stage" class="resting" aria-label="烛下试流，双瓶实时对决">
+    <canvas id="lab" width="640" height="360" aria-hidden="true"></canvas>
+
+    <header class="mast">
+      <h1>烛下试流</h1>
+      <output id="timer" class="clock" aria-label="经过时间">00:00.0</output>
+      <button id="audio" class="audio" type="button" aria-pressed="true"><i aria-hidden="true"></i><span>音效开</span></button>
+    </header>
+
+    <section class="health health-us" aria-label="我方心血">
+      <div class="health-line"><span>我方心血</span><output><b id="player-heart">60.0</b><small> L</small></output></div>
+      <div class="gauge" aria-hidden="true"><i id="player-life"></i></div>
+      <output class="ward" id="ward" hidden></output>
+    </section>
+
+    <section class="health health-them" aria-label="敌方心血">
+      <div class="health-line"><span>敌方心血</span><output><b id="enemy-heart">60.0</b><small> L</small></output></div>
+      <div class="gauge" aria-hidden="true"><i id="enemy-life"></i></div>
+    </section>
+
+    <div id="player-inlet" class="rate rate-us">2.0 <small>L/s</small></div>
+    <div class="rate rate-them">2.0 <small>L/s</small></div>
+    <div id="junction" class="junction"><b>截流蓄盾</b><span>满后向两侧分流</span></div>
+
+    <div class="pool pool-us"><span>底池</span><output><b id="player-pool">0.0</b><small> L</small></output></div>
+    <div class="pool pool-them"><span>底池</span><output><b id="enemy-pool">0.0</b><small> L</small></output></div>
+
+    <section id="intent" class="intent" aria-label="敌锤意图">
+      <h2 id="intent-title">骨锤蓄势</h2>
+      <div id="intent-value" class="intent-value"><b>0.0</b><small> / 8 L</small></div>
+      <div class="intent-meter" aria-hidden="true"><i id="intent-fill"></i></div>
+      <span id="intent-note" class="intent-note">蓄满后预警</span>
+    </section>
+    <output id="immunity" class="immunity" hidden></output>
+
+    <div id="tips" class="detail" hidden>
+      <b id="detail-name"></b>
+      <span id="detail-body"></span>
+    </div>
+
+    <div id="hands">
+      <button type="button" id="hit-shield" class="cup-hit" aria-label="凝血护盾杯" disabled></button>
+      <button type="button" id="hit-blade" class="cup-hit" aria-label="分流血刃杯" disabled></button>
+      <button type="button" id="hit-bell" class="cup-hit" aria-label="震响碎铃杯" disabled></button>
+      <button type="button" id="hit-hammer" class="cup-hit enemy-hit" aria-label="重击骨锤" disabled></button>
+    </div>
+
+    <section class="ledger ledger-us" aria-label="我方器皿">
+      <div class="cup-readout shield-readout" data-key="shield"><h3>盾杯</h3><output><b>0.0</b><small> / 4 L</small></output><p>护盾 7 · 3 秒</p></div>
+      <div class="cup-readout blade-readout" data-key="blade"><h3>血刃</h3><output><b>0.0</b><small> / 4 L</small></output><p>创击 5</p></div>
+      <div class="cup-readout bell-readout" data-key="bell"><h3>碎铃</h3><output><b>0.0</b><small> / 4 L</small></output><p>创击 2 · 震洒 3 L</p></div>
+    </section>
+    <section class="ledger ledger-them" aria-label="敌方重击记录">
+      <div class="hammer-readout">
+        <h3>重击骨锤</h3>
+        <p>攻心 14 · 预警 1.5 秒</p>
+      </div>
+      <div class="last-action">
+        <h3 id="recent-title">上次落击</h3>
+        <p id="recent-body">尚未落下</p>
+      </div>
+    </section>
+
+    <div class="instructions">左键触发满杯 <i></i> 按住右键查看器物</div>
+
+    <section id="cover" class="cover" aria-label="开始或重开战斗">
+      <h2 id="cover-title" hidden></h2>
+      <p id="cover-copy">留满盾杯，两侧就能蓄血。<br>重击读秒时开盾，或用碎铃打断。</p>
+      <div id="recap" class="recap" hidden></div>
+      <p id="cover-hint" class="cover-hint" hidden></p>
+      <button id="start" type="button" class="valve">开闸</button>
+    </section>
+  </main>
+</body>
+</html>

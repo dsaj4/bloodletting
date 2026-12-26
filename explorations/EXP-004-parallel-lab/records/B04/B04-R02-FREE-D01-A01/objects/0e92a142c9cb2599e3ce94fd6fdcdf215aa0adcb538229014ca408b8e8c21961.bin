@@ -1,0 +1,98 @@
+window.BloodlettingPlates = {
+  "cabinet_back": {
+    "width": 426,
+    "height": 438,
+    "anchor": [
+      200,
+      212
+    ]
+  },
+  "cabinet_front": {
+    "width": 426,
+    "height": 438,
+    "anchor": [
+      200,
+      212
+    ]
+  },
+  "heart_support": {
+    "width": 208,
+    "height": 184,
+    "anchor": [
+      102,
+      98
+    ]
+  },
+  "arterial_heart": {
+    "width": 208,
+    "height": 184,
+    "anchor": [
+      102,
+      98
+    ]
+  },
+  "shield_rear": {
+    "width": 82,
+    "height": 75,
+    "anchor": [
+      36,
+      36
+    ]
+  },
+  "shield_face": {
+    "width": 82,
+    "height": 75,
+    "anchor": [
+      36,
+      36
+    ]
+  },
+  "blade_rear": {
+    "width": 82,
+    "height": 75,
+    "anchor": [
+      36,
+      36
+    ]
+  },
+  "blade_face": {
+    "width": 82,
+    "height": 75,
+    "anchor": [
+      36,
+      36
+    ]
+  },
+  "bell_rear": {
+    "width": 82,
+    "height": 75,
+    "anchor": [
+      36,
+      36
+    ]
+  },
+  "bell_face": {
+    "width": 82,
+    "height": 75,
+    "anchor": [
+      36,
+      36
+    ]
+  },
+  "hammer_rear": {
+    "width": 82,
+    "height": 136,
+    "anchor": [
+      36,
+      65
+    ]
+  },
+  "hammer_face": {
+    "width": 82,
+    "height": 136,
+    "anchor": [
+      36,
+      65
+    ]
+  }
+};

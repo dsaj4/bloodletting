@@ -1,0 +1,182 @@
+#pragma once
+inline void drop(float x,float y,float r,float k=1){
+    int u=ir(x),v=ir(y);
+    if(r<.68f){dot(u,v,red);return;}
+    int w=mx(1,ir(r)),h=mx(1,ir(r*k));
+    disk(u,v,w,h,0x71051d);
+    if(h>=2)disk(u,v-1,mx(0,w-1),h-1,0xfa1933);
+    else dot(u,v,0xff4b44);
+    dot(u-w/2,v-h/2,0xffb685);
+}
+inline void spray(float cx,float cy,int N,float seed,float power=1,float age=-1,Color c=0){
+    for(int i=0;i<N;i++){
+        int j=(int)seed*991+i*133+41;float dir=(i&1)?1.f:-1.f;
+        float dur=.28f+.24f*rnd(j+3);
+        float a=age<0?frac(rt/dur+rnd(j+4)):age/dur;
+        if(a<0||a>1)continue;
+        float x=cx+dir*a*(5+18*rnd(j))*power,y=cy-4*a*(1-a)*(2+9*rnd(j+1))*power;
+        float s=(.58f+1.1f*rnd(j+2))*(1-.72f*a);
+        if(!c)drop(x,y,s,1.2f);else box(ir(x),ir(y),1+int(s),1+int(s),c);
+    }
+}
+// The water surface is a moving height field triangulated over an elliptical
+// or rounded rectangular footprint. Side pixels attenuate with fluid depth.
+struct Liquid{
+    float x,base,width,dz,height,ratio;
+    bool pool;
+    float age;                       // seconds since a displacement
+    float falling;                   // local top input
+    int id;
+    float contact[4]={};int inlets=0;
+    void source(float local){if(inlets<4)contact[inlets++]=local;}
+    float top()const{return base-ratio*height;}
+    float wave(float u,float z)const{
+        float A=pool?1.f:.52f;
+        float o=1.1f*sinf(u*.15f+rt*3.8f+id-.14f*z)+.63f*sinf(u*.24f-z*.23f-rt*5.5f);
+        if(age>=0&&age<1.25f){
+            float kick=expf(-3.2f*age)*sinf(13*age);
+            o+=kick*(pool?10:6)*sinf(u/width*2.9f+id*1.7f);
+            o+=kick*(pool?5:4)*cosf(u*.29f+z*.15f+age*6);
+        }
+        if(falling>0)o+=falling*(1.2f*sinf(u*.5f-rt*13+z*.17f)-1.8f)*sat(1-absf(u)*.14f);
+        for(int j=0;j<inlets;++j){
+            float d=sqrtf(sq(u-contact[j])+z*z*.45f);
+            o+=2.4f*(1-d/27.f>0?1-d/27.f:0)*sinf(d*.62f-rt*14.f);
+        }
+        return A*o*mn(1.f,ratio*height*.45f)+1.45f*sq(sq(absf(u)/width));
+    }
+    float radius(float u)const{
+        float v=sq(u/width);
+        return dz*sqrtf(sat(1-(pool?v*v*v*v:v)));
+    }
+    void draw(){
+        if(ratio<.0003f)return;
+        int w=(int)width;
+        float y0=top();
+        Color wine=pool?0x480d21:0x96091f;
+        int depthPx=int(.165f*dz);
+        // Translucent volume and absorptive side wall.
+        for(int i=-w;i<=w;++i){
+            float q=i/width,z=radius(float(i));
+            float y=y0+oblique*z-wave(float(i),z);
+            int X=ir(x)+i,b=ir(base+oblique*z),a=mn(b,ir(y));
+            float shimmer=.16f*sinf(rt*3+i*.41f+id)+.09f*sinf(rt*7-i*.17f);
+            for(int j=a;j<=b;++j){
+                float qy=(j-a)/float(mx(1,b-a));
+                float g=expf((a-j)*.13f);
+                float caustic=sat(.58f+.32f*sinf(rt*3-i*.08f+j*.15f)+shimmer);
+                float edge=powf(absf(q),5);
+                float v=(.18f+.72f*g+.35f*(1-qy)+caustic*.21f-.36f*edge+grain(X,j)*.1f);
+                Color c;
+                if(pool)c=tint(0x1b0c1a,0xa7192b,mn(.9f,v*.63f));
+                else c=tint(wine,0xff2333,mn(1.f,v));
+                if(j==a)c=pool?0xff6654:0xffc67f;
+                if(j==a+1)c=pool?0xa3182d:0xff5743;
+                if(q<-.57f&&q>-.78f)c=addc(c,gain(0xff453b,pool?.06f:.25f));
+                if(qy>.92f)c=addc(c,gain(0xd53638,caustic*(pool?.16f:.44f)));
+                blend(X,j,c,pool?201:239);
+            }
+        }
+        int reach=pool?19:10;
+        scene3(ir(x),ir(y0),w+3,reach);
+        int nx=pool?82:20,nz=pool?8:6;
+        Vertex rows[2][97];
+        for(int j=0;j<=nz;++j){
+            float k=j*2.f/nz-1.f;
+            Vertex *row=rows[j&1];
+            for(int i=0;i<=nx;++i){
+                float u=(i*2.f/nx-1.f)*width,z=k*radius(u);
+                float v=wave(u,z);
+                float dX=wave(u+1,z)-v, dZ=wave(u,z+1)-v;
+                V n=unit({-dX,-1,-dZ+.08f});
+                row[i]={{x+u,mn(base,y0-v),z},n};
+                if(j&&i){
+                    Vertex *prev=rows[!(j&1)];
+                    quad(prev[i-1],prev[i],row[i],row[i-1],pool?BRINE:BLOOD);
+                }
+            }
+        }
+        for(int i=-w;i<=w;++i){
+            float z=radius(float(i)),y=y0+z*oblique-wave(float(i),z);
+            int a=ir(x)+i,b=mn(ir(base)+depthPx,ir(y));
+            if(sinf(i*.43f+rt*2.6f)+.37f*sinf(i*.76f-rt*1.7f)>.18f)
+                dot(a,b,pool?0xff7059:0xffcf83);
+            else blend(a,b,red,180);
+            if(i%5&&sinf(i*.17f+rt*5)>.1f)blend(a,b+1,0xf41631,120);
+        }
+        if(pool){
+            glow(ir(x),ir(y0)+1,w+7,10,0xeb0827,.15f);
+            for(int i=0;i<inlets;i++){
+                int u=ir(x+contact[i]);
+                glow(u,ir(y0),18,9,0xff302a,.32f);
+                spray((float)u,y0,10,i+id,1);
+            }
+        }
+        // Trapped air and bubbles rising through the illuminated front.
+        int n=pool?27:8;
+        for(int i=0;i<n;++i){
+            int seed=193*id+107*i+99;
+            float h=frac(rnd(seed)+rt*(pool?.15f:.29f)*(.75f+rnd(seed+2)));
+            float X=x+(rnd(seed+3)*1.78f-.89f)*width+sinf(rt*5+i)*1.3f;
+            float Y=base-2-h*(ratio*height-3);
+            if(Y<y0+3||Y>base-1)continue;
+            int a=ir(X),b=ir(Y);
+            blend(a,b,pool?0xfd5443:0xffb061,pool?112:172);
+            if(rnd(seed+5)>.72f){blend(a+1,b+1,0x410524,170);blend(a+1,b,0xff7961,145);}
+        }
+    }
+};
+inline void column(float x,float a,float b,float size,float seed,bool active=true){
+    if(b<=a||!active)return;
+    float h=b-a;
+    scene3(ir(x),ir((a+b)*.5f),14,ir(h*.5f)+10);
+    float phase=rt*13.7f+seed;
+    float sway=.55f*sinf(phase*.69f+seed);
+    V p0(x,a,0),p1(x+sway,a+h*.24f,.5f),p2(x-sway*1.4f,a+h*.64f,1),p3(x+sway,b,0);
+    tube(p0,p1,p2,p3,size*1.08f,size*.75f,BLOOD,mn(42,mx(10,ir(h*.6f))),10,.18f,-phase);
+    for(int i=0;i<mx(1,int(h*.049f));++i){
+        float k=frac(rt*1.83f+seed*.19f+rnd(i+ir(seed*33)));
+        float u=.39f*k+.61f*k*k;
+        V p=bez(p0,p1,p2,p3,u);
+        int y=ir(p.y),x0=ir(p.x-size*.5f);
+        if(k>.08f&&k<.9f){
+            box(x0,y,1,1+(int)(2*u),0xff9966);
+            dot(x0,y+1,0xffd693);
+        }
+        if(size>1.2f&&h>18&&i%2==0){
+            float inv=(i&2)?-1.f:1.f;
+            drop(p.x+inv*(size+1.3f+1.8f*sinf(k*PI)),p.y,.88f*(1-k*.47f),1.8f);
+        }
+    }
+}
+inline void overflow(int x,int a,int target,int b,float radius,float seed){
+    int side=target>x?1:-1;
+    float u=float(x)+side*14.f,v=float(target);
+    float t=float(a)+1.4f*sinf(seed+rt*7.4f);
+    int corner=a+18;
+    scene3((x+target)/2,a+6,36,25);
+    tube({u,t,2},{u+side*9,t-4,2},{v,t-4,1},{v,float(corner),0},
+        radius*1.42f,radius,BLOOD,20,10,.105f,seed-rt*10);
+    if(b>corner)column(v,(float)corner-1,(float)b,radius,seed);
+    for(int i=0;i<4;++i){
+        float k=frac(rt*(1.3f+.18f*i)+seed+i*.287f);
+        if(k<.02f||k>.96f)continue;
+        float X=u+side*(6.f+(absf(v-u)-10)*k)+2.1f*sinf(k*4.4f+seed*i);
+        float Y=t-14*k+34*k*k;
+        if(Y<b-1)drop(X,Y,.5f+(i==0?.69f:.27f),1.6f);
+    }
+}
+inline void discharge(int x,int from,int to,float age,bool large){
+    if(age<0||age>.55f||to<=from)return;
+    float t=age/.55f;
+    int j=from+ir((to-from)*smooth(t*2.23f));
+    int i=from+ir((to-from)*smooth((t-.2f)*1.95f));
+    float r=(large?7.4f:5.3f)*(1-t*.78f);
+    column(float(x),float(i),float(j),r,14);
+    for(int p=0;p<12;++p){
+        float k=mx(0.f,t-rnd(p+7)*.28f);
+        float x1=x+(rnd(p+32)-.5f)*(9+k*24),y=from+(to-from)*k*k*3.7f;
+        if(y<to&&k>0)drop(x1,y,.6f+rnd(p+5)*1.2f,2.5f);
+    }
+    if(age>.19f)spray(float(x),float(to),22,x,1.55f,age-.19f);
+}

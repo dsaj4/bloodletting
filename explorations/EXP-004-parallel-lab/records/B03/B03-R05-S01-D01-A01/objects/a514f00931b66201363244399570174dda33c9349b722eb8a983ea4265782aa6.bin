@@ -1,0 +1,265 @@
+"use strict";
+
+const battle = new BloodDuel();
+const stage = document.getElementById("stage");
+const art = new Etching(document.getElementById("plate"), document.getElementById("live"));
+const ids = Object.fromEntries(Array.from(document.querySelectorAll("[id]"), element => [element.id, element]));
+const fmt = value => value.toFixed(1);
+const ceilTenth = value => (Math.ceil(value * 10 - 1e-7) / 10).toFixed(1);
+const timeLabel = value => value.toFixed(2).padStart(5, "0");
+
+const TIPS = {
+  shield: "保留满杯会继续给左右分流。触发获得 7 点护盾，持续 3 秒，盾杯排空后截住主流。",
+  blade: "需水 4 L。触发对敌心造成 5 点创击，活水泄入己方瓶底。",
+  bell: "造成 2 点创击，震洒敌锤至多 3 L。跌破满蓄即断招，敌锤获得 3 秒防连震。",
+  hammer: "需水 8 L。满蓄起手 1.5 秒，期间仍分流。释放造成 14 点攻心，并向敌瓶泄洪。",
+};
+
+const instruments = Object.fromEntries(
+  Array.from(document.querySelectorAll(".instruments li"), element => [element.dataset.vessel, element])
+);
+const hitboxes = {};
+
+let startedAt = null;
+let drawnAt = -Infinity;
+let assignedPhase = "ready";
+let rightHeld = false;
+let inspected = null;
+let reviewFocus = null;
+let pointedAt = null;
+
+function set(element, text) {
+  if (element.textContent !== text) element.textContent = text;
+}
+
+function fit() {
+  stage.style.setProperty("--fit", Math.min(window.innerWidth / 1280, window.innerHeight / 720));
+}
+
+function controlTime(now) {
+  return startedAt === null ? 0 : Math.max(0, (now - startedAt) / 1000);
+}
+
+function begin() {
+  battle.reset();
+  art.reset();
+  startedAt = performance.now();
+  drawnAt = -Infinity;
+  document.activeElement.blur();
+  reviewFocus = null;
+  pointedAt = null;
+  hideDetails();
+  render(startedAt, true);
+}
+
+function installHotspots() {
+  for (const [id, vessel] of Object.entries(VESSELS)) {
+    const button = document.createElement("button");
+    const { x, y, h } = slot(vessel);
+    button.type = "button";
+    button.tabIndex = -1;
+    button.dataset.slot = id;
+    button.setAttribute("aria-label", vessel.name);
+    button.style.left = (x * 2 - CELL) + "px";
+    button.style.top = (y * 2) + "px";
+    button.style.width = (CELL * 2) + "px";
+    button.style.height = (h * 2) + "px";
+    button.addEventListener("mousedown", event => {
+      if (event.button === 2) {
+        event.preventDefault();
+        rightHeld = true;
+        showDetails(id);
+      }
+      if (event.button === 0 && battle.phase === "duel" && id !== "hammer") {
+        event.preventDefault();
+        const now = performance.now();
+        battle.advance(controlTime(now));
+        battle.click(id);
+        render(now, true);
+      }
+    });
+    ids.hotspots.append(button);
+    hitboxes[id] = button;
+  }
+}
+
+function showDetails(id) {
+  inspected = id;
+  if (!id) {
+    ids.details.hidden = true;
+    return;
+  }
+  ids.details.hidden = false;
+  set(ids["detail-title"], VESSELS[id].name);
+  set(ids["detail-text"], TIPS[id]);
+}
+
+function hideDetails() {
+  rightHeld = false;
+  showDetails(null);
+}
+
+function fillGlyphs() {
+  shieldInsignia(ids["shield-icon"].getContext("2d"), 11, 10);
+  bladeInsignia(ids["blade-icon"].getContext("2d"), 11, 10);
+  bellInsignia(ids["bell-icon"].getContext("2d"), 11, 10);
+}
+
+function announceEffect(effect) {
+  if (!effect) return "";
+  switch (effect.kind) {
+    case "shield":
+      return effect.spilled ? "盾起 · 4 L 泄入己瓶" : "盾起 · 消耗浸没蓄血";
+    case "blade":
+      return "血刃命中 · 敌方心血 −5";
+    case "bell":
+      if (effect.cancelled) return "重击打断 · 敌瓶 +" + fmt(effect.shaken) + " L";
+      if (effect.shaken) return "碎铃震洒 · 敌瓶 +" + fmt(effect.shaken) + " L";
+      return "碎铃命中 · 敌方心血 −2";
+    case "hammer":
+      if (effect.blocked) return "护盾抵消 " + effect.blocked + " · 心血 −" + effect.damage;
+      return "骨锤命中 · 心血 −14";
+    default:
+      return "";
+  }
+}
+
+function describeResult() {
+  const { won, cause, simultaneous } = battle.outcome;
+  let reason;
+  if (won) reason = cause === "blade" ? "血刃击溃敌心" : cause === "bell" ? "碎铃击溃敌心" : "敌方心血流尽";
+  else if (simultaneous) reason = "双方心血同刻归零";
+  else reason = cause === "hammer" ? "重击击穿己方心脏" : "己方心血流尽";
+  set(ids.result, won ? "胜利" : "战败");
+  set(ids["result-cause"], reason + " · " + fmt(battle.second) + " 秒");
+
+  const stats = battle.stats;
+  set(ids["shield-info"], "吸收伤害 " + stats.blocked + " 点");
+  set(ids["blade-info"], "造成创击 " + stats.casts.blade * 5 + " 点");
+  set(ids["bell-info"], "打断 " + stats.cancelled + " 次 · 创击 " + stats.casts.bell * 2 + " 点");
+  if (!won && stats.casts.shield === 0) set(ids.hint, "等骨锤亮起，开盾挡住 7 点伤害。");
+  else if (stats.cancelled === 0) set(ids.hint, "留满碎铃，试着在红框消失前断招。");
+  else set(ids.hint, "留盾分流，给碎铃和血刃多蓄一轮。");
+  ids.result.focus({ preventScroll: true });
+}
+
+function updateInterface(time) {
+  if (assignedPhase !== battle.phase) {
+    stage.dataset.phase = battle.phase;
+    if (battle.phase === "ended") {
+      hideDetails();
+      describeResult();
+    } else if (battle.phase === "duel") {
+      set(ids["shield-info"], "留满分流，开盾 +7");
+      set(ids["blade-info"], "攻心 5 点，泄入己瓶");
+      set(ids["bell-info"], "震洒 3 L，抢断重击");
+      ids.hint.innerHTML = "左键点满杯<br>按住右键查看器皿";
+    }
+    assignedPhase = battle.phase;
+  }
+
+  for (const side of ["player", "enemy"]) {
+    const state = battle[side];
+    set(ids[side + "-health"], fmt(Math.max(0, state.health)));
+    set(ids[side + "-pool"], fmt(state.pool));
+    set(ids[side + "-rate"], battle.phase === "ended" ? "0.0 L/s" : "2.0 L/s");
+    ids[side + "-gauge"].style.width = 100 * state.health / MAX_HEALTH + "%";
+  }
+
+  const active = battle.phase === "duel";
+  const readyShield = isFull(battle.shieldCup);
+  const forking = active && readyShield && !battle.shieldCup.submerged;
+  ids["west-flow"].hidden = ids["east-flow"].hidden = !forking;
+  if (battle.shieldCup.submerged) {
+    set(ids["routing-title"], "盾杯浸没");
+    set(ids["routing-note"], "主流落底，盾杯由池水供给");
+  } else if (forking) {
+    set(ids["routing-title"], "双路分流");
+    set(ids["routing-note"], "血刃与碎铃接住左右活水");
+  } else if (battle.stats.casts.shield) {
+    set(ids["routing-title"], "分流已截");
+    set(ids["routing-note"], "盾杯重满后，两路恢复");
+  } else {
+    set(ids["routing-title"], "主流截留");
+    set(ids["routing-note"], "盾杯蓄满后，两路开启");
+  }
+
+  const lastAction = battle.effects.findLast(effect => effect.kind !== "warning" && effect.kind !== "tap");
+  const actionAge = lastAction ? time - lastAction.tick / TICKS_PER_SECOND : Infinity;
+  set(ids["action-note"], actionAge < 2.7 ? announceEffect(lastAction) : "");
+
+  for (const [id, box] of Object.entries(hitboxes)) {
+    const vessel = battle.vessels[id];
+    const full = isFull(vessel);
+    box.dataset.ready = String(active && id !== "hammer" && full);
+    const fill = fmt(vessel.water) + " / " + vessel.capacity + " L";
+    box.setAttribute("aria-label", VESSELS[id].name + " " + fill);
+    if (!instruments[id]) continue;
+    instruments[id].dataset.full = String(full);
+    set(ids[id + "-status"], full ? "满溢" : fill);
+  }
+  ids["shield-ring"].hidden = !(active && battle.shieldLeft > 0);
+  if (!ids["shield-ring"].hidden) {
+    set(ids["shield-ring"], "盾 " + battle.player.shield + " · " + ceilTenth(battle.shieldLeft) + " s");
+  }
+
+  set(ids.clock, timeLabel(battle.second));
+  const warning = active && battle.warningLeft > 0;
+  ids.intent.dataset.warning = String(warning);
+  const interruption = battle.effects.findLast(effect => effect.kind === "bell" && effect.cancelled);
+  const interrupted = active && !warning && interruption && time - interruption.tick / TICKS_PER_SECOND < 1.15;
+  ids.intent.dataset.interrupt = String(Boolean(interrupted));
+  const intent = warning ? "重击将至" : interrupted ? "重击打断" : active ? "骨锤蓄力" : "骨锤待命";
+  set(ids["intent-title"], intent);
+  const value = warning ? ceilTenth(battle.warningLeft) : fmt(battle.hammer.water);
+  if (ids["intent-value"].firstChild.data !== value) ids["intent-value"].firstChild.data = value;
+  set(ids["intent-value"].lastChild, warning ? " s" : " L");
+  set(ids["intent-foot"], warning ? "攻心 14 点" : interrupted ? "敌瓶 +" + fmt(interruption.shaken) + " L" : "蓄满 8 L");
+  ids.guard.hidden = !(active && battle.protectionLeft > 0);
+  if (!ids.guard.hidden) set(ids.guard, "防连震 " + ceilTenth(battle.protectionLeft) + " s");
+}
+
+function render(now, force = false) {
+  const time = controlTime(now);
+  battle.advance(time);
+  updateInterface(time);
+  const pointed = battle.phase === "duel" && pointedAt && hitboxes[pointedAt].dataset.ready === "true" ? pointedAt : null;
+  art.paint(battle, time, now, inspected || reviewed() || pointed, force);
+}
+
+function reviewed() {
+  return battle.phase === "ended" ? reviewFocus : null;
+}
+
+function frame() {
+  const now = performance.now();
+  if (now - drawnAt >= 30) {
+    drawnAt = now;
+    render(now);
+  }
+  requestAnimationFrame(frame);
+}
+
+installHotspots();
+fillGlyphs();
+fit();
+ids.start.addEventListener("click", begin);
+ids.restart.addEventListener("click", begin);
+stage.addEventListener("contextmenu", event => event.preventDefault());
+document.addEventListener("mousemove", event => {
+  pointedAt = event.target.closest("[data-slot]")?.dataset.slot ?? null;
+  if (rightHeld && pointedAt !== inspected) showDetails(pointedAt);
+});
+document.addEventListener("mouseup", event => {
+  if (event.button === 2) hideDetails();
+});
+window.addEventListener("blur", hideDetails);
+window.addEventListener("resize", fit);
+
+for (const [id, row] of Object.entries(instruments)) {
+  row.addEventListener("mouseenter", () => { reviewFocus = id; });
+  row.addEventListener("mouseleave", () => { reviewFocus = null; });
+}
+
+render(performance.now(), true);
+requestAnimationFrame(frame);

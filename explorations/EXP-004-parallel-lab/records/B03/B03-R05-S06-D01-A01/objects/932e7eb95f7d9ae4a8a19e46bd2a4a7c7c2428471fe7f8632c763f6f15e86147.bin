@@ -1,0 +1,678 @@
+(() => {
+  "use strict";
+
+  const screen = document.querySelector("#screen");
+  const curtain = document.querySelector("#curtain");
+  const engage = document.querySelector("#engage");
+  const contributions = document.querySelector("#contributions");
+  const ctx = screen.getContext("2d", { alpha: false });
+  const { WIDTH, HEIGHT, X, GRID_TOP, CELL, FLOOR, HEART_Y, accent,
+    rect, poly, line, brackets, cupPlace, poolSurface, draw } = Instrument;
+  const { TICKS, full } = HYDROLOGY;
+  const { noise, beatWave, dot } = SpatialInk;
+
+  const PALE = "#eddfbf";
+  const MUTED = "#a8af92";
+  const SOFT = "#7d886f";
+  const TRACK = "#353e32";
+  const AMBER = "#efa86c";
+  const PUNCH = "#fb8f69";
+  const LAVENDER = "#cba7c2";
+  const BONE = "#e2c894";
+
+  const names = { shield: "盾杯", blade: "血刃", bell: "震杯", hammer: "骨锤" };
+  const detail = {
+    shield: ["凝血护盾杯", "满杯左右分流。点击得 7 护盾，持续 3 秒。"],
+    blade: ["分流血刃杯", "点击创击敌心 5 点。活水态排出的血液入底。"],
+    bell: ["震响碎铃杯", "创击 2 点，并震洒至多 3 L。受震后保护 3 秒。"],
+    hammer: ["重击骨锤", "蓄满预警 1.5 秒，落击创击 14 点。"],
+  };
+
+  const initialCursor = { x: -100, y: -100 };
+  let cursor = { ...initialCursor };
+  let detailHeld = false;
+  let resultFocus = null;
+  let knocked = null;
+  let epoch = null;
+  let effects = [];
+  let journal = [];
+  let currentTime = 0;
+  let audio;
+  let match = new HydroMatch(onMatchEvent);
+
+  function label(value, x, y, options = {}) {
+    const { size = 16, color = PALE, weight = 400, mono = false, align = "left", tracking = 0 } = options;
+    const face = mono ? '"Cascadia Mono", Consolas, monospace' : '"Microsoft YaHei UI", "Microsoft YaHei", sans-serif';
+    ctx.font = weight + " " + size + "px " + face;
+    ctx.fillStyle = color;
+    ctx.textAlign = align;
+    ctx.letterSpacing = tracking + "px";
+    ctx.fillText(value, x, y);
+    ctx.letterSpacing = "0px";
+  }
+
+  function liters(n) {
+    return Math.max(0, n).toFixed(1);
+  }
+
+  function points(value) {
+    return String(Math.round(value * 10) / 10);
+  }
+
+  function stamp(seconds, withMinutes = true) {
+    const centiseconds = Math.round(seconds * 100);
+    const small = String(centiseconds % 100).padStart(2, "0");
+    const large = String(Math.floor(centiseconds / 100) % 60).padStart(2, "0");
+    const minutes = String(Math.floor(centiseconds / 6000)).padStart(2, "0");
+    return (withMinutes ? minutes + ":" : "") + large + "." + small;
+  }
+
+  function meter(x, y, width, progress, shade, ticks = 20) {
+    const cell = width / ticks;
+    for (let i = 0; i < ticks; i += 1) {
+      const partial = Math.max(0, Math.min(1, progress * ticks - i));
+      rect(ctx, x + i * cell, y, cell - 2, 5, TRACK);
+      if (partial > 0) rect(ctx, x + i * cell, y, (cell - 2) * partial, 5, shade);
+    }
+  }
+
+  function header(time) {
+    label("BLOODLETTING", 60, 44, { size: 12, mono: true, tracking: 2.4, color: "#b2ad85" });
+    label("放血监测", 58, 74, { size: 25, weight: 700, tracking: 2.4 });
+    rect(ctx, 216, 43, 1, 30, "#3b4636");
+    label("双瓶实时对抗", 235, 63, { size: 14, color: MUTED, tracking: 1.4 });
+
+    const live = epoch !== null && !match.result;
+    const dotColor = match.result ? SOFT : live ? "#e7805b" : "#c0a577";
+    ctx.globalAlpha = live ? 0.65 + Math.sin(time * 5) * 0.31 : 1;
+    rect(ctx, 641, 51, 6, 6, dotColor);
+    ctx.globalAlpha = 1;
+    label(stamp(match.seconds), 718, 67, { size: 34, mono: true, align: "center", tracking: 0.8 });
+    label(live ? "交战中" : match.result ? "已结束" : "待开闸", 816, 61, { size: 14, color: MUTED, tracking: 1.1 });
+
+    label("左键触发满杯", 1351, 49, { size: 15, color: PALE, align: "right" });
+    label("按住右键查看器皿", 1351, 72, { size: 14, color: MUTED, align: "right" });
+  }
+
+  function heartReadout(side, x, time) {
+    const running = epoch !== null && !match.result;
+    const fault = side.heart <= 12;
+    const color = fault ? PUNCH : PALE;
+    const labelColor = side.key === "player" ? "#b8bd98" : "#d2a487";
+    label(side.key === "player" ? "己方心血" : "敌方心血", x, 158, {
+      size: 17, color: labelColor, tracking: 1.5, weight: 700,
+    });
+    label(liters(side.heart), x - 4, 220, { size: 57, mono: true, weight: 700, color });
+    label("/ 60 L", x + 143, 215, { size: 16, mono: true, color: MUTED });
+    meter(x, 230, 206, side.heart / 60, fault ? "#d36046" : "#a16a4e", 25);
+
+    rect(ctx, x, 255, 112, 1, "#404f3b");
+    const ecg = [];
+    for (let i = 0; i < 58; i += 1) {
+      const t = ((time / 0.78 - (57 - i) * 0.025) % 1 + 1) % 1;
+      const y = side.heart > 0 ? (beatWave(t) - beatWave((t + 0.10) % 1) * 0.39) * 12 : 0;
+      ecg.push([x + i * 1.95, 256 - y]);
+    }
+    line(ctx, ecg, fault ? "#c07557" : "#96a782", 1.4);
+    label(running ? "2.0 L/s" : "0.0 L/s", x + 206, 260, {
+      size: 14, color: MUTED, mono: true, align: "right",
+    });
+  }
+
+  function sectionLines(side, x) {
+    const center = X[side.key];
+    const player = side.key === "player";
+    const from = player ? x + 206 : x;
+    const hDir = player ? 1 : -1;
+    line(ctx, [[from,188],[from+hDir*40,188],[from+hDir*53,173],[center-hDir*108,173]],
+      "#495747a2");
+    rect(ctx, from - 2, 186, 5, 5, "#6b7964");
+
+    const poolY = poolSurface(side.pool);
+    const glassX = center - hDir * 170;
+    line(ctx, [[from,540],[from+hDir*24,540],[glassX-hDir*18,poolY],[glassX,poolY]], "#78504182");
+    rect(ctx, from - 2, 538, 4, 4, "#9b755d");
+
+    for (let level = 0; level <= 50; level += 10) {
+      const y = poolSurface(level);
+      label(String(level), glassX - hDir * 10, y + 4, {
+        color: "#758168", size: 11, mono: true, align: player ? "right" : "left",
+      });
+    }
+    if (side.pool > 0.01) {
+      const triangle = [[glassX - hDir * 9,poolY-4],[glassX,poolY],[glassX-hDir*9,poolY+4]];
+      poly(ctx, triangle, "#fb9c73");
+    }
+  }
+
+  function poolReadout(side, x) {
+    label("瓶底水位", x, 513, { size: 15, color: MUTED, tracking: 1.2 });
+    label(liters(side.pool), x - 2, 563, { size: 39, mono: true, weight: 700, color: side.pool > 0 ? "#eca378" : PALE });
+    label("L", x + 14 + liters(side.pool).length * 23, 560, { size: 17, mono: true, color: MUTED });
+    meter(x, 579, 206, side.pool / 50, "#d6865e", 20);
+    for (let i = 0; i <= 5; i += 1) {
+      const anchor = x + i * 40.7;
+      rect(ctx, anchor, 586, 1, i % 5 ? 3 : 5, "#606f58");
+      if (i === 0 || i === 5) {
+        label(String(i * 10), anchor, 605, {
+          size: 12, color: SOFT, mono: true, align: i === 5 ? "right" : "left",
+        });
+      }
+    }
+    const submerged = side.cups.filter(cup => cup.submerged).length;
+    if (side.overflow > 0) {
+      label("漫顶溢出 " + liters(side.overflow) + " L", x, 626, { size: 14, color: PUNCH });
+    } else if (side.pool >= 50) {
+      label("水位漫顶", x, 626, { size: 14, color: PUNCH });
+    } else if (submerged > 0) {
+      label("浸没 " + submerged + " 件", x, 626, { size: 14, color: AMBER });
+    }
+  }
+
+  function playerFlow() {
+    const x = 60;
+    const cup = match.player.cups[0];
+    const live = epoch !== null && !match.result;
+    const title = match.result ? "已停流" : !live ? "待开闸" :
+      cup.submerged ? "水下抽蓄" : full(cup) ? "留满分流" : "截流补蓄";
+    const split = match.result ? "" : !live ? "盾杯承接心脏的注流" :
+      cup.submerged ? "活水入底，盾杯抽取池血" :
+      full(cup) ? "左右各承接 1.0 L/s" : "两侧断流，盾杯蓄水";
+    label("己方流路", x, 311, { size: 15, color: MUTED, tracking: 1.2 });
+    label(title, x - 1, 352, { size: 30, weight: 700, color: full(cup) && live ? BONE : PALE, tracking: 0.5 });
+    label(split, x, 378, { size: 16, color: MUTED });
+    rect(ctx, x, 397, 206, 1, TRACK);
+    const shieldLeft = Math.max(0, match.player.shieldUntil - match.tick) / TICKS;
+    label("心脏护盾", x, 424, { size: 15, color: MUTED });
+    label(String(match.player.shield), x + 205, 426, {
+      size: 24, mono: true, align: "right", weight: 700, color: shieldLeft ? BONE : SOFT,
+    });
+    if (shieldLeft > 0) {
+      meter(x, 439, 206, shieldLeft / 3, BONE);
+      label(shieldLeft.toFixed(2) + " s", x + 205, 463, {
+        size: 14, mono: true, color: BONE, align: "right",
+      });
+    }
+
+    const go = cupPlace(cup, "player");
+    const routeColor = full(cup) && live ? "#ae975e95" : "#5d684e9c";
+    line(ctx, [[266,348],[287,348],[310,374],[328,374]], routeColor);
+    if (full(cup) && live && !cup.submerged) {
+      for (const sign of [-1, 1]) {
+        const flowX = go.x + sign * CELL;
+        const y = go.top + 58;
+        rect(ctx, flowX - 4, y, 8, 1, "#b07b5992");
+      }
+    }
+  }
+
+  function enemyWarning(time) {
+    const x = 1147;
+    const remaining = match.warningRemaining;
+    const protectedLeft = match.protectedRemaining;
+    const active = remaining > 0 && !match.result;
+    label("重击骨锤", x, 311, { size: 15, color: active ? AMBER : MUTED, tracking: 1.2 });
+
+    if (active) {
+      const signal = remaining < 0.42 ? "#ff986f" : "#ffd29b";
+      label(remaining.toFixed(2), x - 2, 366, { size: 53, color: signal, mono: true, weight: 700 });
+      label("s", x + 123, 361, { size: 21, color: signal, mono: true });
+      label("攻心预警 · 14 创击", x, 393, { size: 16, color: signal, tracking: 0.3 });
+      meter(x, 406, 206, remaining / 1.5, remaining < 0.42 ? PUNCH : AMBER, 24);
+      const alertDock = cupPlace(match.hammer, "enemy");
+      const y = alertDock.top + 23;
+      const aColor = remaining < 0.42 ? "#ed704cb0" : "#bb825ac2";
+      line(ctx, [[alertDock.x+38,y],[1033,y],[1089,325],[1136,325],[1147,311]], aColor);
+      brackets(ctx, alertDock.x, alertDock.top - 13, 77, alertDock.bottom - alertDock.top + 26,
+        remaining < 0.42 && Math.sin(time * 26) > 0 ? "#e68055" : "#c9a77f", 12, 2);
+      rect(ctx, alertDock.x + 38, y - 2, 4, 4, signal);
+    } else {
+      label(epoch === null ? "待开闸" : match.result ? "已停机" : "蓄水中", x, 352, {
+        size: 29, color: PALE, weight: 700, tracking: 0.6,
+      });
+      label(liters(match.hammer.volume) + " / 8.0 L", x, 382, { size: 17, color: MUTED, mono: true });
+      meter(x, 406, 206, match.hammer.volume / 8, "#95684c", 24);
+    }
+
+    if (protectedLeft > 0 && !match.result) {
+      label("防连震", x, 451, { size: 15, color: LAVENDER });
+      label(protectedLeft.toFixed(2) + " s", x + 206, 451, { size: 14, color: LAVENDER, mono: true, align: "right" });
+      rect(ctx, x, 462, 206, 1, "#5d4a5d");
+      rect(ctx, x, 462, 206 * protectedLeft / 3, 2, "#b391b0");
+    } else if (!match.result) {
+      const [shield, , bell] = match.player.cups;
+      const guardReady = full(shield);
+      const interruptReady = full(bell);
+      const defense = guardReady && interruptReady ? "盾杯、震杯均就绪" :
+        interruptReady ? "震杯就绪，可打断" :
+        guardReady ? "震杯未满，盾杯可挡" :
+        match.player.shield > 0 ? "己方护盾已开启" : "己方器皿蓄水中";
+      label(active ? defense : "蓄满即预警 1.5 秒", x, 452, {
+        size: 14, color: active && (guardReady || interruptReady) ? BONE : MUTED,
+      });
+    }
+  }
+
+  function edgeScan(time) {
+    const y = Math.floor(100 + (time * 31) % 554);
+    rect(ctx, 34, y, 124, 1, "#85977249");
+    rect(ctx, 57, y + 3, 17, 2, "#798d6760");
+    rect(ctx, 1351, y, 55, 1, "#85977266");
+    for (let i = 0; i < 7; i += 1) {
+      const row = Math.floor((y + 78 * i) % 550) + 101;
+      const w = 5 + Math.floor(noise(i * 12 + Math.floor(time * 2.7)) * 19);
+      rect(ctx, 41, row, w, i % 3 ? 1 : 2, "#949b712e");
+      rect(ctx, 1398 - w, row + 5, w, 1, "#ae955b34");
+    }
+  }
+
+  function footer() {
+    const starts = [60, 333, 607];
+    const offers = ["满杯分流 · 护盾 +7 ／ 3 秒", "点击创击 5", "点击震洒 3 L · 打断预警"];
+    for (let i = 0; i < match.player.cups.length; i += 1) {
+      const cup = match.player.cups[i];
+      const x = starts[i];
+      const selected = full(cup);
+      const theme = accent[cup.key];
+      const color = selected ? theme.hot : theme.high;
+      rect(ctx, x, 701, 4, 17, selected ? color : theme.low);
+      label(names[cup.key], x + 13, 718, { size: 20, weight: 700, color: selected ? color : PALE });
+      const fill = liters(cup.volume) + " / 4.0 L";
+      label(fill, x + 228, 717, { size: 16, mono: true, color: selected ? color : MUTED, align: "right" });
+      label(offers[i], x, 748, { size: 15, color: MUTED });
+      if (i > 0) rect(ctx, x - 22, 700, 1, 53, "#343d30");
+    }
+
+    const inspected = detailHeld ? hitCup(cursor) : null;
+    const x = 895;
+    rect(ctx, x - 23, 696, 1, 61, "#444e3e");
+    if (inspected) {
+      const item = detail[inspected.key];
+      label(item[0], x, 714, { size: 16, color: accent[inspected.key].hot, weight: 700 });
+      label(item[1], x, 746, { size: 15, color: PALE });
+    } else if (journal.length > 0) {
+      const latest = journal[0];
+      label(stamp(latest.tick / TICKS, false), x, 715, { size: 15, mono: true, color: latest.color });
+      label(latest.message, x + 68, 715, { size: 16, color: latest.color, weight: 700 });
+      if (journal[1]) {
+        const before = journal[1];
+        label(stamp(before.tick / TICKS, false), x, 744, { size: 14, mono: true, color: SOFT });
+        label(before.message, x + 68, 744, { size: 14, color: MUTED });
+      }
+    } else {
+      label("交战回执", x, 716, { size: 16, color: MUTED, tracking: 0.7 });
+      label("开闸后，满杯可用左键触发", x, 746, { size: 15, color: SOFT });
+    }
+  }
+
+  function remember(event, message, color) {
+    journal.unshift({ tick: event.tick, message, color });
+    journal.length = Math.min(2, journal.length);
+  }
+
+  function addEffect(event, type, span, extra = {}) {
+    effects.push({ type, at: event.tick / TICKS, span, ...extra });
+  }
+
+  function onMatchEvent(event) {
+    switch (event.type) {
+      case "warning":
+        remember(event, "敌方骨锤起手", AMBER);
+        addEffect(event, "warning", 0.28);
+        note("warning");
+        break;
+      case "release":
+        addEffect(event, event.flooded ? "consume" : "dump", 0.9, {
+          side: event.actor, cup: event.cup, amount: event.amount,
+        });
+        break;
+      case "shield":
+        remember(event, "盾杯触发 · 当前护盾 " + event.shield, BONE);
+        addEffect(event, "guard", 0.54);
+        note("shield");
+        break;
+      case "blade":
+        remember(event, "血刃创击 " + points(event.dealt), PUNCH);
+        addEffect(event, "blade", 0.56);
+        note("blade");
+        break;
+      case "bell":
+        if (event.cancelled) remember(event, "震洒 " + liters(event.spilled) + " L · 预警中断", LAVENDER);
+        else if (event.spilled > 0) remember(event, "震洒 " + liters(event.spilled) + " L · 敌池上涨", LAVENDER);
+        else remember(event, event.immune ? "震荡受保护 · 创击 " + points(event.dealt) : "震杯创击 " + points(event.dealt), LAVENDER);
+
+        addEffect(event, "bell", 0.66);
+        if (event.spilled > 0) addEffect(event, "dump", 0.85, { side: "enemy", cup: "hammer", amount: event.spilled });
+        note("bell");
+        break;
+      case "impact":
+        remember(event, event.dealt === 0 ?
+          "骨锤落击 · 护盾全挡 " + event.blocked :
+          event.blocked > 0 ?
+          "骨锤落击 · 抵挡 " + event.blocked + " · 心血 −" + points(event.dealt) :
+          "骨锤落击 · 己方心血 −" + points(event.dealt), PUNCH);
+        addEffect(event, "impact", 0.68, { blocked: event.blocked, dealt: event.dealt });
+        note("impact");
+        break;
+      case "end":
+        note(event.won ? "won" : "lost");
+        break;
+    }
+  }
+
+  function openVoice() {
+    try {
+      if (!audio && window.AudioContext) audio = new AudioContext();
+      if (audio?.state === "suspended") audio.resume().catch(() => {});
+    } catch {
+      audio = null;
+    }
+  }
+
+  const voices = {
+    warning: [446, 358, 0.16, "triangle", 0.035],
+    shield: [200, 446, 0.24, "triangle", 0.041],
+    blade: [287, 147, 0.23, "triangle", 0.037],
+    bell: [163, 78, 0.31, "sine", 0.057],
+    impact: [84, 35, 0.36, "triangle", 0.07],
+    knock: [101, 63, 0.075, "sine", 0.045],
+    won: [233, 369, 0.42, "sine", 0.04],
+    lost: [144, 55, 0.64, "sine", 0.043],
+  };
+
+  function note(key) {
+    if (audio?.state !== "running") return;
+    const [first, end, span, shape, volume] = voices[key];
+    const time = audio.currentTime + 0.013;
+    const osc = audio.createOscillator();
+    const envelope = audio.createGain();
+    osc.type = shape;
+    osc.frequency.setValueAtTime(first, time);
+    osc.frequency.exponentialRampToValueAtTime(end, time + span * 0.75);
+    envelope.gain.setValueAtTime(0.001, time);
+    envelope.gain.exponentialRampToValueAtTime(volume, time + 0.015);
+    envelope.gain.exponentialRampToValueAtTime(0.001, time + span);
+    osc.connect(envelope);
+    envelope.connect(audio.destination);
+    osc.start(time);
+    osc.stop(time + span + 0.015);
+  }
+
+  function idleState(side, time) {
+    const sought = hitCup(cursor);
+    const active = epoch !== null && !match.result;
+    const canMark = sought?.side === side.key && active && (detailHeld || (side.key === "player" && full(sought.cup)));
+    return {
+      mark: resultFocus || (canMark ? sought.key : null),
+      heartHit: 0,
+      waterHit: 0,
+      shieldTime: Math.max(0, side.shieldUntil - match.tick) / TICKS,
+      knock: knocked && time - knocked.at < 0.19 ? knocked.key : null,
+      low: side.heart <= 12,
+    };
+  }
+
+  function plotStates(time) {
+    const states = {
+      started: epoch !== null && !match.result,
+      player: idleState(match.player, time),
+      enemy: idleState(match.enemy, time),
+    };
+    for (const effect of effects) {
+      const age = time - effect.at;
+      if (age < 0 || age >= effect.span) continue;
+      const fade = 1 - age / effect.span;
+      if (effect.type === "blade" || effect.type === "bell") states.enemy.heartHit = fade * 0.8;
+      if (effect.type === "impact") states.player.heartHit = fade * (effect.dealt > 0 ? 1 : 0.3);
+      if (effect.type === "dump") states[effect.side].waterHit = Math.max(states[effect.side].waterHit, fade ** 1.7);
+    }
+    return states;
+  }
+
+  function parabola(effect, time) {
+    const side = match[effect.side];
+    const target = side.cups.find(cup => cup.key === effect.cup);
+    const place = cupPlace(target, side.key);
+    const consume = effect.type === "consume";
+    const bottom = consume ? place.bottom + 6 : Math.max(place.top + 20, poolSurface(side.pool));
+    const age = time - effect.at;
+    const amount = Math.ceil(effect.amount * 11);
+
+    for (let i = 0; i < amount; i += 1) {
+      const seed = i * 45.23 + effect.at * 13.2;
+      let t = age - noise(seed) * 0.15;
+      if (t < 0) continue;
+      const dx = (noise(seed * 2) - 0.48) * 30;
+      const vx = (noise(seed * 3 + 3) - 0.5) * 196;
+      const vy = (noise(seed * 4 + 6) - 0.25) * 39;
+      const initial = place.top + 21 + noise(seed / 5 + 3) * 17;
+      const gravity = 1320 + noise(seed + 18) * 495;
+      const end = (-vy + Math.sqrt(vy * vy + 2 * gravity * Math.max(0, bottom - initial))) / gravity;
+      let x = place.x + dx + vx * t;
+      let y = initial + vy * t + gravity / 2 * t * t;
+      if (consume) {
+        x = place.x + dx * (1 + t) + vx * t * 0.5;
+        y = initial - t * 58 + Math.sin(t * 9 + i) * 11;
+      } else if (t > end) {
+        t -= end;
+        x = place.x + dx + vx * (end + t * 0.77);
+        y = bottom - (t * 110 - t * t * 275) * noise(seed / 6);
+        if (t > 0.37) continue;
+      }
+
+      if (Math.abs(x - X[side.key]) > 149) continue;
+      const depth = noise(seed + 8);
+      ctx.globalAlpha = Math.max(0, (1 - age / effect.span) * (0.44 + depth * 0.52));
+      dot(ctx, x + (depth - 0.5) * 4, y, consume ? "halo" : "fluid", 2 + i % 6, depth > 0.66 ? 2 : 0, 2);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function shotPoint(type, t, time) {
+    if (type === "bell") {
+      const x = 556 + 389 * t;
+      const y = 520 - 98 * t + Math.sin(t * 16 - time * 24) * 14 * Math.sin(t * Math.PI);
+      return { x, y };
+    }
+    if (type === "blade") {
+      return { x: 437 + 508 * t, y: 501 * (1 - t) + HEART_Y * t - 190 * Math.sin(t * Math.PI) };
+    }
+    return { x: 939 - 443 * t, y: 250 * (1 - t) + HEART_Y * t - 72 * Math.sin(t * Math.PI) };
+  }
+
+  function shot(effect, time) {
+    const age = time - effect.at;
+    const at = Math.min(1, age / 0.23);
+    const bell = effect.type === "bell";
+    const guard = effect.type === "impact" && effect.blocked > 0;
+    const material = bell ? "cool" : guard ? "halo" : "fluid";
+    const trace = [];
+    const decay = (1 - age / effect.span) ** 1.7;
+    for (let i = 0; i <= 40; i += 1) {
+      const fraction = at * i / 40;
+      const p = shotPoint(effect.type, fraction, time);
+      trace.push([p.x, p.y]);
+      const grain = noise(i + effect.at * 6.5);
+      ctx.globalAlpha = decay * (0.55 + grain * 0.41);
+      dot(ctx, p.x + (grain - 0.5) * 11, p.y + Math.cos(i * 1.8) * 6,
+        material, 3 + i % 5, i % 4 ? 0 : 3, 2);
+    }
+    ctx.globalAlpha = decay;
+    if (bell) line(ctx, trace, "#8f528761", 8);
+    line(ctx, trace, bell ? "#d9a4bd" : "#b25237", effect.type === "impact" ? 3 : 2);
+    ctx.globalAlpha = 1;
+
+    if (at < 0.69) return;
+    const p = shotPoint(effect.type, 1, time);
+    const ring = 16 + 112 * age;
+    const width = bell ? ring : ring * 1.31;
+    ctx.globalAlpha = decay * 0.87;
+    brackets(ctx, p.x, p.y - ring / 2, width, ring, bell ? LAVENDER : guard ? BONE : PUNCH, 11, 2);
+    for (let i = 0; i < 25; i += 1) {
+      const angle = i * 2.4;
+      const distance = ring * (0.36 + noise(i * 0.713) * 0.67);
+      dot(ctx, p.x + Math.cos(angle) * distance, p.y + Math.sin(angle) * distance * 0.78,
+        material, 2 + i % 6, i % 4 ? 0 : 1, 2);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function motion(time) {
+    for (const effect of effects) {
+      const age = time - effect.at;
+      if (age < 0 || age >= effect.span) continue;
+      const fade = 1 - age / effect.span;
+      if (effect.type === "dump" || effect.type === "consume") {
+        parabola(effect, time);
+      } else if (effect.type === "blade" || effect.type === "bell" || effect.type === "impact") {
+        shot(effect, time);
+      } else if (effect.type === "warning") {
+        const target = cupPlace(match.hammer, "enemy");
+        const y = target.top - 5 + (1 - fade) * 105;
+        ctx.globalAlpha = fade * 0.81;
+        rect(ctx, target.x - 42, y, 21, 2, "#efa36c");
+        rect(ctx, target.x + 22, y + 3, 34, 2, "#eba55e");
+        rect(ctx, 1321 + 35 * (1 - fade), 289 + 19 * (1 - fade), 31, 2, "#c99b65");
+        ctx.globalAlpha = 1;
+      } else if (effect.type === "guard") {
+        const r = 121 + age * 45;
+        ctx.globalAlpha = fade;
+        brackets(ctx, X.player, HEART_Y - r * 0.42, r, r * 0.845, BONE, 15, 2);
+        ctx.globalAlpha = 1;
+      }
+    }
+  }
+
+  function hitCup(point) {
+    for (const side of [match.player, match.enemy]) {
+      for (const cup of side.cups) {
+        const { x } = cupPlace(cup, side.key);
+        const low = GRID_TOP + cup.row * CELL;
+        const high = low + cup.rows * CELL;
+        if (Math.abs(x - point.x) <= 30 && point.y >= low && point.y < high) {
+          return { key: cup.key, side: side.key, cup };
+        }
+      }
+    }
+    return null;
+  }
+
+  function pointer(event) {
+    const box = screen.getBoundingClientRect();
+    return { x: (event.clientX - box.left) / box.width * WIDTH, y: (event.clientY - box.top) / box.height * HEIGHT };
+  }
+
+  function advance(now) {
+    if (epoch === null) return;
+    const elapsed = Math.max(0, now - epoch) / 1000;
+    currentTime = elapsed;
+    const end = Math.floor(elapsed * TICKS + 1e-7);
+    while (match.tick < end && !match.result) match.step();
+  }
+
+  function finish() {
+    if (!curtain.hidden) return;
+    const { won, reason } = match.result;
+    const { stats } = match;
+    document.querySelector("#curtain-kicker").textContent = "本场监测结束";
+    document.querySelector("#curtain-title").textContent = won ? "对抗胜利" : "对抗失败";
+    const reasonText = {
+      bothDry: "双心同刻流干，己方判负。",
+      hammer: "敌方骨锤耗尽了己方心血。",
+      attack: "最后一击耗尽了敌方心血。",
+      dry: won ? "敌方心血率先流干。" : "己方心血率先流干。",
+    };
+    document.querySelector("#curtain-copy").textContent = reasonText[reason];
+    engage.innerHTML = '重新开闸 <span aria-hidden="true">›</span>';
+    const rows = [];
+    if (stats.uses.shield) rows.push(["shield", "盾杯  ·  累计抵挡 " + stats.blocked + " 点"]);
+    if (stats.uses.blade) rows.push(["blade", "血刃  ·  累计创击 " + points(stats.bladeDamage) + " 点"]);
+    if (stats.uses.bell) rows.push(["bell", "震杯  ·  打断 " + stats.cancelled + " 次，创击 " + points(stats.bellDamage) + " 点"]);
+    if (stats.hammerHits) rows.push(["hammer", "敌方骨锤  ·  落击 " + stats.hammerHits + " 次"]);
+
+    contributions.replaceChildren(...rows.map(([key, copy]) => {
+      const row = document.createElement("li");
+      row.textContent = copy;
+      row.addEventListener("pointerenter", () => { resultFocus = key; });
+      row.addEventListener("pointerleave", () => { resultFocus = null; });
+      return row;
+    }));
+    contributions.hidden = !rows.length;
+    curtain.hidden = false;
+  }
+
+  function render(now) {
+    advance(now);
+    const t = epoch === null ? now / 1000 : currentTime;
+    effects = effects.filter(effect => t - effect.at < effect.span);
+    draw(ctx, match, t, plotStates(t));
+    motion(t);
+    edgeScan(t);
+    header(t);
+
+    for (const side of [match.player, match.enemy]) {
+      const x = side.key === "player" ? 60 : 1147;
+      sectionLines(side, x);
+      heartReadout(side, x, t);
+      poolReadout(side, x);
+    }
+    playerFlow();
+    enemyWarning(t);
+    footer();
+    if (match.result && t > match.seconds + 0.61) finish();
+    requestAnimationFrame(render);
+  }
+
+  engage.addEventListener("click", () => {
+    openVoice();
+    epoch = performance.now();
+    currentTime = 0;
+    cursor = { ...initialCursor };
+    knocked = null;
+    detailHeld = false;
+    resultFocus = null;
+    effects = [];
+    journal = [];
+    match = new HydroMatch(onMatchEvent);
+    curtain.hidden = true;
+  });
+
+  screen.addEventListener("pointermove", event => {
+    cursor = pointer(event);
+    const item = hitCup(cursor);
+    screen.style.cursor = epoch !== null && !match.result && item?.side === "player" && full(item.cup) ? "pointer" : "default";
+  });
+  screen.addEventListener("pointerleave", () => {
+    cursor = { ...initialCursor };
+  });
+  screen.addEventListener("pointerdown", event => {
+    if (epoch === null || match.result) return;
+    cursor = pointer(event);
+    if (event.button === 2) {
+      detailHeld = true;
+      event.preventDefault();
+      return;
+    }
+    if (event.button !== 0) return;
+    advance(performance.now());
+    if (match.result) return;
+    const item = hitCup(cursor);
+    if (item?.side === "player" && !match.activate(item.key)) {
+      knocked = { key: item.key, at: currentTime };
+      note("knock");
+    }
+  });
+  window.addEventListener("pointerup", event => {
+    if (event.button === 2) detailHeld = false;
+  });
+  window.addEventListener("blur", () => { detailHeld = false; });
+  window.addEventListener("pointercancel", () => { detailHeld = false; });
+  screen.addEventListener("contextmenu", event => event.preventDefault());
+
+  requestAnimationFrame(render);
+})();
+
+
+
+
+

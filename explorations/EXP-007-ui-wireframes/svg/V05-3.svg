@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" stroke-linecap="round" stroke-linejoin="round" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" role="img" aria-label="桌面上每个方向都有用途 · 回到宽景">
+<title>桌面上每个方向都有用途 · 回到宽景</title>
+<rect x="0" y="0" width="960" height="540" rx="0" fill="#191919" />
+<path d="M320 224H688L960 495V540H0V417Z" fill="#262626" />
+<g id="秤与铃" transform="translate(235 63) scale(0.91)">
+<path d="M0 20L0 248" fill="none" stroke="#525252" stroke-width="12" />
+<path d="M-129 67L124 20" fill="none" stroke="#bdbdbd" stroke-width="6" />
+<ellipse cx="0" cy="252" rx="48" ry="10" fill="#525252" stroke="#737373" stroke-width="1" />
+<path d="M0 29l14 14 -14 14 -14 -14Z" fill="#dedede" />
+<path d="M-129 67L-172 198" fill="none" stroke="#989898" stroke-width="2" />
+<path d="M-129 67L-86 198" fill="none" stroke="#989898" stroke-width="2" />
+<ellipse cx="-129" cy="199" rx="47" ry="11" fill="#737373" stroke="#bdbdbd" stroke-width="2" />
+<path d="M124 20L81 151" fill="none" stroke="#989898" stroke-width="2" />
+<path d="M124 20L167 151" fill="none" stroke="#989898" stroke-width="2" />
+<ellipse cx="124" cy="152" rx="47" ry="11" fill="#737373" stroke="#bdbdbd" stroke-width="2" />
+<ellipse cx="-35" cy="246" rx="23" ry="23" fill="#989898" />
+<text x="0" y="280" font-size="17" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#bdbdbd" >天平</text>
+</g>
+<ellipse cx="460" cy="65" rx="5" ry="5" fill="#989898" />
+<ellipse cx="496" cy="65" rx="5" ry="5" fill="#989898" />
+<g id="牌列-远" >
+<path d="M394 244H444.75L431.5 268H364Z" fill="#343434" stroke="#737373" stroke-width="1.5" />
+<path d="M408.5625 248.8L408.5625 258.4" fill="none" stroke="#989898" stroke-width="2" />
+<path d="M404.4825 256l4.08 5.04 4.08 -5.04" fill="none" stroke="#989898" stroke-width="2" />
+<path d="M450.75 244H501.5L505 268H437.5Z" fill="#343434" stroke="#737373" stroke-width="1.5" />
+<path d="M473.6875 248.8L473.6875 258.4" fill="none" stroke="#989898" stroke-width="2" />
+<path d="M469.6075 256l4.08 5.04 4.08 -5.04" fill="none" stroke="#989898" stroke-width="2" />
+<path d="M507.5 244H558.25L578.5 268H511Z" fill="#343434" stroke="#737373" stroke-width="1.5" />
+<path d="M538.8125 248.8L538.8125 258.4" fill="none" stroke="#989898" stroke-width="2" />
+<path d="M534.7325 256l4.08 5.04 4.08 -5.04" fill="none" stroke="#989898" stroke-width="2" />
+<path d="M564.25 244H615L652 268H584.5Z" fill="#343434" stroke="#737373" stroke-width="1.5" />
+<path d="M603.9375 248.8L603.9375 258.4" fill="none" stroke="#989898" stroke-width="2" />
+<path d="M599.8575 256l4.08 5.04 4.08 -5.04" fill="none" stroke="#989898" stroke-width="2" />
+</g>
+<g id="牌列-中" >
+<path d="M364 272H432L417.25 311H330Z" fill="#dedede" stroke="#fafafa" stroke-width="1.5" />
+<path d="M385.8125 281.36l7.02 7.02 -7.02 7.02 -7.02 -7.02Z" fill="#525252" />
+<text x="385.8125" y="301.64" font-size="8.19" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="#151515" >敌</text>
+<path d="M438 272H506L510.5 311H423.25Z" fill="#343434" stroke="#737373" stroke-width="1.5" />
+<path d="M469.4375 284.48l7.02 7.02 -7.02 7.02 -7.02 -7.02Z" fill="#525252" />
+<path d="M512 272H580L603.75 311H516.5Z" fill="#dedede" stroke="#fafafa" stroke-width="1.5" />
+<path d="M553.0625 281.36l7.02 7.02 -7.02 7.02 -7.02 -7.02Z" fill="#525252" />
+<text x="553.0625" y="301.64" font-size="8.19" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="#151515" >敌</text>
+<path d="M586 272H654L697 311H609.75Z" fill="#343434" stroke="#737373" stroke-width="1.5" />
+<path d="M636.6875 284.48l7.02 7.02 -7.02 7.02 -7.02 -7.02Z" fill="#525252" />
+</g>
+<g id="牌列-近" >
+<path d="M329 317H417.25L399.5 380H285Z" fill="#343434" stroke="#737373" stroke-width="1.5" />
+<path d="M357.6875 337.16l11.34 11.34 -11.34 11.34 -11.34 -11.34Z" fill="#525252" />
+<path d="M423.25 317H511.5L520 380H405.5Z" fill="#dedede" stroke="#fafafa" stroke-width="1.5" />
+<path d="M465.0625 332.12l11.34 11.34 -11.34 11.34 -11.34 -11.34Z" fill="#525252" />
+<text x="465.0625" y="364.88" font-size="13.229999999999999" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="#151515" >己方</text>
+<path d="M517.5 317H605.75L640.5 380H526Z" fill="#343434" stroke="#737373" stroke-width="1.5" />
+<path d="M572.4375 337.16l11.34 11.34 -11.34 11.34 -11.34 -11.34Z" fill="#525252" />
+<path d="M611.75 317H700L761 380H646.5Z" fill="#343434" stroke="#737373" stroke-width="1.5" />
+<path d="M679.8125 337.16l11.34 11.34 -11.34 11.34 -11.34 -11.34Z" fill="#525252" />
+</g>
+<g id="抽取和工具" >
+<rect x="717" y="210" width="73" height="93" rx="3" fill="#525252" stroke="#989898" stroke-width="1" />
+<path d="M753 242l11 11 -11 11 -11 -11Z" fill="#989898" />
+<rect x="795" y="210" width="73" height="93" rx="3" fill="#525252" stroke="#989898" stroke-width="1" />
+<path d="M831 242l11 11 -11 11 -11 -11Z" fill="#989898" />
+<text x="790" y="190" font-size="16" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#989898" >备用</text>
+<path d="M750 393L871 384 960 437V535L911 528Z" fill="#737373" stroke="#bdbdbd" stroke-width="2" />
+<text x="897" y="454" font-size="19" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#fafafa" >抽取</text>
+</g>
+</svg>

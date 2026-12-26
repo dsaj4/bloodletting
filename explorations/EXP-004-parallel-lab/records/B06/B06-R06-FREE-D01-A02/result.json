@@ -1,0 +1,119 @@
+{
+  "receipt": {
+    "id": "B06-R06-FREE-D01-A02",
+    "commonId": "bc57ac6e8816399c597ebae7952474745d2d10279c079a5ff0aecb943972937b",
+    "inputId": "f646f062e04287ccb503295d0bf3d20b16357d15445be3260c2235ca2cccaff8",
+    "mode": "interactive",
+    "status": "submitted",
+    "owner": "B06-R06-FREE-D01-A02",
+    "actualInputs": "BRIEF.txt；input/events.json、GDD.txt、rule-01 至 07、BTL-0001、HRT-0001、VSL-0001/0002/0004/0005。图形与音效均由源代码生成。",
+    "commands": "离线双击 src/index.html，点击开始。左键释放满杯，按住右键查看详情。",
+    "environment": "Windows，Edge 159，原生 Canvas 2D、Web Audio 与系统字体。本机 Node.js 24、Python 3.14、Playwright 和 Pillow 仅用于调试与查看。预览由浏览器在开局静置 4.8 秒时直接截图。",
+    "minutes": 39,
+    "observations": [
+      {
+        "id": "E01",
+        "result": ""
+      },
+      {
+        "id": "E02",
+        "result": ""
+      },
+      {
+        "id": "E03",
+        "result": ""
+      },
+      {
+        "id": "E04",
+        "result": ""
+      }
+    ],
+    "limitations": "浸没按空杯三秒对应的恒定抽速补足差额，骨锤预警采用本场指定的 1.5 秒。",
+    "entry": "src/index.html",
+    "files": [
+      "evidence/preview.png",
+      "src/atelier.js",
+      "src/audio.js",
+      "src/fluid.js",
+      "src/heart.js",
+      "src/index.html",
+      "src/omens.js",
+      "src/readout.js",
+      "src/reliquary.js",
+      "src/ritual.js",
+      "src/sim.js",
+      "src/sky.js",
+      "src/vessels.js"
+    ],
+    "preview": "evidence/preview.png",
+    "failure": ""
+  },
+  "files": [
+    {
+      "name": "evidence/preview.png",
+      "digest": "bcd01b9df3f6e5f7647c52e34bba0fa821bdc38f27201c8d4c37af1da3bebd56",
+      "size": 3687306
+    },
+    {
+      "name": "src/atelier.js",
+      "digest": "a2bb7a759c533f2d9a5a43feb3f52c96780382e76b565c08119dc9b8d9c5679b",
+      "size": 6166
+    },
+    {
+      "name": "src/audio.js",
+      "digest": "c4d98304e64c06c48c1ae3ef09ca7d367da4b961d2a8e22343ae54f2f63a9942",
+      "size": 5044
+    },
+    {
+      "name": "src/fluid.js",
+      "digest": "cf95d6c8e152b114f52d9be6f58d185b14150d60cfb428e3aa574991022e4931",
+      "size": 17763
+    },
+    {
+      "name": "src/heart.js",
+      "digest": "a97c1d412a788d755a88b93803d812a983f8188bbb5c705a7404546856d028a8",
+      "size": 9034
+    },
+    {
+      "name": "src/index.html",
+      "digest": "c40bc00b71593bc8b9ba93265c09c61f01c90f7ad1d70a6dee82a9bd0cdf65ae",
+      "size": 1050
+    },
+    {
+      "name": "src/omens.js",
+      "digest": "cb826b7f926c8f506d4d21f6396ccd593b7a9a387edbbbb86d4ebb21255ee8c4",
+      "size": 6358
+    },
+    {
+      "name": "src/readout.js",
+      "digest": "77f130aa0f3839a0e8fde7e594397b2b518b814fda5b76e671c78c9cf7ed6af5",
+      "size": 15956
+    },
+    {
+      "name": "src/reliquary.js",
+      "digest": "ffefdb0241af9ac8779035236c5b6dee2f348a3f1a24bd6c3264ce3738f97325",
+      "size": 15300
+    },
+    {
+      "name": "src/ritual.js",
+      "digest": "3fa512003336278feb4d6435c734160f84f9b294dbc3368e2d914e6c5c7ce1b9",
+      "size": 4033
+    },
+    {
+      "name": "src/sim.js",
+      "digest": "830b6d0a8fd674906c39edfb140570cc60623d9c727f23d5313d69f08b24eb94",
+      "size": 5110
+    },
+    {
+      "name": "src/sky.js",
+      "digest": "0eb98eb2756a6aaeb59be1ff2c16a8931d0781794f39e98696ceedd3f4cf93c1",
+      "size": 10588
+    },
+    {
+      "name": "src/vessels.js",
+      "digest": "9e26e87fe4dbafcbdd434a15d9277202beb1991f176b4a89f05801ca1acc8a18",
+      "size": 8328
+    }
+  ],
+  "collectedAt": "2026-12-12T17:40:22.086Z"
+}

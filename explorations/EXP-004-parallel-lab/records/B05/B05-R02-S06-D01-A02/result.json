@@ -1,0 +1,185 @@
+{
+  "receipt": {
+    "id": "B05-R02-S06-D01-A02",
+    "commonId": "e25f378a49b9bbe3e24362d3b073995b0eae2f4a84920727d4cd02556d14e0b3",
+    "inputId": "fb4d89458ef3a76936c14b35b7b9ffb46aaad0b2cc1d70fd547c80bceb7001b5",
+    "mode": "interactive",
+    "status": "submitted",
+    "owner": "B05-R02-S06-D01-A02",
+    "actualInputs": "仅使用 BRIEF.txt 和 input/ 内的 events.json、GDD.txt、S06.txt、rule-01 至 07（01、02 读流程，03 至 07 精读）、HRT-0001、BTL-0001、VSL-0001、0002、0004、0005。全部造型、像素描绘、声音及交互均独立制作，未引入外部美术。",
+    "commands": "双击 build/index.html 离线启动。若要重新生成图层，在作品目录执行 python src/render.py。",
+    "environment": "Windows 本机。Python 3.14.0、NumPy 2.4.3、Pillow 12.2.0 单线程正交曲面渲染和像素描绘。运行使用浏览器 Canvas、Web Audio 及系统等线、微软雅黑。使用本机 Node.js 24.13.1 和 Playwright 驱动 Edge 159 检查及截取实机 PNG。",
+    "minutes": 46,
+    "observations": [
+      {
+        "id": "E01",
+        "result": ""
+      },
+      {
+        "id": "E02",
+        "result": ""
+      },
+      {
+        "id": "E03",
+        "result": ""
+      },
+      {
+        "id": "E04",
+        "result": ""
+      }
+    ],
+    "limitations": "本件仅含指定遭遇。按题设使用 1.5 秒预警。半杯浸没按规则建议，以空杯容量除以 3 秒的恒速补足差额。音效由浏览器合成，未实测其他浏览器。",
+    "entry": "build/index.html",
+    "files": [
+      "build/cells.png",
+      "build/collar.png",
+      "build/feedback.js",
+      "build/flow.js",
+      "build/heart.png",
+      "build/hydraulics.js",
+      "build/index.html",
+      "build/inserts.png",
+      "build/jar_back.png",
+      "build/jar_front.png",
+      "build/leads.png",
+      "build/machine.js",
+      "build/monitor.js",
+      "build/phosphor.js",
+      "build/readout.js",
+      "build/rig.js",
+      "build/rims.png",
+      "build/synthesis.js",
+      "evidence/preview.png",
+      "src/glass.py",
+      "src/myocardium.py",
+      "src/relief.py",
+      "src/reliquaries.py",
+      "src/render.py"
+    ],
+    "preview": "evidence/preview.png",
+    "failure": ""
+  },
+  "files": [
+    {
+      "name": "build/cells.png",
+      "digest": "114fd88e47bfecfccddd56d61884745a7de59b924d2da4a30ce33f7ba968bd9e",
+      "size": 2272
+    },
+    {
+      "name": "build/collar.png",
+      "digest": "a2645c86c4e1069b523be0dc97198be461491bb99f33a94f8c6f30f871d77348",
+      "size": 2109
+    },
+    {
+      "name": "build/feedback.js",
+      "digest": "cdb2092c566bc123f46ef979ced1bbb871fee166c4d16845ea14d01d7aa8d209",
+      "size": 2283
+    },
+    {
+      "name": "build/flow.js",
+      "digest": "d410fb59e239a4fa0a17abdae6d6bab588fac0096895a4a3aba09858a69b08e9",
+      "size": 5559
+    },
+    {
+      "name": "build/heart.png",
+      "digest": "5b611038fb4991dab1c8a3f5fbe7a1688eab5a70c70fb0155df3da2f663ccbb8",
+      "size": 62381
+    },
+    {
+      "name": "build/hydraulics.js",
+      "digest": "51b70657ca9a8767a6942882b7cb1e1e0b640fd3a5493d734709cc669fbf97fc",
+      "size": 9187
+    },
+    {
+      "name": "build/index.html",
+      "digest": "0bb789440e8c1edd6e36a6b48486c2d3e9c0e779205a913fc606045e017bd172",
+      "size": 1212
+    },
+    {
+      "name": "build/inserts.png",
+      "digest": "5db6e62c0caac881f98b568d51be4d7fd20ebaacf464c569c6b855afe1e9c8d1",
+      "size": 3389
+    },
+    {
+      "name": "build/jar_back.png",
+      "digest": "3d73f51745bd32f297c7295f675fdf5bba9a07ba567b2c7720e3c6d3e7379f0a",
+      "size": 22354
+    },
+    {
+      "name": "build/jar_front.png",
+      "digest": "3605e8539a612bc9424aa12d7a29bf36b19602a77d6a09ac00339a4199fd2628",
+      "size": 28069
+    },
+    {
+      "name": "build/leads.png",
+      "digest": "7a4de78b9b29888df6cd4a0f9e4a1c5be7846cd548a8aeaca2ddab1657dd7b9b",
+      "size": 4852
+    },
+    {
+      "name": "build/machine.js",
+      "digest": "449498ae7f6c76b5d2d178943893c29a2e26cb4fb205aff25d1ac26906f07383",
+      "size": 5252
+    },
+    {
+      "name": "build/monitor.js",
+      "digest": "2f2578b34d9e02f3703e46054c1719c6f7c993b5c282e2890568d0d528f46b02",
+      "size": 4039
+    },
+    {
+      "name": "build/phosphor.js",
+      "digest": "8c7f4a781aa26656ead48335c16d1172897523a6a795a0cdfb306b60a371c9be",
+      "size": 7484
+    },
+    {
+      "name": "build/readout.js",
+      "digest": "7a5a83faa1cf7dd7fb9ada5a434911dc0d8f4687b3fbb81ad37c421c18b17e07",
+      "size": 18598
+    },
+    {
+      "name": "build/rig.js",
+      "digest": "2754dc659f59a41eadd991fd02e79548cc0cba1f7a8cbe48bbd8d40008d0cabd",
+      "size": 10614
+    },
+    {
+      "name": "build/rims.png",
+      "digest": "d3c30cc24be5f3be1d23dfbc8508461209070ec974e23c3b2f7ca224a5278f2a",
+      "size": 4078
+    },
+    {
+      "name": "build/synthesis.js",
+      "digest": "0910943d684002063d929074a954e3139ec77c5289ade5b51f096118d00fc438",
+      "size": 5381
+    },
+    {
+      "name": "evidence/preview.png",
+      "digest": "17f5f8d9b592e9bda9b8045f573362220d244238bf486e256b3b0764c3f9fddc",
+      "size": 424110
+    },
+    {
+      "name": "src/glass.py",
+      "digest": "099668c7eca27358c83ce1f6326314b9118a090d4739b5cf6fcc3a92af729ad0",
+      "size": 10538
+    },
+    {
+      "name": "src/myocardium.py",
+      "digest": "99fe3c5177a68c9d7a60c844275744201470cc140c178e25109bdb480f644966",
+      "size": 6244
+    },
+    {
+      "name": "src/relief.py",
+      "digest": "d221743b0932751fb39fa87f818f6078b46044adf72985362cfba8a6f015a3bb",
+      "size": 4681
+    },
+    {
+      "name": "src/reliquaries.py",
+      "digest": "e27b4ade731c07c23aefe6a4e314a3b171a2ef5b4ee91fa8951ae73c981b14ee",
+      "size": 9071
+    },
+    {
+      "name": "src/render.py",
+      "digest": "045cbaaff9e04cbd98bcc9d54a9cef60eaf992a2dcac362e6e7ec1b5339a40b5",
+      "size": 1094
+    }
+  ],
+  "collectedAt": "2026-12-12T17:23:28.474Z"
+}

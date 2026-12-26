@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>放血监测室</title>
+  <link rel="stylesheet" href="monitor.css">
+  <script defer src="battle.js"></script>
+  <script defer src="render.js"></script>
+  <script defer src="instruments.js"></script>
+  <script defer src="chamber.js"></script>
+  <script defer src="monitor.js"></script>
+</head>
+<body>
+  <main id="desk" aria-label="放血监测室">
+    <div class="instrument-paper" aria-hidden="true"></div>
+    <div class="bed light-left" aria-hidden="true"></div>
+    <div class="bed light-right" aria-hidden="true"></div>
+    <div class="connection" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <canvas id="chambers" width="768" height="432" aria-label="左侧己方透明瓶，右侧敌方透明瓶"></canvas>
+    <canvas id="effects" width="768" height="432" aria-hidden="true"></canvas>
+    <header class="mast">
+      <div class="heading">
+        <b class="sigil" aria-hidden="true"></b>
+        <h1>放血监测室</h1>
+      </div>
+      <div class="clock">
+        <span id="clock-state"><i></i><b>待开闸</b></span>
+        <time id="time">00:00.0</time>
+      </div>
+      <div class="trace" aria-label="心搏信号">
+        <span>心搏</span>
+        <canvas id="ecg" width="132" height="30" aria-hidden="true"></canvas>
+      </div>
+    </header>
+
+    <section class="life life-own" aria-label="己方心脏">
+      <h2>己方心血</h2>
+      <div class="life-number"><strong id="health-own">60.0</strong><span>L</span></div>
+      <div class="life-gauge"><i id="meter-own"></i></div>
+      <p class="rate"><i></i><span id="flow-own">2.0 L/s</span></p>
+      <p id="shield-heart" hidden></p>
+    </section>
+
+    <section class="life life-foe" aria-label="敌方心脏">
+      <h2>敌方心血</h2>
+      <div class="life-number"><strong id="health-foe">60.0</strong><span>L</span></div>
+      <div class="life-gauge"><i id="meter-foe"></i></div>
+      <p class="rate"><i></i><span id="flow-foe">2.0 L/s</span></p>
+    </section>
+
+    <section class="readouts own-readouts" aria-label="己方器物">
+      <h2 class="section-head"><b></b>己方流路</h2>
+      <article class="vessel-row" data-vessel="shield">
+        <div class="row-title"><i class="glyph glyph-shield"></i><h3>盾杯</h3><output><b id="shield-stock">0.0</b><small> / 4 L</small></output></div>
+        <p id="shield-status">待供血</p>
+        <div class="cells"><i id="shield-bar"></i></div>
+      </article>
+      <article class="vessel-row" data-vessel="blade">
+        <div class="row-title"><i class="glyph glyph-blade"></i><h3>血刃</h3><output><b id="blade-stock">0.0</b><small> / 4 L</small></output></div>
+        <p id="blade-status">待供血</p>
+        <div class="cells"><i id="blade-bar"></i></div>
+      </article>
+      <article class="vessel-row" data-vessel="bell">
+        <div class="row-title"><i class="glyph glyph-bell"></i><h3>震杯</h3><output><b id="bell-stock">0.0</b><small> / 4 L</small></output></div>
+        <p id="bell-status">待供血</p>
+        <div class="cells"><i id="bell-bar"></i></div>
+      </article>
+    </section>
+
+    <section class="readouts foe-readouts" aria-label="敌方器物">
+      <h2 class="section-head"><b></b>敌方蓄压</h2>
+      <article class="vessel-row hammer-row" data-vessel="hammer">
+        <div class="row-title"><i class="glyph glyph-hammer"></i><h3>重击骨锤</h3><output><b id="hammer-stock">0.0</b><small> / 8 L</small></output></div>
+        <p id="hammer-status">待供血</p>
+        <div class="cells"><i id="hammer-bar"></i></div>
+      </article>
+      <div class="breaker-monitor" id="breaker">
+        <div class="breaker-symbol" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div><h3>震洒</h3><p id="breaker-label">无防连震保护</p></div>
+        <span id="breaker-time"></span>
+      </div>
+    </section>
+
+    <div class="pool own-pool">
+      <p>己方底池</p>
+      <output id="pool-own">0.0</output><span>L</span>
+      <div class="pool-scale"><i id="pool-meter-own"></i></div>
+    </div>
+    <div class="pool foe-pool">
+      <p>敌方底池</p>
+      <output id="pool-foe">0.0</output><span>L</span>
+      <div class="pool-scale"><i id="pool-meter-foe"></i></div>
+    </div>
+
+    <div id="left-guide" class="guide guide-left" aria-hidden="true"></div>
+    <div id="right-guide" class="guide guide-right" aria-hidden="true"></div>
+
+    <section class="signal-panel" id="signal-panel" data-mode="idle" aria-label="战况">
+      <div class="signal-corner signal-a" aria-hidden="true"></div>
+      <div class="signal-corner signal-b" aria-hidden="true"></div>
+      <div id="ready">
+        <p class="signal-type"><i></i><span>阀门已关闭</span></p>
+        <button type="button" id="start">开闸战斗</button>
+        <p class="quiet">留满分流，等重击预警</p>
+      </div>
+      <div id="live" hidden>
+        <p class="signal-type"><i></i><span id="intent">骨锤蓄势</span></p>
+        <div id="intent-focal" class="intent-focal"></div>
+        <p id="intent-detail" class="intent-detail"></p>
+        <div id="intent-track" class="intent-track"><i></i></div>
+        <p id="advice" class="quiet"></p>
+      </div>
+      <div id="result" hidden>
+        <p class="signal-type"><i></i><span id="result-eyebrow">阀门已关闭</span></p>
+        <h2 id="outcome" tabindex="-1"></h2>
+        <p id="result-reason"></p>
+        <div class="attribution">
+          <span data-related="shield"><i class="glyph glyph-shield"></i>格挡 <b id="stat-shield"></b></span>
+          <span data-related="blade"><i class="glyph glyph-blade"></i>创击 <b id="stat-blade"></b></span>
+          <span data-related="bell"><i class="glyph glyph-bell"></i>打断 <b id="stat-bell"></b></span>
+        </div>
+        <button type="button" id="retry">再开一局</button>
+      </div>
+    </section>
+
+    <aside id="peek" class="peek" hidden>
+      <h3 id="peek-name"></h3>
+      <p id="peek-content"></p>
+    </aside>
+
+    <footer class="bench">
+      <div class="control"><i aria-hidden="true" class="mouse"></i><span>左键点满杯</span><i aria-hidden="true" class="sep"></i><span>按住右键查器物</span></div>
+      <div class="incident" id="incident"><i aria-hidden="true"></i><output id="incident-text">双瓶准备就绪</output></div>
+      <div class="frequency"><i></i><i></i><i></i><i></i><span>每道水线&nbsp; 10 L</span></div>
+    </footer>
+  </main>
+</body>
+</html>
+

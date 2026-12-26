@@ -1,0 +1,318 @@
+/* Low-resolution drawing tools and the hand-laid candlelit workshop. */
+(function (root) {
+  "use strict";
+
+  const WIDTH = 512;
+  const HEIGHT = 288;
+  const ORDER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+
+  function clamp(value, lo = 0, hi = 1) {
+    return Math.max(lo, Math.min(hi, value));
+  }
+
+  function hash(x, y, seed = 0) {
+    let n = Math.imul((x | 0) + 2969, 374761393) ^ Math.imul((y | 0) + seed, 668265263);
+    n = Math.imul(n ^ (n >>> 13), 1274126177);
+    return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+  }
+
+  function random(seed) {
+    let n = seed;
+    return () => {
+      n = (Math.imul(n, 1664525) + 1013904223) | 0;
+      return (n >>> 0) / 4294967296;
+    };
+  }
+
+  function surface(width = WIDTH, height = HEIGHT) {
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    return canvas;
+  }
+
+  class Paint {
+    constructor(canvas) {
+      this.canvas = canvas;
+      this.ctx = canvas.getContext("2d");
+      this.ctx.imageSmoothingEnabled = false;
+    }
+
+    rect(x, y, width, height, color) {
+      if (width <= 0 || height <= 0) return;
+      this.ctx.fillStyle = color;
+      this.ctx.fillRect(Math.round(x), Math.round(y), Math.round(width), Math.round(height));
+    }
+
+    dot(x, y, color) {
+      this.ctx.fillStyle = color;
+      this.ctx.fillRect(Math.round(x), Math.round(y), 1, 1);
+    }
+
+    /* Scan conversion keeps each diagonal on the same pixel lattice as its reflections. */
+    poly(points, color) {
+      let top = Infinity;
+      let bottom = -Infinity;
+      for (const [, y] of points) {
+        top = Math.min(top, y);
+        bottom = Math.max(bottom, y);
+      }
+      const ctx = this.ctx;
+      const cuts = [];
+      ctx.fillStyle = color;
+      for (let y = Math.ceil(top - 0.5); y < bottom - 0.5; y += 1) {
+        const mid = y + 0.5;
+        cuts.length = 0;
+        for (let i = 0, j = points.length - 1; i < points.length; j = i, i += 1) {
+          const [x1, y1] = points[i];
+          const [x2, y2] = points[j];
+          if ((y1 > mid) !== (y2 > mid)) cuts.push(x1 + (x2 - x1) * (mid - y1) / (y2 - y1));
+        }
+        cuts.sort((a, b) => a - b);
+        for (let i = 0; i < cuts.length; i += 2) {
+          const left = Math.ceil(cuts[i] - 0.5);
+          ctx.fillRect(left, y, Math.ceil(cuts[i + 1] - 0.5) - left, 1);
+        }
+      }
+    }
+
+    line(x0, y0, x1, y1, color, width = 1) {
+      const ctx = this.ctx;
+      ctx.fillStyle = color;
+      let x = Math.round(x0);
+      let y = Math.round(y0);
+      const endX = Math.round(x1);
+      const endY = Math.round(y1);
+      if (x === endX || y === endY) {
+        ctx.fillRect(Math.min(x, endX), Math.min(y, endY),
+          Math.abs(x - endX) + width, Math.abs(y - endY) + width);
+        return;
+      }
+      const dx = Math.abs(endX - x);
+      const dy = -Math.abs(endY - y);
+      const sx = x < endX ? 1 : -1;
+      const sy = y < endY ? 1 : -1;
+      let err = dx + dy;
+      while (true) {
+        ctx.fillRect(x, y, width, width);
+        if (x === endX && y === endY) break;
+        const twice = 2 * err;
+        if (twice >= dy) { err += dy; x += sx; }
+        if (twice <= dx) { err += dx; y += sy; }
+      }
+    }
+
+    path(points, color, width = 1) {
+      for (let i = 1; i < points.length; i += 1) {
+        this.line(...points[i - 1], ...points[i], color, width);
+      }
+    }
+
+    glint(x, y, color, radius = 2) {
+      this.line(x - radius, y, x + radius, y, color);
+      this.line(x, y - radius, x, y + radius, color);
+    }
+
+    brackets(x, y, width, height, length, color) {
+      this.path([[x, y + length], [x, y], [x + length, y]], color);
+      this.path([[x + width - length, y], [x + width, y], [x + width, y + length]], color);
+      this.path([[x, y + height - length], [x, y + height], [x + length, y + height]], color);
+      this.path([[x + width - length, y + height], [x + width, y + height], [x + width, y + height - length]], color);
+    }
+  }
+
+  function field(p) {
+    const image = p.ctx.createImageData(WIDTH, HEIGHT);
+    const a = image.data;
+    for (let y = 0; y < HEIGHT; y += 1) {
+      for (let x = 0; x < WIDTH; x += 1) {
+        const h = 1 - clamp(Math.hypot((x - 258) / 303, (y - 136) / 176));
+        const wick = (wx, wy, rw, rh) => Math.max(0, 1 - Math.hypot((x - wx) / rw, (y - wy) / rh)) ** 2;
+        const amber = 0.7 * wick(60, 196, 109, 132) + 0.65 * wick(450, 202, 112, 99) +
+          0.44 * wick(257, 193, 104, 110);
+        const raster = (ORDER[(x & 3) + (y & 3) * 4] - 7) * 0.12;
+        const n = (hash(x, y, 71) - 0.5) * 2.3 + raster;
+        const i = (y * WIDTH + x) * 4;
+        a[i] = 15 + h * 12 + amber * 64 + n;
+        a[i + 1] = 11 + h * 8 + amber * 31 + n;
+        a[i + 2] = 20 + h * 18 + amber * 11 + n;
+        a[i + 3] = 255;
+      }
+    }
+    p.ctx.putImageData(image, 0, 0);
+  }
+
+  function archPoints(cx, radius, rise, lip, floor) {
+    const curve = [[0, 1], [0, 0.79], [0.06, 0.57], [0.16, 0.40], [0.31, 0.22],
+      [0.56, 0.09], [0.81, 0.025], [1, 0]];
+    const left = curve.map(([x, y]) => [cx - radius + x * radius, lip + y * rise]);
+    const right = left.slice(0, -1).reverse().map(([x, y]) => [2 * cx - x, y]);
+    return [[cx - radius, floor], ...left, ...right, [cx + radius, floor]];
+  }
+
+  function frameArch(p, x, side) {
+    const outer = archPoints(x, 79, 63, 41, 230);
+    const inner = archPoints(x, 72, 58, 49, 228);
+    const shadow = archPoints(x, 68, 56, 51, 227);
+    p.poly(outer, "#312335");
+    p.path(outer, "#352737");
+    p.poly(inner, "#423047");
+    p.path(inner.slice(1, -1), "#513747");
+    p.poly(shadow, "#1a1424");
+    p.path(shadow.slice(1, 8), "#614453");
+    p.path(shadow.slice(9, -1), "#382736");
+
+    for (let yy = 106; yy < 221; yy += 15) {
+      p.line(x - 77, yy, x - 68, yy + 2, "#211824");
+      p.line(x + 68, yy + 2, x + 78, yy, "#231927");
+      p.rect(x - 76, yy + 1, 5, 1, "#432a3c");
+      p.rect(x + 70, yy + 2, 4, 1, "#442a3c");
+    }
+    for (let i = 2; i < 7; i += 1) {
+      p.line(...outer[i], ...shadow[i], "#211824");
+      p.line(...outer[15 - i], ...shadow[15 - i], "#251a28");
+    }
+    p.poly([[x - 6, 43], [x + 6, 43], [x + 4, 51], [x, 54], [x - 4, 51]], "#725059");
+    p.poly([[x - 3, 44], [x + 3, 44], [x + 2, 49], [x, 51], [x - 2, 49]], "#382937");
+    p.dot(x, 46, "#a97269");
+
+    /* Recessed brickwork. The brass pipe passes behind the thick front glass. */
+    for (let yy = 76; yy < 225; yy += 12) {
+      const half = Math.min(64, 28 + (yy - 76) * 1.25);
+      p.rect(x - half, yy, half * 2, 1, "#211827");
+      for (let dx = -half + ((yy - 76) % 24 ? 14 : 3); dx < half; dx += 22) {
+        p.line(x + dx, yy - 5, x + dx, yy, "#211827");
+      }
+    }
+    const pipeX = x + side * 53;
+    p.path([[x + side * 23, 57], [pipeX - side * 9, 57], [pipeX, 65], [pipeX, 216]], "#211623", 4);
+    p.path([[x + side * 23, 57], [pipeX - side * 9, 57], [pipeX, 65], [pipeX, 216]], "#4f3440", 2);
+    p.path([[x + side * 29, 57], [pipeX - side * 9, 57], [pipeX, 65], [pipeX, 101]], "#84574b");
+    p.rect(pipeX - 2, 87, 6, 3, "#6b4849");
+    p.rect(pipeX - 2, 88, 6, 1, "#a36a55");
+    p.rect(pipeX - 1, 120, 5, 3, "#583949");
+  }
+
+  function wood(p) {
+    p.poly([[28, 228], [484, 228], [507, 251], [5, 251]], "#3b232b");
+    p.poly([[48, 228], [468, 228], [488, 240], [23, 240]], "#4c2b2b");
+    p.poly([[93, 232], [410, 232], [437, 245], [77, 244]], "#5a342e");
+    p.poly([[146, 243], [365, 242], [414, 249], [105, 250]], "#482a29");
+    p.line(22, 240, 488, 240, "#291a24");
+    p.line(18, 242, 495, 242, "#66392f");
+    p.line(8, 250, 504, 250, "#7a4433");
+    p.rect(5, 251, 502, 5, "#271925");
+    p.rect(5, 251, 502, 1, "#81523c");
+    p.rect(9, 254, 494, 2, "#40242a");
+
+    const next = random(31598);
+    const grain = ["#372229", "#41262a", "#502e2c", "#58332e", "#673b2e", "#77503a"];
+    for (let i = 0; i < 430; i += 1) {
+      const x = 13 + next() * 483;
+      const y = 229 + next() * 23;
+      const length = Math.min(8 + next() ** 2 * 42, 497 - x);
+      if (x < 27 - (y - 228) || x > 484 + y - 228) continue;
+      p.rect(x, y, length, 1, grain[Math.floor(next() * grain.length)]);
+    }
+    for (const [x, y, d] of [[79, 244, 1], [250, 241, -1], [448, 246, 1], [314, 236, -1]]) {
+      p.path([[x - 14, y + d], [x - 7, y - 2], [x + 6, y - 2], [x + 13, y], [x + 4, y + 2], [x - 5, y + 2]], "#2e1f28");
+      p.path([[x - 14, y + d + 1], [x - 6, y], [x + 13, y], [x + 20, y + 1]], "#794536");
+    }
+  }
+
+  function candleBase(p, x, y, height, width) {
+    p.poly([[x - 10, y], [x - 5, y - 3], [x + 6, y - 3], [x + 12, y], [x + 7, y + 2], [x - 6, y + 2]], "#201522");
+    p.path([[x - 8, y], [x - 4, y - 2], [x + 6, y - 2], [x + 9, y]], "#86503a");
+    p.rect(x - width / 2 - 1, y - height + 1, width + 3, height - 2, "#42262b");
+    p.poly([[x - width / 2, y - height + 1], [x - 2, y - height - 1], [x + 3, y - height],
+      [x + width / 2, y - height + 1], [x + width / 2, y - 2], [x + 3, y],
+      [x - width / 2 + 1, y - 1]], "#b68057");
+    p.rect(x - width / 2 + 1, y - height + 2, 2, Math.max(4, height - 5), "#e4b179");
+    p.rect(x + width / 2 - 2, y - height + 2, 2, height - 4, "#795043");
+    p.path([[x + 3, y - height + 1], [x + 3, y - height + 7], [x + 2, y - height + 10]], "#eac095");
+    p.rect(x - 3, y - height, 6, 1, "#f8d49a");
+    p.rect(x, y - height - 3, 1, 3, "#2e222a");
+  }
+
+  function flames(p, time) {
+    for (const [x, y, variant] of [[58, 198, 0.2], [68, 211, 1], [449, 204, 1.77], [458, 213, 2.6], [256, 212, 3.4]]) {
+      const tilt = Math.round(Math.sin(time * 7 + variant * 11) * 1.45);
+      const lick = Math.round(Math.sin(time * 11 + variant) * 1.3);
+      const glow = p.ctx.createRadialGradient(x, y - 5, 0, x, y - 5, 18);
+      glow.addColorStop(0, "rgba(255,154,76,.23)");
+      glow.addColorStop(.42, "rgba(232,120,67,.10)");
+      glow.addColorStop(1, "rgba(200,93,56,0)");
+      p.rect(x - 18, y - 23, 36, 36, glow);
+      p.poly([[x - 1, y], [x - 3, y - 3], [x - 3, y - 6], [x + tilt, y - 12 + lick],
+        [x + 2, y - 7], [x + 3, y - 4], [x + 2, y - 1]], "#d27b43");
+      p.poly([[x - 1, y - 1], [x - 2, y - 4], [x + tilt, y - 9 + lick], [x + 1, y - 6],
+        [x + 2, y - 4], [x + 1, y - 2]], "#ffcb78");
+      p.rect(x, y - 6, 1, 4, "#fff0bf");
+      const phase = (time * (0.48 + variant * 0.06) + variant * 1.7) % 1;
+      if (phase < 0.67) p.dot(x + tilt + Math.sin(phase * 6) * 3, y - 10 - phase * 18, "#b8735c");
+    }
+  }
+
+  function props(p) {
+    candleBase(p, 58, 221, 22, 8);
+    candleBase(p, 68, 225, 13, 7);
+    candleBase(p, 449, 225, 20, 8);
+    candleBase(p, 458, 226, 12, 7);
+    candleBase(p, 256, 227, 14, 7);
+
+    p.poly([[31, 229], [34, 221], [42, 220], [48, 223], [47, 233], [32, 233]], "#2d1d2a");
+    p.path([[33, 225], [37, 222], [43, 222], [46, 225]], "#83533d");
+    p.path([[34, 227], [44, 227], [46, 225]], "#5c3935");
+    p.line(39, 223, 46, 215, "#976148", 2);
+    p.line(40, 223, 47, 215, "#5e3b37");
+    const vial = [[473, 217], [479, 217], [479, 222], [482, 225], [482, 233], [471, 233], [471, 225], [474, 221]];
+    p.poly(vial, "#32263c");
+    p.path(vial.concat([vial[0]]), "#64485a");
+    p.rect(473, 216, 7, 3, "#8a604e");
+    p.rect(474, 226, 1, 5, "#b18378");
+    p.rect(474, 231, 6, 1, "#743843");
+    p.dot(479, 224, "#a0819e");
+
+    p.line(15, 41, 496, 41, "#251b28");
+    p.line(20, 40, 491, 40, "#705046");
+    p.line(21, 42, 490, 42, "#382733");
+    p.glint(16, 40, "#a47452", 2);
+    p.glint(495, 40, "#a47452", 2);
+    p.brackets(10, 8, 491, 271, 6, "#573d3c");
+    p.brackets(13, 11, 485, 265, 3, "#302332");
+    for (const x of [14, 497]) {
+      for (const y of [17, 270]) p.dot(x, y, "#917057");
+    }
+  }
+
+  function workshop() {
+    const canvas = surface();
+    const p = new Paint(canvas);
+    field(p);
+    for (let y = 52; y < 229; y += 14) {
+      p.rect(19, y, 474, 1, "#251a29");
+      for (let x = 27 + (y % 28); x < 493; x += 43) {
+        p.rect(x, y, 1, 13, "#251b29");
+        p.rect(x + 1, y + 8, 1, 4, "#3a2631");
+      }
+    }
+    const ribs = [[22, 43, 226], [490, 43, 226], [247, 46, 228], [265, 46, 228]];
+    for (const [x, y, stop] of ribs) {
+      p.rect(x - 3, y, 6, stop - y, "#241923");
+      p.rect(x - 3, y, 1, stop - y, "#493139");
+      p.rect(x + 3, y, 1, stop - y, "#160f1c");
+    }
+    p.poly(archPoints(256, 14, 13, 56, 221), "#160f1b");
+    p.path([[246, 218], [246, 73], [249, 65], [256, 59], [263, 65], [266, 73], [266, 218]], "#3d2835");
+    p.rect(253, 85, 6, 87, "#211626");
+    p.rect(255, 87, 1, 84, "#382738");
+    p.line(241, 174, 271, 174, "#3d2832");
+    frameArch(p, 159, -1);
+    frameArch(p, 353, 1);
+    wood(p);
+    props(p);
+    return canvas;
+  }
+
+  root.Pixel = { WIDTH, HEIGHT, ORDER, clamp, hash, random, surface, Paint, workshop, flames };
+})(globalThis);

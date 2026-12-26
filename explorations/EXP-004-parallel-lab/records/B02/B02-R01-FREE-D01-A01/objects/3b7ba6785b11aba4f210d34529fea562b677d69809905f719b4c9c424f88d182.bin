@@ -1,0 +1,152 @@
+// Vesper — a native experiment in mechanical glass and living circulation.
+#include "platform.hpp"
+#include "duel.hpp"
+#include "mesh.hpp"
+#include "shaders.hpp"
+#include "render.hpp"
+#include "heart.hpp"
+#include "reliquary.hpp"
+#include "flow.hpp"
+#include "vessels.hpp"
+#include "lettering.hpp"
+#include "effects.hpp"
+#include "sound.hpp"
+using namespace duel;
+extern "C" {
+__declspec(dllexport) DWORD NvOptimusEnablement=1;
+__declspec(dllexport) DWORD AmdPowerXpressRequestHighPerformance=1;
+}
+struct Application {
+    Game game;
+    bool active,closed,detail,manual;
+    float mx,my;
+    int cx,cy;
+    double startAt,opened;
+    Viewport view()const{
+        int w=cx*9<cy*16?cx:cy*16/9,h=w*9/16;
+        return {(cx-w)/2,(cy-h)/2,w,h};
+    }
+    void reset(bool play){
+        game.reset();active=play;startAt=now();detail=false;
+    }
+    void mouse(long x,long y){
+        auto v=view();
+        mx=(x-v.x)*1600.f/maxf(v.w,1);my=(y-v.y)*900.f/maxf(v.h,1);
+    }
+    int target() const{
+        for(int i=0;i<4;i++)if(fabsf(mx-CUPX[i])<=53 && fabsf(my-CUPY[i])<=(i==3?106:54))return i;
+        return NONE;
+    }
+    void advance(){
+        if(active&&!game.result&&!manual)game.until((int)((now()-startAt)*Hz));
+    }
+    void press(){
+        advance();
+        if(active&&!game.result)game.strike(target());
+        else if(fabsf(mx-800)<105&&fabsf(my-697)<45)reset(true);
+    }
+};
+static Application app;
+#include "hud.hpp"
+static LRESULT CALLBACK proc(HWND hwnd,UINT msg,WPARAM w,LPARAM l){
+    switch(msg){
+        case WM_SETCURSOR:
+            if(LOWORD(l)==HTCLIENT){
+                int i=app.target();
+                bool action=app.active&&!app.game.result?(i>=0&&i<3&&app.game.full(i)):inside(800,697,105,45);
+                SetCursor(LoadCursorW(NULL,MAKEINTRESOURCEW(action?32649:32512)));
+                return TRUE;
+            }
+            break;
+        case WM_SIZE:if(w!=SIZE_MINIMIZED){app.cx=LOWORD(l);app.cy=HIWORD(l);} return 0;
+        case WM_MOUSEMOVE:app.mouse(GET_X_LPARAM(l),GET_Y_LPARAM(l));return 0;
+        case WM_LBUTTONDOWN:app.mouse(GET_X_LPARAM(l),GET_Y_LPARAM(l));app.press();return 0;
+        case WM_RBUTTONDOWN:app.detail=true;SetCapture(hwnd);return 0;
+        case WM_CAPTURECHANGED:
+        case WM_RBUTTONUP:app.detail=false;if(GetCapture()==hwnd)ReleaseCapture();return 0;
+        case WM_KEYDOWN:if(w==VK_ESCAPE)app.closed=true;return 0;
+        case WM_CLOSE:case WM_DESTROY:app.closed=true;return 0;
+        case WM_ERASEBKGND:return 1;
+    }
+    return DefWindowProcW(hwnd,msg,w,l);
+}
+static void create(int w,int h,bool hidden){
+    SetProcessDPIAware();
+    HINSTANCE instance=GetModuleHandleW(NULL);
+    WNDCLASSW cls={};
+    cls.style=CS_OWNDC;cls.lpfnWndProc=proc;cls.hInstance=instance;
+    cls.lpszClassName=L"VesperGlass";cls.hCursor=LoadCursorW(NULL,MAKEINTRESOURCEW(32512));
+    RegisterClassW(&cls);
+    RECT area;SystemParametersInfoW(SPI_GETWORKAREA,0,&area,0);
+    int aw=area.right-area.left,ah=area.bottom-area.top;
+    DWORD style=hidden?WS_POPUP:WS_OVERLAPPEDWINDOW;
+    if(!hidden){
+        int n=(aw-42)/16;
+        if(n*9>ah-74)n=(ah-74)/9;
+        if(n>100)n=100;
+        w=16*n;h=9*n;
+    }
+    RECT rect={0,0,w,h};AdjustWindowRect(&rect,style,FALSE);
+    app.cx=w;app.cy=h;
+    int W=rect.right-rect.left,H=rect.bottom-rect.top;
+    window=CreateWindowW(cls.lpszClassName,L"放血  ·  BLOODLETTING",style,area.left+(aw-W)/2,area.top+(ah-H)/2,W,H,NULL,NULL,instance,NULL);
+    if(!window)fatal("Cannot open the window");
+    initGL();
+    renderer.init(3200,1800);press.init();
+    app.reset(false);app.opened=now();
+    out=&carved;bottle(0);bottle(1);astrolabe();candelabra();cradle();carved.upload(true);panes.upload(true);
+    logf0("Client %d x %d. Shading %d x %d. Static triangles %d.\n",app.cx,app.cy,renderer.scene.w,renderer.scene.h,(carved.solid.count+carved.glass.count)/3);
+    out=&clockwork;clockCabinet();clockwork.upload(true);
+    out=&dynamic;
+}
+static void render(){
+    Game& g=app.game;
+    float t=app.active?float(g.seconds()):(silent?0.f:float(now()-app.opened));
+    uniforms={{t,float(g.heart[0])/(60*L),float(g.heart[1])/(60*L),g.result?1.f:0},{g.full(0)?1.f:0,g.full(1)?1.f:0,g.full(2)?1.f:0,g.full(3)?1.f:0},{}};
+    dynamic.begin();
+    motion.update(g,t,recapHot()==NONE?app.target():recapHot(),app.active);
+    for(int i=0;i<4;i++)uniforms.power[i]=motion.pulse[i];
+    uniforms.glint[0]=motion.hit[0];uniforms.glint[1]=motion.hit[1];
+    hydraulics(g);for(int i=0;i<4;i++)cup(g,i);
+    for(int i=0;i<2;i++){
+        HeartModel h;
+        h.draw(i?X1:X0,t,g.heart[i]/(60.f*L),motion.hit[i],g.heart[i]>0);
+    }
+    effects(g);
+    if(!app.active)directions(t);
+    displayClock=app.active&&!g.result;
+    if(displayClock){ringDial(X0,CUPY[0]+4,t,motion.pulse[0],aqua);}
+    atmosphere(t);candles(t);interface0();press.finish();
+    renderer.draw(app.view());
+}
+static void events(){
+    MSG m;
+    while(PeekMessageW(&m,nullptr,0,0,PM_REMOVE)){
+        if(m.message==WM_QUIT)app.closed=true;
+        TranslateMessage(&m);DispatchMessageW(&m);
+    }
+}
+#include "verify.hpp"
+int main(){
+    CoInitializeEx(NULL,COINIT_APARTMENTTHREADED);
+    int argc;auto argv=CommandLineToArgvW(GetCommandLineW(),&argc);
+    silent=argc>1;
+    if(silent)return cli(argc,argv);
+    timeBeginPeriod(1);
+    create(1600,900,false);
+    render();SwapBuffers(hdc);
+    ShowWindow(window,SW_SHOW);
+    score::speaker.open();
+    while(!app.closed){
+        double f=now();events();app.advance();
+        score::speaker.pump(app.game,app.active);
+        if(!IsIconic(window)){
+            render();SwapBuffers(hdc);
+        }else Sleep(25);
+        double left=1000./(app.game.result?28.:app.active?72.:45.)-(now()-f)*1000;
+        if(left>=1.)Sleep((DWORD)left);
+    }
+    score::speaker.close();
+    timeEndPeriod(1);
+    return 0;
+}

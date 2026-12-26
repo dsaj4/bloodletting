@@ -1,0 +1,118 @@
+'use strict';
+(()=>{
+  const mouse={x:-1000,y:-1000,right:false};
+  let mode='idle',sim=new Duel(),origin=performance.now(),real=0;
+  let lastPaint=-1,needsWarm=true;
+  const inside=(x,y,w,h)=>abs(mouse.x-x)<=w&&abs(mouse.y-y)<=h;
+  function button() {
+    return mode==='idle' ? Math.hypot(mouse.x-960,mouse.y-507)<=131 :
+      mode==='end'&&inside(960,916,126,43);
+  }
+  function focus(){
+    for(let i=0;i<4;i++)if(inside(CX[i],CY[i],68,SIZE[i]/2+10))return i;
+    for(let k=0;k<2;k++){
+      if(inside(X[k],HY,114,116))return 4;
+      if(inside(X[k],958,132,28))return 5;
+    }
+    return -1;
+  }
+  function recapRow(){
+    if(mode==='end')for(let i=0;i<3;i++)if(inside(960,702+45*i,108,22))return i;
+    return -1;
+  }
+  function event(type,i,data,at) {
+    if(at>=real-2.4)Aura.notify(type,i,data,at);
+    if(at>=real-.23||type==='end')Score.signal(type,i,data);
+    if(type==='end')mode='end';
+  }
+  function open(now){
+    Aura.reset();mode='play';real=0;sim=new Duel(event);origin=now;
+    mouse.right=false;Score.start();
+  }
+  function sync(now){
+    real=max(0,(now-origin)/1000);
+    if(mode==='play'){
+      sim.to(real);
+      Score.pump(sim);
+    }
+  }
+  function readMouse(e){
+    const box=screen.getBoundingClientRect();
+    mouse.x=(e.clientX-box.left)*W/box.width;mouse.y=(e.clientY-box.top)*H/box.height;
+  }
+  // 优先按输入事件到达时间结算。绘制若占用了几毫秒，不把这段时间加在玩家点击之前。
+  function when(e){
+    const now=performance.now(),lag=now-e.timeStamp;
+    return lag>=0&&lag<250 ? max(origin+sim.time*1000,e.timeStamp) : now;
+  }
+  screen.addEventListener('pointermove',readMouse);
+  screen.addEventListener('pointerleave',()=>{mouse.x=mouse.y=-1000;mouse.right=false;});
+  screen.addEventListener('contextmenu',e=>e.preventDefault());
+  window.addEventListener('blur',()=>{mouse.right=false;});
+  window.addEventListener('pointerup',e=>{if(e.button===2||!(e.buttons&2))mouse.right=false;});
+  screen.addEventListener('pointercancel',()=>{mouse.right=false;});
+  screen.addEventListener('pointerdown',e=>{
+    readMouse(e);
+    if(e.button===2){mouse.right=true;return;}
+    if(e.button!==0)return;
+    e.preventDefault();
+    const now=when(e);
+    sync(now);
+    if(button()){open(now);return;}
+    const pick=focus();
+    if(mode==='play'&&pick>=0&&pick<3)sim.tap(pick);
+  });
+  // 同一指针已按着另一键时浏览器可能仅发 mousedown，不再产生 pointerdown。
+  screen.addEventListener('mousedown',e=>{
+    if(e.button===2){mouse.right=true;readMouse(e);}
+    if(e.button===0&&(e.buttons&2)){
+      readMouse(e);sync(when(e));
+      let i=focus();if(mode==='play'&&i>=0&&i<3)sim.tap(i);
+    }
+  });
+  window.addEventListener('mouseup',e=>{if(e.button===2)mouse.right=false;});
+  function paint(t){
+    const d=sim,over=focus(),hot=button(),inspect=mode!=='end'&&(mode==='idle'||mouse.right)?over:-1;
+    const row=recapRow(),interrupted=mode==='play'&&Aura.latest('break',3,t,1.25);
+    const cursor=hot||over>=0&&over<3&&mode==='play'&&d.full(over)?'pointer':
+      over>=0&&mode==='idle'?'help':'default';
+    if(screen.style.cursor!==cursor)screen.style.cursor=cursor;
+    Aura.update(d,t);
+    c.save();Aura.camera(t);
+    Chapel.back();Dust.field(t,false);Chapel.flameFX(t);
+    for(let k=0;k<2;k++){
+      Aura.tissue(k,d,t,mode);
+      Plumes.draw(k,d,t);
+      Plasma.basin(k,d,t,mode==='idle',mode==='end');
+      Reliquary.front(k);Plasma.caustics(k,d,t);
+      if(mode!=='end')Reliquary.glints(k,d,t);
+    }
+    Aura.atmosphere(d,t,mode);
+    for(let i=0;i<4;i++){
+      const shake=4*Aura.pulse('tap',i,t,.25)+(i===3?10*Aura.pulse('spill',3,t,.51):0);
+      let burst=max(Aura.pulse('ready',i,t,.51),Aura.pulse('empty',i,t,.36));
+      opacity(mode==='end'&&row!==i ? .66 : 1,()=>Cups.draw(i,d,t,over===i&&mode!=='end',row===i||inspect===i,shake,burst));
+      if(mode==='play')Plasma.lip(i,d,t);
+    }
+    Dust.field(t,true);
+    Panels.branches(d,mode,t);
+    Aura.telegraph(d,t);Aura.front(d,t);
+    for(let i=0;i<4;i++) Panels.cupText(i,d,mode,t,over===i);
+    Panels.hud(d,mode,t);
+    Panels.meterFace(d,mode,t,hot,interrupted);
+    if(mode==='end')Panels.recap(d,row,hot);
+    else {Panels.hint(d,mode,t,inspect,interrupted);Aura.calls(d,t);}
+    c.restore();
+  }
+  function loop(stamp){
+    sync(performance.now());
+    if(lastPaint<0||stamp-lastPaint>=(mode==='play'?14:28)){
+      lastPaint=stamp;
+      paint(real);
+      if(needsWarm)needsWarm=Tissue.warm();
+    }
+    requestAnimationFrame(loop);
+  }
+  Chapel.init();Reliquary.init();Chapel.fuse();Cups.init();Panels.init();Tissue.warm();Tissue.warm();
+  origin=performance.now();paint(0);requestAnimationFrame(loop);
+})();

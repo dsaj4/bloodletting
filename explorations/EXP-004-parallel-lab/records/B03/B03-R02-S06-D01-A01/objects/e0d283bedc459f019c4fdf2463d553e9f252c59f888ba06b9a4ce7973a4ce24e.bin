@@ -1,0 +1,14 @@
+截流与反制
+
+启动
+双击 build/index.html。建议用 Windows 上的 Edge 或 Chrome 打开。
+点击「开闸」开始。左键释放已满的器皿，按住右键查看细节。
+杯子发光表示可释放。盾杯留满时给两侧供水，开盾后要等它重新蓄满。
+
+源件
+src/sculpt.py 定义三维几何、材质、镜头和离线像素重绘。
+src/parts.obj 和 src/parts.mtl 可导入常见三维编辑器。模型按瓶身、心脏和器皿分组。
+改动生成源后，在作品目录运行 py -3 src/sculpt.py，重写 build/art/ 和网格导出。
+离线渲染使用本机 Python、NumPy 和 Pillow。运行使用浏览器 Canvas 2D 和 Web Audio。
+
+图像与声音均由本件代码原创生成。字体使用 Windows 系统字体。

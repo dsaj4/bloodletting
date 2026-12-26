@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<link rel="icon" href="data:,">
+<title>暮祷 · Bloodletting 战斗美术审阅</title>
+<style>/*__VIEW_CSS__*/</style>
+</head>
+<body>
+<main id="desk">
+  <header>
+    <div class="signature">
+      <svg width="42" height="48" viewBox="0 0 42 48" fill="none" aria-hidden="true">
+        <path stroke="#8f5f3d" d="m2 5 4 12 6 1-2-7L3 9m37-4-4 12-6 1 2-7 7-2M13 24 6 18l5 12 10 12 10-12 5-12-7 6M21 1v9m0 28v9"/>
+        <path stroke="#d4a86a" d="m11 2 4 9-1 5 7 21 7-21-1-5 4-9m-17 14-5-2 5 9m14-7 5-2-5 9M21 6l-4 7 4 5 4-5z"/>
+        <path fill="#ad2722" d="m21 19-5-3 5 18 5-18-5 3Z"/><path fill="#f58447" d="m16 16 5 4-3 3Z"/>
+      </svg>
+      <div><h1>暮祷</h1><div class="wordmark" lang="en">Bloodletting</div></div>
+    </div>
+    <nav id="scenes" aria-label="画面"></nav>
+    <button id="all" class="gold"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path fill="currentColor" d="M1 1v10l8-5ZM10 1h1v10h-1z"/></svg><span>连播五段</span></button>
+  </header>
+  <section class="workspace">
+    <div class="monitor">
+      <div id="stage" tabindex="0" aria-label="审阅画布，双击放大">
+        <div id="canvases">
+          <figure id="left" hidden><figcaption>原稿</figcaption></figure>
+          <figure id="right"><figcaption>候选　Ⅷ</figcaption></figure>
+        </div>
+        <div id="loading" role="status">正在绘制双瓶…</div>
+        <button id="exit" hidden>退出大图</button>
+      </div>
+      <div class="transport">
+        <div id="timeline">
+          <button id="back" title="后退一帧 (←)" aria-label="后退一帧"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path fill="currentColor" d="M1 1h1v12H1zm11 0v12L3 7z"/></svg></button>
+          <button id="play" title="播放或暂停" aria-label="播放"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 1v14l11-7z"/></svg></button>
+          <button id="next" title="前进一帧 (→)" aria-label="前进一帧"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path fill="currentColor" d="M12 1h1v12h-1zM2 1v12l9-6z"/></svg></button>
+          <input type="range" id="time" min="0" step="0.0001" max="1" value="0" aria-label="回放秒数">
+          <output id="clock" for="time"></output>
+          <select id="speed" aria-label="播放速度"><option value=".25">¼ ×</option><option value=".5">½ ×</option><option value="1" selected>1 ×</option></select>
+        </div>
+        <p id="still"></p>
+      </div>
+    </div>
+    <aside aria-label="审阅工具">
+      <div class="compare">
+        <div class="tools-head"><span>同帧对照</span><span id="res"></span></div>
+        <div id="editions" class="switch">
+          <button data-ed="after" aria-pressed="true">候选</button>
+          <button data-ed="before" aria-pressed="false">原稿</button>
+          <button data-ed="both" aria-pressed="false">并排</button>
+        </div>
+        <div class="options">
+          <button id="mono" aria-pressed="false">灰度</button>
+          <button id="thumb" aria-pressed="false">缩图</button>
+          <button id="large">大图 <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path stroke="currentColor" fill="none" d="M1 4V1h3m2 0h3v3M1 6v3h3m2 0h3V6"/></svg></button>
+        </div>
+      </div>
+      <div class="details">
+        <div class="inscription"><span id="chapter"></span><i></i></div>
+        <h2 id="subject"></h2>
+        <div id="views" class="switch" aria-label="构图"></div>
+        <div id="modes" class="switch" aria-label="分流方式"></div>
+        <div id="cues" aria-label="定位关键帧"></div>
+        <p id="note"></p>
+      </div>
+    </aside>
+  </section>
+  <footer><span>战斗美术候选　·　第八稿　<span class="meta">/　EXP-010</span></span>
+    <span class="shortcuts">空格 播放　← → 单帧　A 切换原稿　G 灰度　F 大图</span>
+  </footer>
+</main>
+<noscript>请使用允许本地 JavaScript 的浏览器打开本文件。</noscript>
+<script>/*__BEFORE__*/</script>
+<script>/*__AFTER__*/</script>
+<script>/*__VIEW_JS__*/</script>
+</body>
+</html>

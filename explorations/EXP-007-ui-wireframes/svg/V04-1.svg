@@ -1,0 +1,157 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="600" viewBox="0 0 960 600" stroke-linecap="round" stroke-linejoin="round" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" role="img" aria-label="把原因和累计结果分开 · 提交前">
+<title>把原因和累计结果分开 · 提交前</title>
+<rect x="0" y="0" width="960" height="600" rx="0" fill="#191919" />
+<g id="固定读数" >
+<rect x="19" y="0" width="233" height="600" rx="0" fill="#343434" stroke="#737373" stroke-width="1" />
+<rect x="30" y="56" width="210" height="33" rx="4" fill="#343434" stroke="#737373" stroke-width="1" />
+<text x="135" y="72.5" font-size="16" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#dedede" >本轮限制</text>
+<text x="134" y="111" font-size="15" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#bdbdbd" >只能出牌一次</text>
+<rect x="103" y="130" width="132" height="66" rx="0" fill="#262626" />
+<text x="168" y="146" font-size="14" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#989898" >目标</text>
+<text x="168" y="173" font-size="24" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="#dedede" >11,000</text>
+<ellipse cx="62" cy="162" rx="30" ry="30" fill="#525252" stroke="#737373" stroke-width="1" />
+<path d="M62 149l13 13 -13 13 -13 -13Z" fill="#dedede" />
+<rect x="29" y="223" width="211" height="35" rx="0" fill="#262626" />
+<text x="40" y="241" font-size="16" font-weight="500" text-anchor="start" dominant-baseline="central" fill="#989898" >回合</text>
+<text x="229" y="241" font-size="24" font-weight="700" text-anchor="end" dominant-baseline="central" fill="#fafafa" >0</text>
+<rect x="29" y="268" width="210" height="112" rx="0" fill="#262626" />
+<text x="133" y="295" font-size="18" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#dedede" >同花  Lv.5</text>
+<rect x="31" y="322" width="90" height="46" rx="4" fill="#dedede" stroke="#fafafa" stroke-width="1" />
+<text x="76" y="345" font-size="25" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="#151515" >95</text>
+<text x="134" y="345" font-size="24" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#fafafa" >×</text>
+<rect x="148" y="322" width="88" height="46" rx="4" fill="#dedede" stroke="#fafafa" stroke-width="1" />
+<text x="192" y="345" font-size="25" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="#151515" >12</text>
+<rect x="32" y="391" width="67" height="74" rx="4" fill="#343434" stroke="#737373" stroke-width="1" />
+<text x="65.5" y="428" font-size="16" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#dedede" >信息</text>
+<rect x="32" y="476" width="67" height="76" rx="4" fill="#343434" stroke="#737373" stroke-width="1" />
+<text x="65.5" y="514" font-size="16" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#dedede" >选项</text>
+<rect x="109" y="389" width="61" height="53" rx="4" fill="#343434" stroke="#737373" stroke-width="1" />
+<text x="139.5" y="415.5" font-size="15" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#dedede" >出 1</text>
+<rect x="176" y="389" width="62" height="53" rx="4" fill="#343434" stroke="#737373" stroke-width="1" />
+<text x="207" y="415.5" font-size="15" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#dedede" >弃 4</text>
+<rect x="109" y="451" width="128" height="46" rx="4" fill="#343434" stroke="#737373" stroke-width="1" />
+<text x="173" y="474" font-size="21" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#dedede" >$ 6</text>
+<rect x="109" y="505" width="61" height="49" rx="4" fill="#343434" stroke="#737373" stroke-width="1" />
+<text x="139.5" y="529.5" font-size="16" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#dedede" >5/8</text>
+<rect x="176" y="505" width="62" height="49" rx="4" fill="#343434" stroke="#737373" stroke-width="1" />
+<text x="207" y="529.5" font-size="16" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#dedede" >10</text>
+</g>
+<g id="常驻修饰和牌库" >
+<g id="牌-264-39" transform="rotate(-2 306 97)">
+<rect x="268" y="48" width="84" height="115" rx="4" fill="#151515" />
+<rect x="264" y="39" width="84" height="115" rx="5" fill="#525252" stroke="#bdbdbd" stroke-width="1" />
+<text x="271" y="54" font-size="15" font-weight="700" text-anchor="start" dominant-baseline="central" fill="#dedede" >J1</text>
+<path d="M306 80l15 15 -15 15 -15 -15Z" fill="#dedede" />
+<text x="341" y="138" font-size="14" font-weight="600" text-anchor="end" dominant-baseline="central" fill="#dedede" >J1</text>
+</g>
+<g id="牌-354-39" transform="rotate(-1 396 97)">
+<rect x="358" y="48" width="84" height="115" rx="4" fill="#151515" />
+<rect x="354" y="39" width="84" height="115" rx="5" fill="#525252" stroke="#bdbdbd" stroke-width="1" />
+<text x="361" y="54" font-size="15" font-weight="700" text-anchor="start" dominant-baseline="central" fill="#dedede" >J2</text>
+<path d="M396 80l15 15 -15 15 -15 -15Z" fill="#dedede" />
+<text x="431" y="138" font-size="14" font-weight="600" text-anchor="end" dominant-baseline="central" fill="#dedede" >J2</text>
+</g>
+<g id="牌-444-39" transform="rotate(0 486 97)">
+<rect x="448" y="48" width="84" height="115" rx="4" fill="#151515" />
+<rect x="444" y="39" width="84" height="115" rx="5" fill="#525252" stroke="#bdbdbd" stroke-width="1" />
+<text x="451" y="54" font-size="15" font-weight="700" text-anchor="start" dominant-baseline="central" fill="#dedede" >J3</text>
+<path d="M486 80l15 15 -15 15 -15 -15Z" fill="#dedede" />
+<text x="521" y="138" font-size="14" font-weight="600" text-anchor="end" dominant-baseline="central" fill="#dedede" >J3</text>
+</g>
+<g id="牌-534-39" transform="rotate(1 576 97)">
+<rect x="538" y="48" width="84" height="115" rx="4" fill="#151515" />
+<rect x="534" y="39" width="84" height="115" rx="5" fill="#525252" stroke="#bdbdbd" stroke-width="1" />
+<text x="541" y="54" font-size="15" font-weight="700" text-anchor="start" dominant-baseline="central" fill="#dedede" >J4</text>
+<path d="M576 80l15 15 -15 15 -15 -15Z" fill="#dedede" />
+<text x="611" y="138" font-size="14" font-weight="600" text-anchor="end" dominant-baseline="central" fill="#dedede" >J4</text>
+</g>
+<g id="牌-624-39" transform="rotate(2 666 97)">
+<rect x="628" y="48" width="84" height="115" rx="4" fill="#151515" />
+<rect x="624" y="39" width="84" height="115" rx="5" fill="#525252" stroke="#bdbdbd" stroke-width="1" />
+<text x="631" y="54" font-size="15" font-weight="700" text-anchor="start" dominant-baseline="central" fill="#dedede" >J5</text>
+<path d="M666 80l15 15 -15 15 -15 -15Z" fill="#dedede" />
+<text x="701" y="138" font-size="14" font-weight="600" text-anchor="end" dominant-baseline="central" fill="#dedede" >J5</text>
+</g>
+<g id="牌-789-40" transform="rotate(0 831 98)">
+<rect x="793" y="49" width="84" height="115" rx="4" fill="#151515" />
+<rect x="789" y="40" width="84" height="115" rx="5" fill="#525252" stroke="#bdbdbd" stroke-width="1" />
+<text x="796" y="55" font-size="15" font-weight="700" text-anchor="start" dominant-baseline="central" fill="#dedede" >◇</text>
+<path d="M831 81l15 15 -15 15 -15 -15Z" fill="#dedede" />
+<text x="866" y="139" font-size="14" font-weight="600" text-anchor="end" dominant-baseline="central" fill="#dedede" >◇</text>
+</g>
+<g id="牌-838-430" transform="rotate(0 880 488)">
+<rect x="842" y="439" width="84" height="115" rx="4" fill="#151515" />
+<rect x="838" y="430" width="84" height="115" rx="5" fill="#525252" stroke="#bdbdbd" stroke-width="1" />
+<text x="845" y="445" font-size="15" font-weight="700" text-anchor="start" dominant-baseline="central" fill="#dedede" ></text>
+<path d="M880 471l15 15 -15 15 -15 -15Z" fill="#dedede" />
+<text x="915" y="529" font-size="14" font-weight="600" text-anchor="end" dominant-baseline="central" fill="#dedede" ></text>
+</g>
+<text x="878" y="564" font-size="14" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#bdbdbd" >49 / 57</text>
+<text x="280" y="167" font-size="14" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#bdbdbd" >5 / 5</text>
+</g>
+<g id="手牌与出牌" >
+<g id="牌-265-332" transform="rotate(-3.5 307 390)">
+<rect x="269" y="341" width="84" height="115" rx="4" fill="#151515" />
+<rect x="265" y="332" width="84" height="115" rx="5" fill="#fafafa" stroke="#bdbdbd" stroke-width="1" />
+<text x="272" y="347" font-size="15" font-weight="700" text-anchor="start" dominant-baseline="central" fill="#343434" >K</text>
+<path d="M307 373l15 15 -15 15 -15 -15Z" fill="#343434" />
+<text x="342" y="431" font-size="14" font-weight="600" text-anchor="end" dominant-baseline="central" fill="#343434" >K</text>
+</g>
+<g id="牌-332-330" transform="rotate(-2.5 374 388.4)">
+<rect x="336" y="339.4" width="84" height="115" rx="4" fill="#151515" />
+<rect x="332" y="330.4" width="84" height="115" rx="5" fill="#fafafa" stroke="#bdbdbd" stroke-width="1" />
+<text x="339" y="345.4" font-size="15" font-weight="700" text-anchor="start" dominant-baseline="central" fill="#343434" >A</text>
+<path d="M374 371.4l15 15 -15 15 -15 -15Z" fill="#343434" />
+<text x="409" y="429.4" font-size="14" font-weight="600" text-anchor="end" dominant-baseline="central" fill="#343434" >A</text>
+</g>
+<g id="牌-399-329" transform="rotate(-1.5 441 386.8)">
+<rect x="403" y="337.8" width="84" height="115" rx="4" fill="#151515" />
+<rect x="399" y="328.8" width="84" height="115" rx="5" fill="#fafafa" stroke="#bdbdbd" stroke-width="1" />
+<text x="406" y="343.8" font-size="15" font-weight="700" text-anchor="start" dominant-baseline="central" fill="#343434" >J</text>
+<path d="M441 369.8l15 15 -15 15 -15 -15Z" fill="#343434" />
+<text x="476" y="427.8" font-size="14" font-weight="600" text-anchor="end" dominant-baseline="central" fill="#343434" >J</text>
+</g>
+<g id="牌-466-327" transform="rotate(-0.5 508 385.2)">
+<rect x="470" y="336.2" width="84" height="115" rx="4" fill="#151515" />
+<rect x="466" y="327.2" width="84" height="115" rx="5" fill="#fafafa" stroke="#bdbdbd" stroke-width="1" />
+<text x="473" y="342.2" font-size="15" font-weight="700" text-anchor="start" dominant-baseline="central" fill="#343434" >J</text>
+<path d="M508 368.2l15 15 -15 15 -15 -15Z" fill="#343434" />
+<text x="543" y="426.2" font-size="14" font-weight="600" text-anchor="end" dominant-baseline="central" fill="#343434" >J</text>
+</g>
+<g id="牌-533-326" transform="rotate(0.5 575 383.6)">
+<rect x="537" y="334.6" width="84" height="115" rx="4" fill="#151515" />
+<rect x="533" y="325.6" width="84" height="115" rx="5" fill="#fafafa" stroke="#bdbdbd" stroke-width="1" />
+<text x="540" y="340.6" font-size="15" font-weight="700" text-anchor="start" dominant-baseline="central" fill="#343434" >8</text>
+<path d="M575 366.6l15 15 -15 15 -15 -15Z" fill="#343434" />
+<text x="610" y="424.6" font-size="14" font-weight="600" text-anchor="end" dominant-baseline="central" fill="#343434" >8</text>
+</g>
+<g id="牌-600-353" transform="rotate(1.5 642 411)">
+<rect x="604" y="362" width="84" height="115" rx="4" fill="#151515" />
+<rect x="600" y="353" width="84" height="115" rx="5" fill="#989898" stroke="#bdbdbd" stroke-width="1" />
+<text x="607" y="368" font-size="15" font-weight="700" text-anchor="start" dominant-baseline="central" fill="#dedede" >8</text>
+<path d="M642 394l15 15 -15 15 -15 -15Z" fill="#dedede" />
+<text x="677" y="452" font-size="14" font-weight="600" text-anchor="end" dominant-baseline="central" fill="#dedede" >8</text>
+</g>
+<g id="牌-667-356" transform="rotate(2.5 709 414)">
+<rect x="671" y="365" width="84" height="115" rx="4" fill="#151515" />
+<rect x="667" y="356" width="84" height="115" rx="5" fill="#989898" stroke="#bdbdbd" stroke-width="1" />
+<text x="674" y="371" font-size="15" font-weight="700" text-anchor="start" dominant-baseline="central" fill="#dedede" >4</text>
+<path d="M709 397l15 15 -15 15 -15 -15Z" fill="#dedede" />
+<text x="744" y="455" font-size="14" font-weight="600" text-anchor="end" dominant-baseline="central" fill="#dedede" >4</text>
+</g>
+<g id="牌-734-359" transform="rotate(3.5 776 417)">
+<rect x="738" y="368" width="84" height="115" rx="4" fill="#151515" />
+<rect x="734" y="359" width="84" height="115" rx="5" fill="#989898" stroke="#bdbdbd" stroke-width="1" />
+<text x="741" y="374" font-size="15" font-weight="700" text-anchor="start" dominant-baseline="central" fill="#dedede" >2</text>
+<path d="M776 400l15 15 -15 15 -15 -15Z" fill="#dedede" />
+<text x="811" y="458" font-size="14" font-weight="600" text-anchor="end" dominant-baseline="central" fill="#dedede" >2</text>
+</g>
+<text x="537" y="477" font-size="14" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#bdbdbd" >8 / 8</text>
+<rect x="370" y="492" width="108" height="61" rx="4" fill="#dedede" stroke="#fafafa" stroke-width="1" />
+<text x="424" y="522.5" font-size="18" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="#151515" >出牌</text>
+<rect x="485" y="492" width="108" height="61" rx="4" fill="#343434" stroke="#737373" stroke-width="1" />
+<text x="539" y="522.5" font-size="18" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#dedede" >排序</text>
+<rect x="600" y="492" width="108" height="61" rx="4" fill="#343434" stroke="#737373" stroke-width="1" />
+<text x="654" y="522.5" font-size="18" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#dedede" >弃牌</text>
+</g>
+</svg>

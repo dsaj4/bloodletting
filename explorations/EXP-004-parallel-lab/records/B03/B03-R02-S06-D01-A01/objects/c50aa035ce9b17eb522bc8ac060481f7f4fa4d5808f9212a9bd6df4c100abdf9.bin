@@ -1,0 +1,616 @@
+"use strict";
+
+const stage = document.querySelector("#stage");
+const startButton = document.querySelector("#start");
+const muteButton = document.querySelector("#mute");
+const announce = document.querySelector("#announce");
+const loadStatus = document.querySelector("#load-status");
+const cupButtons = [...document.querySelectorAll("[data-cup]")];
+
+const START_BOX = { x: 544, y: 655, w: 192, h: 42 };
+const REPLAY_BOX = { x: 1076, y: 651, w: 157, h: 43 };
+const MUTE_BOX = { x: 1138, y: 663, w: 103, h: 33 };
+const REVIEW_CARDS = [
+    { key: "shield", name: "盾杯拦下", x: 435, xEnd: 610 },
+    { key: "blade", name: "血刃创击", x: 624, xEnd: 797 },
+    { key: "quake", name: "震杯打断", x: 811, xEnd: 1003 },
+];
+
+const meterLines = [
+    { key: "shield", name: "盾杯", blurb: "护盾 7", accent: INK.shield, y: 172 },
+    { key: "blade", name: "血刃", blurb: "创击 5", accent: INK.red, y: 301 },
+    { key: "quake", name: "震杯", blurb: "创击 2 · 震洒 3 L", accent: INK.violet, y: 430 },
+];
+
+const DETAILS = {
+    shield: ["凝血护盾杯", "4 L 蓄满，左右平分来流。", "排底 4 L，护盾 +7 / 3 秒。"],
+    blade: ["分流血刃杯", "4 L 蓄满，左右平分来流。", "击伤敌心 5，活水泄入瓶底。"],
+    quake: ["震响碎铃杯", "伤敌心 2，震洒至多 3 L。", "打断预警，敌锤防震 3 秒。"],
+    hammer: ["重击骨锤", "蓄满 8 L 后预警 1.5 秒。", "重击己心 14，泄入敌底。"],
+};
+
+let battle = new Battle();
+let startTime = null;
+let renderer = 0;
+let hover = null;
+let detail = null;
+let review = null;
+let eventIndex = 0;
+let marks = [];
+let muted = false;
+let audio;
+let readyToDraw = false;
+
+function positionButton(element, box) {
+    for (const [field, span] of [["x", WIDTH], ["y", HEIGHT], ["w", WIDTH], ["h", HEIGHT]]) {
+        element.style.setProperty("--" + field, box[field] * 100 / span + "%");
+    }
+}
+
+function speak(message) {
+    announce.textContent = message;
+}
+
+function setControls() {
+    const active = startTime !== null && !battle.outcome;
+    startButton.hidden = active;
+    startButton.textContent = battle.outcome ? "再开一局" : "开闸";
+    positionButton(startButton, battle.outcome ? REPLAY_BOX : START_BOX);
+    muteButton.hidden = Boolean(battle.outcome);
+    muteButton.setAttribute("aria-label", muted ? "开启声音" : "关闭声音");
+    for (const button of cupButtons) {
+        button.hidden = !active;
+        const cup = battle.player.cups.find(item => item.key === button.dataset.cup);
+        const available = isReady(cup);
+        button.dataset.ready = String(available);
+        const accessibleName = cup.name + (available ? "，已满，可释放" : "，蓄水中");
+        if (button.getAttribute("aria-label") !== accessibleName) button.setAttribute("aria-label", accessibleName);
+    }
+}
+
+function tone(offset, length, high, low, peak, type = "sine") {
+    if (!audio || muted || audio.state !== "running") return;
+    const start = audio.currentTime + offset + 0.008;
+    const osc = audio.createOscillator();
+    const env = audio.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(high, start);
+    osc.frequency.exponentialRampToValueAtTime(low, start + length);
+    env.gain.setValueAtTime(0.0001, start);
+    env.gain.exponentialRampToValueAtTime(peak, start + 0.012);
+    env.gain.exponentialRampToValueAtTime(0.0001, start + length);
+    osc.connect(env);
+    env.connect(audio.destination);
+    osc.start(start);
+    osc.stop(start + length + 0.01);
+}
+
+function sound(mark) {
+    if (mark.kind === "warning") {
+        tone(0, 0.17, 330, 272, 0.038, "triangle");
+        tone(0.20, 0.17, 330, 272, 0.032, "triangle");
+    } else if (mark.kind === "hit") {
+        tone(0, 0.31, 128, 38, 0.16, "triangle");
+        tone(0.01, 0.19, mark.absorbed ? 1070 : 440, 91, 0.052, "triangle");
+    } else if (mark.kind === "guard") {
+        tone(0, 0.19, 740, 520, 0.059, "triangle");
+        tone(0.026, 0.31, 1080, 816, 0.034);
+    } else if (mark.kind === "quake") {
+        tone(0, 0.31, 198, 63, 0.063, "sawtooth");
+        tone(0.022, 0.26, 600, 301, 0.039, "triangle");
+    } else if (mark.kind === "counter" && mark.key === "blade") {
+        tone(0, 0.15, 630, 178, 0.06, "triangle");
+    } else if (mark.kind === "empty-click") {
+        tone(0, 0.06, 255, 150, 0.025);
+    } else if (mark.kind === "end") {
+        const win = mark.outcome === "won";
+        tone(0, 0.40, win ? 282 : 139, win ? 333 : 49, 0.055, "triangle");
+    }
+}
+
+function initializeAudio() {
+    if (muted) return;
+    try {
+        if (!audio && window.AudioContext) audio = new AudioContext();
+        if (audio && audio.state !== "running") audio.resume().catch(() => {});
+    } catch {
+        muted = true;
+    }
+}
+
+function startRound(now = performance.now()) {
+    initializeAudio();
+    battle = new Battle();
+    startTime = now;
+    marks = [];
+    eventIndex = 0;
+    hover = null;
+    detail = null;
+    review = null;
+    setControls();
+    speak("开闸。左键释放已满的器皿。");
+    tone(0, 0.18, 130, 58, 0.058, "triangle");
+}
+
+function handleMarks(now) {
+    const additions = battle.events.slice(eventIndex);
+    eventIndex = battle.events.length;
+    for (const event of additions) {
+        const at = startTime + event.tick / TICKS_PER_SECOND * 1000;
+        marks.push({ ...event, at });
+        if (now - at < 150) sound(event);
+        if (event.kind === "warning") speak("敌方重击预警，一点五秒。");
+        if (event.kind === "quake" && event.interrupted) speak("震洒三升，打断预警。");
+        if (event.kind === "end") {
+            hover = null;
+            detail = null;
+            speak(event.outcome === "won" ? "胜利，敌方心血归零。" : "落败，己方心血归零。");
+        }
+    }
+    while (marks.length && now - marks[0].at > 5200) marks.shift();
+}
+
+function advanceClock(now) {
+    if (startTime === null || battle.outcome) return;
+    const targetTick = Math.floor((now - startTime) / 1000 * TICKS_PER_SECOND + 0.00001);
+    while (battle.tick < targetTick && !battle.outcome) battle.step();
+    handleMarks(now);
+    setControls();
+}
+
+function actOnCup(key) {
+    if (startTime === null || battle.outcome) return;
+    const now = performance.now();
+    advanceClock(now);
+    battle.act(key);
+    handleMarks(now);
+    setControls();
+}
+
+function pointOnStage(event) {
+    const bounds = stage.getBoundingClientRect();
+    return [(event.clientX - bounds.left) * WIDTH / bounds.width,
+            (event.clientY - bounds.top) * HEIGHT / bounds.height];
+}
+
+function cupUnderPointer(x, y) {
+    for (const [side, bottle] of [["player", battle.player], ["enemy", battle.enemy]]) {
+        for (const cup of bottle.cups) {
+            const box = measure(cup, CHAMBERS[side]);
+            if (Math.abs(x - box.x) <= box.width / 2 + 3 && y >= box.top && y < box.top + box.height) {
+                return cup.key;
+            }
+        }
+    }
+    return null;
+}
+
+startButton.addEventListener("click", () => startRound());
+muteButton.addEventListener("click", () => {
+    muted = !muted;
+    if (!muted) initializeAudio();
+    setControls();
+});
+for (const button of cupButtons) {
+    const key = button.dataset.cup;
+    const box = measure(CUP_SPECS[key], CHAMBERS.player);
+    positionButton(button, { x: box.x - 28, y: box.top - 1, w: 56, h: box.height + 2 });
+    button.addEventListener("click", () => actOnCup(key));
+    button.addEventListener("pointerenter", () => { hover = key; });
+    button.addEventListener("pointerleave", () => { hover = null; });
+}
+
+stage.addEventListener("contextmenu", e => e.preventDefault());
+stage.addEventListener("pointerdown", e => {
+    if (e.button !== 2) return;
+    detail = cupUnderPointer(...pointOnStage(e));
+});
+stage.addEventListener("pointermove", e => {
+    const [x, y] = pointOnStage(e);
+    if (e.buttons & 2) detail = cupUnderPointer(x, y);
+    if (battle.outcome && y > 647 && y < 696) {
+        review = REVIEW_CARDS.find(card => x >= card.x && x <= card.xEnd)?.key ?? null;
+    } else {
+        review = null;
+    }
+});
+window.addEventListener("pointerup", e => {
+    if (e.button === 2) detail = null;
+});
+window.addEventListener("blur", () => { detail = null; });
+stage.addEventListener("pointerleave", () => { review = null; });
+positionButton(muteButton, MUTE_BOX);
+
+function makeField() {
+    const field = document.createElement("canvas");
+    field.width = WIDTH;
+    field.height = HEIGHT;
+    const p = field.getContext("2d");
+    function fieldRect(x, y, w, h, ink) {
+        p.fillStyle = ink;
+        p.fillRect(x, y, w, h);
+    }
+
+    fieldRect(0, 0, WIDTH, HEIGHT, "#101012");
+    fieldRect(0, 0, WIDTH, 82, "#141315");
+    fieldRect(0, 648, WIDTH, 72, "#111213");
+    const halo = p.createRadialGradient(640, 323, 34, 640, 323, 511);
+    halo.addColorStop(0, "#202423");
+    halo.addColorStop(0.60, "#151819");
+    halo.addColorStop(1, "#101113");
+    fieldRect(228, 88, 821, 553, halo);
+    for (const x of [264, 695]) {
+        fieldRect(x, 90, 324, 507, "rgba(9,12,15,.24)");
+        for (let y = 99; y < 607; y += 12) {
+            fieldRect(x - 11, y, 7, 1, y % 5 ? "#363631" : "#67685b");
+            fieldRect(x + 334, y, 6, 1, y % 5 ? "#303530" : "#606252");
+        }
+        for (let y = 100; y < 578; y += 6) {
+            fieldRect(x + 6, y, 310, 1, "#c4c8a706");
+        }
+    }
+    for (const x of [32, 1049]) {
+        fieldRect(x, 95, 198, 517, "#151719");
+        fieldRect(x, 96, 1, 513, "#333636");
+        fieldRect(x + 196, 96, 1, 513, "#282b2e");
+    }
+    for (let i = 0; i < 1670; i += 1) {
+        const x = Math.floor(grain(i * 29 + 221) * WIDTH / 2) * 2;
+        const y = Math.floor(grain(i * 31 + 33) * HEIGHT / 2) * 2;
+        if (x > 230 && x < 1050 && y > 90 && y < 620 && i % 3 !== 0) continue;
+        fieldRect(x, y, 2, 2, i % 4 === 0 ? "#c1966a1a" : "#acb6a212");
+    }
+    for (let i = 0; i < 44; i += 1) {
+        const y = 12 + Math.floor(grain(i + 1181) * 687 / 2) * 2;
+        const length = 3 + Math.floor(grain(i + 804) * 25);
+        fieldRect(i % 3 ? 0 : WIDTH - length, y, length, i % 4 ? 1 : 2, i % 4 ? "#635e5245" : "#7541466e");
+    }
+    for (const y of [15, 78, 97, 621, 647, 710]) {
+        fieldRect(32, y, 1215, 1, y === 78 || y === 647 ? "#504d43" : "#383a36");
+        if (y !== 97 && y !== 621) {
+            fieldRect(32, y - 1, 20, 3, "#a08059");
+            fieldRect(1230, y - 1, 17, 3, "#685b48");
+        }
+    }
+    for (let x = 251; x < 1045; x += 11) {
+        fieldRect(x, 79, 1, x % 5 === 1 ? 8 : 4, x % 5 === 1 ? "#68614f" : "#3f443d");
+    }
+    for (const x of [585, 598, 611, 624, 637, 650, 663, 676, 689]) {
+        fieldRect(x, 621, 1, x === 637 ? 16 : 5, x === 637 ? "#8b7556" : "#626358");
+    }
+    return field;
+}
+
+const field = makeField();
+
+function digits(number) {
+    return (Math.max(0, number) + 1e-8).toFixed(1);
+}
+
+function elapsed(seconds) {
+    const tenths = Math.floor(seconds * 10 + 1e-6);
+    return String(Math.floor(tenths / 600)).padStart(2, "0") + ":" +
+        String(Math.floor(tenths / 10) % 60).padStart(2, "0") + "." + tenths % 10;
+}
+
+function drawHeader(model, active, warning) {
+    rect(42, 36, 12, 12, "#aa554a");
+    rect(44, 38, 8, 8, "#ed7363");
+    rect(47, 35, 2, 14, "#141315");
+    rect(41, 41, 14, 2, "#141315");
+    label("截流与反制", 69, 56, { size: 30, weight: 650 });
+    rect(239, 32, 1, 27, "#565248");
+    label("双瓶实时对抗", 257, 52, { size: 15, color: INK.mute });
+    const state = model.outcome ? "战斗结束" : active ? "交战中" : "待开闸";
+    const accent = warning ? INK.amber : active ? INK.red : INK.green;
+    rect(1045, 44, 7, 7, accent);
+    label(state, 1064, 53, { size: 16, color: accent });
+    rect(1139, 33, 1, 27, "#565248");
+    label(elapsed(model.seconds), 1238, 57, { size: 29, align: "right", mono: true, weight: 700 });
+}
+
+function fillBars(x, y, w, n, ratio, accent, inactive = "#343735") {
+    const gap = 4;
+    const segment = (w - gap * (n - 1)) / n;
+    for (let i = 0; i < n; i += 1) {
+        const start = x + i * (segment + gap);
+        const done = Math.min(1, Math.max(0, n * ratio - i));
+        const baseline = Math.max(1, Math.round(segment));
+        rect(start, y, baseline, 5, inactive);
+        if (done > 0) rect(start, y, baseline * done, 5, accent);
+    }
+}
+
+function drawVitals(side, bottle, model, visual) {
+    const cx = CHAMBERS[side];
+    const friendly = side === "player";
+    sectionMark(cx - 130, 107, side);
+    label(friendly ? "己方" : "对手", cx - 130, 139, { color: INK.green, size: 17, weight: 650 });
+    sparkTrace(cx, 175, bottle.blood / START_BLOOD, visual.time * 0.9, bottle.blood > 0);
+    const x = cx + 62;
+    label("心血", x, 137, { size: 13, color: INK.mute });
+    label(digits(bottle.blood), x, 173, { size: 32, mono: true, weight: 700,
+                                         color: bottle.blood < 11 ? INK.red : "#f0ddc3" });
+    label("L", x + 75, 171, { size: 14, mono: true, color: INK.mute });
+    fillBars(x, 184, 92, 12, bottle.blood / START_BLOOD, bottle.blood < 11 ? "#f06457" : "#bc6858");
+    label(model.outcome ? "停流" : "2.0 L/s", x, 209, { size: 15, mono: !model.outcome, color: INK.mute });
+    if (friendly && bottle.shield > 0) {
+        label("盾 " + bottle.shield + " / " + digits(model.shieldSeconds) + " s", x - 1, 232,
+              { size: 13, color: INK.shield });
+    }
+
+    const bottomColor = bottle.pool >= MAX_POOL ? INK.amber : INK.mute;
+    const x0 = cx - 130;
+    rect(x0, 582, 260, 1, "#53564b");
+    rect(x0, 581, 14, 3, bottle.pool > 0 ? "#c66961" : "#838374");
+    label(bottle.pool >= MAX_POOL ? "瓶底漫顶" : "瓶底液位", x0 + 1, 607, { size: 14, color: bottomColor });
+    label(digits(bottle.pool) + " / 50 L", x0 + 259, 607, { size: 18, mono: true, color: "#ddcbb0", align: "right" });
+}
+
+function cupReading(cup, model, active) {
+    const ready = isReady(cup);
+    if (model.outcome) return ready ? "结算 · 满杯" : "结算 · 停流";
+    const takingFromPool = cup.submerged || cup.fromBottom;
+    if (!active) return cup.key === "shield" ? "留满可向两侧分流" : "接收盾杯分流";
+    if (takingFromPool && !ready) return "浸没 · 正在抽取底血";
+    if (takingFromPool) return "已满 · 抽底充能";
+    if (cup.key === "shield") return ready ? "留满分流 · 各 1 L/s" : "截住上流 · 两侧停供";
+    if (!ready) return isReady(model.player.cups[0]) ? "接收来流 · 1 L/s" : "等待分流恢复";
+    if (cup.key === "blade") return "已满 · 可攻心";
+    if (model.protectionSeconds > 0) return "已满 · 敌锤仍在防震";
+    return model.warningUntil === null ? "已满 · 可留待预警" : "已满 · 此刻可打断";
+}
+
+function drawOwnReadings(model, active, visual) {
+    label("己方水路", 46, 128, { size: 21, weight: 650 });
+    rect(46, 145, 165, 1, "#54574c");
+    rect(46, 144, 16, 3, "#8c8464");
+    for (const meter of meterLines) {
+        const cup = model.player.cups.find(item => item.key === meter.key);
+        const y = meter.y;
+        const bright = isReady(cup);
+        const activeHover = visual.hover === meter.key || visual.review === meter.key;
+        rect(45, y - 2, 3, 102, bright || activeHover ? meter.accent : "#454743");
+        label(meter.name, 57, y + 19, { size: 18, weight: 650, color: bright ? meter.accent : INK.text });
+        label(meter.blurb, 213, y + 17, { size: 13, color: INK.mute, align: "right" });
+        label(digits(cup.liquid), 56, y + 56, { size: 30, mono: true, weight: 700,
+                                             color: bright ? meter.accent : INK.text });
+        label("/ " + cup.capacity + " L", 116, y + 54, { size: 14, mono: true, color: INK.mute });
+        fillBars(57, y + 66, 156, 4, cup.liquid / cup.capacity, meter.accent);
+        label(cupReading(cup, model, active), 57, y + 93, { size: 13, color: bright ? meter.accent : INK.mute });
+    }
+}
+
+function drawEnemyReadings(model, active, visual) {
+    const warning = model.warningUntil !== null;
+    const ended = Boolean(model.outcome);
+    const isWarning = warning && !ended;
+    const alarm = isWarning ? INK.amber : "#8b9388";
+    const risk = visual.last("quake");
+    const hit = visual.last("hit");
+    const hitShown = hit && hit.age < 1.05 && !isWarning;
+    const interrupted = risk && risk.interrupted && risk.age < 1.40 && !isWarning;
+    const x = 1066;
+    label("重击监测", x, 128, { size: 21, weight: 650 });
+    rect(x, 145, 164, 1, "#54574c");
+    rect(x, 144, 16, 3, isWarning ? INK.amber : "#8c8464");
+
+    const alarmColor = isWarning ? (Math.sin(visual.time * 17) > 0 ? "#33201e" : "#2c1c1d") : "#1a1d1c";
+    rect(x, 169, 165, 142, alarmColor);
+    corners(x, 169, 165, 142, 13, isWarning ? "#bd8060" : "#565b50", 2);
+    label("攻心 · 14 伤", x + 10, 197, { size: 17, weight: 650, color: isWarning ? INK.amber : INK.text });
+
+    if (isWarning) {
+        label(digits(model.warningSeconds), x + 7, 260, { size: 54, mono: true, weight: 700, color: INK.amber });
+        label("s", x + 105, 254, { size: 20, mono: true, color: INK.amber });
+        fillBars(x + 10, 278, 145, 15, model.warningSeconds / 1.5, "#f3ad76", "#61423a");
+        label("即将击中己方心脏", x + 10, 332, { size: 13, color: INK.amber });
+    } else if (interrupted || hitShown) {
+        label(interrupted ? "中断" : "命中", x + 10, 254,
+              { size: 37, weight: 650, color: interrupted ? INK.violet : INK.red });
+        label(interrupted ? "洒入敌底 " + risk.litres + " L" : "护盾抵消 " + hit.absorbed,
+              x + 10, 297, { size: 14, color: INK.mute });
+    } else {
+        label(ended ? "结束" : active ? "蓄水中" : "待启动", x + 10, 247, { size: 25, color: alarm, weight: 650 });
+        if (!ended) label("蓄满预警 1.5 秒", x + 10, 287, { size: 14, color: INK.mute });
+    }
+
+    label("骨锤蓄水", x, 374, { size: 16, color: INK.text, weight: 600 });
+    label(digits(model.hammer.liquid) + " / 8 L", x, 408,
+          { size: 25, mono: true, weight: 650, color: isWarning ? INK.amber : INK.text });
+    fillBars(x, 420, 164, 8, model.hammer.liquid / 8, isWarning ? "#f3ad76" : "#a8675a");
+
+    const protectedNow = model.protectionSeconds > 0;
+    label("防连震", x, 478, { color: INK.mute, size: 15 });
+    label(protectedNow ? digits(model.protectionSeconds) + " s" : "—", 1230, 478, {
+        size: 19, align: "right", mono: true, color: protectedNow ? INK.violet : INK.mute,
+    });
+    fillBars(x, 492, 164, 12, model.protectionSeconds / 3, "#bf8cb2");
+    if (isWarning) {
+        label("溢流仍在落入敌底", x, 536, { size: 13, color: "#c3aa89" });
+    } else if (protectedNow) {
+        label("保护中仍可重新蓄满", x, 536, { size: 13, color: INK.violet });
+    }
+}
+
+function tacticalTrace(model, visual, active) {
+    const warning = active && model.warningUntil !== null;
+    if (warning) {
+        const path = [[798, 159], [789, 137], [775, 119], [752, 115], [699, 112],
+                      [581, 112], [541, 114], [517, 119], [492, 134], [475, 159]];
+        const intensity = 0.43 + Math.sin(visual.time * 15) * 0.14;
+        const offset = paint.lineDashOffset;
+        paint.lineDashOffset = Math.floor(visual.time * -55);
+        line(path, "rgba(234,135,97," + intensity + ")", 2, [5, 9]);
+        paint.lineDashOffset = offset;
+        label("攻心", 640, 151, { align: "center", color: "#dc9f79", size: 13 });
+        for (let i = 0; i < 5; i += 1) {
+            const y = 370;
+            const x = 664 - 9 * i;
+            const shade = i < Math.ceil(model.warningSeconds / 1.5 * 5) ? "#f4a571" : "#4c3a36";
+            line([[x + 6, y - 5], [x, y], [x + 6, y + 5]], shade, 2);
+        }
+    }
+}
+
+function shotTrail(event, start, end, amplitude, palette, wave = false) {
+    if (!event || event.age > 0.53) return;
+    const t = event.age;
+    const head = Math.min(1, t * (wave ? 4.8 : 5.6));
+    const tail = Math.max(0, head - Math.min(0.77, 0.48 + t * 0.74));
+    const points = [];
+    for (let i = 0; i <= 70; i += 1) {
+        const u = tail + (head - tail) * i / 70;
+        const dx = start[0] + (end[0] - start[0]) * u;
+        const easing = wave ? Math.sin(Math.PI * u * 7) * Math.sin(Math.PI * u) : Math.sin(Math.PI * u);
+        const yy = start[1] + (end[1] - start[1]) * u + amplitude * easing;
+        points.push([even(dx), even(yy)]);
+    }
+    paint.globalAlpha = 1 - t / 0.53;
+    line(points, palette[0], wave ? 9 : 7);
+    line(points, palette[1], 4);
+    line(points.slice(25), palette[2], 2);
+    const [ex, ey] = points[points.length - 1];
+    plate([[ex, ey - 5], [ex + 6, ey], [ex, ey + 5], [ex - 6, ey]], palette[2]);
+    paint.globalAlpha = 1;
+}
+
+function reactionLayers(visual) {
+    const strike = visual.last("hit");
+    shotTrail(strike, [854, 171], [428, 173], -37, ["#742237", "#f15e4f", "#fff0b3"]);
+    const counter = visual.events.findLast(item => item.kind === "counter" && item.key === "blade");
+    shotTrail(counter, [420, 172], [852, 176], -21, ["#67243a", "#fa714f", "#ffd1a0"]);
+    const quake = visual.last("quake");
+    shotTrail(quake, [480, 467], [854, 390], 21, ["#633860", "#ca81c0", "#f7ccdc"], true);
+
+    const interrupt = quake && quake.interrupted && quake.age < 0.49;
+    if (interrupt) {
+        const fade = 1 - quake.age / 0.49;
+        paint.globalAlpha = fade;
+        const spread = 24 + (1 - fade) * 34;
+        corners(855 - spread, 385 - spread, spread * 2, spread * 2, 11, "#f7a8d0", 2);
+        for (let i = 0; i < 18; i += 1) {
+            const scatter = grain(i * 19 + quake.tick);
+            const x = 855 + (scatter - 0.5) * (64 + quake.age * 156);
+            const y = 384 + (grain(i * 7 + quake.tick) - 0.54) * (96 + quake.age * 175);
+            rect(even(x), even(y), i % 4 ? 4 : 10, 2, i % 2 ? "#b85c9c" : "#f1badb");
+        }
+        paint.globalAlpha = 1;
+    }
+    const recent = [strike, quake].some(event => event && event.age < 0.26);
+    if (!recent) return;
+    for (let i = 0; i < 24; i += 1) {
+        if (grain(i * 7 + Math.floor(visual.time * 17)) < 0.59) continue;
+        const w = 2 + Math.floor(grain(i + 295) * 42);
+        const y = 17 + (i * 83 + Math.floor(visual.time * 13)) % 663;
+        const x = i % 2 ? 0 : WIDTH - w;
+        rect(x, y, w, i % 5 ? 2 : 3, i % 3 ? "#6d4944" : "#984b4f");
+    }
+}
+
+function detailCard(key) {
+    if (!key) return;
+    const own = key !== "hammer";
+    const x = own ? 39 : 1059;
+    const y = 540;
+    rect(x, y, 180, 73, "#211e21");
+    corners(x, y, 180, 73, 10, own ? "#b69c77" : "#d3997c", 1);
+    const info = DETAILS[key];
+    label(info[0], x + 10, y + 21, { size: 15, weight: 650, color: INK.text });
+    label(info[1], x + 10, y + 43, { size: 12, color: INK.mute });
+    label(info[2], x + 10, y + 62, { size: 12, color: INK.mute });
+}
+
+function buttonFace(box, title, toneColor = "#e3ba9c") {
+    rect(box.x, box.y, box.w, box.h, "#282323");
+    corners(box.x, box.y, box.w, box.h, 11, toneColor, 2);
+    label(title, box.x + box.w / 2, box.y + box.h / 2 + 7,
+          { size: 19, align: "center", weight: 650, color: toneColor });
+}
+
+function describeAction(model, visual) {
+    const event = visual.events.findLast(e => e.age < 3.1 && ["hit", "guard", "quake", "counter"].includes(e.kind));
+    if (!event) {
+        if (model.warningUntil === null) return "留满盾杯，两侧进水";
+        if (isReady(model.player.cups[2]) && model.protectionSeconds === 0) return "震杯可打断重击，但洒出的血会落入敌底";
+        return "留满继续导流，点盾可挡下部分重击";
+    }
+    if (event.kind === "hit") return "重击结算  ·  护盾抵下 " + event.absorbed + "  ·  心血 −" + event.injury + " L";
+    if (event.kind === "guard") return "盾已展开  ·  两侧停供，直至盾杯再满";
+    if (event.kind === "quake" && event.interrupted) return "预警中断  ·  敌锤洒出 " + event.litres + " L";
+    if (event.kind === "quake") return event.litres > 0 ? "瓶体受震  ·  敌底 +" + event.litres + " L" : "震荡未洒出液体";
+    return "血刃命中  ·  敌心血 −" + event.injury + " L";
+}
+
+function drawFooter(model, active, visual) {
+    if (!model.outcome) {
+        if (!active) buttonFace(START_BOX, "开闸");
+        else label(describeAction(model, visual), 640, 639, { size: 14, align: "center", color: "#bfb39a" });
+        label("左键释放满杯   /   按住右键查看器皿", 43, 684, { size: 14, color: INK.mute });
+        label(muted ? "声音  关" : "声音  开", 1232, 683, { size: 13, color: INK.mute, align: "right" });
+        rect(1146, 672, 3, 11, muted ? "#666760" : "#aa936c");
+        rect(1152, muted ? 678 : 676, 2, muted ? 2 : 5, muted ? "#666760" : "#aa936c");
+        return;
+    }
+
+    const win = model.outcome === "won";
+    const cause = model.cause === "hammer" ? "己方心脏被重击击溃" :
+                  model.cause === "counter" ? "最后一次创击耗尽敌心血" :
+                  win ? "敌方流尽了最后一滴心血" : "己方心血流干";
+    const color = win ? INK.shield : INK.red;
+    label(win ? "胜利" : "落败", 44, 681, { size: 30, color, weight: 650 });
+    label(cause, 137, 677, { size: 15, color: INK.text });
+    for (const card of REVIEW_CARDS) {
+        rect(card.x, 656, card.xEnd - card.x, 33, visual.review === card.key ? "#343131" : "#222524");
+        const amount = card.key === "quake" ? model.contributions.stopped + " 次" :
+                       model.contributions[card.key] + (card.key === "shield" ? " 伤" : " L");
+        label(card.name, card.x + 8, 677, { size: 14, color: INK.mute });
+        label(amount, card.xEnd - 10, 677, { size: 16, align: "right", color: INK.text });
+    }
+    buttonFace(REPLAY_BOX, "再开一局", color);
+}
+
+function draw(now) {
+    if (!readyToDraw) return;
+    const active = startTime !== null && battle.outcome === null;
+    const events = marks.map(mark => ({ ...mark, age: Math.max(0, (now - mark.at) / 1000) }));
+    const visual = {
+        time: now / 1000,
+        events,
+        last: kind => events.findLast(e => e.kind === kind),
+        hover,
+        review,
+    };
+    paint.drawImage(field, 0, 0);
+    drawHeader(battle, active, active && battle.warningUntil !== null);
+    tacticalTrace(battle, visual, active);
+    chamber("player", battle.player, battle, visual, active);
+    chamber("enemy", battle.enemy, battle, visual, active);
+    drawVitals("player", battle.player, battle, visual);
+    drawVitals("enemy", battle.enemy, battle, visual);
+    if (active && battle.warningUntil !== null) {
+        label("重击", 915, 357, { color: INK.amber, size: 15, weight: 650 });
+        label(digits(battle.warningSeconds) + " s", 915, 382,
+              { color: "#ffd3a5", size: 17, mono: true, weight: 700 });
+    }
+    reactionLayers(visual);
+    drawOwnReadings(battle, startTime !== null, visual);
+    drawEnemyReadings(battle, startTime !== null, visual);
+    detailCard(detail);
+    drawFooter(battle, active, visual);
+}
+
+function animate(now) {
+    advanceClock(now);
+    draw(now);
+    renderer = requestAnimationFrame(animate);
+}
+
+loadArt().then(() => {
+    readyToDraw = true;
+    loadStatus.hidden = true;
+    setControls();
+    renderer = requestAnimationFrame(animate);
+}).catch(error => {
+    loadStatus.textContent = error.message;
+});

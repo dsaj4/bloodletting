@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" stroke-linecap="round" stroke-linejoin="round" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" role="img" aria-label="前后对照靠相同的轮廓 · 放回背包">
+<title>前后对照靠相同的轮廓 · 放回背包</title>
+<rect x="0" y="0" width="960" height="540" rx="0" fill="#191919" />
+<g id="装备板" >
+<rect x="4" y="4" width="268" height="531" rx="5" fill="#151515" stroke="#525252" stroke-width="1" />
+<rect x="11" y="36" width="254" height="288" rx="3" fill="#262626" stroke="#343434" stroke-width="1" />
+<path d="M42.75 36L42.75 324" fill="none" stroke="#343434" stroke-width="1" />
+<path d="M74.5 36L74.5 324" fill="none" stroke="#343434" stroke-width="1" />
+<path d="M106.25 36L106.25 324" fill="none" stroke="#343434" stroke-width="1" />
+<path d="M138 36L138 324" fill="none" stroke="#343434" stroke-width="1" />
+<path d="M169.75 36L169.75 324" fill="none" stroke="#343434" stroke-width="1" />
+<path d="M201.5 36L201.5 324" fill="none" stroke="#343434" stroke-width="1" />
+<path d="M233.25 36L233.25 324" fill="none" stroke="#343434" stroke-width="1" />
+<path d="M11 68L265 68" fill="none" stroke="#343434" stroke-width="1" />
+<path d="M11 100L265 100" fill="none" stroke="#343434" stroke-width="1" />
+<path d="M11 132L265 132" fill="none" stroke="#343434" stroke-width="1" />
+<path d="M11 164L265 164" fill="none" stroke="#343434" stroke-width="1" />
+<path d="M11 196L265 196" fill="none" stroke="#343434" stroke-width="1" />
+<path d="M11 228L265 228" fill="none" stroke="#343434" stroke-width="1" />
+<path d="M11 260L265 260" fill="none" stroke="#343434" stroke-width="1" />
+<path d="M11 292L265 292" fill="none" stroke="#343434" stroke-width="1" />
+<text x="46" y="20" font-size="14" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#989898" >装备</text>
+<rect x="13" y="38" width="27.7" height="92" rx="4" fill="#525252" stroke="#989898" stroke-width="1" />
+<path d="M18 43L35.7 125" fill="none" stroke="#989898" stroke-width="2" />
+<ellipse cx="26.85" cy="84" rx="4" ry="4" fill="#dedede" />
+<rect x="44.7" y="38" width="122.8" height="28" rx="4" fill="#343434" stroke="#989898" stroke-width="1" />
+<path d="M49.7 43L162.5 61" fill="none" stroke="#989898" stroke-width="2" />
+<ellipse cx="106.1" cy="52" rx="4" ry="4" fill="#dedede" />
+<rect x="44.7" y="70" width="122.8" height="28" rx="4" fill="#737373" stroke="#989898" stroke-width="1" />
+<path d="M49.7 75L162.5 93" fill="none" stroke="#989898" stroke-width="2" />
+<ellipse cx="106.1" cy="84" rx="4" ry="4" fill="#dedede" />
+<rect x="44.7" y="102" width="154.5" height="28" rx="4" fill="#343434" stroke="#989898" stroke-width="1" />
+<path d="M49.7 107L194.2 125" fill="none" stroke="#989898" stroke-width="2" />
+<ellipse cx="121.95" cy="116" rx="4" ry="4" fill="#dedede" />
+<rect x="139.8" y="134" width="59.4" height="92" rx="4" fill="#525252" stroke="#989898" stroke-width="1" />
+<path d="M144.8 139L194.20000000000002 221" fill="none" stroke="#989898" stroke-width="2" />
+<ellipse cx="169.5" cy="180" rx="4" ry="4" fill="#dedede" />
+<rect x="13" y="134" width="59.4" height="28" rx="4" fill="#343434" stroke="#989898" stroke-width="1" />
+<path d="M18 139L67.4 157" fill="none" stroke="#989898" stroke-width="2" />
+<ellipse cx="42.7" cy="148" rx="4" ry="4" fill="#dedede" />
+<rect x="13" y="166" width="59.4" height="60" rx="4" fill="#737373" stroke="#989898" stroke-width="1" />
+<path d="M18 171L67.4 221" fill="none" stroke="#989898" stroke-width="2" />
+<ellipse cx="42.7" cy="196" rx="4" ry="4" fill="#dedede" />
+<rect x="76.4" y="134" width="27.7" height="92" rx="4" fill="#343434" stroke="#989898" stroke-width="1" />
+<path d="M81.4 139L99.10000000000001 221" fill="none" stroke="#989898" stroke-width="2" />
+<ellipse cx="90.25" cy="180" rx="4" ry="4" fill="#dedede" />
+<rect x="108.1" y="134" width="27.7" height="92" rx="4" fill="#525252" stroke="#989898" stroke-width="1" />
+<path d="M113.1 139L130.79999999999998 221" fill="none" stroke="#989898" stroke-width="2" />
+<ellipse cx="121.94999999999999" cy="180" rx="4" ry="4" fill="#dedede" />
+<rect x="171.5" y="38" width="27.7" height="92" rx="4" fill="#343434" stroke="#989898" stroke-width="1" />
+<path d="M176.5 43L194.2 125" fill="none" stroke="#989898" stroke-width="2" />
+<ellipse cx="185.35" cy="84" rx="4" ry="4" fill="#dedede" />
+<rect x="203.2" y="166" width="27.7" height="60" rx="4" fill="#737373" stroke="#989898" stroke-width="1" />
+<path d="M208.2 171L225.89999999999998 221" fill="none" stroke="#989898" stroke-width="2" />
+<ellipse cx="217.04999999999998" cy="196" rx="4" ry="4" fill="#dedede" />
+<path d="M111 141L147 149 183 141 177 199 147 225 117 199Z" fill="#525252" stroke="#bdbdbd" stroke-width="2" />
+<path d="M147 166l12 12 -12 12 -12 -12Z" fill="#dedede" />
+<path d="M172 38H262V65H233V161H204V65H172Z" fill="#dedede" stroke="#fafafa" stroke-width="1.5" />
+<rect x="19" y="338" width="16" height="15" rx="2" fill="#525252" stroke="#989898" stroke-width="1" />
+<rect x="84" y="338" width="16" height="15" rx="2" fill="#525252" stroke="#989898" stroke-width="1" />
+<rect x="149" y="338" width="16" height="15" rx="2" fill="#525252" stroke="#989898" stroke-width="1" />
+<rect x="214" y="338" width="16" height="15" rx="2" fill="#525252" stroke="#989898" stroke-width="1" />
+<rect x="12" y="369" width="249" height="80" rx="3" fill="#262626" stroke="#525252" stroke-width="1" />
+<path d="M43.125 369L43.125 449" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M74.25 369L74.25 449" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M105.375 369L105.375 449" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M136.5 369L136.5 449" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M167.625 369L167.625 449" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M198.75 369L198.75 449" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M229.875 369L229.875 449" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M12 395.6666666666667L261 395.6666666666667" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M12 422.3333333333333L261 422.3333333333333" fill="none" stroke="#525252" stroke-width="1" />
+<rect x="12" y="457" width="60" height="20" rx="4" fill="#343434" stroke="#737373" stroke-width="1" />
+<text x="42" y="467" font-size="13" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#dedede" >整理</text>
+<rect x="77" y="457" width="60" height="20" rx="4" fill="#343434" stroke="#737373" stroke-width="1" />
+<text x="107" y="467" font-size="13" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#dedede" >出售</text>
+<rect x="142" y="457" width="60" height="20" rx="4" fill="#343434" stroke="#737373" stroke-width="1" />
+<text x="172" y="467" font-size="13" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#dedede" >全部</text>
+<rect x="35" y="496" width="202.35" height="4" rx="1" fill="#989898" />
+<rect x="35" y="517" width="166.14000000000001" height="4" rx="1" fill="#989898" />
+</g>
+<g id="场景与控制" >
+<rect x="276" y="4" width="679" height="475" rx="4" fill="#191919" stroke="#525252" stroke-width="1" />
+<path d="M280 453L470 236 485 236 955 453Z" fill="#262626" />
+<rect x="286" y="16" width="23" height="24" rx="2" fill="#525252" stroke="#989898" stroke-width="1" />
+<rect x="314" y="16" width="23" height="24" rx="2" fill="#525252" stroke="#989898" stroke-width="1" />
+<rect x="342" y="16" width="23" height="24" rx="2" fill="#525252" stroke="#989898" stroke-width="1" />
+<rect x="370" y="16" width="23" height="24" rx="2" fill="#525252" stroke="#989898" stroke-width="1" />
+<rect x="276" y="486" width="679" height="47" rx="3" fill="#343434" stroke="#737373" stroke-width="1" />
+<text x="296" y="510" font-size="18" font-weight="500" text-anchor="start" dominant-baseline="central" fill="#dedede" >第 2 层</text>
+<text x="934" y="510" font-size="17" font-weight="500" text-anchor="end" dominant-baseline="central" fill="#dedede" >金币  229</text>
+<ellipse cx="759" cy="222.2" rx="46.199999999999996" ry="46.199999999999996" fill="#525252" />
+<path d="M669.9 380.6q0 -105.6 89.1 -105.6t89.1 105.6Z" fill="#525252" />
+<ellipse cx="325" cy="427" rx="29" ry="42" fill="#989898" />
+<path d="M850 464L715 66" fill="none" stroke="#737373" stroke-width="24" />
+<rect x="492" y="493" width="119" height="33" rx="4" fill="#343434" stroke="#737373" stroke-width="1" />
+<text x="551.5" y="509.5" font-size="16" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#dedede" >等待队伍</text>
+<rect x="827" y="16" width="116" height="95" rx="4" fill="#151515" stroke="#525252" stroke-width="1" />
+<rect x="838" y="28" width="89.3" height="3" rx="1" fill="#989898" />
+<rect x="838" y="42" width="73.32000000000001" height="3" rx="1" fill="#989898" />
+<rect x="838" y="56" width="82.72" height="3" rx="1" fill="#989898" />
+<rect x="838" y="70" width="53.58" height="3" rx="1" fill="#989898" />
+<rect x="838" y="84" width="89.3" height="3" rx="1" fill="#989898" />
+</g>
+</svg>

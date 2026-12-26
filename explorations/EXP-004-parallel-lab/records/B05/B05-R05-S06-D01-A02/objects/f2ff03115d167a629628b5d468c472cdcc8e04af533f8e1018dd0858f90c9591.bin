@@ -1,0 +1,156 @@
+// One tick = 1/240 s. An integral number of 1/720 L quanta moves on every
+// full-rate route, including both spillways and both immersion rates.
+"use strict";
+const HZ=240, U=720, HALF=U/HZ, FEED=HALF*2, C=4*U, FULL=50*U;
+const liters=q=>(q/U).toFixed(1);
+const tenth=frames=>Math.ceil(Math.max(0,frames)/24)/10;
+const cup=(cap=4,top=1,height=1)=>({
+  v:0, cap:cap*U, wet:false, drew:false,
+  enter:(5-top)*10*U, exit:(5-top-height)*10*U
+});
+function person(cups){
+  return {hp:60*U,pool:0,cups,shield:0,expires:0,immune:0};
+}
+function immersion(s){
+  for(const c of s.cups){
+    if(s.pool>=c.enter) c.wet=true;
+    else if(s.pool<=0||s.pool<c.exit) c.wet=false;
+  }
+}
+// Water already arriving at a submerged cup passes into the pool. Immersed
+// cups withdraw from that common pool in proportion to their requests.
+function fill(s){
+  const q=Math.min(s.hp,FEED);
+  s.hp-=q;
+  const a=s.cups, main=a[0];
+  let spill=q;
+  if(!main.wet){
+    const keep=Math.min(q,main.cap-main.v);
+    main.v+=keep; spill-=keep;
+    if(a.length===3 && spill>0){
+      const share=spill/2;
+      for(let i=1;i<3;i++){
+        const c=a[i];
+        if(!c.wet){
+          const k=Math.min(c.cap-c.v,share);
+          c.v+=k; spill-=k;
+        }
+      }
+    }
+  }
+  s.pool+=spill;
+  let ask=0;
+  for(const c of a) if(c.wet) ask+=Math.min(c.cap-c.v,c.cap/(3*HZ));
+  if(ask>0){
+    const factor=Math.min(1,s.pool/ask);
+    for(const c of a) if(c.wet && c.v<c.cap){
+      const k=factor*Math.min(c.cap-c.v,c.cap/(3*HZ));
+      c.v+=k; s.pool-=k; c.drew ||= k>0;
+    }
+  }
+  s.pool=Math.max(0,Math.min(FULL,s.pool));
+  immersion(s);
+}
+function empty(s,c){
+  const drain=c.wet||c.drew ? 0 : c.v;
+  c.v=0;c.wet=false;c.drew=false;
+  s.pool=Math.min(FULL,s.pool+drain);
+  immersion(s);
+  return drain;
+}
+
+class Battle {
+  constructor(){
+    this.us=person([cup(),cup(4,3),cup(4,3)]);
+    this.them=person([cup(8,1,2)]);
+    this.list=[...this.us.cups,...this.them.cups];
+    this.n=0; this.strike=0;
+    this.phase="ready";
+    this.events=[];
+    this.tally=[0,0,0,0]; // applied shield, damage by blade, interrupted attacks, absorbed damage
+    this.count=[0,0,0,0];
+    this.reason="";
+  }
+  start(){
+    this.phase="live";this.emit("start");
+  }
+  get now(){return this.n/HZ}
+  get wind(){return this.strike>0?(this.strike-this.n)/HZ:0}
+  emit(kind, target=0, amount=0, extra=0){
+    this.events.push({kind,target,amount,extra,at:this.now});
+  }
+  end(why){
+    if(this.us.hp>0&&this.them.hp>0)return false;
+    this.phase=this.us.hp<=0?"defeat":"victory";
+    this.reason=this.us.hp<=0&&this.them.hp<=0?"同时流干":why;
+    this.emit(this.phase);
+    return true;
+  }
+  step(){
+    const p=this.us,e=this.them,h=e.cups[0];
+    this.n++;
+    if(p.shield&&this.n>=p.expires){
+      p.shield=0;
+      this.emit("fade");
+    }
+    const wet=this.list.map(c=>c.wet);
+    const prior=this.list.map(c=>c.v===c.cap);
+    fill(p); fill(e);
+    if(this.end(p.hp<=0?"己心流干":"敌心流干"))return;
+    this.list.forEach((c,i)=>{
+      if(c.wet&&!wet[i])this.emit("immerse",i);
+      if(i!==3&&c.v===c.cap&&!prior[i])this.emit("full",i);
+    });
+    if(!this.strike&&h.v===h.cap){
+      this.strike=this.n+3*HZ/2;
+      this.emit("alarm",3);
+    }
+    if(this.strike&&this.n===this.strike){
+      this.strike=0;
+      this.emit("empty",3,empty(e,h));
+      const block=Math.min(14,p.shield);
+      p.shield-=block;
+      const hurt=14-block;
+      p.hp=Math.max(0,p.hp-hurt*U);
+      this.tally[3]+=block;this.count[3]++;
+      this.emit("slam",3,hurt,block);
+      this.end("骨锤重击");
+    }
+  }
+  advance(seconds){
+    const stop=Math.floor(seconds*HZ+1e-7);
+    while(this.phase==="live"&&this.n<stop)this.step();
+  }
+  activate(i){
+    if(this.phase!=="live" || i<0 || i>2)return;
+    const p=this.us,e=this.them,c=p.cups[i], h=e.cups[0];
+    if(c.v!==c.cap){this.emit("tap",i);return}
+    this.emit("empty",i,empty(p,c));this.count[i]++;
+    if(i===0){
+      const add=Math.min(7,30-p.shield);
+      p.shield+=add; p.expires=this.n+3*HZ;
+      this.tally[0]+=add;
+      this.emit("guard",i,add);
+    }else{
+      const loss=i===1?5:2;
+      e.hp=Math.max(0,e.hp-loss*U);
+      if(i===1){
+        this.tally[1]+=loss;
+        this.emit("cut",i,loss);
+      }else{
+        const spilled=e.immune<=this.n?Math.min(3*U,h.v):0;
+        if(spilled>0){
+          if(this.strike){this.tally[2]++;this.emit("cancel",3)}
+          h.v-=spilled;
+          this.strike=0;
+          e.pool=Math.min(FULL,e.pool+spilled);
+          e.immune=this.n+3*HZ;
+          immersion(e);
+        }
+        this.emit("shock",i,loss,spilled);
+      }
+    }
+    this.end(i===1?"血刃击破":"震杯击破");
+  }
+}
+

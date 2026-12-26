@@ -1,0 +1,212 @@
+'use strict';
+
+// A small, hand-plotted anatomical plate. The arch and vena cava are
+// pinned to the apparatus; only the ventricles shorten on a beat.
+function heartPlate() {
+    const ink='#180e15', scar='#340f1c', blood='#580e21', red='#95132b', flesh='#cc1c2c',
+          hot='#f23934', glowRed='#ff6246', rose='#ff9370', wet='#ffdfac';
+    const tubeDark='#331626',tube='#681b32',tubeLight='#ad3243';
+    const art=baked(88,80,()=>{
+        // Inlet at the far side of the left atrium.
+        poly([45,39,49,24,60,19,63,8,68,8,69,18,75,16,80,20,80,24,70,29,76,30,74,37,70,36,71,45],ink);
+        poly([55,28,63,22,64,9,67,9,68,21,76,17,79,21,67,29,75,31,73,35,61,33],blood);
+        path([65,10,65,21,58,28],flesh,2);
+        path([69,24,76,19,78,20],hot);
+        path([70,26,77,21],red);
+        box(69,30,5,1,flesh);
+        // Hollow vena cava, exposed rim and longitudinal striations.
+        poly([14,45,18,19,14,7,17,4,23,4,26,6,28,17,27,28,31,32,27,52,24,64,16,65,18,49],ink);
+        poly([19,62,21,46,17,38,19,20,16,8,23,7,25,15,25,24,29,35,26,45,23,62],tube);
+        poly([18,8,21,9,23,23,20,36,20,23],tubeLight);
+        path([17,7,20,17,20,23],hot);
+        path([24,11,25,22,23,28],scar);
+        oval(20,6,6,3,scar);oval(20,6,5,2,rose);oval(20,6,4,1,ink);
+        box(18,8,4,1,hot);
+        path([19,54,18,60,21,61],glowRed);
+        path([24,49,20,61,22,62],red);
+        // Arch with three great vessels, each drawn with a turned mouth.
+        poly([24,28,27,17,31,12,28,5,32,2,37,10,40,9,39,1,45,1,46,9,49,10,53,3,58,5,
+              55,14,60,20,60,25,54,34,24,37],ink);
+        poly([26,28,29,18,34,13,30,6,32,5,36,12,42,11,41,2,44,2,44,11,49,12,54,5,56,6,
+              53,15,58,20,58,27,51,32,46,27,46,21,42,18,36,20,35,31],red);
+        poly([27,25,29,17,34,13,30,6,32,5,36,12,41,11,42,4,43,3,43,12,48,12,55,17,
+              45,16,37,18,32,24],hot);
+        poly([27,29,29,20,32,17,31,24,33,28],flesh);
+        poly([36,21,34,29,39,34,32,35,32,24],blood);
+        path([28,19,32,15,37,13,40,13],rose,2);
+        path([31,6,35,13],rose);
+        path([42,3,43,10],rose);
+        path([54,6,51,13],glowRed);
+        path([56,7,53,13,57,18],red);
+        path([43,12,47,12,52,15],glowRed);
+        box(36,13,3,1,wet);box(29,18,2,2,wet);
+        box(41,1,4,2,rose);box(42,2,3,1,scar);
+        line(29,5,32,3,rose);dot(32,4,ink);
+        line(54,4,57,5,glowRed);
+        path([38,19,43,18,47,21,48,26],scar,2);
+        // The two main chambers.
+        const outline=[11,33,16,26,26,23,37,27,43,29,52,24,61,24,69,28,73,35,74,44,70,56,67,66,
+                       63,73,59,76,53,76,41,72,32,67,22,61,17,55,13,48,10,43,9,37];
+        poly(outline,ink);
+        poly([13,34,18,27,29,25,43,31,54,26,63,26,69,30,72,38,72,45,68,58,63,70,59,74,53,74,40,70,
+              27,64,19,57,14,48,12,46,11,40],blood);
+        // Sunlit right ventricle. Lateral planes follow the fibre direction.
+        poly([15,42,27,35,39,33,49,37,53,48,57,51,57,66,60,71,54,73,45,69,37,66,27,61,19,54],red);
+        poly([19,44,34,36,44,33,47,39,47,43,53,53,55,62,57,68,49,68,38,63,30,59,23,53],flesh);
+        poly([22,46,30,41,38,40,43,36,46,43,49,51,51,58,49,57,46,53,47,59,44,60,
+              42,56,39,55,37,50,37,54,32,53,28,50],hot);
+        poly([24,45,37,40,44,41,41,47,38,46,35,50,30,50],glowRed);
+        poly([29,47,32,44,36,44,35,47],rose);
+        path([26,50,31,54,35,55,40,61],glowRed);
+        path([23,52,28,56,32,58],hot);
+        path([19,54,23,60,29,63],scar);
+        path([24,60,29,62,37,67],blood,2);
+        path([34,65,41,69,49,71],flesh);
+        path([47,71,55,73,58,72],hot);
+        path([17,48,23,56,26,57],flesh);
+        // Left ventricle, narrow terminus with deep carmine shade.
+        poly([45,34,55,30,64,31,69,35,70,41,69,49,66,57,64,67,60,71,58,68,56,60,56,54,51,49],red);
+        poly([47,36,56,33,65,35,68,38,68,44,64,56,63,64,60,68,58,58,54,46],flesh);
+        poly([51,38,58,34,64,37,65,41,63,48,61,52,60,49,58,51,55,45],hot);
+        poly([54,37,60,36,64,38,63,42,57,43],glowRed);
+        path([63,39,60,38,57,39],rose);
+        path([69,34,71,39,70,46],hot);
+        path([71,40,71,44],rose);
+        path([68,48,65,61,63,65],red);
+        path([66,48,63,55,63,59],hot);
+        path([61,55,60,58,61,65],red);
+        path([61,64,61,69,58,73],scar);
+        path([53,59,51,65,54,69],red);
+        // Right auricle curls around the arch.
+        poly([10,44,7,39,8,31,12,25,19,22,28,23,35,28,37,34,34,39,26,43,18,47,14,49],scar);
+        poly([10,42,9,33,11,28,18,24,27,25,34,29,35,33,32,37,23,42,16,47],red);
+        poly([10,36,12,29,20,25,27,26,33,30,30,34,24,34,20,38,13,41],flesh);
+        poly([13,34,14,30,20,27,25,27,29,29,23,31,17,36],hot);
+        poly([13,39,17,35,21,34,23,37,16,40,15,45],blood);
+        path([11,37,11,32,15,27,21,25],hot);
+        path([14,34,16,30,19,29],glowRed,2);
+        path([19,28,24,28],rose);
+        line(11,37,12,40,rose);
+        path([15,46,19,42,24,41,31,37],ink);
+        path([12,43,15,47,18,47],hot);
+        // Pulmonary trunk crosses the arch, then bifurcates.
+        poly([26,31,28,22,34,22,39,26,43,21,51,18,61,18,73,11,77,15,70,22,59,26,
+              53,25,47,33,47,38,41,40,34,37],ink);
+        poly([28,29,30,23,34,24,39,29,44,22,51,20,60,20,73,13,75,15,69,21,59,24,
+              52,23,46,30,45,36,41,38,35,36],tube);
+        poly([32,27,36,30,40,30,45,23,51,20,61,21,72,14,73,16,67,21,59,22,50,22,
+              44,28,42,35,38,36,34,32],tubeLight);
+        path([36,34,40,32,43,27,47,23,52,21,61,21],hot,2);
+        path([45,25,48,22,54,21],rose);box(49,22,4,1,wet);
+        path([61,21,72,15,74,14],glowRed);
+        path([30,25,34,27,36,30],glowRed);
+        path([30,27,35,33],red);
+        path([43,35,47,26,51,24],scar);
+        path([48,32,50,27,56,26,62,27],flesh,2);
+        path([52,28,59,27,64,30],hot);
+        path([56,27,60,27,64,29],rose);
+        // Descending coronary, with branching shadows.
+        const vessels=[
+            [45,33,47,37,52,41,52,46,56,52,56,58,59,66,58,70],
+            [47,37,42,39,37,39,35,41,26,42,20,46,18,50],
+            [51,43,48,47,44,48,41,51,35,52,32,56],
+            [52,46,57,43,59,39,64,39,67,41],
+            [54,50,50,54,49,58,44,62,39,62],
+            [55,55,59,54,62,49,67,47,70,43],
+            [58,62,55,64,54,68], [29,42,26,47,25,51]
+        ];
+        for(const p of vessels)path(p,red,2);
+        path(vessels[0],blood,3);path(vessels[1],blood,3);
+        for(const p of vessels)path(p,blood);
+        path([44,34,46,38,51,42,51,47,55,53,55,58,58,66],glowRed,2);
+        path([46,37,41,38,36,38,34,40,25,41,19,45],glowRed,2);
+        path([45,35,46,37,50,41,50,44],rose);
+        path([45,37,40,38,36,38],wet);
+        path([52,48,55,53,55,56],rose);
+        path([55,43,58,40,63,40],rose);
+        path([50,52,47,56,46,59,43,61],glowRed);
+        path([44,44,42,47,42,50,39,51],flesh);
+        path([49,46,43,48,39,51,36,51],rose);
+        path([27,41,24,43,22,43],rose);
+        path([33,41,29,43,27,48],hot);
+        path([65,47,63,47,61,50,59,52],glowRed);
+        // Wet, coalesced highlights.
+        for(const [x,y,w] of [[20,28,3],[17,30,2],[30,18,2],[34,44,3],[30,46,2],[40,42,1],
+            [58,37,4],[64,39,1],[65,43,1],[27,50,1],[56,27,3],[48,39,1],[51,50,1],[70,42,1],[39,40,2]])box(x,y,w,1,wet);
+        const r=rng(5);
+        for(let i=0;i<125;i++){
+            const x=floor(13+r()*55),y=floor(24+r()*46);
+            if(((x-42)/29)**2+((y-44)/21)**2<.88)
+                box(x,y,r()>.8?2:1,1,r()>.52?'#ffce942c':'#27091836');
+        }
+    });
+    return art;
+}
+const HEART=heartPlate();
+// The last few litres leave dark venous planes and cooler crests on
+// the original relief. A stopped organ uses a distinct, inert palette.
+const HEART_STAGES=Array.from({length:9},(_,j)=>{
+    if(!j)return HEART;
+    return baked(88,80,()=>{
+        sprite(HEART,0,0);
+        const img=g.getImageData(0,0,88,80),px=img.data;
+        for(let k=0;k<px.length;k+=4){
+            if(px[k+3]===0)continue;
+            const a=j===8?1:(j/7)*.49;
+            const tone=px[k]*.34+px[k+1]*.49+px[k+2]*.17;
+            const s=j===8?.78:1;
+            px[k]=px[k]*(1-a)+(tone*.93+4)*a*s;
+            px[k+1]=px[k+1]*(1-a)+(tone*.99+5)*a*s;
+            px[k+2]=px[k+2]*(1-a)+(tone*.93+9)*a*s;
+        }
+        g.putImageData(img,0,0);
+    });
+});
+function beat(t) {
+    const p=frac(t*1.16);
+    return max(0,1-abs(p-.08)/.085)**1.3 + .61*max(0,1-abs(p-.265)/.085)**1.4;
+}
+function organ(x,t,side,b,recoil,still,flash) {
+    const hp=b.hp[side]/(60*L), phase=t+side*.084, power=still?0:beat(phase);
+    const dx=round(recoil*(side?1:-1)),s=side===0?1:-1;
+    const art=HEART_STAGES[hp<=0?8:round(clamp((.4-hp)/.4)*7)];
+    glow(x,40,73,51,'#9b0716',hp>0?.18+.35*power:0);
+    shift(x+dx,0,()=>{
+        // The atrial arch is clamped. The apex snaps inward under load.
+        const dw=round(4*power),dy=round(5*power);
+        g.drawImage(art,0,0,88,22,-44,3,88,19);
+        g.drawImage(art,0,22,88,53,-44+dw,22+round(power),88-2*dw,54-dy);
+        if(power>.3)g.drawImage(art,0,21,88,2,-44+dw,21,88-2*dw,2);
+        if(!still){
+            glow(-12*s,35,24,24,'#ff5730',power*.23);
+            glow(6*s,51,25,21,'#ff221b',power*.21);
+        }
+        if(!still) {
+            const pulse=frac(phase*1.16);
+            const tack=[[0,-6,14],[.095,5,22],[.17,0,32],[.22,6,42],[.25,10,52],[.31,13,63]];
+            for(const [when,px,py] of tack){
+                const value=max(0,1-abs(pulse-when)/.09);
+                if(value>0) {
+                    glow(px,py,8,7,'#ff9763',value*.31);
+                    if(value>.72)dot(px,py-round(dy*py/70),'#ffebba');
+                }
+            }
+        }
+        if(flash>0)glow(0,45,60,50,'#ff6b43',flash*.84);
+    },s);
+    if(side===0&&b.shield>0){
+        const ratio=(b.shieldEnd-b.tick)/PROTECTION;
+        glow(x,43,64,52,'#7ccfc1',.16+.05*sin(t*9));
+        for(let d=0;d<2;d++){
+            const start=-PI*.5+PI*d;
+            arc(x,42,43,36,start+.02,start+PI-.02,'#284845',2);
+            arc(x,42,43,36,start+.02,start+PI*ratio,'#88cfba',2);
+            arc(x,42,45,38,start+.02,start+PI*ratio,cWhite);
+            for(let j=0;j<5;j++){
+                const a=start+j*.2*PI+.03;
+                if(j/5<=ratio)arc(x,42,47,40,a,a+.058,cPale,2);
+            }
+        }
+    }
+}
+

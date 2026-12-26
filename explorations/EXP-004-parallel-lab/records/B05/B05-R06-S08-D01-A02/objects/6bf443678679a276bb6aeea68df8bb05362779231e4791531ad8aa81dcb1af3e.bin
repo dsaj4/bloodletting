@@ -1,0 +1,189 @@
+'use strict';
+// Software pixel renderer. All scene geometry, sprites and lighting are built locally.
+const W=512,H=288, stage=document.getElementById('stage');
+const screen=stage.getContext('2d',{alpha:false});
+screen.imageSmoothingEnabled=false;
+const picture=screen.createImageData(W,H);
+const rgba=new Uint32Array(picture.data.buffer);
+let pixels=rgba, px0=0,py0=0,dir=1;
+const {PI,sin,cos,sqrt,abs,pow,round,floor,ceil,max,min,atan2,exp}=Math;
+const TAU=2*PI, sat=x=>max(0,min(1,x)), lerp=(a,b,t)=>a+(b-a)*t;
+let seq=227508;
+function rng(){seq=(Math.imul(seq,1664525)+1013904223)>>>0;return seq*2.3283064365386963e-10}
+const rn=(a,b)=>floor(a+rng()*(b+1-a));
+const pick=a=>a[floor(rng()*a.length)];
+const packed=Object.create(null);
+function rgb(r,g,b){return (0xff000000|((b|0)<<16)|((g|0)<<8)|(r|0))>>>0}
+function ink(k) {
+  if (typeof k==='number') return k;
+  if (packed[k]) return packed[k];
+  let n=parseInt(k,16);
+  return packed[k]=rgb(n>>16,(n>>8)&255,n&255);
+}
+function mixi(a,b,t) {
+  const r=a&255,g=a>>8&255,u=a>>16&255;
+  return rgb(lerp(r,b&255,t)+.5,lerp(g,b>>8&255,t)+.5,lerp(u,b>>16&255,t)+.5);
+}
+function blend(a,b,t){return mixi(ink(a),ink(b),sat(t))}
+function at(x,y,d,paint) {
+  const a=px0,b=py0,s=dir;
+  px0+=round(x)*dir;py0+=round(y);dir*=d;
+  paint();px0=a;py0=b;dir=s;
+}
+function dot(x,y,k,alpha=1){
+  x=px0+dir*round(x);y=py0+round(y);
+  if(x<0||x>=W||y<0||y>=H)return;
+  const i=y*W+x;
+  pixels[i]=alpha>=1?ink(k):mixi(pixels[i],ink(k),alpha);
+}
+function sample(x,y){return pixels[(py0+round(y))*W+px0+dir*round(x)]}
+function rect(x,y,w,h,k,alpha=1){
+  if (w<=0 || h<=0 || alpha<=0) return;
+  w=round(w);h=round(h);x=px0+dir*round(x)-(dir<0?w-1:0);y=py0+round(y);
+  const end=min(W,x+w), bot=min(H,y+h);x=max(0,x);y=max(0,y);
+  if(x>=end||y>=bot)return;
+  const c=ink(k);
+  for(let yy=y;yy<bot;yy++) {
+    const j=yy*W+end,l=yy*W+x;
+    if(alpha>=1)pixels.fill(c,l,j);
+    else for(let i=l;i<j;i++)pixels[i]=mixi(pixels[i],c,alpha);
+  }
+}
+function span(x,y,r,k,a=1){ rect(x,y,r-x+1,1,k,a) }
+function col(x,y,r,k,a=1){ rect(x,y,1,r-y+1,k,a) }
+function line(x,y,u,v,k,a=1){
+  x=round(x);y=round(y);u=round(u);v=round(v);
+  const dx=abs(u-x),dy=-abs(v-y),sx=x<u?1:-1,sy=y<v?1:-1;
+  let error=dx+dy;
+  while(true){
+    dot(x,y,k,a);
+    if(x===u&&y===v)break;
+    const e=2*error;
+    if(e>=dy){error+=dy;x+=sx}
+    if(e<=dx){error+=dx;y+=sy}
+  }
+}
+function path(q,k,a=1){
+  for(let i=2;i<q.length;i+=2)line(q[i-2],q[i-1],q[i],q[i+1],k,a);
+}
+function poly(q,k,a=1){
+  let y0=1e6,y1=-1e6;
+  for(let i=1;i<q.length;i+=2){y0=min(y0,q[i]);y1=max(y1,q[i])}
+  const cross=[];
+  for(let y=ceil(y0);y<=y1;y++){
+    cross.length=0;
+    for(let j=q.length-2,i=0;i<q.length;j=i,i+=2){
+      let b=q[i+1],d=q[j+1];
+      if ((y>=b)!==(y>=d))cross.push(q[i]+(q[j]-q[i])*(y-b)/(d-b));
+    }
+    cross.sort((a,b)=>a-b);
+    for(let i=0;i<cross.length-1;i+=2)span(ceil(cross[i]),y,floor(cross[i+1]),k,a);
+  }
+  if(a===1){path(q,k);line(q[q.length-2],q[q.length-1],q[0],q[1],k)}
+}
+function oval(x,y,w,h,k,a=1){
+  if(h<=0)return span(x-w,y,x+w,k,a);
+  for(let j=-floor(h);j<=h;j++){
+    const r=floor((w+.25)*sqrt(1-j*j/((h+.15)*(h+.15))));
+    span(x-r,y+j,x+r,k,a);
+  }
+}
+function arc(x,y,rx,ry,start,end,k,a=1){
+  let n=max(1,ceil(max(rx,ry)*abs(end-start)*1.3));
+  let u=round(x+rx*cos(start)),v=round(y+ry*sin(start));
+  for (let i=1;i<=n;i++){
+    const t=lerp(start,end,i/n),X=round(x+rx*cos(t)),Y=round(y+ry*sin(t));
+    if(X!==u||Y!==v)line(u,v,X,Y,k,a);
+    u=X;v=Y;
+  }
+}
+const ring=(x,y,w,h,k,a=1)=>arc(x,y,w,h,0,TAU,k,a);
+function gem(x,y,w,h,k,a=1){poly([x-w,y,x,y-h,x+w,y,x,y+h],k,a)}
+function bevel(x,y,w,h,r,k,a=1) {
+  for(let j=0;j<h;j++){ const d=max(0,r-min(j,h-j-1));rect(x+d,y+j,w-d*2,1,k,a) }
+}
+function crossStar(x,y,r,k,a=1){
+  span(x-r,y,x+r,k,a);col(x,y-r-1,y+r+1,k,a);
+  if (r>=3) gem(x,y,2,2,k,a);
+}
+function light(x,y,rx,ry,k,strength=1){
+  if(strength<=0)return;
+  x=round(x)*dir+px0;y=round(y)+py0;rx=round(rx);ry=round(ry);
+  const c=ink(k), cr=c&255,cg=c>>8&255,cb=c>>16&255;
+  const x0=max(0,x-rx),x1=min(W-1,x+rx),s=1/(rx*rx),t=1/(ry*ry);
+  for(let j=max(0,y-ry);j<=min(H-1,y+ry);j++){
+    let d=1-(j-y)*(j-y)*t, idx=j*W+x0;
+    for(let i=x0;i<=x1;i++,idx++){
+      const v=d-(i-x)*(i-x)*s;
+      if (v<=0)continue;
+      const a=v*v*strength, p=pixels[idx];
+      pixels[idx]=rgb(min(255,(p&255)+cr*a),min(255,(p>>8&255)+cg*a),min(255,(p>>16&255)+cb*a));
+    }
+  }
+}
+function dither(x,y,w,h,k,f=.5){
+  const matrix=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+  for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)if(matrix[(j&3)*4+(i&3)]<f*16)dot(i,j,k);
+}
+function ramp(x,y,w,h,k,b,levels=16,a=1){
+  for(let j=0;j<h;j++)rect(x,y+j,w,1,blend(k,b,floor(j*levels/h)/(levels-1)),a)
+}
+const dark='130e22', plum='36213c', umber='673338', bronze='ac6036', brass='e5a456', sun='ffdd8e', cream='fff5c7';
+const ruby='ed2041', rose='ff6172', frost='c8efff', lilac='c8a6ff', skyBlue='87e4f1';
+const MINI={
+ '0':'75557','1':'26227','2':'71747','3':'71717','4':'55711','5':'74717','6':'74757','7':'71224','8':'75757','9':'75717',
+ '.':'00002','/':'11244','-':'00700','+':'02720',':':'02020','L':'44447','s':'34216','!':'22202','×':'05250',' ':'00000'
+};
+const BIG={
+ '0':[14,17,17,17,17,17,14],'1':[4,12,4,4,4,4,14],'2':[14,17,1,6,8,16,31],'3':[30,1,1,14,1,1,30],
+ '4':[2,6,10,18,31,2,2],'5':[31,16,16,30,1,17,14],'6':[6,8,16,30,17,17,14],'7':[31,1,2,4,4,8,8],
+ '8':[14,17,17,14,17,17,14],'9':[14,17,17,15,1,2,12],'.':[0,0,0,0,0,6,6],'+':[0,4,4,31,4,4,0],
+ '-':[0,0,0,31,0,0,0],'L':[16,16,16,16,16,16,31],'/':[1,1,2,4,8,16,16],'s':[0,0,15,16,14,1,30],
+ ' ':[0,0,0,0,0,0,0],'!':[4,4,4,4,4,0,4],':':[0,4,4,0,4,4,0]
+};
+function digits(s,x,y,k=cream,big=false,z=1,align=0,shadow=dark){
+  s=String(s);
+  const table=big?BIG:MINI,w=big?5:3,h=big?7:5;
+  const len=[...s].reduce((n,c)=>n+((c==='.'||c===':')?w-1:w+1),-1);
+  x=round(x-z*len*align);
+  for (const c of s) {
+    const g=table[c]||table[' '],small=(c==='.'||c===':');
+    const u=x-(small?z:0);
+    for (let p=shadow?1:0;p>=0;p--)for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+      if(g[j]&(1<<(w-i-1)))rect(u+i*z,y+j*z+p,z,z,p?shadow:k)
+    }
+    x+=((small?w-1:w+1)*z);
+  }
+}
+const letters=document.createElement('canvas');
+letters.width=1024;letters.height=48;
+const typeset=letters.getContext('2d',{willReadFrequently:true});
+const glyphs=new Map();
+function label(s,x,y,k=cream,size=12,align=.5,bold=false,shadow=dark,style='SimSun'){
+  let start=x, items=[], width=0;
+  for(const c of s){
+    const key=style+size+c+bold;
+    let cell=glyphs.get(key);
+    if (!cell){
+      const n=size+6;
+      typeset.clearRect(0,0,n,n);
+      typeset.font=(bold?'700 ':'400 ')+size+'px "'+style+'","Microsoft YaHei",sans-serif';
+      const adv=round(typeset.measureText(c).width);
+      typeset.textBaseline='top';typeset.fillStyle='white';
+      typeset.fillText(c,1,1);
+      const bits=typeset.getImageData(0,0,n,n).data,mask=[];
+      for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+        let a=bits[(j*n+i)*4+3]/255;
+        if(a>.1)mask.push([i-1,j-1,min(1,a*1.22)]);
+      }
+      cell={adv,mask};glyphs.set(key,cell);
+    }
+    items.push(cell);width+=cell.adv;
+  }
+  x=round(start-width*align);
+  for(const cell of items) {
+    if(shadow)for(const [i,j,a] of cell.mask)dot(x+i,y+j+1,shadow,a);
+    for(const [i,j,a] of cell.mask)dot(x+i,y+j,k,a);
+    x+=cell.adv;
+  }
+}

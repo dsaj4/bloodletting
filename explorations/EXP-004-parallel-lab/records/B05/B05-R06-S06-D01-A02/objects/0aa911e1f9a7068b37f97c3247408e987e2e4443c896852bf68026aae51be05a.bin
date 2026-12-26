@@ -1,0 +1,109 @@
+'use strict';
+
+// No samples or background track. Short filtered impulses form the
+// pumping loop, bone impacts, glass overtones and three warning pips.
+const sound=(()=>{
+    let ctx,master,grain;
+    function wake(){
+        try {
+            if(!ctx){
+                ctx=new AudioContext({latencyHint:'interactive'});
+                master=ctx.createGain();master.gain.value=.3;master.connect(ctx.destination);
+                grain=ctx.createBuffer(1,floor(ctx.sampleRate*.72),ctx.sampleRate);
+                const data=grain.getChannelData(0),random=rng(417);
+                for(let i=0;i<data.length;i++)data[i]=random()*2-1;
+            }
+            if(ctx.state==='suspended')ctx.resume().catch(()=>{});
+        }catch{ctx=null;}
+    }
+    function envelope(node,amp,len,wait=0) {
+        const t=ctx.currentTime+wait;
+        const a=ctx.createGain();
+        a.gain.setValueAtTime(.00001,t);
+        a.gain.exponentialRampToValueAtTime(amp,t+.005);
+        a.gain.exponentialRampToValueAtTime(.00001,t+len);
+        node.connect(a);a.connect(master);
+        return t;
+    }
+    function tone(start,end,amp,len,wait=0,type='sine') {
+        if(!ctx||document.hidden)return;
+        const n=ctx.createOscillator();n.type=type;
+        const t=envelope(n,amp,len,wait);
+        n.frequency.setValueAtTime(start,t);n.frequency.exponentialRampToValueAtTime(end,t+len*.72);
+        n.start(t);n.stop(t+len+.03);
+    }
+    function crunch(hz,amp,len,wait=0) {
+        if(!ctx||document.hidden)return;
+        const n=ctx.createBufferSource();n.buffer=grain;
+        const filter=ctx.createBiquadFilter();filter.type='bandpass';filter.Q.value=1.25;filter.frequency.value=hz;
+        n.connect(filter);
+        const t=envelope(filter,amp,len,wait);
+        n.start(t);n.stop(t+len+.03);
+    }
+    function ready(c) {
+        if(c==='hammer')return;
+        const v=c==='guard'?523:c==='bell'?784:659;
+        tone(v,v*.992,.095,.41);tone(v*2.52,v*2.49,.035,.29,.022);
+        crunch(5700,.065,.05);
+    }
+    function heartbeat(){
+        tone(110,44,.41,.21);
+        tone(93,45,.31,.25,.165);
+        crunch(133,.18,.25,.13);
+    }
+    function ping(freq) {
+        tone(freq,freq*.98,.11,.14,0,'triangle');
+        tone(freq*1.8,freq*1.78,.024,.1);
+    }
+    function start(){
+        wake();
+        crunch(1500,.32,.19);
+        tone(77,144,.37,.29);
+        tone(520,660,.07,.34,.08);
+    }
+    function tap(){
+        tone(252,175,.11,.105);crunch(2400,.1,.07);
+    }
+    function announcements(b,oldTick,oldIndex) {
+        if(!ctx||b.tick-oldTick>100)return;
+        if(floor(b.tick/HZ*1.16)!==floor(oldTick/HZ*1.16))heartbeat();
+        if(b.warnEnd&&!b.finish) {
+            if(b.warnEnd-oldTick>114&&b.warnEnd-b.tick<=114)ping(741);
+            if(b.warnEnd-oldTick>55&&b.warnEnd-b.tick<=55)ping(880);
+        }
+        for(let i=oldIndex;i<b.history.length;i++){
+            const e=b.history[i];
+            if(e.type==='warning')ping(622);
+            if(e.type==='ready')ready(e.cup);
+            if(e.type==='release'&&!e.spent) {
+                crunch(350,.38,.32,.073);
+                tone(330,105,.17,.21,.09);
+                tone(430,230,.11,.11,.19);
+            }
+            if(e.type==='shield') {
+                for(let j=0;j<3;j++)tone(330*1.5**j,356*1.5**j,.13,.42,j*.05);
+                crunch(1960,.29,.46);
+            }
+            if(e.type==='strike'){
+                if(e.cup==='hammer'){
+                    tone(177,38,.85,.65);crunch(550,.6,.33);crunch(1600,.31,.15);
+                    if(e.blocked)tone(1540,1080,.14,.39,.04,'triangle');
+                }else if(e.cup==='blade'){
+                    tone(1410,330,.07,.28,0,'triangle');crunch(3120,.43,.29);
+                    tone(175,56,.41,.39,.033);
+                }
+            }
+            if(e.type==='quake') {
+                tone(125,38,.62,.7);crunch(1120,.36,.36);
+                tone(718,681,.12,.71);tone(1117,1088,.085,.69,.01);
+                tone(1850,1440,.08,.23,.07);tone(915,830,.08,.31,.12);
+            }
+            if(e.type==='finish'){
+                const tune=e.win?[261,329,392,523]:[220,164,110,65];
+                tune.forEach((f,i)=>tone(f,f*.99,.19,.93,.26+.11*i,'triangle'));
+            }
+        }
+    }
+    return {start,announcements,tap};
+})();
+

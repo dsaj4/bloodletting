@@ -1,0 +1,181 @@
+'use strict';
+const icons=[],backs=[],fronts=[],basins=[];
+function shieldIcon(){
+  const field='M0 -43 C-9 -35 -22 -33 -38 -32 C-39 1 -34 25 0 44 C34 25 39 1 38 -32 Q11 -34 0 -43Z';
+  line(field,'#07151e',8);line(field,'#f5e4ac',4.8);
+  paint(field,lin(-41,-44,28,33,'#9a7746','#fbdf95','#85502d','#473439','#fdf1bb','#aa7845'),'#543329',2);
+  let inner='M0 -34 Q-15 -25 -32 -26 C-31 0 -26 19 0 35 C26 19 30 0 32 -26 Q15 -25 0 -34Z';
+  paint(inner,lin(-27,-23,29,28,'#f5fffd','#b5effb','#577da4','#375472','#97e6f4'),'#49323c',2.2);
+  paint('M0 -33 Q12 -26 31 -25 C29 -2 27 15 0 34Z',lin(19,-26,5,32,'#eaffff','#a2e4ec','#779fbf','#e9fffb'));
+  paint('M-31 -25 Q-29 17 0 34 L-18 -4Z','#fcffead6');
+  paint('M31 -25 Q28 17 0 34 L19 -3Z','#83d4f469');
+  line(inner,'#ffffdd',2.1);
+  const cross='M0 -38L6 -12 L29 -9 L6 -4 L0 32L-6 -4 L-29 -9 L-6 -12Z';
+  paint(cross,lin(-18,-7,18,-7,'#eed38c','#9a5b28','#ffe9a1','#9a5e34','#e5bd6c'),'#67452d',1.3);
+  diamond(0,-8,6,12,'#e2ffff','#fbf4c3',2);
+  diamond(0,-8,3.4,7,'#6394b7');
+  for(let s of [-1,1]){pearl(s*33,-28,2);seg(s*2,-37,s*17,-31,'#fff4cb',1.8)}
+  shine(-28,-25,6,'#ffffff')
+}
+function swordIcon(){
+  mat(0,0,()=>{
+    let blade='M0 -55 L15 -26 L11 4 L15 10 L7 19 H-7 L-15 10 L-11 4 L-15 -26Z';
+    line(blade,'#251023',5);
+    paint(blade,lin(-15,0,15,0,'#f5ab83','#fff6bf','#fffafa','#eda677','#590d22','#ce6242','#fff2b2'),'#fff0b0',1.9);
+    paint('M0 -48L9 -21L2 13 L-1 15 L-7 -24Z',lin(-5,0,8,0,'#851121','#ff3222','#ce0c23','#3b0920'),'#781526',1);
+    paint('M0 -48 L-3 -22L-1 12L0 -6Z','#ffeb9d');
+    line('M-10 -27 L-8 2M-8 6L-11 9','#fff9e5',2.1);
+    box(-5,15,10,32,2,gradBronze(-5,0,5,0),'#240e16',2);
+    for(let i=0;i<4;i++)seg(-5,28+i*5,5,24+i*5,'#f8c77c',1.4);
+    let hilt='M-30 7 L-24 8 L-13 16 L-1 12 L13 16 L25 7 L31 5 Q26 27 9 23 L0 28 L-9 23 Q-26 26 -30 7Z';
+    paint(hilt,lin(0,9,0,27,'#fdf1a4','#9a5731','#f1bf67','#784026'),'#20101d',3);
+    line(hilt,'#ffd896',1.06);
+    gem(0,17,7,9,'#ff271b');gem(0,48,5,6,'#ff8a29',2);
+    shine(-12,-25,7)
+  },.98,.98,.56)
+}
+function bellIcon(){
+  both(()=>{
+    line('M32 -20 Q46 -11 37 4','#361939',6);
+    line('M32 -20 Q46 -11 37 4','#f1ceff',2.3);
+    line('M36 -30 Q52 -17 47 0','#fca6ff',2.2)
+  });
+  mat(0,0,()=>{
+    dot(0,-33,9,'#412138','#170d1f',6);
+    dot(0,-33,8,null,'#ffc67a',4);
+    let b='M-35 19 Q-24 11 -23 -2 Q-21 -28 0 -28 Q21 -28 23 -2 Q24 11 35 19 Q37 24 28 27 Q-34 37 -35 19Z';
+    line(b,'#1e112a',6);
+    paint(b,lin(-30,0,32,0,'#7e482a','#f5d681','#ffebad','#c77c40','#874327','#704029','#fdeaa2'),'#ffd990',1.5);
+    paint('M-21 0 Q0 -7 21 0 L26 11 Q3 6 -26 11Z',lin(-23,2,23,2,'#8a4d98','#d598ef','#863ca1','#3e1558'),'#57222d',1.6);
+    arc(0,2,22,3.61,5.57,'#ffe8ad',2);
+    for(let i=0;i<5;i++)diamond((i-2)*9,3+(i-2)**2*.65,2.9,3.4,'#ffdc88');
+    oval(0,23,34,8,'#60312b','#1c0e22',3);
+    oval(0,23,34,8,'#4d1830','#ffd18a',2.1);
+    oval(0,22,27,5,'#211027');
+    seg(1,23,7,34,'#ebc776',4.4);
+    dot(7,33,9,rad(5,28,13,'#fffbe2','#e1b76b','#833f28'),'#281129',2);
+    gem(0,1,6,9,'#d276ff');
+    shine(-15,-16,6);
+    line('M7 -25L3 -17L9 -16L7 -10','#673328',1.9)
+  },1,1,-.32)
+}
+function boneIcon(){
+  // A massive ossuary hammer head with a carved beast mask.
+  const bone=lin(-46,-58,37,-14,'#a5794c','#fff6c6','#f1dec0','#b48a65','#fff0cb','#ae8568');
+  mat(0,1,()=>{
+    let haft='M-7 -43 L-8 59 Q-22 65 -14 78 Q-10 86 -2 81 Q8 89 15 79 Q20 65 8 60 L8 -43Z';
+    paint(haft,lin(-15,0,15,0,'#756056','#edcf96','#fff6c8','#b28866','#6e4d42','#e3ba80'),'#2b1321',4);
+    box(-11,5,22,53,4,lin(-10,0,11,0,'#1f1321','#a15036','#431927','#34202a'),'#3c1b22',2);
+    for(let i=0;i<6;i++){
+      seg(-10,13+i*8,10,7+i*8,'#170d1a',4.45);
+      seg(-10,12+i*8,10,6+i*8,lin(-11,0,11,0,'#85613d','#ffe0a2','#825330'),2.3)
+    }
+    railMetal(-17,-1,34,13);
+    railMetal(-15,52,30,11);
+    gem(0,73,5,7,'#ff351c');
+    const hd='M-49 -65 L-36 -73 L-20 -65 L23 -64 L38 -72 L48 -66 L47 -26 L37 -17 L21 -23 L-23 -23 L-38 -17 L-50 -25Z';
+    paint(hd,bone,'#221221',4.8);
+    both(()=>{
+      let f='M22 -63 L31 -77 L46 -77 L52 -66 L52 -26 L44 -14 L33 -15 L21 -24Z';
+      paint(f,lin(39,-78,42,-15,'#bc9b7d','#ffefc2','#ead1a4','#78614f','#e3bd85','#8a6550'),'#2d1821',3.3);
+      paint('M45 -73 L50 -64 L50 -27 L43 -17 L41 -38Z','#fff2c9');
+      line('M29 -74 L28 -26 L36 -17','#523b35',2);
+      line('M42 -63L36 -54 L42 -50L38 -42M37 -53 L30 -56','#704332',1.6);
+      line('M47 -58L47 -43 M42 -71L37 -71','#fffbe5',2.2);
+      pearl(34,-32,3.3)
+    });
+    let ring='M-21 -69 L0 -81 L21 -69 L24 -21 L0 -11 L-24 -21Z';
+    paint(ring,gradBronze(-23,0,23,0),'#281627',3.2);
+    line(ring,'#fed27c',1.5);
+    both(()=>{
+      let horn='M7 -56 Q29 -56 40 -89 C37 -59 36 -45 13 -36Z';
+      paint(horn,bone,'#33202a',2);
+      line('M19 -46 Q34 -55 37 -74','#775445',1.5)
+    });
+    const skull='M0 -67 Q22 -69 23 -49 Q25 -39 15 -32 L9 -10 L0 -5 L-9 -10 L-15 -32 Q-26 -39 -22 -53 Q-20 -68 0 -67Z';
+    paint(skull,lin(-21,-59,18,-19,'#e9cc9c','#fff3cf','#e3c18a','#b3936a','#f8d695'),'#2b1421',2.7);
+    both(()=>{
+      paint('M5 -39 Q9 -49 19 -49 Q20 -35 8 -32Z','#372125','#825535',.9);
+      paint('M9 -36 L16 -45 L12 -37Z','#ff2919');
+      line('M14 -29L9 -28L6 -17 M6 -12L3 -9','#764a39',1.45)
+    });
+    diamond(0,-14,2.5,6,'#412227');gem(0,-55,5.9,8,'#ff2a1c');
+    shine(-37,-69,7);shine(-5,-58,4)
+  },.91,1,.077)
+}
+function shapeCup(i,offset=0){
+  let a=i===3?121:58,b=offset,h=i===3?102:41;
+  const d='M-55 '+(-a+3)+' Q0 '+(-a-8)+' 55 '+(-a+3)+' L53 '+(h-16)+' Q51 '+(h+11)+' 13 '+(h+15)+' L0 '+(h+19)+' L-13 '+(h+15)+'Q-51 '+(h+11)+' -53 '+(h-16)+'Z';
+  if(!offset)return P(d);
+  let p=new Path2D();p.addPath(P(d),new DOMMatrix().scale((55-b)/55,(a-b)/a));return p
+}
+function vesselBack(i){
+  const a=i===3?121:58,b=i===3?102:41;
+  let p=shapeCup(i);
+  shadow('#020414',18,0,12);
+  paint(p,lin(-55,0,55,0,'#8297a4','#1c2434','#282136','#1d2332','#435066'),'#080919',6);
+  unshadow();
+  clip(p,()=>{
+    rect(-55,-a,110,2*a,lin(0,-a,0,b,'#0406178c',i===2?'#672b8057':'#21223b3c','#06071687'));
+    glow(0,-a,64,45,'#75bfc2',.31);
+    both(()=>{
+      paint('M-53 '+(-a+10)+' L-30 '+(-a+12)+'L-53 '+b+'Z','#79c3ce46');
+      seg(-44,-a+6,-43,b-8,'#b8deff35',2.4)
+    });
+  });
+  oval(0,-a+3,57,8,'#180f20','#93adb7',3)
+}
+function vesselFront(i){
+  const a=i===3?121:58,b=i===3?102:41,col=PAL[i];
+  let p=shapeCup(i),cool=i===0;
+  line(p,lin(-51,-a,50,b,'#d3ffff','#747887','#eff3dd','#8d7695','#fff6d7'),2.5);
+  clip(p,()=>{
+    both(()=>{
+      rect(37,-a,18,a+b+19,lin(37,0,55,0,'#bdeefa0a','#dcfcff54','#b1d2e614','#fffce4aa','#50527381'));
+      seg(49,-a+13,48,b-13,lin(0,-a,0,b,'#bfd4eeaa','#ffffff22','#fdedf9ac'),1.8);
+      seg(44,-a+13,41,-a+44,'#f4ffffa4',2)
+    });
+    paint('M-43 '+(-a+4)+'L28 '+(-a+3)+'L-48 '+(-a+43)+'Z','#ecfbff1c');
+    line('M-47 '+(b-9)+'Q-41 '+(b+7)+' -19 '+(b+7),'#fff3d4aa',2)
+  });
+  both(()=>{
+    // Wide catch and a curved overflow lip to either side.
+    mat(0,-a+3,()=>{
+      let sh='M39 -3Q59 2 78 -9 Q72 7 56 13 L48 29 L42 15Z';
+      paint(sh,gradBronze(56,-11,65,22,cool),'#170e17',2.5);
+      line(sh,'#ffde9c',1);
+      line('M46 8Q55 8 69 0','#25202a',2);
+      pearl(53,8,4);
+    });
+    mat(0,b,()=>{
+      let sh='M5 11 Q43 5 54 -22 Q62 -18 49 4 Q34 17 7 19Z';
+      paint(sh,gradBronze(27,-16,36,17,cool),'#191021',2.7);
+      line(sh,'#fdcc89',1.3);
+      paint('M12 17Q38 14 48 4 Q39 21 13 22Z',gradBronze(25,10,26,25),'#190f1d',1.9);
+      seg(20,13,32,9,'#fff7c4',1.1);
+      pearl(44,3,3)
+    });
+    if(i===3)mat(54,0,()=>{
+      for(let y of [-65,0,66]){
+        box(-5,y-16,9,32,2,gradBronze(-4,0,4,0),'#130e1d',2);
+        gem(0,y,4,8,'#de5921')
+      }
+    });
+  });
+  let rim='M-61 '+(-a+1)+' Q0 '+(-a+12)+' 61 '+(-a+1);
+  line(rim,'#23172a',12);
+  line(rim,gradBronze(-32,-a-5,-30,-a+12,cool),9);
+  line(rim,'#ffe09b',1.3);
+  mat(0,-2.5,()=>line(rim,'#fffae1',1.3));
+  gem(0,b+14,8,12,col,i===3?2:1);
+  shine(-44,-a+5,6,'#fff8db')
+}
+function makeVessels(){
+  for(let i=0;i<4;i++){
+    let h=i===3?294:172;
+    backs.push(sprite(180,h,()=>{vesselBack(i);grain(8,4)},1.35));
+    fronts.push(sprite(180,h,()=>{vesselFront(i);grain(13,4,28)},1.5));
+    basins.push(shapeCup(i,5));
+    icons.push(sprite(146,h,()=>{[shieldIcon,swordIcon,bellIcon,boneIcon][i]();grain(13,8,16+i)},1.7))
+  }
+}

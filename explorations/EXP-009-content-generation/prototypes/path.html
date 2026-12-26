@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>岔路口的 0.05 秒 · Bloodletting</title>
+<style>
+:root{color-scheme:dark;--gold:#f2ca85;--faded:#d1c0aa;--ink:#fff1d9;--water:#9cdece;--line:#c897604e}
+*{box-sizing:border-box}body{margin:0;background:#120f13;color:var(--ink);font:16px/1.7 'Microsoft YaHei',sans-serif}
+body:before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(102deg,#0f1016e6,#21141797,#160e14ec),url(../../../prototypes/first-playable/assets/valley.png) center/cover}
+main{max-width:1010px;padding:24px;margin:auto}header,footer,.flex{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+header,footer{font-size:14px;color:var(--faded)}header{border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:22px}.logo{font:700 17px Georgia;letter-spacing:4px;color:var(--gold)}
+h1,h2,h3,.name{margin:0;font-family:'STSong','SimSun',serif;line-height:1.4}h1{font-size:clamp(26px,4.5vw,40px);letter-spacing:2px}h2{font-size:22px}h3{font-size:19px}
+b,.name,summary{color:var(--gold)}p{margin:8px 0 12px}small,.small{font-size:14px;color:var(--faded)}
+button,select{font:inherit;padding:9px 15px;color:var(--ink);background:#271c1c;border:1px solid #b79360a1;border-radius:3px;cursor:pointer}
+button:hover,button.on,button[aria-pressed=true]{background:#4a3127;border-color:var(--gold)}
+:focus-visible{outline:2px solid #f8d18e;outline-offset:3px}
+#step{color:var(--gold);font-size:14px;letter-spacing:2px;margin:0 0 6px}.pill{display:inline-block;padding:8px 13px;background:#161418df;border-left:3px solid #da765e}
+.pill strong{font:27px Georgia;color:#ffac8f}.panel,.tile,.card{border:1px solid var(--line);background:#17161bf0;padding:16px 20px;border-radius:3px;margin:14px 0}
+#start{display:flex;align-items:center;flex-wrap:wrap;gap:10px}select{max-width:100%;min-width:0}.cards,.routes{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.card,.tile{margin:0;text-align:left;display:flex;flex-direction:column;gap:6px;padding:16px 18px;border-color:#967951;background:radial-gradient(ellipse at 50% 0,#51372bce,#21191beF 72%)}
+.card{align-items:center}.name{font-size:21px;font-weight:bold}.card canvas{mix-blend-mode:screen;width:100%;height:118px;object-fit:contain}
+.card .desc,.tile span{flex:1;font-size:15px}.cta{display:block;width:100%;padding-top:9px;margin-top:6px;text-align:center;border-top:1px solid var(--line);font-size:15px;color:var(--gold)}
+.tile b{color:var(--water)}.routes .tile:nth-child(3) b{color:#ffac8f}footer{border-top:1px solid var(--line);padding-top:12px;margin-top:20px}
+#back,#reset,header select{font-size:14px;padding:5px 11px}
+.box{border-left:3px solid var(--gold);background:#241d20de;padding:12px 17px;margin:12px 0}.body{margin-top:16px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{font-size:15px;padding:8px 4px;border-bottom:1px solid var(--line);text-align:center}
+th:first-child,td:first-child{text-align:left}th{font-weight:400;color:var(--faded)}tr.focus{background:#274337;color:var(--water)}
+.link{padding:4px 8px;font-size:15px;text-align:left;width:100%}.total{font:26px Georgia;color:var(--water)}#hint{font-size:14px;color:var(--faded)}
+#spend{display:flex;align-items:center;flex-wrap:wrap;gap:8px}#spend button{padding:5px 12px}.line{color:var(--water)}
+details{margin:14px 0}summary{cursor:pointer}#trace{font-size:15px}#trace p{margin:4px 0}#trace strong{color:var(--gold)}[hidden]{display:none!important}
+@media(max-width:700px){main{padding:13px 12px}.logo{font-size:14px;letter-spacing:2px}body{font-size:15px}header{gap:5px;margin-bottom:12px}.flex{gap:6px}.panel{padding:11px 12px}
+.cards,.routes{grid-template-columns:1fr;gap:9px}.card{display:grid;grid-template-columns:66px 1fr;gap:3px 10px;padding:10px 13px}.card canvas{grid-row:1/5;width:66px;height:90px}
+.name{font-size:18px}.card .desc{font-size:14px}.cta{border:0;margin:0;padding:0;text-align:left;font-size:14px}.tile{padding:12px;gap:3px}#start{gap:6px}
+.pill{padding:3px 9px}.pill strong{font-size:23px}td,th{padding:6px 2px;font-size:14px}.link{font-size:14px;padding:4px 5px}.box{padding:10px;font-size:14px}
+#trace,#hint,footer{font-size:13px}.total{font-size:22px}#spend button{font-size:14px;padding:5px 8px}
+}
+</style>
+</head>
+<body>
+<main>
+<header><span class="logo">BLOODLETTING</span>
+<label>演练局面　<select id="scene"><option value="345">甲 · 345</option><option value="12059">乙 · 12059</option></select></label></header>
+<div id="step"></div>
+<div class="flex"><h1 id="title" tabindex="-1"></h1><div class="pill">回充后　<strong>33.1</strong> / 60 L　·　22 凝血</div></div>
+<section id="loot">
+<p>刚打赢第一座巨坝。你有一把骨锤、初始盾、一只穿盾血刃，仓里还有一只没改过的血刃。</p>
+<div class="panel">
+<div id="start"><label for="intent">看奖前，先记下想走的路</label>
+<select id="intent"><option value="original">5B 快攻 → 6C 工坊</option><option value="early">5A 工坊 → 6A 遭遇</option><option value="hunt">5A 工坊 → 6B 精英</option></select>
+<button id="open">揭开奖励　›</button></div>
+<div class="small">5B 已知是快攻割裂，6B 是高防圣坝。6A 还有三层，敌情未明。所有路最后都到养血亭和重炮关底。</div>
+</div>
+<div id="sealed" class="box">先保本幕通关。若你还想让关底来不及开炮，或愿意多打一场精英，带着这个打算去选。</div>
+<div id="unsealed" hidden><div id="cards" class="cards"></div>
+<div class="flex body"><button id="pass">直接放弃，得 5 凝血</button><small>三件都可熔得 6 凝血。按熟手知道价格处理。</small></div></div>
+</section>
+<section id="fork" hidden>
+<p id="info"></p><div class="panel">你站在 4A 圣所。现在看清了，<b>6A 和 5B 都是快攻割裂</b>。双瓣裂心没有额外加固。走进 5A 前还看不到货架。</div>
+<div class="routes" id="routes">
+<button class="tile" data-road="original"><b>5B　→　6C</b><h2>先过快攻</h2><span>加心血上限。先用初始盾接锤，过了快攻再把其余物品熔掉，专精骨锤。</span><div class="cta">走这条路　›</div></button>
+<button class="tile" data-road="early"><b>5A　→　6A</b><h2>先买，再过快攻</h2><span>换双瓣裂心，剩 27 L。保留穿盾血刃，先用奖励接锤对付快攻。</span><div class="cta">走这条路　›</div></button>
+<button class="tile" data-road="hunt"><b>5A　→　6B</b><h2>再打一座巨坝</h2><span>同样换心和购物。多打一场精英，赢下可再加固 6 L。护盾退去再出手。</span><div class="cta">走这条路　›</div></button>
+</div>
+<div class="box" id="budget"></div>
+</section>
+<section hidden id="out">
+<div class="flex body"><span id="chosen"></span><button id="reset">从头再选</button></div>
+<div class="panel">
+<div id="spend">5A 两条主路线，骨锤精修
+<button data-lim="4">4 次</button><button data-lim="5">5 次</button><button data-lim="6">6 次</button></div>
+<p id="hint">每行 64 组。炮前指通关且关底主炮未开，已包含在通关内。精英列只计第二座巨坝。点路线查看出手。</p>
+<table><thead><tr><th>路线与整备</th><th>通关</th><th>炮前</th><th>精英</th></tr></thead><tbody id="menu"></tbody></table>
+<div id="recap" aria-live="polite"></div>
+<details><summary>如果允许买回獠牙、临时重摆呢？</summary><div id="recover"></div></details>
+</div>
+</section>
+<footer><span>本地原型　·　特选低血局　·　操作组数不代表玩家胜率</span><button id="back" hidden>重看这份奖励</button></footer>
+</main>
+<script src="path-data.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const art=new Image();
+const names={0:'放弃',8:'嗜血獠牙杯',9:'破甲骨锥皿',11:'血壁琥珀杯',12:'深渊骨爪'};
+const cards={
+  8:[[606,273,186,243],'创击 2。按全炉实伤的 50% 回心，至多为炉容量的 90%。'],
+  9:[[834,290,282,218],'创击 3。整炉创击穿过护盾，直达敌心。'],
+  11:[[64,538,173,246],'护盾 2。再获得等同整炉容量的护盾。'],
+  12:[[312,527,208,262],'创击 2。浸没抽满时改为创击 3，并额外强灌 3 L。']
+};
+const labels={original:'5B → 6C',early:'5A → 6A',hunt:'5A → 6B',stay:'5B 用后卖',three:'5A 熔奖打精英',oldBase:'5A 原心打精英'};
+const headings=[['3B　·　精英战后','下一站，先战还是先买？'],['4A　·　圣所','你还想走原来的路吗？'],['行程复盘　·　同一件奖励','哪一次改动帮到了你？']];
+let selected=8,mode='early',lim=6,intent='original',actual='original';
+function screen(i){
+  ['loot','fork','out'].forEach((id,j)=>$(id).hidden=i!==j);
+  $('back').hidden=!i;
+  [$('step').textContent,$('title').textContent]=headings[i];window.scrollTo(0,0);
+}
+function restart(){
+  $('intent').disabled=false;$('open').hidden=false;$('unsealed').hidden=true;$('sealed').hidden=false;
+  $('out').querySelector('details').open=false;lim=6;screen(0);
+}
+function unseal(){
+  intent=$('intent').value;$('intent').disabled=true;$('open').hidden=true;$('sealed').hidden=true;$('unsealed').hidden=false;
+  $('cards').replaceChildren();
+  for(const n of [$('scene').value==='345'?8:9,12,11]){
+    const [rect,desc]=cards[n],b=document.createElement('button');
+    b.className='card';b.dataset.n=n;
+    b.innerHTML='<canvas aria-hidden="true"></canvas><span class="name">'+names[n]+'</span><small>4 L　·　单格</small><span class="desc">'+desc+'</span><span class="cta">取走此件　›</span>';
+    const c=b.querySelector('canvas');c.width=rect[2];c.height=rect[3];
+    const draw=()=>c.getContext('2d').drawImage(art,...rect,0,0,c.width,c.height);
+    if(art.naturalWidth)draw();else art.addEventListener('load',draw,{once:true});
+    b.onclick=()=>choose(n);$('cards').append(b);
+  }
+}
+art.src='../../../prototypes/first-playable/assets/vessels.png';
+function choose(n){
+  selected=n;lim=6;screen(1);
+  $('info').textContent='原定 '+labels[intent]+'　·　'+(n?'拿了'+names[n]:'放弃奖励');
+  $('budget').innerHTML='去 5A 可回收旧心 8 凝血，熔盾和备用血刃再得 8。共 <b>'+(n?38:43)+'</b> 凝血。先精修 6 次，复盘可改为 4 或 5 次。'+
+    (n?'奖励先接锤，关底换穿盾血刃。':'你已放弃新件。两场都用穿盾血刃接锤。')+' 三条路在 7A 都再精修一次。';
+}
+function review(){
+  screen(2);
+  const d=replay[$('scene').value][selected];
+  $('chosen').textContent=names[selected]+'　·　原定 '+labels[intent]+'　·　实选 '+labels[actual];
+  document.querySelectorAll('[data-lim]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.lim)===lim)));
+  const rows=['original','early','hunt',...(selected?['stay']:[]),'three','oldBase'];
+  $('menu').replaceChildren();
+  for(const k of rows){
+    const idx=k==='early'||k==='hunt'?k+lim:k;
+    const row=document.createElement('tr');
+    row.classList.toggle('focus',k===mode);
+    const text=!selected&&k==='three'?'5A 三件合炉':labels[k];
+    row.innerHTML='<td><button class="link" data-key="'+k+'">'+text+'</button></td>'+d[idx].s.map(x=>'<td>'+x+'</td>').join('');
+    row.querySelector('button').onclick=()=>{mode=k;reviewInPlace()};$('menu').append(row);
+  }
+  const isShop=['early','hunt'].includes(mode),v=d[isShop?mode+lim:mode];
+  const notes={
+    original:'5B 先用初始盾接锤，6C 把骨锤以外的器物全熔掉。即使放弃 3B，也能凑够 9 次精修。',
+    stay:'改用新件接锤过快攻。活到 6C 就把它和旧件一起熔掉。',
+    early:'双瓣裂心。6A 先扛快攻，关底血刃接锤。',
+    hunt:'双瓣裂心。6B 等盾退去再出手，关底血刃接锤。',
+    three:'双瓣裂心。拿到新件就熔解，再卖备用刃，初始盾、锤和穿盾刃连在底排。这里精修 7 次需 42 凝血。',
+    oldBase:'保留常搏凡心。若有新件就熔解，再熔盾和备用刃，穿盾刃接锤连打两战。'
+  };
+  let lesson=notes[mode];
+  if(isShop&&selected===8&&mode==='early'){
+    lesson+=lim===6?' 第 5.1 秒打出 22，敌心落到 19.76，第二把刃立即启动。你在第 8.433 秒出局，下一次出手机会在 8.483 秒。试试只精修 4 次。':
+      ' 这次第一锤后，敌心仍高于 20，第二把刃晚些启动。你能在第 8.483 秒出手。';
+  }
+  if(isShop&&selected===11)lesson+=mode==='early'?' 第一次合炉的盾挡了两次 5 点攻击，足够扛到第二锤。':' 盾能挡下 7 点创击，心血仍在流出。第 11.25 秒流尽。';
+  if(mode==='hunt'&&selected===8)lesson+=' 前两次出手各回 10 L，争取到了等盾消退的时间。';
+  const title=v.end==='zero'?'炮前通关':v.end==='win'?'开炮后通关':v.end+' 败退';
+  const shots=v.shots.map(([side,t,hit,block,heal])=>'<p><strong>'+t.toFixed(3)+' 秒</strong>　'+(side?'对手':'我方')+'创击 '+hit+(block?'　被盾挡 '+block:'')+(heal?'　回心 '+heal:'')+'</p>').join('');
+  $('recap').innerHTML='<div class="box"><b>'+(!selected&&mode==='three'?'5A 三件合炉':labels[mode])+'</b>　'+lesson+
+    (v.g===null?'':'<div class="small">代表局工坊预算 '+v.g+' 凝血　·　精修后余 '+v.left+' 凝血</div>')+'</div>'+
+    '<div class="flex"><h3>第 42 组操作　·　'+v.mid+'</h3><span class="line">'+title+'</span></div>'+
+    '<div id="trace">'+shots+'<p>'+v.mid+' 结束于 '+v.time+' 秒，余 '+v.hp+' L。这里只列这一战的出手。</p></div>';
+  $('recover').textContent='选择新件后马上熔解，或直接放弃。换双瓣裂心，到 5A 最多刷新两次找獠牙。这两个种子都没找到，改用穿盾血刃打精英，通关 '+d.recover.s[0]+' / 64。也可保留原心，见上表最后一行。不能提前知道货架。';
+}
+function reviewInPlace(){
+  const y=window.scrollY;
+  review();window.scrollTo(0,y);
+}
+for(const b of document.querySelectorAll('[data-road]'))b.onclick=()=>{mode=actual=b.dataset.road;review()};
+for(const b of document.querySelectorAll('[data-lim]'))b.onclick=()=>{lim=Number(b.dataset.lim);if(!['hunt','early'].includes(mode))mode='early';reviewInPlace()};
+$('scene').onchange=restart;$('open').onclick=unseal;$('pass').onclick=()=>choose(0);
+$('reset').onclick=restart;$('back').onclick=()=>{screen(0);unseal()};
+restart();
+</script>
+</body>
+</html>

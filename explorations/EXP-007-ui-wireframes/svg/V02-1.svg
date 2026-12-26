@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" stroke-linecap="round" stroke-linejoin="round" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" role="img" aria-label="换掉场所，保留自己的队列 · 看路线">
+<title>换掉场所，保留自己的队列 · 看路线</title>
+<rect x="0" y="0" width="960" height="540" rx="0" fill="#191919" />
+<g id="柜架与备瓶" >
+<rect x="0" y="0" width="395" height="540" rx="3" fill="#262626" stroke="#737373" stroke-width="1" />
+<rect x="18" y="13" width="367" height="46" rx="0" fill="#525252" />
+<text x="202" y="36" font-size="18" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#dedede" >我方队列</text>
+<rect x="22" y="79" width="365" height="109" rx="2" fill="#343434" stroke="#737373" stroke-width="1" />
+<rect x="22" y="185" width="365" height="10" rx="0" fill="#737373" />
+<path d="M43 132L361 132" fill="none" stroke="#525252" stroke-width="1" />
+<ellipse cx="203" cy="133" rx="10" ry="10" fill="#262626" stroke="#737373" stroke-width="1" />
+<rect x="22" y="199" width="365" height="109" rx="2" fill="#343434" stroke="#737373" stroke-width="1" />
+<rect x="22" y="305" width="365" height="10" rx="0" fill="#737373" />
+<path d="M43 252L361 252" fill="none" stroke="#525252" stroke-width="1" />
+<ellipse cx="203" cy="253" rx="10" ry="10" fill="#262626" stroke="#737373" stroke-width="1" />
+<rect x="22" y="319" width="365" height="109" rx="2" fill="#343434" stroke="#737373" stroke-width="1" />
+<rect x="22" y="425" width="365" height="10" rx="0" fill="#737373" />
+<ellipse cx="59" cy="362" rx="27" ry="27" fill="#191919" stroke="#737373" stroke-width="1" />
+<ellipse cx="59" cy="350.36" rx="8.96" ry="8.96" fill="#bdbdbd" />
+<path d="M41.72 381.08q0 -20.48 17.28 -20.48t17.28 20.48Z" fill="#bdbdbd" />
+<text x="60" y="406" font-size="14" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#bdbdbd" >03</text>
+<path d="M120 413V355.28L131.34 346.7V335H150.66V346.7L162 355.28V413Z" fill="#525252" stroke="#bdbdbd" stroke-width="1.5" />
+<rect x="129.66" y="333" width="22.68" height="6" rx="2" fill="#989898" />
+<path d="M141 372.56l9.24 9.24 -9.24 9.24 -9.24 -9.24Z" fill="#bdbdbd" />
+<rect x="114" y="358.4" width="11" height="28.08" rx="1" fill="#dedede" />
+<path d="M186 413V355.28L197.34 346.7V335H216.66V346.7L228 355.28V413Z" fill="#525252" stroke="#bdbdbd" stroke-width="1.5" />
+<rect x="195.66" y="333" width="22.68" height="6" rx="2" fill="#989898" />
+<path d="M207 372.56l9.24 9.24 -9.24 9.24 -9.24 -9.24Z" fill="#bdbdbd" />
+<rect x="180" y="358.4" width="11" height="28.08" rx="1" fill="#dedede" />
+<path d="M252 413V355.28L263.34 346.7V335H282.66V346.7L294 355.28V413Z" fill="#525252" stroke="#bdbdbd" stroke-width="1.5" />
+<rect x="261.66" y="333" width="22.68" height="6" rx="2" fill="#989898" />
+<path d="M273 372.56l9.24 9.24 -9.24 9.24 -9.24 -9.24Z" fill="#bdbdbd" />
+<rect x="246" y="358.4" width="11" height="28.08" rx="1" fill="#dedede" />
+<path d="M318 413V355.28L329.34 346.7V335H348.66V346.7L360 355.28V413Z" fill="#525252" stroke="#bdbdbd" stroke-width="1.5" />
+<rect x="327.66" y="333" width="22.68" height="6" rx="2" fill="#989898" />
+<path d="M339 372.56l9.24 9.24 -9.24 9.24 -9.24 -9.24Z" fill="#bdbdbd" />
+<rect x="312" y="358.4" width="11" height="28.08" rx="1" fill="#dedede" />
+<path d="M184 530V485.6L193.72 479V470H210.28V479L220 485.6V530Z" fill="#525252" stroke="#bdbdbd" stroke-width="1.5" />
+<rect x="192.28" y="468" width="19.44" height="6" rx="2" fill="#989898" />
+<path d="M202 498.08l7.92 7.92 -7.92 7.92 -7.92 -7.92Z" fill="#bdbdbd" />
+<rect x="178" y="488" width="11" height="21.599999999999998" rx="1" fill="#dedede" />
+<rect x="395" y="86" width="31" height="29" rx="1" fill="#dedede" />
+<path d="M411 93l7 7 -7 7 -7 -7Z" fill="#525252" />
+<rect x="395" y="121" width="31" height="29" rx="1" fill="#dedede" />
+<path d="M411 128l7 7 -7 7 -7 -7Z" fill="#525252" />
+<rect x="395" y="156" width="31" height="29" rx="1" fill="#dedede" />
+<path d="M411 163l7 7 -7 7 -7 -7Z" fill="#525252" />
+<rect x="395" y="191" width="31" height="29" rx="1" fill="#dedede" />
+<path d="M411 198l7 7 -7 7 -7 -7Z" fill="#525252" />
+<rect x="395" y="226" width="31" height="29" rx="1" fill="#dedede" />
+<path d="M411 233l7 7 -7 7 -7 -7Z" fill="#525252" />
+<rect x="395" y="261" width="31" height="29" rx="1" fill="#dedede" />
+<path d="M411 268l7 7 -7 7 -7 -7Z" fill="#525252" />
+<rect x="395" y="296" width="31" height="29" rx="1" fill="#dedede" />
+<path d="M411 303l7 7 -7 7 -7 -7Z" fill="#525252" />
+<rect x="395" y="331" width="31" height="29" rx="1" fill="#dedede" />
+<path d="M411 338l7 7 -7 7 -7 -7Z" fill="#525252" />
+<rect x="435" y="450" width="520" height="85" rx="0" fill="#262626" />
+<rect x="821" y="484" width="75" height="43" rx="4" fill="#dedede" stroke="#fafafa" stroke-width="1" />
+<text x="858.5" y="505.5" font-size="20" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="#151515" >◆ 4</text>
+<path d="M460 478L575 478" fill="none" stroke="#737373" stroke-width="6" />
+<path d="M460 498L575 498" fill="none" stroke="#737373" stroke-width="6" />
+<path d="M460 518L575 518" fill="none" stroke="#737373" stroke-width="6" />
+<rect x="913" y="182" width="14" height="24" rx="4" fill="#bdbdbd" />
+<rect x="913" y="217" width="14" height="24" rx="4" fill="#bdbdbd" />
+<rect x="913" y="252" width="14" height="24" rx="4" fill="#bdbdbd" />
+</g>
+<g id="路线地图" >
+<rect x="461" y="172" width="438" height="285" rx="9" fill="#989898" stroke="#bdbdbd" stroke-width="1" />
+<path d="M640 433C750 410 612 381 757 353S830 273 707 301S521 275 601 227" fill="none" stroke="#151515" stroke-width="3" stroke-dasharray="6 6"/>
+<ellipse cx="641" cy="432" rx="8" ry="8" fill="#bdbdbd" stroke="#343434" stroke-width="3" />
+<ellipse cx="697" cy="387" rx="8" ry="8" fill="#bdbdbd" stroke="#343434" stroke-width="3" />
+<ellipse cx="757" cy="353" rx="8" ry="8" fill="#bdbdbd" stroke="#343434" stroke-width="3" />
+<ellipse cx="820" cy="307" rx="8" ry="8" fill="#bdbdbd" stroke="#343434" stroke-width="3" />
+<ellipse cx="707" cy="301" rx="8" ry="8" fill="#bdbdbd" stroke="#343434" stroke-width="3" />
+<ellipse cx="602" cy="269" rx="8" ry="8" fill="#bdbdbd" stroke="#343434" stroke-width="3" />
+<ellipse cx="601" cy="227" rx="8" ry="8" fill="#bdbdbd" stroke="#343434" stroke-width="3" />
+<text x="688" y="114" font-size="23" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#bdbdbd" >路线</text>
+<rect x="525" y="60" width="98" height="65" rx="4" fill="#525252" stroke="#989898" stroke-width="1" />
+<path d="M574 74l18 18 -18 18 -18 -18Z" fill="#bdbdbd" />
+</g>
+<g id="展开药签" >
+<rect x="220" y="293" width="120" height="174" rx="10" fill="#dedede" stroke="#fafafa" stroke-width="1" />
+<text x="280" y="335" font-size="16" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="#151515" >战甲</text>
+<rect x="232" y="373" width="95" height="3" rx="1" fill="#525252" />
+<rect x="232" y="386" width="78" height="3" rx="1" fill="#525252" />
+<rect x="232" y="399" width="88" height="3" rx="1" fill="#525252" />
+<ellipse cx="249" cy="448" rx="4" ry="4" fill="none" stroke="#525252" stroke-width="1" />
+<ellipse cx="265" cy="448" rx="4" ry="4" fill="none" stroke="#525252" stroke-width="1" />
+<ellipse cx="281" cy="448" rx="4" ry="4" fill="none" stroke="#525252" stroke-width="1" />
+<ellipse cx="297" cy="448" rx="4" ry="4" fill="none" stroke="#525252" stroke-width="1" />
+<ellipse cx="313" cy="448" rx="4" ry="4" fill="none" stroke="#525252" stroke-width="1" />
+<rect x="344" y="318" width="136" height="95" rx="3" fill="#bdbdbd" stroke="#dedede" stroke-width="1" />
+<text x="355" y="335" font-size="15" font-weight="700" text-anchor="start" dominant-baseline="central" fill="#151515" >词条</text>
+<rect x="355" y="354" width="106.39999999999999" height="3" rx="1" fill="#343434" />
+<rect x="355" y="366" width="87.36" height="3" rx="1" fill="#343434" />
+<rect x="355" y="378" width="98.56" height="3" rx="1" fill="#343434" />
+<rect x="355" y="390" width="63.839999999999996" height="3" rx="1" fill="#343434" />
+<rect x="484" y="318" width="122" height="56" rx="3" fill="#989898" stroke="#bdbdbd" stroke-width="1" />
+<rect x="493" y="331" width="96.89999999999999" height="3" rx="1" fill="#343434" />
+<rect x="493" y="342" width="79.56" height="3" rx="1" fill="#343434" />
+<rect x="493" y="353" width="89.76" height="3" rx="1" fill="#343434" />
+</g>
+</svg>

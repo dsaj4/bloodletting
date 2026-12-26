@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bloodletting · 先看哪里</title>
+<style>
+:root{color-scheme:dark;--ink:#ece4d2;--paper:#12121a;--dim:#a59eac;--gold:#f6bd82;--muted:#332f39;--red:#ed756b}
+*{box-sizing:border-box}body{margin:0;background:#0d0d13;color:var(--ink);font:15px/1.64 "Microsoft YaHei UI","Microsoft YaHei",sans-serif}
+button{background:transparent;font:inherit;color:inherit;cursor:pointer;border:0;padding:0;letter-spacing:inherit}button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}button:hover{color:white}
+canvas{display:block;width:100%;height:auto}main{max-width:1850px;padding:0 clamp(18px,2.8vw,62px);margin:auto}p,h1,h2,h3{margin:0}
+header,.modes,nav,.tools,.row,.attribution{display:flex;align-items:center}
+header{gap:clamp(18px,4vw,74px);min-height:72px;flex-wrap:wrap}
+h1{font-family:Georgia,serif;letter-spacing:.08em;font-size:18px;font-weight:500;color:#efdecb;white-space:nowrap}
+h1 b{color:var(--red);font-size:15px;margin-right:10px}
+nav{gap:clamp(12px,2vw,34px);align-self:stretch}
+nav button{color:var(--dim);border-bottom:2px solid transparent;white-space:nowrap;font-weight:600;font-size:15px}
+nav button.active{color:var(--gold);border-bottom-color:var(--gold)}
+nav button i{font:italic 17px Georgia,serif;margin-right:7px;color:#958388}
+nav button.active i{color:var(--red)}.tools{margin-left:auto;gap:18px;font-size:13px;color:#b4adbb}
+.tools button.active{color:var(--gold)}
+#single{display:grid;grid-template-columns:minmax(0,1fr) clamp(225px,19vw,322px);gap:clamp(18px,2vw,44px);align-items:start}
+#visual{position:relative;align-self:start;background:#15121b;overflow:hidden}#visual canvas{aspect-ratio:16/9}
+#visual:fullscreen{width:100vw;height:100vh;display:grid;place-items:center;background:#08070c}#visual:fullscreen canvas{width:min(100vw,177.7778vh)}
+.gray canvas{filter:grayscale(1)}#copy{align-self:start;padding-top:5px}#copy header{display:block;min-height:auto}
+.kicker{font-weight:500;color:var(--gold);font-size:12px;letter-spacing:.17em;margin-bottom:7px}
+h2{font:600 clamp(22px,2vw,34px)/1.35 "STSong","SimSun",serif;margin:0 0 12px;letter-spacing:.03em}
+h3{font-weight:500;font-size:14px;color:var(--gold);margin:16px 0 3px}
+#copy p{color:#c5bfc6;font-size:clamp(13px,1vw,16px)}
+#copy .warning{color:#fa9988;font-size:13px;font-weight:600}
+#copy>section{margin-top:clamp(12px,2.4vw,44px);padding-top:16px;border-top:1px solid var(--muted)}
+#copy .help,.help{font-size:12px;color:var(--dim)}#details{min-height:60px}
+#details strong{color:#a8ebeb;font-weight:500;display:block}
+#states{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;align-items:stretch;margin:18px 0 12px}
+#states button{background:#18171f;border-top:2px solid #34323b;padding:9px 4px;color:#bab6c2;font-size:14px;line-height:1.5;letter-spacing:.03em}
+#states button i{margin-right:10px;font-style:normal;font-size:12px;color:#9b92a1;font-variant-numeric:tabular-nums}
+#states button:hover{background:#23222b}#states button.active{background:#2b2124;border-top-color:var(--red);color:#f8e9da}#states button.active i{color:var(--gold)}
+#states button.pair{border-top-color:#aa735b}
+#memo{font-size:15px;color:#ddd5d7;line-height:1.9;max-width:100ch}#memo b{color:var(--gold);margin-right:12px;font-weight:500}
+.attribution{justify-content:space-between;flex-wrap:wrap;color:#978f9e;gap:12px;line-height:1.6;margin:20px 0 24px;font-size:12px;border-top:1px solid #24232a;padding:12px 0}
+#compare{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}#compare h3{font-size:16px;font-weight:600;color:var(--ink);margin:3px 0 9px}
+#compare h3 small{margin-left:9px;font-size:12px;font-weight:400;color:#b2a8b6}
+#compare button{display:block;width:100%;text-align:left;color:var(--dim);margin-bottom:14px}
+#compare button:hover canvas{outline:1px solid var(--gold)}
+#compare button b{font-size:13px;color:var(--gold);font-weight:400}
+#compare button span{font-size:12px;float:right;color:#a699a8}
+#compare button canvas{margin-top:4px}
+[hidden]{display:none!important}
+.raw{margin:0;background:#0d0d13}.raw main{display:none}.raw>canvas{width:100%}
+@media(max-width:1210px){header{gap:20px}#states button i{display:block;margin-right:0}.tools{gap:10px}nav{gap:14px}h1{font-size:16px}#copy>section{margin-top:14px}h3{margin-top:9px}#compare{gap:10px}#compare h3 small{display:block;margin:0}}
+@media(max-width:1020px){h1{font-size:14px}header{gap:10px;min-height:60px}nav button{font-size:14px}nav{gap:11px}#single{display:flex;flex-direction:column}#visual{width:100%}#copy{display:grid;grid-template-columns:1fr 1fr;gap:16px}#copy>section{border-top:0;padding-top:0;margin-top:0}#copy h3{display:inline-block;margin:5px 0}#copy p{font-size:13px}#copy h2{font-size:21px}#states{order:2}main{display:flex;flex-direction:column}#single{display:contents}#copy{order:4;margin-top:12px}#memo{order:3}.attribution{order:6}#compare{order:1}#visual{order:1}.tools{font-size:12px}}
+@media(max-width:800px){header{padding:12px 0;justify-content:space-between;gap:7px}nav{order:3;width:100%;justify-content:space-between}nav button{padding:6px 0}#compare{display:block}#compare section{display:grid;grid-template-columns:1fr 1fr;gap:8px}#compare h3{grid-column:1/-1;margin:4px 0}#compare h3 small{display:inline;margin-left:7px}#states{grid-template-columns:repeat(4,1fr);gap:4px;margin-top:10px}#states button{padding:6px 2px}#compare button span{display:none}#memo{font-size:14px}#copy{display:block}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1><b>◆</b>BLOODLETTING</h1>
+<nav aria-label="选择构图">
+<button data-view="0"><i>A</i>药师窗</button>
+<button data-view="1"><i>B</i>刻时机</button>
+<button data-view="2"><i>C</i>环颚</button>
+<button data-view="3">同刻对照</button>
+</nav>
+<div class="tools">
+<button id="gray" title="灰阶检查 G">灰阶</button>
+<button id="trace" title="建议的视线与落手点 V">视线图</button>
+<button id="full" title="全屏观察 F">全屏</button>
+</div>
+</header>
+<div id="single">
+<div id="visual"></div>
+<aside id="copy">
+<div id="hypothesis"></div>
+<section><div class="kicker">器皿详读</div><p id="details"></p></section>
+</aside>
+</div>
+<div id="compare" hidden></div>
+<div id="states" role="group" aria-label="战局切片"></div>
+<p id="memo" aria-live="polite"></p>
+<footer class="attribution">
+<span>设计切片 · 仅供审阅　 /　同一战局，三种信息结构　 /　未接入游戏</span>
+<span>1–3 换稿　 0 对照　 ← → 换帧　 G 灰阶　 V 视线　 F 全屏</span>
+</footer>
+</main>
+<script src="pixel.js"></script><script src="vessels.js"></script><script src="plates.js"></script><script src="review.js"></script>
+</body></html>

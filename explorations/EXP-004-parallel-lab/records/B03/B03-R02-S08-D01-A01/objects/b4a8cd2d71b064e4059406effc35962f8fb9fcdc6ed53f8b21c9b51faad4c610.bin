@@ -1,0 +1,228 @@
+/* Fixed-step model for this encounter. It does not depend on the renderer or clock. */
+(function () {
+  "use strict";
+
+  const HZ = 120;
+  const EPS = 1e-8;
+  const HEART_MAX = 60;
+  const FLOW = 2;
+  const PER_ROW = 10;
+  const POOL_MAX = 50;
+  const PUMP_TIME = 3;
+  const ITEMS = {
+    shield: { x: 2, y: 1, height: 1, cap: 4 },
+    blade: { x: 1, y: 3, height: 1, cap: 4 },
+    bell: { x: 3, y: 3, height: 1, cap: 4 },
+    hammer: { x: 2, y: 1, height: 2, cap: 8 },
+  };
+  const VOLUME_BY_TICK = FLOW / HZ;
+
+  function vessel(id) {
+    return {
+      id, ...ITEMS[id], volume: 0, immersed: false, pumped: false,
+      struckUntil: 0, warningAt: null,
+    };
+  }
+
+  function bottle(ids) {
+    return {
+      heart: HEART_MAX, pool: 0, shield: 0, shieldUntil: 0, overflow: 0,
+      vessels: ids.map(vessel),
+    };
+  }
+
+  function newBattle() {
+    return {
+      tick: 0,
+      player: bottle(["shield", "blade", "bell"]),
+      enemy: bottle(["hammer"]),
+      result: null,
+      events: [],
+      total: { shield: 0, blade: 0, bell: 0, interrupts: 0, hammered: 0 },
+    };
+  }
+
+  function isFull(item) {
+    return item.volume + EPS >= item.cap;
+  }
+
+  function record(state, kind, detail = {}) {
+    state.events.push({ t: state.tick / HZ, kind, ...detail });
+  }
+
+  function addToPool(side, liters) {
+    const incoming = side.pool + liters;
+    // The encounter gives the pool capacity. Rule 05 leaves the overload
+    // speed and excess-to-heart-loss coefficients open.
+    side.overflow += Math.max(0, incoming - POOL_MAX);
+    side.pool = Math.min(POOL_MAX, incoming);
+  }
+
+  function markImmersion(side) {
+    for (const item of side.vessels) {
+      const top = (5 - item.y) * PER_ROW;
+      const bottom = top - item.height * PER_ROW;
+      if (side.pool + EPS >= top) item.immersed = true;
+      if (side.pool + EPS < bottom || side.pool <= EPS) item.immersed = false;
+    }
+  }
+
+  function expose(side, item, liters) {
+    if (item.immersed) {
+      addToPool(side, liters);
+      return 0;
+    }
+    const caught = Math.min(liters, item.cap - item.volume);
+    item.volume += caught;
+    if (isFull(item)) item.volume = item.cap;
+    return liters - caught;
+  }
+
+  function pump(side) {
+    const demand = side.vessels.map((item) => (
+      item.immersed
+        ? Math.min(item.cap - item.volume, item.cap / PUMP_TIME / HZ)
+        : 0
+    ));
+    const sum = demand.reduce((total, portion) => total + portion, 0);
+    if (sum <= 0) return;
+    const ratio = Math.min(1, side.pool / sum);
+    side.pool = Math.max(0, side.pool - sum * ratio);
+    side.vessels.forEach((item, index) => {
+      const draw = demand[index] * ratio;
+      item.volume += draw;
+      if (draw > 0 && isFull(item)) {
+        item.volume = item.cap;
+        item.pumped = true;
+      }
+    });
+  }
+
+  function drain(side, item) {
+    const spilled = item.immersed || item.pumped ? 0 : item.volume;
+    item.volume = 0;
+    item.pumped = false;
+    item.warningAt = null;
+    addToPool(side, spilled);
+    return spilled;
+  }
+
+  function strike(side, points) {
+    const blocked = Math.min(side.shield, points);
+    side.shield -= blocked;
+    const harm = Math.min(side.heart, points - blocked);
+    side.heart = Math.max(0, side.heart - harm);
+    return { blocked, harm };
+  }
+
+  function conclude(state, source) {
+    if (state.player.heart <= EPS) {
+      state.player.heart = 0;
+      const tie = state.enemy.heart <= EPS;
+      if (tie) state.enemy.heart = 0;
+      state.result = { victory: false, source: tie ? "tie" : source };
+    } else if (state.enemy.heart <= EPS) {
+      state.enemy.heart = 0;
+      state.result = { victory: true, source };
+    }
+  }
+
+  function step(state) {
+    if (state.result) return;
+    state.tick += 1;
+
+    const player = state.player;
+    const enemy = state.enemy;
+    const [shield, blade, bell] = player.vessels;
+    const [hammer] = enemy.vessels;
+
+    if (state.tick >= player.shieldUntil) player.shield = 0;
+    if (state.tick >= enemy.shieldUntil) enemy.shield = 0;
+
+    const playerFlow = Math.min(player.heart, VOLUME_BY_TICK);
+    const enemyFlow = Math.min(enemy.heart, VOLUME_BY_TICK);
+    player.heart -= playerFlow;
+    enemy.heart -= enemyFlow;
+
+    const branch = expose(player, shield, playerFlow) / 2;
+    addToPool(player, expose(player, blade, branch));
+    addToPool(player, expose(player, bell, branch));
+    addToPool(enemy, expose(enemy, hammer, enemyFlow));
+    for (const side of [player, enemy]) {
+      markImmersion(side);
+      pump(side);
+      markImmersion(side);
+    }
+
+    conclude(state, "bleed");
+    if (state.result) return;
+
+    if (isFull(hammer) && hammer.warningAt === null) {
+      hammer.warningAt = state.tick;
+      record(state, "warning");
+    }
+    if (hammer.warningAt !== null && state.tick - hammer.warningAt >= 1.5 * HZ) {
+      const before = enemy.overflow;
+      const spilled = drain(enemy, hammer);
+      const overflow = enemy.overflow - before;
+      const { blocked, harm } = strike(player, 14);
+      state.total.shield += blocked;
+      state.total.hammered += harm;
+      record(state, "hammer", { spilled, blocked, harm, overflow, playerOverflow: false });
+      markImmersion(enemy);
+      conclude(state, "hammer");
+    }
+  }
+
+  function press(state, id) {
+    if (state.result) return;
+    const item = state.player.vessels.find((candidate) => candidate.id === id);
+    if (!item) return;
+    if (!isFull(item)) {
+      record(state, "tap", { id });
+      return;
+    }
+
+    const before = state.player.overflow;
+    const spilled = drain(state.player, item);
+    const overflow = state.player.overflow - before;
+    if (id === "shield") {
+      state.player.shield = Math.min(30, state.player.shield + 7);
+      state.player.shieldUntil = state.tick + 3 * HZ;
+      record(state, id, { spilled, points: state.player.shield, overflow, playerOverflow: true });
+    } else {
+      const { harm } = strike(state.enemy, id === "blade" ? 5 : 2);
+      state.total[id] += harm;
+      if (id === "blade") record(state, id, { spilled, harm, overflow, playerOverflow: true });
+      if (id === "bell") {
+        const [hammer] = state.enemy.vessels;
+        let shaken = 0;
+        let interrupted = false;
+        const isProtected = state.tick < hammer.struckUntil;
+        const priorOverflow = state.enemy.overflow;
+        if (!isProtected && hammer.volume > EPS) {
+          shaken = Math.min(3, hammer.volume);
+          hammer.volume -= shaken;
+          hammer.struckUntil = state.tick + 3 * HZ;
+          interrupted = hammer.warningAt !== null && !isFull(hammer);
+          if (interrupted) {
+            state.total.interrupts += 1;
+            hammer.warningAt = null;
+          }
+          addToPool(state.enemy, shaken);
+        }
+        const enemyOverflow = state.enemy.overflow - priorOverflow;
+        record(state, id, {
+          spilled, harm, shaken, interrupted, isProtected,
+          overflow: enemyOverflow || overflow, playerOverflow: enemyOverflow <= 0,
+        });
+      }
+    }
+    markImmersion(state.player);
+    markImmersion(state.enemy);
+    conclude(state, id);
+  }
+
+  globalThis.Duel = { HZ, FLOW, HEART_MAX, POOL_MAX, isFull, newBattle, step, press };
+}());
+

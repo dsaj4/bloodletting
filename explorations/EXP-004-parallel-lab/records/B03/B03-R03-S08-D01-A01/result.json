@@ -1,0 +1,83 @@
+{
+  "receipt": {
+    "id": "B03-R03-S08-D01-A01",
+    "commonId": "82e415b81215d162e1205dc88bf8be5c76e7291e2fe544ac7e428c458a1de3bf",
+    "inputId": "d6ce7a3d87d1ae6fa9018998bc3799e745aa97c86f462ab693502255efd71408",
+    "mode": "interactive",
+    "status": "submitted",
+    "owner": "B03-R03-S08-D01-A01",
+    "actualInputs": "BRIEF.txt，input 内的 events.json、S08 风格说明、总纲、原子规则和心脏、瓶身及四件器物内容。",
+    "commands": "直接打开 src/index.html 即可开始。实机图在本机 Edge 点开闸，静置到第 576 步取得，尺寸 1440×810。",
+    "environment": "Windows 本地离线。原始像素画和字模由 Canvas 2D 绘制，音效用 Web Audio 合成，中文采用系统字体。取图使用系统 Microsoft Edge，脚本检查使用本机 Node.js 24。",
+    "minutes": 27,
+    "observations": [
+      {
+        "id": "E01",
+        "result": ""
+      },
+      {
+        "id": "E02",
+        "result": ""
+      },
+      {
+        "id": "E03",
+        "result": ""
+      },
+      {
+        "id": "E04",
+        "result": ""
+      }
+    ],
+    "limitations": "规则 05 的未定量化项在本件取漫顶 4 L/s、额外失血按溢出量 1 倍。已有部分蓄水转浸没后，以容积除以 3 秒保持恒定抽速。",
+    "entry": "src/index.html",
+    "files": [
+      "src/index.html",
+      "src/table.css",
+      "src/simulation.js",
+      "src/scene.js",
+      "src/render.js",
+      "src/table.js",
+      "evidence/preview.png"
+    ],
+    "preview": "evidence/preview.png",
+    "failure": ""
+  },
+  "files": [
+    {
+      "name": "src/index.html",
+      "digest": "73b9ea6da1b3a05560a692278b2fe2453846eafc3ac97539992bf81ec44158f3",
+      "size": 3122
+    },
+    {
+      "name": "src/table.css",
+      "digest": "25a97df5b42da5d790c645a1ce83c2f6b604cf9aa814ccc179b9a05923c87a0c",
+      "size": 6157
+    },
+    {
+      "name": "src/simulation.js",
+      "digest": "b6d319fad263f73af5856b449c1edad822e393b62f1b004331b39231e7db5522",
+      "size": 8349
+    },
+    {
+      "name": "src/scene.js",
+      "digest": "dfa08033140023556fd012f7e3df79400c58f20bd26132d51293de0ff138bff8",
+      "size": 22067
+    },
+    {
+      "name": "src/render.js",
+      "digest": "884ba102ceeadeb0f1f606f88de32b2cad93e8d4af2088911798e13641d488b9",
+      "size": 23040
+    },
+    {
+      "name": "src/table.js",
+      "digest": "e981bf9efe49309c7d061e12f0f9c4b60a1aa5e5cdc4644c0c9ec2a8d600edf6",
+      "size": 12888
+    },
+    {
+      "name": "evidence/preview.png",
+      "digest": "98960f6f2ac1da6ec919985eedf6758c72cbfac244e251b0a52202713be414df",
+      "size": 93272
+    }
+  ],
+  "collectedAt": "2026-12-12T08:50:29.485Z"
+}

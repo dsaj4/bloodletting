@@ -1,0 +1,150 @@
+newmtl carbon_enamel
+Kd 0.0902 0.1608 0.1529
+Ns 52
+d 1
+illum 2
+
+newmtl cast_iron
+Kd 0.1569 0.2118 0.2118
+Ns 22
+d 1
+illum 2
+
+newmtl rubber
+Kd 0.0667 0.0980 0.0824
+Ns 4
+d 1
+illum 2
+
+newmtl oxidised_jade
+Kd 0.2078 0.3373 0.3216
+Ns 22
+d 1
+illum 2
+
+newmtl old_copper
+Kd 0.6078 0.4078 0.2471
+Ns 24
+d 1
+illum 2
+
+newmtl cut_brass
+Kd 0.8196 0.6667 0.3961
+Ns 46
+d 1
+illum 2
+
+newmtl silvered_edge
+Kd 0.7961 0.7490 0.5922
+Ns 50
+d 1
+illum 2
+
+newmtl hot_engraving
+Kd 0.6667 0.4078 0.3255
+Ns 20
+d 1
+illum 2
+
+newmtl amethyst_enamel
+Kd 0.4314 0.3216 0.4824
+Ns 41
+d 1
+illum 2
+
+newmtl ruby_steel
+Kd 0.6471 0.2118 0.2078
+Ns 45
+d 1
+illum 2
+
+newmtl fossil_ivory
+Kd 0.7961 0.7176 0.5608
+Ns 17
+d 1
+illum 2
+
+newmtl tarnished_ivory
+Kd 0.5529 0.4863 0.3804
+Ns 13
+d 1
+illum 2
+
+newmtl lacquered_muscle
+Kd 0.6549 0.2196 0.2000
+Ns 27
+d 1
+illum 2
+
+newmtl arterial_red
+Kd 0.6235 0.2196 0.1843
+Ns 37
+d 1
+illum 2
+
+newmtl coronary_root
+Kd 0.3294 0.1451 0.1647
+Ns 32
+d 1
+illum 2
+
+newmtl coronary_bright
+Kd 0.6588 0.3451 0.2824
+Ns 32
+d 1
+illum 2
+
+newmtl arterial_channel
+Kd 0.2235 0.1333 0.1373
+Ns 31
+d 1
+illum 2
+
+newmtl smoked_back
+Kd 0.1137 0.2471 0.2157
+Ns 19
+d 1
+illum 2
+
+newmtl massive_floor_glass
+Kd 0.2667 0.4863 0.4471
+Ns 35
+d 0.34
+illum 2
+
+newmtl glass_wall
+Kd 0.5216 0.7137 0.6824
+Ns 57
+d 0.19
+illum 2
+
+newmtl ground_glass
+Kd 0.6431 0.7961 0.7569
+Ns 44
+d 0.6
+illum 2
+
+newmtl green_polished_glass
+Kd 0.3137 0.4627 0.4471
+Ns 38
+d 0.32
+illum 2
+
+newmtl front_lens
+Kd 0.3294 0.5333 0.4902
+Ns 90
+d 0.04
+illum 2
+
+newmtl cup_lens
+Kd 0.5098 0.7255 0.7059
+Ns 72
+d 0.07
+illum 2
+
+newmtl cup_cast_glass
+Kd 0.4275 0.6118 0.5529
+Ns 39
+d 0.39
+illum 2
+

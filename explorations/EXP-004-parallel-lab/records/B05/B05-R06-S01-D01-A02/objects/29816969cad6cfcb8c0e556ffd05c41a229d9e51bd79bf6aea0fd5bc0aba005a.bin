@@ -1,0 +1,93 @@
+'use strict';
+const stage=document.querySelector('main');
+const play={
+  m:new Match(), opening:true, born:performance.now(), nextSound:0, lastFrame:-100,
+  mouse:{x:-10,y:-10}, right:false, inspect:-1, dirty:true
+};
+function begin(now) {
+  play.m=new Match();play.opening=false;
+  play.born=now;play.nextSound=0;
+  play.right=false;play.inspect=-1;
+  Chime.start();
+}
+function clock(now) {
+  const seconds=max(0,(now-play.born)*.001),m=play.m;
+  if(!play.opening){
+    m.to(seconds);
+    while(play.nextSound<m.events.length) {
+      const e=m.events[play.nextSound++];
+      if(seconds-e.t<.2)Chime.event(e);
+    }
+    if(!m.outcome)Chime.heartbeat(m.time);
+  }
+  return seconds;
+}
+function under(x,y) {
+  for(let i=0;i<4;i++) {
+    const dx=abs(x-cupX[i]),dy=y-cupY[i];
+    if(dx<=22&&abs(dy)<=(i===3?43:22))return i;
+    // The hinged action plate and its vessel share one hit target.
+    if(i!==3&&dx<=26&&dy>22&&dy<=40)return i;
+  }
+  return -1;
+}
+function inputs(t) {
+  const m=play.m,{x,y}=play.mouse,opening=play.opening;
+  const closed=!!m.outcome && t>=m.time+.66;
+  const over=(closed||(opening&&(!play.right||play.inspect===-1)))&&hits(button,x,y);
+  const item=under(x,y);
+  const inspect=closed?-1:play.right?play.inspect:opening?item:-1;
+  let lit=closed&&abs(x-MID)<61?rowY.findIndex(r=>abs(y-r)<=9):-1;
+  if(inspect!==-1)lit=inspect;
+  const hover=opening||m.outcome?-1:item;
+  const clickable=(hover>=0&&hover<=2&&full(m.cups[hover]))||over;
+  stage.style.cursor=clickable?'pointer':lit!==-1?'help':'default';
+  return {opening,closed,over,hover,lit,inspect};
+}
+function render(now) {
+  const t=clock(now),m=play.m;
+  const state=inputs(t);
+  const motion=m.outcome?min(t,m.time+.57):t;
+  drawWorld(m,motion,t,state.opening,state.hover,state.lit);
+  readout(m,motion,t,state);
+  play.lastFrame=now;
+  play.dirty=false;
+}
+function animate() {
+  const now=performance.now(),limit=play.opening||play.m.outcome?1000/30-1:1000/60-1;
+  const settled=play.m.outcome && (play.lastFrame-play.born)*.001>play.m.time+1.2;
+  // Stay dormant once the final strike has settled, unless a row is being inspected.
+  if((!settled||play.dirty)&&now-play.lastFrame>=limit) render(now);
+  requestAnimationFrame(animate);
+}
+function mouse(e) {
+  play.dirty=true;
+  const r=stage.getBoundingClientRect();
+  play.mouse.x=(e.clientX-r.left)*W/r.width;
+  play.mouse.y=(e.clientY-r.top)*H/r.height;
+  return under(play.mouse.x,play.mouse.y);
+}
+stage.addEventListener('mousemove',e=>{
+  const i=mouse(e);
+  if(play.right&&i>=0)play.inspect=i;
+});
+stage.addEventListener('mouseleave',()=>{play.mouse={x:-10,y:-10};play.dirty=true;});
+stage.addEventListener('contextmenu',e=>e.preventDefault());
+stage.addEventListener('mousedown',e=>{
+  e.preventDefault();
+  const now=performance.now(),i=mouse(e),s=inputs(clock(now));
+  if(e.button===2) {
+    play.right=true;
+    play.inspect=i;
+  } else if(e.button===0){
+    if(s.over)begin(now);
+    else if(!s.opening&&!play.m.outcome)play.m.press(i);
+  }
+  render(now);
+});
+function release() {play.right=false;play.inspect=-1;play.dirty=true;}
+window.addEventListener('mouseup',e=>{if(e.button===2){release();render(performance.now());}});
+window.addEventListener('blur',release);
+cast();
+render(performance.now());
+requestAnimationFrame(animate);

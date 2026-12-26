@@ -1,0 +1,28 @@
+"""Regenerate all original artwork, sequentially. Run python src/render.py
+from the piece directory. The shipped build runs without Python.
+"""
+import sys, os
+from pathlib import Path
+sys.dont_write_bytecode=True
+os.chdir(Path(__file__).resolve().parents[1])
+for var in ['OPENBLAS_NUM_THREADS','MKL_NUM_THREADS','OMP_NUM_THREADS','NUMEXPR_NUM_THREADS']:
+    os.environ[var]='1'
+from studio import save
+import heart, relics, mounts, dial, liturgy, valve, chapel
+
+if __name__=='__main__':
+    print('Muscle and coronary tree',flush=True)
+    for i in range(9):save(heart.heart(i/8),'heart'+str(i))
+    print('Vessels and emblems',flush=True)
+    relics.run()
+    print('Castings, chronometer, valves and brocade',flush=True)
+    for i in range(2):mounts.run(i)
+    save(dial.watch(),'dial')
+    save(dial.button(),'switch')
+    save(valve.fork(),'valve')
+    save(valve.duty(),'cog')
+    liturgy.run()
+    print('Tracery, refracting walls, shadows and caustics',flush=True)
+    chapel.run()
+    print('All plates complete.')
+

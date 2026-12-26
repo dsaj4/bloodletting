@@ -1,0 +1,105 @@
+'use strict';
+// 离线入口。战斗时间从本次开闸的单调时钟起算，绘制掉帧不改变结算速度。
+const audioBus=new Chimes();
+const tableau=bake(()=>{chapel();apparatus();foreground()});
+loadHearts();
+const taps=bake(stoppers);
+let game=new Duel();
+let started=0,beatIndex=0,wall=0;
+const pt={x:-100,y:-100};
+let reading=false;
+function launch(ms) {
+  audioBus.unlock();
+  game=new Duel(e=>{
+    // 补帧仅还原规则，不把已经过时的提示音堆到同一拍。
+    if(wall-e.tick<12 || e.type==='win'||e.type==='loss') audioBus.play(e);
+  });
+  started=ms;wall=0;beatIndex=0;
+  reading=false;
+  game.start();
+}
+function advance(ms) {
+  if(game.mode!=='live') return;
+  wall=max(0,floor((ms-started)*HZ/1000+.000001));
+  game.advance(wall);
+  while(game.events.length && game.tick-game.events[0].tick>2*HZ) game.events.shift();
+  let beat=floor(game.t*1.17+.145);
+  if(beatIndex!==beat && game.mode==='live'&&!document.hidden) audioBus.beat(game.hp[0]<16*L);
+  beatIndex=beat;
+}
+function position(e) {
+  const b=screenCanvas.getBoundingClientRect();
+  pt.x=(e.clientX-b.left)*W/b.width;
+  pt.y=(e.clientY-b.top)*H/b.height;
+}
+window.addEventListener('mousemove',position);
+window.addEventListener('blur',()=>{reading=false;pt.x=-100;pt.y=-100});
+screenCanvas.addEventListener('contextmenu',e=>e.preventDefault());
+screenCanvas.addEventListener('mousedown',e=>{
+  e.preventDefault();
+  position(e);
+  const ms=performance.now();
+  if(e.button===2) {reading=game.mode==='live';return}
+  if(e.button!==0) return;
+  if(game.mode==='ready') {
+    if(inBox(pt,startButton)) launch(ms);
+  } else if(game.mode==='live') {
+    advance(ms);
+    game.click(getVessel(pt));
+  } else if(inBox(pt,endButton)) launch(ms);
+});
+window.addEventListener('mouseup',e=>{if(e.button===2) reading=false});
+function render(ms) {
+  advance(ms);
+  const a=game, ready=a.mode==='ready',live=a.mode==='live',final=!ready&&!live;
+  const t=ready ? ms/1000 : a.t;
+  const hit=getVessel(pt),focused=final?summaryFocus(pt):-1;
+  const detailId=live&&reading?getDetail(pt,false):-1;
+  const clickable=ready?inBox(pt,startButton):live?
+    hit>=0&&hit<3&&a.cups[hit].full:inBox(pt,endButton);
+  screenCanvas.style.cursor=clickable?'pointer':ready&&getDetail(pt,true)>=0?'help':'default';
+  img(tableau);
+  fire(ms/1000);
+  motes(ms/1000);
+  glow(320,161,15,'#ff3842',.08+.1*pulse(t*5),25);
+  for(let side=0;side<2;side++){
+    const e=lastOf(a,side?'cut':'strike');
+    liveHeart(side,t,a.hp[side]/L,side?0:a.ward,e?ageOf(a,e):99);
+  }
+  img(taps);
+  for(let side=0;side<2;side++) pond(a,side,t);
+  gleam(t,a);
+  if(!ready) omen(a,t);
+  if(live) reflectedLight(a,t);
+  streams(a,t,!ready);
+  sluice(a,t);
+  if(!ready) gate(a,t);
+  const tremor=live?near(a,'quake',.44):0;
+  for(let c of a.cups) {
+    const fed=!ready&&(c.id===0||c.id===3||a.split);
+    vessel(c,t,c.id===focused||c.id===detailId,!final&&hit===c.id&&(ready||hit<3),fed,4*tremor*sin(34*tremor));
+  }
+  if(live) effects(a,t);
+  for(let side=0;side<2;side++) {
+    scaleNumbers(a,side);
+    vitals(a,t,side);
+  }
+  dial(a.t,!ready);
+  captions(a,t);
+  if(live) {
+    battleNotices(a);
+    if(detailId>=0) detail(a,detailId);
+  }
+  if(!final) guidance();
+  if(ready) intro(pt,ms/1000);
+  if(final) {
+    R(0,0,W,H,'#06061173');
+    for(const l of typeLines) l.alpha=.57;
+    if(focused>=0) vessel(a.cups[focused],ms/1000,true,false);
+    score(a,pt,ms/1000);
+  }
+  finishPage();
+  requestAnimationFrame(render);
+}
+render(performance.now());
+

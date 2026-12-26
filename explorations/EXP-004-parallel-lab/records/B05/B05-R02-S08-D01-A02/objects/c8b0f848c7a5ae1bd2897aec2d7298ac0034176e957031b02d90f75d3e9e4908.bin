@@ -1,0 +1,208 @@
+
+// A 480 × 270 indexed-looking stage with a separate, sharp type layer.
+const view=document.querySelector('canvas');
+const screen=view.getContext('2d',{alpha:false});
+const tiny=document.createElement('canvas');
+tiny.width=480;tiny.height=270;
+const g=tiny.getContext('2d',{alpha:false});
+screen.imageSmoothingEnabled=g.imageSmoothingEnabled=false;
+const plates=new Image();
+const {PI,sin,cos,round,floor,max,min,abs,pow,sqrt}=Math,TAU=PI*2;
+const limit=(x,l=0,h=1)=>Math.max(l,Math.min(h,x));
+const fract=x=>x-floor(x);
+const rnd=n=>fract(sin(n*123.41+21.5)*19075.1249);
+const mix=(a,b,t)=>a+(b-a)*t;
+const sq=x=>x*x;
+const px=(x,y,c,w=1,h=1)=>{g.fillStyle=c;g.fillRect(round(x),round(y),round(w),round(h))};
+function rule(x,y,u,v,c,w=1){
+  x=round(x);y=round(y);u=round(u);v=round(v);
+  const n=max(abs(u-x),abs(v-y),1);
+  if(x===u||y===v){px(min(x,u),min(y,v),c,abs(x-u)+w,abs(y-v)+w);return}
+  for(let i=0;i<=n;i++)px(mix(x,u,i/n),mix(y,v,i/n),c,w,w);
+}
+function broken(c,points,w=1){
+  for(let i=2;i<points.length;i+=2)rule(points[i-2],points[i-1],points[i],points[i+1],c,w);
+}
+function drawPoly(c,points){
+  // Scanline fill. All edges stay aligned with their outlines.
+  const n=points.length;
+  let l=1e3,h=-1e3;
+  for(let k=1;k<n;k+=2){l=min(l,round(points[k]));h=max(h,round(points[k]))}
+  for(let y=l;y<=h;y++){
+    const cross=[];
+    for(let k=0;k<n;k+=2){
+      const j=(k+2)%n;
+      let b=points[k+1],d=points[j+1];
+      if((b<=y&&d>y)||(b>y&&d<=y))cross.push(round(mix(points[k],points[j],(y-b)/(d-b))));
+    }
+    cross.sort((x,y)=>x-y);
+    for(let i=0;i<cross.length-1;i+=2)px(cross[i],y,c,cross[i+1]-cross[i]+1);
+  }
+}
+function disk(x,y,w,h,c){
+  for(let i=-h;i<=h;i++){
+    let r=round(w*sqrt(1-sq(i/h)));
+    px(x-r,y+i,c,2*r+1);
+  }
+}
+function lozenge(x,y,n,c){
+  for(let i=-n;i<=n;i++)px(x-n+abs(i),y+i,c,2*(n-abs(i))+1);
+}
+function spark(x,y,c,body,w=2){
+  px(x-w,y,c,w*2+1,1);
+  px(x,y-w-1,c,1,w*2+3);
+  px(x,y-1,body,1,3);
+}
+function ring(x,y,rx,ry,c,start=0,end=TAU,step=1){
+  if(end<=start)return;
+  let n=max(1,Math.ceil((end-start)*max(rx,ry)*1.33));
+  for(let i=0;i<=n;i+=step){
+    const t=mix(start,end,i/n);
+    px(x+cos(t)*rx,y+sin(t)*ry,c);
+  }
+}
+function faint(a,draw){
+  const saved=g.globalAlpha;
+  g.globalAlpha*=limit(a);
+  draw();
+  g.globalAlpha=saved;
+}
+function tile(name,x,y,a=1,w=0,h=0){
+  if(a<=0)return;
+  const f=ART.plates[name];
+  const saved=g.globalAlpha;
+  if(a!==1)g.globalAlpha*=limit(a);
+  g.drawImage(plates,...f,round(x),round(y),round(w||f[2]),round(h||f[3]));
+  g.globalAlpha=saved;
+}
+function shine(i,x,y,r,a=1,sy=1){
+  tile('halo'+i,x-r,y-r*sy,a,2*r,2*r*sy);
+}
+function gleam(i,x,y,r,a=1,sy=1){
+  const prev=g.globalCompositeOperation;
+  g.globalCompositeOperation='lighter';
+  shine(i,x,y,r,a,sy);
+  g.globalCompositeOperation=prev;
+}
+function plaque(x,y,w,h,base,top,edge){
+  x=round(x-w*.5);y=round(y-h*.5);
+  px(x+2,y,'#120a1d',w-4,h+1);
+  px(x,y+2,'#120a1d',w,h-3);
+  px(x+1,y+2,base,w-2,h-4);
+  px(x+3,y+1,base,w-6,h-2);
+  px(x+3,y+1,top,w-6);
+  px(x+3,y+h-2,edge,w-6);
+  for(let s of [0,1]){
+    px(x+(s?w-2:1),y+3,edge,1,h-6);
+    px(x+(s?w-3:2),y+2,top);
+    px(x+(s?w-3:2),y+h-3,edge);
+  }
+}
+const chars={
+  '0':'e 11 11 11 11 11 e','1':'4 c 4 4 4 4 e','2':'e 11 1 2 4 8 1f','3':'1e 1 1 e 1 1 1e',
+  '4':'2 6 a 12 1f 2 2','5':'1f 10 10 1e 1 1 1e','6':'e 10 10 1e 11 11 e','7':'1f 1 2 4 8 8 8',
+  '8':'e 11 11 e 11 11 e','9':'e 11 11 f 1 1 e','.':'0 0 0 0 0 0 1','+':'0 0 2 7 2 0 0',
+  '-':'0 0 0 7 0 0 0','L':'8 8 8 8 8 8 f','s':'0 0 7 8 6 1 e',':':'0 1 0 0 0 1 0'
+};
+const short={
+  '0':'7 5 5 5 7','1':'2 6 2 2 7','2':'7 1 7 4 7','3':'7 1 7 1 7','4':'5 5 7 1 1','5':'7 4 7 1 7','6':'7 4 7 5 7',
+  '7':'7 1 2 2 2','8':'7 5 7 5 7','9':'7 5 7 1 7','.':'0 0 0 0 1','s':'0 7 6 3 7','L':'4 4 4 4 7',
+  '/':'1 1 2 4 4','+':'0 2 7 2 0','-':'0 0 7 0 0'
+};
+function bitmap(str,x,y,c,scale=1,small=false,align=0){
+  let k=small?3:5;
+  let t=String(str).split('');
+  const sz=s=>s==='.'||s===':'?1:s===' '?1:k;
+  const w=(t.reduce((n,ch)=>n+sz(ch)+1,0)-1)*scale;
+  let xx=round(x-w*(align+1)/2);
+  y=round(y-((small?5:7)*scale-1)/2);
+  for(const ch of t){
+    if(ch===' '){xx+=scale*2;continue}
+    const rows=(small?short:chars)[ch].split(' ');
+    const l=sz(ch);
+    for(let j=0;j<rows.length;j++){
+      let v=parseInt(rows[j],16);
+      for(let i=0;i<l;i++)if(v&(1<<(l-1-i)))px(xx+i*scale,y+j*scale,c,scale,scale);
+    }
+    xx+=(l+1)*scale;
+  }
+}
+let labels=[];
+let labelX=0,labelY=0;
+function type(str,x,y,sz,c='#ffe7b0',weight=600,align='center',shadow='#10091d',family=''){
+  if(!str)return;
+  labels.push([str,x+labelX,y+labelY,sz,c,weight,align,shadow,family]);
+}
+function finishFrame(){
+  screen.drawImage(tiny,0,0,1920,1080);
+  screen.textBaseline='middle';screen.lineJoin='round';
+  for(const [str,x,y,sz,c,weight,align,shadow,face] of labels){
+    screen.font=weight+' '+round(sz*4)+'px '+(face||'"Microsoft YaHei UI","Microsoft YaHei","PingFang SC",sans-serif');
+    screen.textAlign=align;
+    let xx=round(x*4), yy=round(y*4+.35*sz);
+    if(shadow){
+      screen.lineWidth=round(sz*.65);
+      screen.strokeStyle=shadow;
+      screen.strokeText(str,xx,yy+2);
+    }
+    screen.fillStyle=c;screen.fillText(str,xx,yy);
+  }
+  labels=[];
+}
+function wick(x,y,r,t,i,wake){
+  const phase=t*(11+i*.5)+i*37;
+  const sw=sin(phase*.61)+.77*sin(phase*1.4)+.8*sin(phase*.22)+wake;
+  const h=round(r*2.17+sin(phase)*1.5+2.1*sin(phase*.75));
+  const w=round(r*.47+1+.56*sin(phase*.48));
+  x-=1;y-=2;
+  gleam(0,x,y-5,r*4.2,.18+.06*sw);
+  for(let k=0;k<h;k++){
+    const u=k/h, x1=round(x+sw*u*u+sin(.75*phase+6*u)*u*.97);
+    const span=round(w*(1-u)*min(1,.44+u*3.8));
+    px(x1-span,y-k,'#ff9229',2*span+1);
+    if(k<h-2 && span>0)px(x1-span+1,y-k,'#ffe556',2*span-1);
+    if(u<.67 && k>1){
+      const m=max(0,span-2);
+      px(x1-m,y-k,'#fff4be',m*2+1);
+    }
+  }
+  px(x,y-3,'#fffce2',1,round(h*.37));
+  px(x,y,'#d25c32');
+  const q=fract(t*.52+i*.76);
+  if(q<.8)faint(.65-q*.7,()=>px(x+sin(phase*.32)*5,y-h-30*q,'#ffbf53'));
+}
+function stillLife(t,d){
+  tile('room',0,0);
+  const blows=d.journal.filter(a=>['disrupt','impact','wound'].includes(a.type)&&elapsed-a.t<.9);
+  for(let i=0;i<ART.candles.length;i++){
+    const [x,y,r]=ART.candles[i];
+    let wake=0;
+    for(const blow of blows){
+      const direction=blow.type==='impact'?-1:1;
+      const age=max(0,elapsed-blow.t-.12);
+      wake+=direction*17*sin(age*15)*Math.exp(-age*6.5)*(i===6?1:.6);
+    }
+    wick(x,y,r,t,i,wake);
+  }
+  const grains=1-limit(d.seconds/30);
+  // Sand chamber, then the beveled glass, then a bright trickle.
+  let a=240,b=10;
+  for(let j=0;j<13;j++){
+    let r=max(0,round(7.1*Math.sin((j/12)*PI*.5)));
+    if(j<grains*12){
+      px(a-r,b+24-j,j===Math.ceil(grains*12)-1?'#fff2ac':j%3===0?'#d8803f':'#ac4a2d',2*r+1);
+    }
+    if(j>=grains*12){
+      px(a-r,b+26+j,j===Math.ceil(grains*12)?'#ffdc73':'#bf673c',2*r+1);
+    }
+  }
+  if(grains>0)for(let i=0;i<3;i++)px(a,b+25+fract(t*2.2+i/3)*13,'#ffcb61');
+  tile('clock',218,b);
+  for(let j=0;j<28;j++){
+    const x=rnd(10*j)*480+3*sin(j*1.7+t*.67);
+    const y=203-fract(rnd(j+11.5)+t*(.019+.013*rnd(j*.3)))*190;
+    if(y<50||x<45||x>436||abs(x-240)<18)
+      faint(.28+.2*sin(2.5*t+j),()=>px(x,y,j%2?'#ffd887':'#ffa850'));
+  }
+}
+

@@ -1,0 +1,94 @@
+#pragma once
+inline void trackPulse(V a,V b,V c,V d,float t,bool quake,bool heavy){
+    if(t<0||t>=.48f)return;
+    float head=mn(t/(quake?.136f:.17f),1.f),tail=smooth((t-.13f)/.32f);
+    Color key=quake?0xd184ff:heavy?0xff6e39:0xff4535;
+    V last{};
+    auto path=[&](float u,float idx){
+        V p=bez(a,b,c,d,u);
+        if(quake)p.y+=sinf(55*u+idx-t*36)*sin(u*PI)*11;
+        return p;
+    };
+    for(int channel=0;channel<(quake?4:3);++channel){
+        int n=160;
+        float angle=channel==3?PI:0;
+        last=path(tail,angle);
+        Color v=channel==0?quake?0x451957:0x55101b:channel==1?key:channel==2?0xffd9a3:0x9140b0;
+        int w=channel==0?(heavy?6:4):channel==1?(heavy?3:2):1;
+        for(int j=1;j<=n;++j){
+            float u=lerp(tail,head,j/float(n));
+            V p=path(u,angle);
+            if(channel!=2||j>76)line(ir(last.x),ir(last.y),ir(p.x),ir(p.y),v,w);
+            last=p;
+        }
+    }
+    V p=path(head,0);
+    glow(ir(p.x),ir(p.y),22,20,key,.52f);
+    for(int j=0;j<22;++j){
+        V u=path(lerp(tail,head,rnd(j+55)),0);
+        int y=ir(u.y+(rnd(j+369)-.5f)*t*60);
+        dot(ir(u.x),y,ivory);
+    }
+    if(t>.13f){
+        float age=t-.13f;
+        for(int i=0;i<23;++i){
+            float a=rnd(i+23)*TAU,r=(13+age*120)*(1-.64f*rnd(i+11));
+            float s=sinf(a),c=cosf(a);
+            line(ir(d.x+c*r),ir(d.y+s*r),ir(d.x+c*(r+4)),ir(d.y+s*(r+4)),tint(key,0x2d1726,age*2.85f),i%4?1:2);
+        }
+    }
+}
+inline void episode(const Fight &g){
+    float quake=(g.t-g.shaken)/float(HZ);
+    float hit=(g.t-g.cups[3].last)/float(HZ);
+    float blade=(g.t-g.cups[1].last)/float(HZ);
+    float guard=(g.t-g.cups[0].last)/float(HZ);
+    if(g.result)return;
+    if(guard<.29f){
+        float a=1-guard/.29f;
+        arc(C[0],53,24+guard*60,26+guard*60,0,TAU,tint(steel,cold,a),2,13);
+        for(int i=0;i<14;++i){
+            float s=frac(guard*2.5f+rnd(i+573)*.4f);
+            int x=C[0]+ir((rnd(i+3)-.5f)*57*sinf(PI*s));
+            int y=ir(148-76*s);line(x,y,x,y+4,cold);
+        }
+    }
+    trackPulse({466,166},{399,92},{241,121},{184,53},hit,false,true);
+    trackPulse({133,237},{214,85},{333,100},{454,52},blade,false,false);
+    trackPulse({215,246},{315,278},{398,233},{466,183},quake,true,false);
+    if(quake<.54f){
+        float a=1-quake/.54f;
+        for(int i=0;i<3;++i){
+            float r=21+quake*(45+24*i);
+            arc(466,186,r,r*1.2f,rt*3+i,rt*3+i+PI*1.78f,tint(0x4e254c,violet,a),i==2?2:1,8);
+        }
+    }
+    if(hit<.15f||quake<.19f){
+        bool q=quake<hit;int x=q?466:174;
+        for(int i=0;i<6;++i){
+            int y=54+ir(rnd(ir(rt*60)+i*37)*245);
+            int u=x-107+ir(rnd(i+19)*114);
+            veil(u,y,ir(16+rnd(i+23)*69),1,q?violet:salmon,70);
+        }
+    }
+}
+inline void render(const Fight &g,UI ui,float wallTime){
+    rt=wallTime;
+    alarm=g.warn?.56f+.44f*sinf(rt*15):0;
+    keylight=unit({-.65f+.075f*sinf(rt*.74f),-.68f,.56f});
+    halfvec=unit(keylight+V(0,-.08f,1));
+    monitorBackground(ui.intro,g.result!=0);
+    int focus=g.result?ui.post:ui.hover;
+    for(int i=0;i<2;++i){
+        float a=(g.t-(i?g.shaken:g.cups[MAUL].last))/float(HZ);
+        float power=a<.45f&&!g.result?expf(-a*8.f):0;
+        int dx=ir(power*sinf(a*108.f)*(i?5.f:3.f));
+        chamber(g,i,focus,ui.intro,dx);
+        calibration(i,float(litres(g.pool[i])));
+        tankData(g,i);
+    }
+    episode(g);heartData(g,0,ui.intro);heartData(g,1,ui.intro);connectors(g,ui.intro);timer(g,ui.intro);
+    if(g.result)verdict(g);else sentinel(g,ui.intro);
+    footer(g,ui);
+    surface.submit();
+}

@@ -1,0 +1,398 @@
+(function () {
+  "use strict";
+
+  const byId = (id) => document.getElementById(id);
+  const board = byId("workbench");
+  const scene = new Scene.Scene(byId("workshop"));
+  const hitAreas = [...document.querySelectorAll(".cup-target")];
+  const legends = [...document.querySelectorAll(".legend-item")];
+  const startButton = byId("start");
+  let phase = "idle";
+  let match = Match.create();
+  let startAt = 0;
+  let endAt = 0;
+  let focused = null;
+  let detailCup = null;
+  let lastEvent = null;
+  let lastBeat = -1;
+
+  const details = {
+    shield: "4 L · 留满时把活水平分给两侧。触发获得 7 护盾、维持 3 秒，并将活水倾入瓶底。",
+    blade: "4 L · 对敌心造成 5 创击。活水触发时将杯内血液倾入瓶底。",
+    bell: "4 L · 对敌心造成 2 创击，震洒敌锤 3 L 入敌瓶底。遭震后敌锤获得 3 秒保护。",
+    maul: "8 L · 满杯后预警 1.5 秒并继续分流，计时完毕自动造成 14 创击。"
+  };
+
+  class Sound {
+    constructor() {
+      this.enabled = true;
+      this.ctx = null;
+    }
+
+    wake() {
+      if (!this.enabled || !window.AudioContext) return;
+      if (!this.ctx) {
+        this.ctx = new AudioContext();
+        this.master = this.ctx.createGain();
+        this.master.gain.value = .135;
+        this.master.connect(this.ctx.destination);
+
+        const rate = this.ctx.sampleRate;
+        this.grain = this.ctx.createBuffer(1, Math.floor(rate * .8), rate);
+        const noise = this.grain.getChannelData(0);
+        const next = Pixel.random(91673);
+        for (let i = 0; i < noise.length; i += 1) noise[i] = next() * 2 - 1;
+      }
+      if (this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
+    }
+
+    tone(frequency, fall, span, volume, delay = 0, shape = "sine") {
+      if (!this.enabled || !this.ctx) return;
+      const t = this.ctx.currentTime + delay;
+      const osc = this.ctx.createOscillator();
+      const env = this.ctx.createGain();
+      osc.type = shape;
+      osc.frequency.setValueAtTime(frequency, t);
+      osc.frequency.exponentialRampToValueAtTime(fall, t + span);
+      env.gain.setValueAtTime(.001, t);
+      env.gain.exponentialRampToValueAtTime(volume, t + .009);
+      env.gain.exponentialRampToValueAtTime(.001, t + span);
+      osc.connect(env);
+      env.connect(this.master);
+      osc.start(t);
+      osc.stop(t + span + .018);
+    }
+
+    hiss(frequency, span, volume, band = "lowpass") {
+      if (!this.enabled || !this.ctx) return;
+      const t = this.ctx.currentTime;
+      const noise = this.ctx.createBufferSource();
+      const eq = this.ctx.createBiquadFilter();
+      const env = this.ctx.createGain();
+      noise.buffer = this.grain;
+      eq.type = band;
+      eq.frequency.value = frequency;
+      env.gain.setValueAtTime(.001, t);
+      env.gain.exponentialRampToValueAtTime(volume, t + .012);
+      env.gain.exponentialRampToValueAtTime(.001, t + span);
+      noise.connect(eq);
+      eq.connect(env);
+      env.connect(this.master);
+      noise.start(t);
+      noise.stop(t + span + .016);
+    }
+
+    event(event) {
+      if (event.type === "warning") {
+        this.tone(460, 303, .29, .17, 0, "triangle");
+        this.tone(691, 582, .22, .09, .08);
+      } else if (event.type === "shield") {
+        this.tone(986, 918, .27, .16);
+        this.tone(1360, 1200, .36, .085, .024);
+      } else if (event.type === "strike") {
+        const heavy = event.source === "maul";
+        this.tone(heavy ? 103 : 335, heavy ? 37 : 156, heavy ? .35 : .16, heavy ? .38 : .15, 0, "triangle");
+        this.hiss(heavy ? 480 : 1450, heavy ? .36 : .19, heavy ? .22 : .12);
+        if (event.blocked) this.tone(900, 350, .28, .12);
+      } else if (event.type === "quake") {
+        this.tone(131, 45, .39, .31, 0, "triangle");
+        this.tone(507, 367, .37, .13, .06);
+        this.hiss(650, .3, .09);
+      } else if (event.type === "tap") {
+        this.tone(620, 391, .07, .078);
+      } else if (event.type === "release" && !event.submerged) {
+        this.hiss(980, .21, .075, "bandpass");
+      }
+    }
+
+    heartbeat() {
+      this.tone(72, 43, .17, .14);
+      this.tone(63, 40, .12, .09, .16);
+    }
+
+    toggle() {
+      this.enabled = !this.enabled;
+      if (this.enabled) this.wake();
+      if (this.master) {
+        this.master.gain.setTargetAtTime(this.enabled ? .135 : 0, this.ctx.currentTime, .025);
+      }
+    }
+  }
+
+  const audio = new Sound();
+
+  function text(id, value) {
+    const element = byId(id);
+    if (element.textContent !== value) element.textContent = value;
+  }
+
+  function meter(id, portion) {
+    const bar = byId(id);
+    const width = (Pixel.clamp(portion) * 100).toFixed(2) + "%";
+    if (bar.style.width !== width) bar.style.width = width;
+  }
+
+  function setPhase(value) {
+    phase = value;
+    board.dataset.phase = phase;
+  }
+
+  function number(value) {
+    return Math.max(value, 0).toFixed(1);
+  }
+
+  function heartNumber(health) {
+    return health > 1e-8 ? number(Math.max(.1, health)) : "0.0";
+  }
+
+  function seconds(ticks) {
+    return (Math.ceil(Math.max(0, ticks) / Match.HZ * 10 - 1e-8) / 10).toFixed(1);
+  }
+
+  function setDetail(cup) {
+    detailCup = cup;
+    byId("details").hidden = !cup;
+    byId("legend").hidden = Boolean(cup);
+    if (!cup) return;
+    text("detail-name", Match.definitions[cup].name);
+    text("detail-effect", details[cup]);
+  }
+
+  function updateFlow() {
+    const cup = match.player.cups[0];
+    const routing = byId("routing");
+    if (phase === "finished") {
+      routing.dataset.state = "";
+      text("route-title", "活水已停");
+      text("route-state", "");
+    } else if (cup.submerged) {
+      routing.dataset.state = "refill";
+      text("route-title", "底水抽充");
+      text("route-state", "来水顺入瓶底");
+    } else if (Match.isFull(cup)) {
+      routing.dataset.state = "split";
+      text("route-title", "满杯分流");
+      text("route-state", "两侧各 " + number(match.player.flow / 2) + " L/s");
+    } else if (match.totals.shield > 0) {
+      routing.dataset.state = "refill";
+      text("route-title", "开盾截流");
+      text("route-state", "两侧活水暂停");
+    } else {
+      routing.dataset.state = "";
+      text("route-title", "盾杯蓄水");
+      text("route-state", "满杯后向两侧分流");
+    }
+  }
+
+  function updateThreat() {
+    const cup = match.rival.cups[0];
+    const intent = byId("intent");
+    const protectedUntil = cup.immuneUntil - match.tick;
+    if (cup.warningUntil !== null && phase === "active") {
+      const warningLeft = cup.warningUntil - match.tick;
+      intent.dataset.state = "warning";
+      text("intent-title", "重击预警");
+      text("intent-value", seconds(warningLeft));
+      text("intent-unit", "秒");
+      meter("intent-meter", warningLeft / Match.WINDUP);
+      text("intent-note", "将造成 14 创击");
+    } else {
+      const disrupted = protectedUntil > 0 && phase === "active";
+      const quake = match.events.findLast((event) => event.type === "quake");
+      intent.dataset.state = disrupted ? "stagger" : "filling";
+      text("intent-title", disrupted && quake?.interrupted ? "预警已中断" : "重击骨锤");
+      text("intent-value", number(cup.volume));
+      text("intent-unit", "/ 8 L");
+      meter("intent-meter", cup.volume / cup.capacity);
+      const note = disrupted ? "重锤重新蓄水" : cup.submerged ? "正在抽取底水" : "满杯即预警";
+      text("intent-note", phase === "finished" ? "" : note);
+    }
+    const immunity = byId("immunity");
+    immunity.hidden = !(phase === "active" && protectedUntil > 0);
+    if (!immunity.hidden) text("immunity", "防震 " + seconds(protectedUntil) + " 秒");
+  }
+
+  function updateFeedback(time) {
+    const action = match.events.findLast((event) => ["release", "strike", "quake", "protected", "shield"].includes(event.type));
+    let word = "";
+    if (action && time - action.tick / Match.HZ < 1.55) {
+      if (action.type === "shield") word = "护盾 +" + action.added + (action.submerged ? " · 底水转化" : " · 分流截断");
+      if (action.type === "quake") word = action.interrupted ? "打断 · 震洒 " + number(action.amount) + " L" : "震洒 " + number(action.amount) + " L";
+      if (action.type === "protected") word = "敌锤防震 · 仅创击";
+      if (action.type === "strike") {
+        if (action.target === "player") {
+          word = action.blocked ? "挡下 " + action.blocked + " · 受创 " + action.damage : "重击 · 心血 −" + action.damage + " L";
+        } else word = "敌心 −" + action.damage + " L";
+      }
+    }
+    if (match.player.overtop && match.rival.overtop) word = "双瓶漫顶";
+    else if (match.player.overtop) word = "己瓶漫顶";
+    else if (match.rival.overtop) word = "敌瓶漫顶";
+    text("consequence", word);
+  }
+
+  function hud(time) {
+    const t = match.tick / Match.HZ;
+    text("elapsed", (Math.floor(t * 10 + 1e-7) / 10).toFixed(1).padStart(4, "0"));
+    for (const bottle of [match.player, match.rival]) {
+      text(bottle.id + "-hp", heartNumber(bottle.hp));
+      text(bottle.id + "-pool", number(bottle.pool));
+      text(bottle.id + "-flow", number(phase === "finished" ? 0 : bottle.flow));
+      meter(bottle.id + "-meter", bottle.hp / Match.MAX_HEART);
+    }
+    const guard = match.player.guardUntil - match.tick;
+    byId("shield-hud").hidden = !(phase === "active" && match.player.guard > 0);
+    if (!byId("shield-hud").hidden) {
+      text("guard", String(match.player.guard));
+      text("guard-time", seconds(guard) + " 秒");
+    }
+
+    updateFlow();
+    updateThreat();
+    updateFeedback(time);
+    for (const [i, cup] of match.player.cups.entries()) {
+      const ready = Match.isFull(cup) && phase === "active";
+      hitAreas[i].dataset.ready = String(ready);
+      legends[i].dataset.ready = String(ready);
+      text(cup.type + "-volume", number(cup.volume) + " / " + cup.capacity + " L");
+      meter(cup.type + "-fill", cup.volume / cup.capacity);
+      const base = cup.type === "shield" ? "7 护盾 · 3 秒" : cup.type === "blade" ? "5 创击" : "2 创击 · 震洒 3 L";
+      const state = ready ? " · 可触发" : phase === "active" && cup.submerged ? " · 抽充中" : "";
+      text(cup.type + "-sub", base + state);
+    }
+  }
+
+  function summarize() {
+    const list = byId("run-summary");
+    list.replaceChildren();
+    const values = [
+      { cup: "shield", text: "护盾抵挡 " + match.totals.blocked },
+      { cup: "blade", text: "血刃创击 " + match.totals.blade * Match.definitions.blade.damage },
+      { cup: "bell", text: "震荡打断 " + match.totals.interruptions + " 次" }
+    ];
+    for (const item of values) {
+      const chip = document.createElement("span");
+      chip.textContent = item.text;
+      chip.tabIndex = 0;
+      chip.addEventListener("pointerenter", () => { focused = item.cup; });
+      chip.addEventListener("pointerleave", () => { focused = null; });
+      chip.addEventListener("focus", () => { focused = item.cup; });
+      chip.addEventListener("blur", () => { focused = null; });
+      list.append(chip);
+    }
+    list.hidden = false;
+  }
+
+  function end(now) {
+    setPhase("finished");
+    endAt = now;
+    focused = null;
+    setDetail(null);
+    text("panel-heading", match.result === "won" ? "对决获胜" : "对决落败");
+    const causes = match.result === "won"
+      ? { strike: "你的创击耗尽了敌方心血。", blood: "敌方心血已先流尽。" }
+      : { strike: "重击骨锤耗尽了你的心血。", blood: "你的心血已流尽。", tie: "两颗心脏在同一刻流尽。" };
+    text("panel-message", causes[match.cause] || causes.blood);
+    startButton.firstChild.textContent = "再开一局";
+    summarize();
+    byId("veil").hidden = false;
+    startButton.focus({ preventScroll: true });
+  }
+
+  function advance(now) {
+    if (phase !== "active") return;
+    const target = Math.floor((now - startAt) * Match.HZ / 1000 + 1e-7);
+    while (match.tick < target && !match.result) Match.step(match);
+    if (match.result) end(now);
+  }
+
+  function playEvents() {
+    if (!match.events.length) return;
+    const first = lastEvent ? match.events.indexOf(lastEvent) + 1 : 0;
+    for (let i = first; i < match.events.length; i += 1) {
+      const item = match.events[i];
+      if (match.tick - item.tick < Match.HZ / 3) audio.event(item);
+    }
+    lastEvent = match.events.at(-1);
+  }
+
+  function frame(now) {
+    advance(now);
+    playEvents();
+    const t = phase === "idle" ? (now / 1000) % 120 : match.tick / Match.HZ +
+      (phase === "finished" ? Math.max(0, now - endAt) / 1000 : 0);
+    if (phase === "active") {
+      const beat = Math.floor((t - 0.12) * 1.06);
+      if (beat > lastBeat) {
+        audio.heartbeat();
+        lastBeat = beat;
+      }
+    }
+    scene.draw(match, t, phase, focused);
+    hud(phase === "idle" ? 0 : t);
+    requestAnimationFrame(frame);
+  }
+
+  startButton.addEventListener("click", () => {
+    if (phase === "active") return;
+    audio.wake();
+    match = Match.create();
+    lastEvent = null;
+    lastBeat = -1;
+    startAt = performance.now();
+    focused = null;
+    setDetail(null);
+    byId("veil").hidden = true;
+    startButton.blur();
+    setPhase("active");
+    hud(0);
+  });
+
+  for (const button of hitAreas) {
+    const cup = button.dataset.cup;
+    const team = cup === "maul" ? "rival" : "player";
+    const { x, y } = Scene.cupXY(team, Match.definitions[cup]);
+    button.style.setProperty("--x", x - 14);
+    button.style.setProperty("--y", y - 2);
+    button.style.setProperty("--h", cup === "maul" ? 48 : 26);
+    button.addEventListener("pointerenter", () => { focused = cup; });
+    button.addEventListener("pointerleave", () => { if (!detailCup) focused = null; });
+    button.addEventListener("pointerdown", (e) => {
+      if (e.button !== 2 || phase !== "active") return;
+      e.preventDefault();
+      setDetail(cup);
+    });
+    button.addEventListener("click", (e) => {
+      if (e.button !== 0 || e.detail === 0 || phase !== "active" || team !== "player") return;
+      const now = performance.now();
+      advance(now);
+      if (phase !== "active") return;
+      Match.click(match, cup);
+      if (match.result) end(now);
+      hud(match.tick / Match.HZ);
+    });
+  }
+
+  board.addEventListener("contextmenu", (event) => event.preventDefault());
+  window.addEventListener("pointerup", (event) => {
+    if (event.button !== 2) return;
+    setDetail(null);
+    focused = document.querySelector(".cup-target:hover")?.dataset.cup || null;
+  });
+  window.addEventListener("blur", () => { focused = null; setDetail(null); });
+
+  byId("sound").addEventListener("click", (event) => {
+    audio.toggle();
+    event.currentTarget.setAttribute("aria-pressed", String(audio.enabled));
+    event.currentTarget.setAttribute("aria-label", audio.enabled ? "声音开启" : "声音关闭");
+  });
+
+  for (const [i, legend] of legends.entries()) {
+    const art = new Pixel.Paint(legend.querySelector("canvas"));
+    art.poly([[9, 0], [17, 8], [9, 16], [1, 8]], "#4f333f");
+    art.poly([[9, 1], [16, 8], [9, 15], [2, 8]], "#2c1d2d");
+    Scene.symbol(art, match.player.cups[i].type, 9, 8, true);
+  }
+
+  requestAnimationFrame(frame);
+})();

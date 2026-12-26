@@ -1,0 +1,285 @@
+/* 战斗时钟仅读取真实经过时间。自动释放与输入在同一个模型上逐件结算。 */
+'use strict';
+const canvas=document.querySelector('canvas'), out=canvas.getContext('2d',{alpha:false});
+const littleStage=document.createElement('canvas');
+littleStage.width=W;littleStage.height=H;
+const native=littleStage.getContext('2d',{alpha:false});
+const frame=new ImageData(new Uint8ClampedArray(screenPlate.data.buffer),W,H);
+const tones=createResonator();
+const pointer={x:-1000,y:-1000};
+let match=round(),phase='intro',effects=[],held=false,startTime=0,lastRender=-Infinity;
+function scaleToWindow(){
+  const factor=min(innerWidth/W,innerHeight/H);
+  canvas.style.width=floor(W*factor)+'px';
+  canvas.style.height=floor(H*factor)+'px';
+  canvas.style.imageRendering=abs(devicePixelRatio*factor-ir(devicePixelRatio*factor))<.01?'pixelated':'auto';
+  out.imageSmoothingEnabled=false;
+}
+scaleToWindow();
+window.addEventListener('resize',scaleToWindow);
+function begin(){
+  match=round(); effects=[]; held=false; phase='battle';
+  tones.reset();
+  startTime=performance.now();
+}
+function collect(g){
+  for(const e of g.events){
+    e.time=e.t/HZ;
+    if(e.tag==='end')e.good=g.win;
+    if(e.t>=g.tick-2*HZ)effects.push(e);
+    if(e.t>=g.tick-12)tones.sound(e);
+  }
+  g.events.length=0;
+  if(g.done)phase='result';
+}
+function syncClock(now){
+  if(phase!=='battle')return;
+  advanceTo(match,floor((now-startTime)*HZ/1000+1e-7));
+  collect(match);
+}
+function placePointer(evt){
+  const b=canvas.getBoundingClientRect();
+  pointer.x=(evt.clientX-b.left)*W/b.width;
+  pointer.y=(evt.clientY-b.top)*H/b.height;
+}
+function cursor(){
+  const id=cupAt(pointer);
+  let hand=phase==='battle'?id>=0&&id<3&&full(match.c[id]):
+    phase==='intro'?inBox(pointer,middle,startY,62,20):
+    inBox(pointer,middle,resultY,62,20);
+  const style=hand?'pointer':'default';
+  if(canvas.style.cursor!==style)canvas.style.cursor=style;
+}
+canvas.addEventListener('contextmenu',evt=>evt.preventDefault());
+canvas.addEventListener('dragstart',evt=>evt.preventDefault());
+canvas.addEventListener('mousemove',evt=>{
+  placePointer(evt);
+  held=!!(evt.buttons&2);
+  cursor();
+});
+canvas.addEventListener('mouseleave',()=>{
+  pointer.x=-1000;pointer.y=-1000;held=false;
+});
+window.addEventListener('blur',()=>{held=false;});
+window.addEventListener('mouseup',evt=>{if(evt.button===2)held=false;});
+canvas.addEventListener('mousedown',evt=>{
+  evt.preventDefault();
+  const now=performance.now();
+  placePointer(evt);
+  const before=phase;
+  syncClock(now);
+  if(evt.button===2)held=true;
+  if(evt.button===0 && before===phase){
+    if(phase==='intro' && inBox(pointer,middle,startY,62,20))begin();
+    else if(phase==='result' && inBox(pointer,middle,resultY,62,20))begin();
+    else if(phase==='battle'){
+      const id=cupAt(pointer);
+      if(id>=0) {
+        press(match,id);
+        collect(match);
+      }
+    }
+  }
+  cursor();
+  present(performance.now());
+});
+function trail(x0,y0,x1,y1,u,bell,heavy){
+  const parts=46;
+  function loc(s){
+    if(bell){
+      return [lerp(x0,x1,s),lerp(y0,y1,s)+sin(PI*s)*(49+sin(10*PI*s-u*9)*10)];
+    }
+    const b=1-s;
+    const x=lerp(x0,x1,s*s*(3-2*s));
+    const y=pow(b,3)*y0+3*b*b*s*(heavy?69:101)+3*b*s*s*(heavy?80:45)+pow(s,3)*y1;
+    return [x,y];
+  }
+  const head=clamp(u*1.3),tail=clamp((u-.19)*1.24),p=[];
+  const P=bell?V:R;
+  for(let k=0;k<=parts;k++)p.push(...loc(lerp(tail,head,k/parts)));
+  if(bell){
+    at(0,-5,()=>wire(p,V[2]));
+    at(0,5,()=>wire(p,V[2]));
+    outline(p,V[1],2);wire(p,V[4]);
+    for(let j=0;j<7;j++){
+      const [x,y]=loc(lerp(tail,head,j/6));ring(x,y,2,4,V[3]);
+    }
+  }else{
+    outline(p,R[1],heavy?4:2);outline(p,R[4],heavy?2:1);wire(p,R[6]);
+    at(0,-1,()=>wire(p,R[7]));
+    for(let j=1;j<20;j++){
+      const [x,y]=loc(lerp(tail,head,j/20)),k=j%4;
+      dot(x,y+(j%2===0?1:-1)*(4+k*2),R[4+k%3]);
+    }
+  }
+  const [x,y]=loc(head);
+  diamond(x,y,heavy?9:5,heavy?8:4,P[4]);
+  star(x,y,heavy?8:5,S[7],P[6]);
+}
+function shower(x,y,age,life,spread,pal,count,seed,flare=false){
+  const r=rng(seed);
+  for(let i=0;i<count;i++){
+    const u=age/(life*(.51+.49*r()));
+    if(u<0||u>=1)continue;
+    const a=TAU*r();
+    const v=(.4+.65*r())*spread;
+    const X=x+v*cos(a)*(u+.12),Y=y+v*sin(a)*(u+.12)+(flare?0:pow(u,2)*spread*.61);
+    const col=pal[clamp(3+floor(4*r())-floor(2*u),1,6)];
+    if(i%7===0 && u<.6)star(X,Y,2,col,pal[3]);
+    else line(X,Y,X+cos(a)*4*(1-u),Y+sin(a)*4*(1-u),col);
+  }
+}
+function burstWater(g,t,e,age){
+  const i=e.i,side=own(i),x=VESSEL[i].x,y=e.tag==='quake'?topOf(3)+23:endOf(i);
+  const bottom=levelOf(g,side),h=bottom-y;
+  if(h<1)return;
+  const blasts=e.tag==='quake'?2:1;
+  const u=age/.56;
+  for(let k=0;k<blasts;k++){
+    const offset=blasts>1?(k?37:-37):0;
+    for(let j=-3;j<=3;j++){
+      const start=x+offset+j*3;
+      const v=u-abs(j)*.028;
+      const end=clamp(v*2.25);
+      const from=clamp((v-.26)*1.67);
+      if(end<=0||from>=1)continue;
+      const x0=start+sin(j*4)*(4+v*12);
+      const thick=ceil((1-v)*(4-abs(j)*.55));
+      for(let row=ir(y+h*from*from);row<=ir(y+h*end*end);row++){
+        const f=(row-y)/h;
+        const X=x0+f*((k?1:-1)*offset*.25+sin(3*j+f*6+t*9)*(4+f*4));
+        const len=ir(thick*(.8+.25*sin(.32*row-t*12)));
+        line(X-len,row,X+len,row,R[j%2===0?4:3]);
+        dot(X-len,row,R[j%3===0?7:5]);
+      }
+    }
+    if(u>.28&&u<.93)spatter(x+offset,bottom,t,919+k,1.1+e.n/12);
+  }
+}
+function purgeFX(g,t){
+  for(const e of effects){
+    const age=t-e.time;
+    if(age<0||age>.78)continue;
+    if((e.tag==='pour'||e.tag==='quake')&&age<.56)burstWater(g,t,e,age);
+    if(e.tag==='ward'&&age<.34){
+      for(const sign of [-1,1]){
+        const x=VESSEL[0].x+sign*64;
+        for(let j=0;j<16;j++){
+          const q=fract(j*.619),y=222+q*91+age*180;
+          if(y>topOf(sign===1?2:1))continue;
+          line(x+sin(j)*3,y,x+sin(j)*3,y+4,R[j%4===0?7:4]);
+        }
+      }
+    }
+  }
+}
+function actionFX(g,t){
+  for(const e of effects){
+    const age=t-e.time;
+    if(age<0||age>1.4)continue;
+    const p=VESSEL[e.i],side=own(e.i);
+    if(e.tag==='crest')crestSpill(g,t,e);
+    if(e.tag==='strike') {
+      const heavy=e.i===3,x=CX[heavy?0:1],y=CY,life=heavy?.36:.26;
+      if(age<life)trail(p.x,p.y-16,x+(heavy&&e.n===0?51:0),y,age/life,false,heavy);
+      if(age<.52) {
+        if(e.n>0)shower(x,y,age,.45,heavy?78:53,R,heavy?38:26,844);
+        if(e.more)shower(x,y,age,.49,79,G,35,485,true);
+      }
+      if(age>.12&&age<1.02){
+        const hitX=x+(side?90:-90),hitY=93-ir(6*(age-.12));
+        const hits=heavy?[e]:effects.filter(hit=>hit.tag==='strike'&&hit.i!==3&&t-hit.time<1.02);
+        const total=hits.reduce((sum,h)=>sum+h.n,0);
+        const n=total>0?'-'+(+total.toFixed(1)):'';
+        if(n&&n.length<=4&&hits.at(-1)===e){
+          numeral(n,hitX+2,hitY+2,N[0],2);numeral(n,hitX,hitY,R[8],2,0,figures,1,true);
+        }
+        if(e.more) {
+          miniShield(hitX-11,hitY+29);
+          numeral(''+e.more,hitX+7,hitY+24,G[7],1,0,figures,1,true);
+        }
+      }
+    } else if(e.tag==='quake'||e.tag==='quiet'){
+      if(age<.39)trail(VESSEL[2].x,VESSEL[2].y,p.x,p.y,age/.39,true,false);
+      if(age<.49){
+        ring(p.x,p.y,ir(38+age*114),ir(48+age*114),V[age<.17?4:2]);
+        if(e.tag==='quake')shower(p.x,p.y,age,.6,115,V,33,668,true);
+      }
+    } else if(e.tag==='ward'&&age<.48){
+      const u=age/.48;
+      ring(CX[0],CY,ir(44+u*21),ir(44+u*21),G[clamp(6-floor(u*6),1,6)]);
+      shower(CX[0],CY,.11+age,.54,71,G,36,455,true);
+      const z=1-clamp(u*1.3);
+      if(z>0) {
+        const y=CY+z*(p.y-CY);
+        miniShield(p.x,y);
+        line(p.x-8,y,p.x-8,y+15,G[4]);line(p.x+8,y,p.x+8,y+15,G[4]);
+      }
+    } else if(e.tag==='ready'&&age<.4){
+      const P=e.i===1?R:e.i===2?V:G;
+      shower(p.x,p.y,age,.36,58,P,24,788+e.i,true);
+      ring(p.x,p.y,ir(30+age*41),ir(29+age*41),P[age<.16?4:2],3);
+    } else if(e.tag==='tap'&&p&&age<.16){
+      const r=ir(12+age*66);
+      ring(p.x,p.y,r,r,S[3],4);
+    } else if(e.tag==='consume'||e.tag==='under'){
+      if(age<.41)shower(p.x,p.y,age,.4,42,Y,21,312+e.i,true);
+    }
+  }
+}
+function fireflies(t){
+  const r=rng(3015);
+  for(let n=0;n<76;n++){
+    const x=r()*W,y=460-fract(r()+t*(.012+.012*r()))*448;
+    const light=.5+.5*sin(t*1.9+n);
+    let col=light>.9?S[0]:light>.6?N[5]:N[4];
+    if(n%11===0&&light>.93)star(x,y,1,S[2],N[5]);
+    else dot(x+1.8*sin(t+n),y,col);
+  }
+}
+function present(now){
+  syncClock(now);
+  const g=match,seconds=g.tick/HZ,initial=phase==='intro';
+  const t=initial?now/1000:(now-startTime)/1000;
+  effects=effects.filter(e=>t-e.time<1.5);
+  if(phase==='battle')tones.step(g,t);
+  screenPlate.data.set(backdrop.data);
+  fireflies(t);
+  for(let i=0;i<2;i++)drawPool(g,i,t,effects);
+  stamp(silverwork);
+  for(let i=0;i<2;i++){
+    movingGlass(g,i,t,initial);
+    heart(g,i,t);
+  }
+  if(!g.done)for(let i=0;i<4;i++)backFlare(g,i,t);
+  if(!initial&&!g.done)for(let i=0;i<2;i++)routes(g,i,t);
+  purgeFX(g,t);
+  for(let i=0;i<4;i++)drawCup(g,i,t,effects,initial);
+  silenceSeal(g,t);
+  for(let i=0;i<2;i++)header(g,i,t);
+  const focus=g.done?recapAt(pointer):-1;
+  if(focus>=0)selection(g,pointer,phase,focus,t);
+  for(let i=0;i<4;i++)labelCup(g,i,t,initial);
+  hourglass(t,seconds);
+  if(initial)title(g,pointer,t);
+  else if(g.done)outcome(g,pointer,t);
+  else{
+    threat(g,t,effects);
+    flowLabels(g,t);
+  }
+  if(!g.done)selection(g,pointer,phase,focus,t);
+  actionFX(g,t);
+  if(!g.done)footer(g,pointer,phase,t,held);
+  cursor();
+  native.putImageData(frame,0,0);
+  out.drawImage(littleStage,0,0,canvas.width,canvas.height);
+}
+function cycle(){
+  const now=performance.now();
+  if(now-lastRender>=(phase==='battle'?15.7:31)){
+    present(now);
+    lastRender=now;
+  }
+  requestAnimationFrame(cycle);
+}
+cycle();

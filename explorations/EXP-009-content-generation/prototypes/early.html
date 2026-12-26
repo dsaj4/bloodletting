@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file: data: blob:; connect-src 'none'; style-src 'self' file: 'unsafe-inline'; object-src 'none'">
+<base href="../../../prototypes/first-playable/">
+<title>只敲一次 · Bloodletting</title>
+<link rel="stylesheet" href="../../explorations/EXP-009-content-generation/prototypes/first-hit.css">
+<style>
+main{max-width:1110px}header{margin-bottom:20px}h1{text-wrap:balance}
+nav,.tools{display:flex;flex-wrap:wrap;gap:8px}
+canvas[data-art]{width:65px;height:65px;mix-blend-mode:screen}
+button[aria-pressed=true]{background:#4e3126;color:var(--gold);border-color:#ddb170}
+.blurb{margin:8px 0 17px;max-width:100%}
+.duo{display:grid;grid-template-columns:1fr 1.17fr;gap:15px;align-items:start}
+.duo>.block{margin:0;min-width:0}
+#equipment{display:flex;align-items:center;gap:10px;margin:8px 0 13px}
+#equipment div{flex:1}.note{line-height:1.65}
+#levels{display:flex;gap:5px;margin:6px 0 12px}
+#levels button{flex:1;padding:7px 2px}
+.playfield{background:linear-gradient(105deg,#110d11dd,#110d1163),url(assets/atelier.png) center 40%/cover;border:1px solid var(--edge);padding:15px;border-radius:5px;margin:14px 0}
+input[type=range]{width:100%;height:24px;cursor:pointer}
+#time{text-shadow:0 2px 4px black;font:bold 32px Georgia,serif;color:var(--gold)}
+#now{display:flex;align-items:baseline;gap:7px}
+label.check{display:flex;align-items:center;gap:8px;margin-top:6px}
+#bars{margin:12px 0 5px;display:grid;gap:5px}
+#bars button{display:grid;align-items:center;grid-template-columns:45px 1fr 71px;gap:9px;width:100%;padding:4px 8px;font-size:14px;font-weight:400;border:1px solid transparent;background:#191315}
+#bars button[aria-pressed=true]{background:#3f2c27;border-color:#c9a673}
+#bars button:hover{border-color:#b99266}
+.rail{display:block;height:17px;background:#673c36;position:relative}
+.rail>i{display:block;background:#68b4a0;height:100%;margin-left:auto}
+.rail>span{position:absolute;width:2px;height:23px;background:ivory;top:-3px;box-shadow:0 0 5px black}
+#event{font-size:17px;margin:13px 0 7px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:14px 0}
+.stats div{padding:10px 4px;border:1px solid var(--edge);background:#181418;border-radius:4px;text-align:center}
+.stats b{display:block;font-size:21px}
+#point{width:100%}#point.live{background:#e4efd5;border-color:#d2ffdb;color:#183b2d}
+#story p{margin:8px 0}#story h2{margin-top:12px}
+#lateNotes{font-size:14px;color:var(--muted)}
+#branch{max-width:100%;font:inherit;color:var(--ink);background:#241e21;border:1px solid var(--edge);padding:7px}
+.chosen{background:#543227}#accounts{overflow-x:auto}#accounts th,#accounts td{padding-right:12px}#accounts td:first-child,#accounts th:first-child{position:sticky;left:0;z-index:1;background:#241e21;box-shadow:1px 0 var(--edge)}#accounts tr.chosen td:first-child{background:#543227}td,th{white-space:nowrap}#accounts td button{padding:4px 8px}
+#receipt{margin-top:12px}#receipt span{display:inline-block;margin-right:14px}
+#story details{margin:10px 0}small{display:block}
+@media(max-width:805px){.duo{grid-template-columns:1fr}main{max-width:620px}nav{width:100%}nav button{flex:1}header{margin-bottom:14px}
+#bars button{grid-template-columns:38px 1fr 58px;padding:5px 4px;font-size:13px}
+.stats div{padding:7px 3px}.stats b{font-size:17px}.stats small{font-size:12px}#equipment{gap:4px}canvas[data-art]{width:48px;height:48px}
+#levels{gap:4px}#now{flex-wrap:wrap}.tools button{padding:6px 8px}
+}
+</style>
+</head>
+<body>
+<canvas id="scene" width="1600" height="900" hidden></canvas>
+<main>
+<header><span class="brand"><i></i>BLOODLETTING</span><nav><button class="minor" id="timing" aria-pressed="true">只敲一次</button><button class="minor" id="source" aria-pressed="false">追溯第一笔钱</button></nav></header>
+<section id="trial">
+<div class="row"><h1>只敲一次，什么时候出手？</h1><small>41439　／　6A　割喉狂血客</small></div>
+<p class="blurb">从第 8 秒开始，三件已经蓄满。出手会让敌人立刻追击，你的盾能挡 3 秒。试着挡住第 10 秒的攻击，同时避开下一次追击。</p>
+<div class="duo">
+<section class="block">
+<h2>分配精修</h2>
+<div id="equipment"><canvas width="140" height="140" data-art="5"></canvas><div id="equipmentInfo"></div><canvas width="140" height="140" data-art="2"></canvas></div>
+<p class="note">给骨锤加几次创击？</p>
+<div id="levels"></div>
+<label class="check"><input type="checkbox" id="split" checked>剩余凝血全用于精修原盾</label>
+<small id="bill"></small>
+<div class="playfield">
+<div class="row"><span id="now"><b id="time"></b>秒</span><span id="foe"></span></div>
+<input type="range" min="960" max="1200" step="1" value="982" aria-label="选择唯一一次出手的时刻" id="when">
+<div class="row"><small>8.000　就绪</small><small>10.000　来袭</small></div>
+</div>
+<button id="point" class="primary">试试实时出手</button>
+<small id="feedback" role="status">拖动刻度直接复算。点击按钮后从第 8 秒计时，再点出手，超时按第 10 秒结算。</small>
+<label class="check"><input id="blind" type="checkbox">出手前隐藏答案</label>
+</section>
+<section class="block">
+<div id="covered" hidden><h2>先凭自己的判断</h2><p>想好要等到哪一刻，再尝试实时出手。时段和战报会在结束后揭晓。</p></div><div id="answer">
+<div class="row"><h2>能避开追击的时段</h2><small>绿色可行　白线是你的选择</small></div>
+<div id="bars"></div>
+<div id="event"></div>
+<div class="stats" id="outcome"></div>
+<label class="check"><input type="checkbox" id="forge">营地改选淬炼锤，放弃静养</label>
+<div class="note" id="boss"></div></div>
+</section>
+</div>
+<div class="pane" id="story"><details open><summary>逐击回看</summary><div id="trace"></div></details>
+<p class="note">第一幕原型逐步重算。只改变 6A 的一次出手与精修，首领战沿用本局固定的操作机会。本例锤加 8 时在 2A 多付 7 心血，其他档位不做这笔交易。各档进入 6A 都是满血 60。</p></div>
+</section>
+<section id="origins" hidden>
+<div class="row"><h1>第一笔 6 凝血，哪一站花？</h1><select id="branch" aria-label="选择局面"></select></div>
+<p id="preface" class="blurb"></p>
+<div class="block">
+<h2>2A　调流工坊</h2>
+<p>第五格要 7 心血，熔掉货物得 6 凝血，恰好够精修锤一次。去 3A 时用锤和原盾。晚买方案到 5A 补同样一次，最后一行才额外精修。</p>
+<div id="accounts"></div>
+<small>点行首查看过程。3A、7A 显示回充后或到站时的心血。最后两列是首领战回充前的余血。小屏可左右滑动。</small>
+</div>
+<div class="block" id="receipt"></div>
+<div class="row"><p class="note">每行从同一份 1A 战后状态重算。4A 换宽瓶，6A、8A 初始三件合炉，蓄满就按。这个对照保留了第二次出手。</p><button class="minor" id="back">返回只敲一次</button></div>
+</section>
+<footer><span>EXP–009　／　第二十轮　·　第一幕离线实验</span><button id="reset" class="minor">重新开始</button></footer>
+</main>
+<script src="src/cards.js"></script><script src="src/engine.js"></script><script src="src/run.js"></script><script src="src/art.js"></script>
+<script src="../../explorations/EXP-009-content-generation/prototypes/early-play.js"></script>
+<script src="../../explorations/EXP-009-content-generation/prototypes/early-data.js"></script>
+<script src="../../explorations/EXP-009-content-generation/prototypes/early-ui.js"></script>
+</body>
+</html>

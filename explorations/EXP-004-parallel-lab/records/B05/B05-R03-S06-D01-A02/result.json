@@ -1,0 +1,102 @@
+{
+  "receipt": {
+    "id": "B05-R03-S06-D01-A02",
+    "commonId": "e25f378a49b9bbe3e24362d3b073995b0eae2f4a84920727d4cd02556d14e0b3",
+    "inputId": "fb4d89458ef3a76936c14b35b7b9ffb46aaad0b2cc1d70fd547c80bceb7001b5",
+    "mode": "interactive",
+    "status": "submitted",
+    "owner": "B05-R03-S06-D01-A02",
+    "actualInputs": "BRIEF.txt；input/ 下的 events.json、S06.txt、GDD.txt、rule-01 至 rule-07、HRT-0001、BTL-0001、VSL-0001、0002、0004、0005。",
+    "commands": "node src/pack.cjs 生成单文件。用本机 Edge 直接打开 build/index.html，点击开闸战斗。",
+    "environment": "Windows，Node.js 24.13.1，Microsoft Edge 159。原生 Canvas 2D 像素绘制，Web Audio 合成音效，中文说明使用系统微软雅黑。图形、标题字、读数和音效均由源码生成，无外部素材或第三方库。",
+    "minutes": 37,
+    "observations": [],
+    "limitations": "仅本题双瓶战斗。右键按住查阅，左键点发光杯体或其下方操作牌。",
+    "entry": "build/index.html",
+    "files": [
+      "src/acoustics.js",
+      "src/flow.js",
+      "src/index.html",
+      "src/instruments.js",
+      "src/matrix.js",
+      "src/organ.js",
+      "src/pack.cjs",
+      "src/player.js",
+      "src/signals.js",
+      "src/tanks.js",
+      "src/type.js",
+      "build/index.html",
+      "evidence/preview.png"
+    ],
+    "preview": "evidence/preview.png",
+    "failure": ""
+  },
+  "files": [
+    {
+      "name": "src/acoustics.js",
+      "digest": "ee94b6b4d65436eb397d7bb3093c336ac4ad7cfd64eea39d19a71fbe3742c00f",
+      "size": 4968
+    },
+    {
+      "name": "src/flow.js",
+      "digest": "72fafd88bb9ba24d7912d48ab9ee30d75590415999ac1d69c323fbad239d6c1a",
+      "size": 4787
+    },
+    {
+      "name": "src/index.html",
+      "digest": "9f9c92f5dcf78c536b44d72cfa9b5645360513d52d9d4a722e1288db3a5badfb",
+      "size": 984
+    },
+    {
+      "name": "src/instruments.js",
+      "digest": "ef4a03a70ef9cc0d180e4b8beb90be9c2f08adb2b6b8fcfd8e6a68e3415531b1",
+      "size": 22279
+    },
+    {
+      "name": "src/matrix.js",
+      "digest": "720360410823b7f44fa0cf365761d36c58a80d2ac16f2323cdafa9565bafa479",
+      "size": 7999
+    },
+    {
+      "name": "src/organ.js",
+      "digest": "28196bd99c21b70f35f87b53bf34c618227256131867cf12fc14b0967099cbb8",
+      "size": 8980
+    },
+    {
+      "name": "src/pack.cjs",
+      "digest": "c8df580e8be473100a59e8c44b636e1deba2f4a8957b9e1777fbf22106c9ec0c",
+      "size": 628
+    },
+    {
+      "name": "src/player.js",
+      "digest": "3f2aebd0caaa275470bdea57ec8ab65a5fe225a1f06560ae783d8c0c76f46b12",
+      "size": 4053
+    },
+    {
+      "name": "src/signals.js",
+      "digest": "0aad317043ffb29c1c9947a910c6fbeccd1097e3842b79247921a7e4b61dab03",
+      "size": 6786
+    },
+    {
+      "name": "src/tanks.js",
+      "digest": "35ff7a7cdb5faf80db58bac8ddf1d8553bac80868c432c8cc0947fdbe5859bfb",
+      "size": 26319
+    },
+    {
+      "name": "src/type.js",
+      "digest": "57d03456b1f24c3e8daf47d6e879cf2d9e3011ede5339ab4747b7b684dda6b66",
+      "size": 1777
+    },
+    {
+      "name": "build/index.html",
+      "digest": "fca1070155408bb014eb16f4c7a6f39339b7657d3f30871cd45ff6481fa4ead7",
+      "size": 88923
+    },
+    {
+      "name": "evidence/preview.png",
+      "digest": "8bdb24ffbbeeabd28cb5f0859030b034a801f204e8c8fad160481a1743212aff",
+      "size": 280822
+    }
+  ],
+  "collectedAt": "2026-12-12T17:13:37.043Z"
+}

@@ -1,0 +1,217 @@
+#pragma once
+static void shoulder(float x,float s){
+    // S-curved cut glass shoulder. Horizontal highlights break across the
+    // concave neck, broad rounded shoulder and perpendicular side walls.
+    Vertex rows[2][8];
+    float dx[]={0,.026f,.092f,.30f,.63f,.76f,.9f,1};
+    float dz[]={-12,8,19,31,36,31,22,12};
+    V tint=rgb(0xb7d5ea);
+    Mat m={tint,TANK};
+    for(int i=0;i<=64;i++){
+        float t=i/64.f;
+        float y0=196.5f+29.6f*smooth(0,.64f,t)+4*smooth(.75f,1,t);
+        float px=x+s*(18+218*t);
+        float deriv=sinf(sat(t/.64f)*pi)*.29f;
+        auto cur=rows[i&1],prev=rows[!(i&1)];
+        for(int j=0;j<8;j++){
+            float y=lerp(y0,235,dx[j]);
+            float a=-1.48f+j*.37f;
+            V normal=norm({s*deriv*(-sinf(a)),sinf(a),cosf(a)});
+            cur[j]=m.at({px,y,dz[j]},normal,t,dx[j]);
+            cur[j].q=j==2?.21f:j==6?.095f:.019f;
+            if(i&&j)out->glass.quad(prev[j-1],cur[j-1],cur[j],prev[j]);
+        }
+    }
+    V o={x,193,38};
+    auto lip=[=](float t){
+        return V{x+s*(18+218*t),196+29.6f*smooth(0,.64f,t)+4*smooth(.75f,1,t),19};
+    };
+    sweep({silver,ENAMEL},lip,[=](float t){return 1.52f-t*.84f;},34,6);
+    for(int j=0;j<3;j++){
+        V a=o+X*s*(20+j*5)+Y*(1+j*3);
+        V b=o+X*s*(41+j*10)+Y*26;
+        curl(j==0?bronze:gold,a,a+V{7*s,9,3},b-V{12*s,0,0},b,2.54f-j*.56f,1.4f-j*.33f);
+    }
+    curl(brass,o+V{23*s,5,17},o+V{40*s,35,13},o+V{95*s,20,9},o+V{106*s,36,6},2.7f,.33f);
+    flare({x+63*s,205,35},rgb(0x9dddf7),28,8,.49f,STAR,s*.18f);
+}
+static void clasp(V p,float s,float v,V c){
+    // Lotus-cut socket, hand-pierced straps, brass beads and enamel boss.
+    p.z+=4;
+    hoop(blackmetal,p,21,6,0,twopi,36);
+    hoop(brass,p+Z*3,22,3.9f,0,twopi,36);
+    hoop(gold,p+Z*7,18.5f,1.14f,0,twopi,36);
+    for(int i=0;i<16;i++){
+        V d=polar(i*twopi/16);
+        V a=p+d*22;
+        lozenge(i%2?brass:gold,a,d*(i%2?6.97f:9.2f),3.69f,3.63f);
+        bead(brass,a+Z*6,1.45f,8);
+    }
+    pearl({rgb(0x311d23),ENAMEL},p+Z,{18.8f,18.8f,14},25,13);
+    hoop(brass,p+Z*12,12,2,0,twopi,29);
+    gem({c*.61f,GEM,.09f},p+Z*12,11.5f,13,7,0,8);
+    flare(p+Z*22,c,28,24,.18f);
+    flare(p+Z*25+V{-4,-6,0},white,12,13,.76f,STAR,.4f);
+    for(int n=0;n<2;n++){
+        float h=n==0?1:-1;
+        V a=n==0?X*(-s):Y*v;
+        V b=n==0?Y*(-v):X*s;
+        V k=p+a*24+b*11;
+        for(int j=0;j<3;j++){
+            V q=k+a*6*j+b*(2.f*j-5.f);
+            curl(j==1?gold:brass,q,q+a*15+b*(14-j*3),q+a*44-b*3,q+a*(59-3*j)+b*(7-j*4),2.5f-j*.5f,.27f,16);
+        }
+        for(int i=0;i<6;i++){
+            V a0=k+a*(17+i*9)+b*(2-.3f*i);
+            lozenge(i%2?brass:gold,a0,a*6,2.38f,2);
+        }
+        V q=k+a*66;
+        gem(brass,q,7,7,5,0,8);
+        bead({c*.65f,GEM},q+Z*5,3.63f);
+        curl(brass,q,q+a*14-b*18,q+a*21+b*4,q+a*30,1.77f,.35f,12);
+    }
+}
+static void stopcock(float x){
+    // Air/glass front panel over the pool and near-corner highlights.
+    fxquad(panes,{x,489.24f,72},X*259.9f,Y*260,{white,3});
+    for(float s=-1;s<=1;s+=2){
+        shoulder(x,s);
+        for(int j=0;j<5;j++){
+            float y=269+ran(j*74+int(x))*410;
+            V q={x+s*(265+ran(j+110)*8),y,70};
+            flare(q,white,9+j,27+j*4,.33f+.062f*j,STAR,.038f);
+            flare(q,rgb(0x80a7ca),17,56,.13f);
+        }
+        for(float v=-1;v<=1;v+=2){
+            V a={x+s*224,488+v*254,69};
+            flare(a,white,43,8,.54f,STAR,.05f*s);
+        }
+    }
+}
+static void marker(float x,float y,float scale,V tint){
+    V p={x,y,22};
+    V l=X*scale;
+    lozenge(bronze,p,l*37,5.1f*scale,4);
+    gem(brass,p+Z*5,15*scale,11*scale,4,0,4);
+    gem({tint,GEM,.23f},p+Z*9,8*scale,5*scale,4,0,4);
+}
+static void atmosphere(float t){
+    for(int i=0;i<185;i++){
+        int j=i*399;
+        float phase=fract(ran(j+10)+(.73f+ran(j+5))*t*.028f);
+        float r=1.2f+ran(343+i)*2.64f;
+        V p={12+ran(j+2)*1576+17*sinf(phase*5+i),902-924*phase,-59+144*ran(j+1)};
+        float alpha=sinf(phase*pi)*(.19f+.18f*sinf(i+t*1.82f));
+        V c=ran(i+6)>.22f?gold:aqua;
+        flare(p,c,r,r*1.24f,alpha);
+        if(i%13==2)flare(p,c,r*3.4f,r*3.8f,alpha*.48f,STAR,t*.13f+i);
+    }
+}
+
+// Uneven wax tapers frame the foot of the cabinet. Their three-dimensional
+// flames lean with a common draft while their individual tips flutter.
+static const V tapers[]={{27,689,17},{75,702,8},{53,724,13}};
+static void candelabra(){
+    for(int side=0;side<2;side++){
+        for(int j=0;j<3;j++){
+            V o=tapers[j];
+            float x=side?1600-o.x:o.x;
+            float y=o.y+(side?(j==0?18:j==1?-3:-9):0);
+            V p={x,y,-33.f+19*j};
+            float r=o.z*.74f,h=782-y;
+            if(j==1)h-=13;
+            Mat wax={rgb(0x91724f),WAX,.19f};
+            turned(wax,p,0,h,r,r+.72f,16);
+            pearl(wax,p,{r,3.11f,r},14,6);
+            for(int k=0;k<4;k++){
+                float a=.81f*k-.96f;
+                V q=p+V{r*sinf(a),0,r*cosf(a)};
+                pearl({rgb(0xa7814b),WAX},q+Y*4,{1.38f,7+ran(j*13+k)*12,1.12f},6,5);
+            }
+            pipe(blackmetal,p+Y,p+V{1,-8,1},1.1f);
+            V foot=p+Y*h;
+            turned(blackmetal,foot,-7,5,r*1.52f,r*.8f,19);
+            turned(bronze,foot,5,16,r*.8f,r*1.68f,19);
+            ringY(brass,foot-Y*7,r*1.58f,2.3f);
+            ringY(gold,foot+Y*14,r*1.6f,1.8f);
+            flare(p+Y*8+Z*17,rgb(0xff8a29),33,44,.39f);
+        }
+    }
+}
+static void candles(float t){
+    for(int side=0;side<2;side++)for(int j=0;j<3;j++){
+        V o=tapers[j];
+        float x=side?1600-o.x:o.x;
+        float y=o.y+(side?(j==0?18:j==1?-3:-9):0);
+        V p={x,y,-32.f+19*j};
+        float drift=sinf(t*3.61f)+.54f*sinf(t*7.2f+j*.56f+side);
+        float h=15+o.z*.51f+drift*2;
+        auto path=[=](float u){return p+V{drift*2.5f*u*u+sinf(5*u+t*6+j)*u*.87f,-4-h*u,0};};
+        sweep({rgb(0xff7922),PAINT,.64f},path,[=](float u){return (1-u)*4.55f*sqrtf(sat(u*5));},10,7);
+        pearl({rgb(0xffde72),PAINT,1},p-Y*11+Z*3,{2.3f,6.1f,2},8,5);
+        flare(p-Y*11+Z*3,rgb(0xff721b),53,72,.37f+drift*.054f);
+        flare(p-Y*12+Z*3,rgb(0xff9d29),23,43,.79f+drift*.09f);
+        flare({x,821,10},rgb(0xff6a1b),43,118,.131f+drift*.02f);
+        flare({x+4,821,11},rgb(0xff8321),9,103,.134f+drift*.02f);
+    }
+}
+static void clockCabinet(){
+    V p={800,408,-65};
+    hoop(blackmetal,p,99,10,0,twopi,128,10);
+    hoop(bronze,p,107,2.64f,0,twopi,128);
+    hoop(brass,p+Z*3,103,1.32f,0,twopi,128);
+    hoop(brass,p,90,2.31f,0,twopi,128);
+    for(int i=0;i<48;i++){
+        V d=polar(i*twopi/48);
+        if(i%12==0)continue;
+        bead(brass,p+d*106+Z*4,1.26f,7);
+    }
+    for(float v=-1;v<=1;v+=2){
+        for(float s=-1;s<=1;s+=2){
+            V q=p+Y*v*112;
+            auto k=[&](float a,float b){return q+V{a*s,b*v,0};};
+            curl(bronze,q,k(25,4),k(44,-7),k(65,-20),2.32f,.53f);
+            curl(brass,q,k(7,19),k(42,9),k(33,-1),1.73f,.72f);
+            bead(gold,k(32,-2),2.34f);
+            curl(gold,q,k(9,8),k(9,13),k(18,14),1.38f,.43f,12);
+            lozenge(brass,k(23,3),X*7*s-Y*3*v,2.27f,2.1f);
+        }
+        lozenge(gold,p+Y*v*124,Y*19,4.2f,2.37f);
+        gem(brass,p+Y*v*118+Z*3,6,10,4,0,4);
+        gem({rgb(0x9b2421),GEM},p+Y*v*118+Z*7,3.8f,6.44f,3,0,4);
+    }
+}
+static void ringDial(float x,float cy,float t,float f,V c){
+    V p={x,cy,-62};
+    float a=t*.51f;
+    for(int i=0;i<2;i++){
+        float q=a+i*pi;
+        aura(p,c,74,2,.23f*f,q,q+2.23f,26);
+        aura(p,c,80,1.5f,.36f*f,q+1.59f,q+2.19f,11);
+    }
+}
+static void cradle(){
+    V center={X0,CUPY[0]+4,-63};
+    hoop(bronze,center,74,1.84f,0,twopi,66);
+    hoop(blackmetal,center,78,1.22f,0,twopi,66);
+    for(int i=0;i<40;i++){
+        V d=polar(i*twopi/40);
+        pipe(bronze,center+d*74,center+d*(i%5?71.f:67.f),.82f,6);
+    }
+    for(int j=0;j<2;j++){
+        float s=j?1:-1;
+        V p=center+X*77*s;
+        for(int k=0;k<4;k++){
+            V a=p-Y*(20+k*9),b=p+V{(51-k*6)*s,-35-k*11.f,0};
+            curl(bronze,a,a+X*11*s+Y*4,b-X*17*s+Y*12,b,1.76f,.42f,13);
+        }
+        gem(brass,p+Z,6,9,4,0,4);
+        gem({aqua*.45f,GEM},p+Z*4,4,6,2,0,4);
+        V low={X0+M*s,CUPY[1]+3,-45};
+        hoop({rgb(0x60412f),METAL},low,61,1.46f,0,twopi,64);
+        for(int k=0;k<8;k++){
+            V d=polar(k*pi*.25f+pi*.125f);
+            lozenge(bronze,low+d*61,d*5,1.88f,2.6f);
+        }
+    }
+}

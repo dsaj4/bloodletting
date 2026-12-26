@@ -1,0 +1,120 @@
+#pragma once
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#define WINVER 0x0A00
+
+#include <windows.h>
+#include <windowsx.h>
+#include <mmsystem.h>
+#include <wincodec.h>
+#include <shellapi.h>
+#include <gl/gl.h>
+#include <gl/glext.h>
+#include <math.h>
+#include <stdio.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <stdarg.h>
+#include <string.h>
+#include <fcntl.h>
+#include <io.h>
+
+static HWND window;
+static HDC hdc;
+static HGLRC context;
+static FILE* report;
+static bool silent=false;
+static void logf0(const char* format,...){
+    va_list arg;
+    va_start(arg,format); vfprintf(report?report:stderr,format,arg);va_end(arg);
+    fflush(report?report:stderr);
+}
+[[noreturn]] static void fatal(const char* msg){
+    logf0("Failure: %s\n",msg);
+    if(!silent)MessageBoxA(nullptr,msg,"Vesper",MB_OK|MB_ICONERROR);
+    exit(2);
+}
+static double now(){
+    LARGE_INTEGER t,f;
+    QueryPerformanceCounter(&t);QueryPerformanceFrequency(&f);return double(t.QuadPart)/f.QuadPart;
+}
+#define GLFUNCS(X) \
+  X(GLCREATESHADER, glCreateShader) X(GLSHADERSOURCE,glShaderSource) X(GLCOMPILESHADER,glCompileShader) \
+  X(GLGETSHADERIV,glGetShaderiv) X(GLGETSHADERINFOLOG,glGetShaderInfoLog) X(GLDELETESHADER,glDeleteShader) \
+  X(GLCREATEPROGRAM,glCreateProgram) X(GLATTACHSHADER,glAttachShader) X(GLLINKPROGRAM,glLinkProgram) \
+  X(GLGETPROGRAMIV,glGetProgramiv) X(GLGETPROGRAMINFOLOG,glGetProgramInfoLog) X(GLUSEPROGRAM,glUseProgram) \
+  X(GLGETUNIFORMLOCATION,glGetUniformLocation) X(GLUNIFORM1I,glUniform1i) X(GLUNIFORM1F,glUniform1f) \
+  X(GLUNIFORM2F,glUniform2f) X(GLUNIFORM4F,glUniform4f) X(GLUNIFORM4FV,glUniform4fv) \
+  X(GLGENVERTEXARRAYS,glGenVertexArrays) X(GLBINDVERTEXARRAY,glBindVertexArray) \
+  X(GLGENBUFFERS,glGenBuffers) X(GLBINDBUFFER,glBindBuffer) X(GLBUFFERDATA,glBufferData) \
+  X(GLENABLEVERTEXATTRIBARRAY,glEnableVertexAttribArray) X(GLVERTEXATTRIBPOINTER,glVertexAttribPointer) \
+  X(GLACTIVETEXTURE,glActiveTexture) X(GLGENFRAMEBUFFERS,glGenFramebuffers) X(GLBINDFRAMEBUFFER,glBindFramebuffer) \
+  X(GLFRAMEBUFFERTEXTURE2D,glFramebufferTexture2D) X(GLCHECKFRAMEBUFFERSTATUS,glCheckFramebufferStatus) \
+  X(GLGENRENDERBUFFERS,glGenRenderbuffers) X(GLBINDRENDERBUFFER,glBindRenderbuffer) \
+  X(GLRENDERBUFFERSTORAGE,glRenderbufferStorage) X(GLFRAMEBUFFERRENDERBUFFER,glFramebufferRenderbuffer)
+#define DECL(N,F) static PFN##N##PROC F;
+GLFUNCS(DECL)
+#undef DECL
+
+static void initGL(){
+    hdc=GetDC(window);
+    PIXELFORMATDESCRIPTOR desc={};
+    desc.nSize=sizeof(desc);desc.nVersion=1;
+    desc.dwFlags=PFD_DRAW_TO_WINDOW|PFD_SUPPORT_OPENGL|PFD_DOUBLEBUFFER;
+    desc.iPixelType=PFD_TYPE_RGBA;desc.cColorBits=32;desc.cAlphaBits=8;desc.cDepthBits=24;
+    int pf=ChoosePixelFormat(hdc,&desc);
+    if(!pf || !SetPixelFormat(hdc,pf,&desc))fatal("Pixel format unavailable");
+    context=wglCreateContext(hdc);
+    if(!context||!wglMakeCurrent(hdc,context))fatal("Cannot start OpenGL");
+    logf0("GL: %s / %s / %s\n",glGetString(GL_VENDOR),glGetString(GL_RENDERER),glGetString(GL_VERSION));
+    #define LOAD(N,F) F=(PFN##N##PROC)wglGetProcAddress(#F);if(!F)fatal("OpenGL 3.3 missing " #F);
+    GLFUNCS(LOAD)
+    #undef LOAD
+    auto vs=(BOOL(WINAPI*)(int))wglGetProcAddress("wglSwapIntervalEXT");
+    if(vs)vs(0);
+    glPixelStorei(GL_PACK_ALIGNMENT,1);
+    glPixelStorei(GL_UNPACK_ALIGNMENT,1);
+}
+static GLuint program(const char* vs,const char* fs){
+    GLuint p=glCreateProgram();
+    for(int i=0;i<2;i++){
+        GLuint s=glCreateShader(i==0?GL_VERTEX_SHADER:GL_FRAGMENT_SHADER);
+        glShaderSource(s,1,i==0?&vs:&fs,nullptr);
+        glCompileShader(s);
+        GLint ok=0;glGetShaderiv(s,GL_COMPILE_STATUS,&ok);
+        if(!ok){char err[8192]={};glGetShaderInfoLog(s,sizeof(err),nullptr,err);fatal(err);}
+        glAttachShader(p,s);glDeleteShader(s);
+    }
+    glLinkProgram(p);
+    GLint ok;glGetProgramiv(p,GL_LINK_STATUS,&ok);
+    if(!ok){char err[8192]={};glGetProgramInfoLog(p,sizeof(err),nullptr,err);fatal(err);}
+    return p;
+}
+struct Pixels {
+    int w,h;unsigned char* buf;
+    void init(int W,int H){w=W;h=H;buf=(unsigned char*)malloc(w*h*3);}
+    void grab(){
+        glReadBuffer(GL_BACK);
+        glReadPixels(0,0,w,h,GL_BGR,GL_UNSIGNED_BYTE,buf);
+        unsigned char tmp[3*4096];
+        for(int j=0;j<h/2;j++){
+            auto a=buf+j*w*3,b=buf+(h-1-j)*w*3;
+            memcpy(tmp,a,w*3);memcpy(a,b,w*3);memcpy(b,tmp,w*3);
+        }
+    }
+    void png(const wchar_t* path){
+        IWICImagingFactory* fac=nullptr;IWICStream* stream=nullptr;
+        IWICBitmapEncoder* enc=nullptr;IWICBitmapFrameEncode* frame=nullptr;
+        auto check=[](HRESULT x){if(FAILED(x)){logf0("WIC status 0x%08lx\n",x);fatal("PNG output failed");}};
+        check(CoCreateInstance(CLSID_WICImagingFactory,nullptr,CLSCTX_INPROC_SERVER,IID_IWICImagingFactory,(void**)&fac));
+        check(fac->CreateStream(&stream));
+        check(stream->InitializeFromFilename(path,GENERIC_WRITE));
+        check(fac->CreateEncoder(GUID_ContainerFormatPng,nullptr,&enc));
+        check(enc->Initialize(stream,WICBitmapEncoderNoCache));
+        check(enc->CreateNewFrame(&frame,nullptr));check(frame->Initialize(nullptr));
+        check(frame->SetSize(w,h));WICPixelFormatGUID fmt=GUID_WICPixelFormat24bppBGR;
+        check(frame->SetPixelFormat(&fmt));check(frame->WritePixels(h,3*w,w*h*3,buf));
+        check(frame->Commit());check(enc->Commit());
+        frame->Release();enc->Release();stream->Release();fac->Release();
+    }
+};

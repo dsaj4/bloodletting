@@ -1,0 +1,160 @@
+#pragma once
+inline void tankGlass(int cx,bool hot,float blood){
+    scene3(cx,198,117,121);
+    const Ring s[]={
+        {82,22,14},{84,25,15},{89,26,16},{93,30,16},{95,41,16.5f},
+        {96,76,17},{98,91,18},{101,100,19},{106,105,20},{111,108,21},
+        {120,109,21},{289,109,21},{297,108,21},{302,106,20},{306,102,19},
+        {309,95,18},{310,84,15},{311,75,3}
+    };
+    shape((float)cx,0,s,GLASS,.43f,56);
+    glassResolve(true,hot,blood,hot?0xbfb0a0:0xa4ccbf);
+}
+inline void tubeMount(int x){
+    scene3(x,90,39,19);
+    const Ring stem[]={{73,2,1},{78,4,2},{83,5,3},{87,6,4},{94,5,4},{101,3,2}};
+    shape((float)x,0,stem,BLOOD);
+    collar(x,82,28,13,3,CHROME);collar(x,86,26,12,6,CARBON);
+    collar(x,88,27,12,2,COPPER);collar(x,92,29,14,3,CHROME);
+    edge3(0x051013);
+    for(int s=-1;s<=1;s+=2){
+        bolts(x+s*21,89,2);line(x+s*16,89,x+s*12,89,0xd4552a,2);
+    }
+}
+
+inline void highlights(int x,int side){
+    Color edge=side?0xbba393:0xa9ded4;
+    for(int d=-1;d<=1;d+=2){
+        for(int y=118;y<293;++y){
+            int u=x+d*104;
+            float o=.47f+.35f*sinf(.068f*y)+.13f*sinf(.34f*y);
+            blend(u,y,edge,ir(o*148));
+            blend(u-d,y,edge,ir(o*47));
+            blend(u+3*d,y,0x060f1a,190);
+            blend(u-3*d,y,0x02070e,126);
+        }
+        auto stroke=[&](int a,int b,int c,int e,Color color){line(x+d*a,b,x+d*c,e,color);};
+        stroke(97,104,103,111,edge);stroke(95,103,97,103,edge);
+        stroke(103,111,104,118,edge);
+        stroke(104,122,104,135,edge);
+        stroke(105,140,105,151,steel);
+        stroke(105,155,105,157,edge);
+        stroke(100,116,100,120,mist);
+        stroke(101,114,99,111,dark);
+        stroke(103,287,103,294,edge);
+        stroke(104,294,100,301,mist);
+        stroke(99,302,94,304,steel);
+        stroke(36,99,72,99,0x485955);
+        stroke(42,98,67,98,0x93a8a2);
+        stroke(73,99,81,99,edge);
+        stroke(84,100,91,101,mist);
+        for(int i=0;i<12;i++)blend(x+d*(93-i),305+int(i*.19f),edge,150);
+        stroke(85,307,57,308,0x596965);
+        stroke(84,308,72,308,edge);
+        stroke(41,308,34,308,steel);
+        int u=x+93*d;
+        for(int i=0;i<25;++i){
+            int y=FLOOR-ir(i*7.8f);bool q=i%5==0;
+            line(u,y,u-(q?5:i%2?1:2)*d,y,q?sage:0x304741);
+        }
+        // Secondary glints in a thick, slightly bowed wall.
+        for(int n=0;n<3;++n){
+            int y=113+n*6, j=99-n*2;
+            for(int i=0;i<11;++i)blend(x+d*(j-i),y+i,edge,mx(6,63-i*4));
+        }
+    }
+    // Broken softbox image across the bevel and shoulder.
+    for(int j=0;j<48;++j){
+        int a=x-99+int(j*.24f),y=108+j;
+        int width=39-j;
+        for(int i=0;i<width;++i){
+            int q=i+j;
+            int weight=q<6?17:q<10?9:q>17&&q<26?11:q>28&&q<31?14:0;
+            if(weight)blend(a+i,y,edge,weight);
+        }
+        if(j<19)blend(x-96+j,109+j,edge,48-j*2);
+        if(j<33)blend(x-101,117+j,edge,69-j*2);
+        if(j>4&&j<17)blend(x+97,114+j,edge,95-j*3);
+        if(j<23)blend(x+100,280-j,edge,78-j*3);
+    }
+    for(int j=0;j<6;++j){
+        int w=88-j;veil(x-w,FLOOR+1+j,2*w,1,j==0?0x9ea698:j==2?0x050b0e:j==4?0xb6e0d6:0x15212b,j==2?138:47);
+    }
+    line(x-24,308,x+24,308,0x334b4b);
+    line(x-11,308,x+12,308,0x608178);
+}
+inline void chamber(const Fight &g,int side,int hover,bool intro,int dx=0,int dy=0){
+    int x=C[side]+dx;int k=side?MAUL:GUARD;
+    bool hot=side&&g.warn;
+    bool splitting=g.full(k)&&!g.cups[k].sub;
+    glow(x,186,134,159,side?0x191116:0x0d2421);
+    for(int y=106;y<305;++y){
+        int bw=105-(y<112?112-y:y>298?y-298:0);
+        for(int i=-bw;i<=bw;++i){
+            float fac=1.f-absf(i)/104;
+            Color v=tint(0x061014,side?0x191419:0x0b1f21,.13f+.78f*fac);
+            if((i&3)==0&&(y&3)==0)v=addc(v,0x050707);
+            pix[y][x+i]=v;
+        }
+    }
+    for(int j=0;j<=5;++j){
+        int y=TOP+j*ROW;
+        dash(x-97,y,x+97,y,0x243335,5,2);
+        if(j<5&&j>0){
+            int u=x-102+j*41;
+            dash(u,TOP,u,FLOOR,0x243335,5,2);
+            for(int a=1;a<5;++a)crosshair(u,TOP+a*ROW,1,steel);
+        }
+    }
+    if(hot)glow(x,cupY[MAUL],100,97,0xbd1022,.18f+.14f*alarm);
+    float since=100;
+    if(side)since=float(g.t-mx(g.shaken,g.cups[MAUL].last))/HZ;
+    else for(int i=0;i<3;++i)since=mn(since,float(g.t-g.cups[i].last)/HZ);
+    Liquid pool{float(x),float(FLOOR-2),101,16,195,g.pool[side]/float(L*50),true,since,0,side+5};
+    int landing=ir(pool.top());
+    if(splitting){
+        if(side){pool.source(-STEP);pool.source(STEP);}
+        else for(int i=1;i<=2;++i){
+            int d=i==BLADE?-1:1;
+            if(g.cups[i].sub)pool.source(float(d*STEP));
+            else if(g.full(i)){pool.source(float(d*(2*STEP+8)));pool.source(0);}
+        }
+    }
+    if(g.cups[k].sub)pool.source(0);
+    pool.draw();
+    if(intro)inputPreview(x,cupY[k],side);
+    else if(!g.result){
+        if(g.cups[k].sub)column(float(x),92,float(landing),3,1+side);
+        else{
+            column(float(x),91,147,3.7f,1+side*.7f);
+            glow(x,121,14,33,0xea1028,.11f);
+            if(splitting){
+                for(int d=-1;d<=1;d+=2){
+                    int t=side?landing:g.cups[d<0?1:2].sub?landing:226;
+                    overflow(x,148,x+d*STEP,t,2.2f,21+d+side);
+                    if(side)continue;
+                    int id=d<0?1:2;
+                    if(g.sides(id)&&g.full(id)){
+                        overflow(x+d*STEP,226,x+d*(2*STEP+8),landing,1.52f,7+id);
+                        overflow(x+d*STEP,226,x,landing,1.36f,14+id);
+                    }
+                }
+            }
+        }
+    }
+    for(int j=side?3:0;j<(side?4:3);++j){
+        auto &v=g.cups[j];
+        if(v.drainedToPool)discharge(cupX[j],cupY[j]+(side?38:18),landing,float(g.t-v.last)/HZ,side);
+    }
+    if(side&&g.t-g.shaken<64){
+        float a=float(g.t-g.shaken)/HZ;
+        discharge(x+23,cupY[MAUL]-20,landing,a,true);
+        spray(x+14.f,cupY[MAUL]-20,26,33,2.3f,a);
+    }
+    tankGlass(x,hot,mn(1.f,g.pool[side]/(10.f*L))*.6f);highlights(x,side);
+    for(int i=side?3:0;i<(side?4:3);++i)vessel(g,i,hover==i,dx,dy);
+    tubeMount(x);
+    float hurt=float(g.t-(side?g.lastEnemyHit:g.lastDamageTick))/HZ;
+    float d=hurt<.34f?expf(-hurt*12):0;
+    heart(x,53,side,(side?g.e:g.p)/float(PH),d,side?0:g.shield,side?0:(g.shieldEnd-g.t)/(3.f*HZ));
+}

@@ -1,0 +1,86 @@
+{
+  "round": 6,
+  "previous": 4,
+  "samples": {
+    "duel": [
+      "ward",
+      0,
+      "table"
+    ],
+    "full": [
+      "flow",
+      6.21,
+      "detail"
+    ],
+    "start": [
+      "flow",
+      0.94,
+      "detail"
+    ],
+    "fork": [
+      "flow",
+      1.64,
+      "detail"
+    ],
+    "bead": [
+      "flow",
+      4.92,
+      "detail"
+    ],
+    "hook": [
+      "hands",
+      4.04,
+      "table"
+    ],
+    "set": [
+      "hands",
+      1.7,
+      "table"
+    ],
+    "quiet": [
+      "hands",
+      6.4,
+      "table"
+    ],
+    "hit": [
+      "bone",
+      1.65,
+      "table"
+    ],
+    "bone": [
+      "bone",
+      1.65,
+      "detail"
+    ],
+    "cast": [
+      "ward",
+      0.71,
+      "table"
+    ],
+    "ward": [
+      "ward",
+      1.94,
+      "detail"
+    ],
+    "block": [
+      "ward",
+      2.51,
+      "detail"
+    ],
+    "call": [
+      "claw",
+      2.11,
+      "table"
+    ],
+    "claw": [
+      "claw",
+      3.77,
+      "detail"
+    ],
+    "sheet": [
+      "sheet",
+      0,
+      "sheet"
+    ]
+  }
+}

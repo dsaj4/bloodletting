@@ -1,0 +1,96 @@
+{
+  "receipt": {
+    "id": "B05-R05-S08-D01-A02",
+    "commonId": "e25f378a49b9bbe3e24362d3b073995b0eae2f4a84920727d4cd02556d14e0b3",
+    "inputId": "2878dd7bf43bfe551ea588ad28ae9b3ebccf6dcc1a957e4ea3ee9851dc757ff2",
+    "mode": "interactive",
+    "status": "submitted",
+    "owner": "B05-R05-S08-D01-A02",
+    "actualInputs": "BRIEF.txt，input/ 下 events.json、S08.txt、GDD.txt、rule-01 至 07、HRT-0001、BTL-0001、VSL-0001/0002/0004/0005。无外部素材。",
+    "commands": "双击 src/index.html 离线启动。使用本机 Node.js 做语法与规则检查，Edge 无 GPU 短预览并截取 4.8 秒实机画面。",
+    "environment": "Windows，Edge 159，Node.js 24.13.1。原生 JavaScript、Canvas 2D、Web Audio 和 Windows 系统字体。程序生成体素、点云与液滴，CPU 深度渲染。",
+    "minutes": 43,
+    "observations": [],
+    "limitations": "半满后浸没按固定抽速补足差额。自动审批拦截 tmp/ 与 cache/ 的清理，两处均未列入交付，运行无需这些文件。",
+    "entry": "src/index.html",
+    "files": [
+      "evidence/preview.png",
+      "src/combat.js",
+      "src/game.js",
+      "src/glass.js",
+      "src/index.html",
+      "src/interface.js",
+      "src/liquid.js",
+      "src/pixel.js",
+      "src/scene.js",
+      "src/sound.js",
+      "src/studio.js",
+      "src/volume.js"
+    ],
+    "preview": "evidence/preview.png",
+    "failure": ""
+  },
+  "files": [
+    {
+      "name": "evidence/preview.png",
+      "digest": "ad01397b841b72250d2244c1b526dfcc69df8b2683b3d326cfd7a8c546c4dd61",
+      "size": 201803
+    },
+    {
+      "name": "src/combat.js",
+      "digest": "a8ca24ebc5b512633b7e792ebaa4a419938f44077b9e053c5d6932b1dbcce68c",
+      "size": 6379
+    },
+    {
+      "name": "src/game.js",
+      "digest": "ecc0a23488d94e9379e24e04d91186cc4b10f3ae66a0612afbc0b51f328d7572",
+      "size": 1950
+    },
+    {
+      "name": "src/glass.js",
+      "digest": "da7741de0b89774fd027944c926b4e99cd2193b48ddd80734e82a56a50772b63",
+      "size": 9650
+    },
+    {
+      "name": "src/index.html",
+      "digest": "798010a80e236bb1a773ee1e46ac54d6dada2e395f96faa1ac91ae88f5df8fad",
+      "size": 1238
+    },
+    {
+      "name": "src/interface.js",
+      "digest": "48f69e64aff543e46f0519c632833d76fb62bb79e5fc24d93346b188244ac2a2",
+      "size": 17802
+    },
+    {
+      "name": "src/liquid.js",
+      "digest": "0d65a83b83ca96af34c3ad41a8d3e5e1cb630f0094101e8685412e39d16ea7fe",
+      "size": 16833
+    },
+    {
+      "name": "src/pixel.js",
+      "digest": "a65d8c0f7f49f1f8e5e391643ea390dd12fa1627157c381c00ab38ca17c19adc",
+      "size": 7221
+    },
+    {
+      "name": "src/scene.js",
+      "digest": "0bbb404b66895e9522a2cde201b88d880b323b46bb716ae91d6289a738560fa9",
+      "size": 5769
+    },
+    {
+      "name": "src/sound.js",
+      "digest": "e8c5989a6629dfd0c2968dce6aaf598145c9017113d8dad325cd14971b4ab3bc",
+      "size": 4323
+    },
+    {
+      "name": "src/studio.js",
+      "digest": "ffa6a02a76f10fce51685178ea9d0fb8f904c086e4c356b40e2b7a019443aebe",
+      "size": 18447
+    },
+    {
+      "name": "src/volume.js",
+      "digest": "7fa36491b57a0e3e10045e415f2c5509de913ad99e9ec23fcccf747001c74d7c",
+      "size": 10181
+    }
+  ],
+  "collectedAt": "2026-12-12T17:13:37.224Z"
+}

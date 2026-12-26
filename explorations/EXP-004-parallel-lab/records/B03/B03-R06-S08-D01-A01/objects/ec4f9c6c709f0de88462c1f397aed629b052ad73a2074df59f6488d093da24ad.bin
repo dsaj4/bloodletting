@@ -1,0 +1,486 @@
+'use strict';
+
+(() => {
+  const S = PixelStudio;
+  const { TOP, FLOOR, CELL, CENTERS, TAU, Pixel, grain, at, oval } = S;
+  const { HZ, L, MAX_HEART, trace } = DuelModel;
+  const { cups, position, heartSprite, rowsFor, cupBack, cupFront, figure, liquid } = GlassSprites;
+  const clip = (value, min, max) => Math.max(min, Math.min(max, value));
+  const mix = (a, b, portion) => a + (b - a) * portion;
+
+  function frameCorner(p, x, y, w, h, tint, cut = 4, thick = 1) {
+    p.path([[x, y + cut + 2], [x, y + cut], [x + cut, y], [x + cut + 2, y]], tint, thick);
+    p.path([[x + w - cut - 2, y], [x + w - cut, y], [x + w, y + cut], [x + w, y + cut + 2]], tint, thick);
+    p.path([[x, y + h - cut - 2], [x, y + h - cut], [x + cut, y + h], [x + cut + 2, y + h]], tint, thick);
+    p.path([[x + w - cut - 2, y + h], [x + w - cut, y + h], [x + w, y + h - cut], [x + w, y + h - cut - 2]],
+      tint, thick);
+  }
+
+  function candleBlaze(p, candle, wall) {
+    const { x, tip, phase, tall } = candle;
+    const flutter = wall * 16 + phase * 7;
+    const turn = Math.round(Math.sin(flutter) + Math.sin(flutter * 2.13) * .55);
+    const reach = (tall ? 13 : 10) + Math.round(Math.sin(flutter * 1.7));
+    p.halo(x, tip - 8, tall ? 32 : 23, '255,132,51', .24 + .035 * Math.sin(flutter));
+    const A = (points, color) => p.facet(at(points, x, tip), color);
+    A([[-5, -4], [-4, -8], [-2 + turn, -reach + 2], [turn, -reach], [1 + turn, -reach + 3], [4, -8],
+      [5, -4], [4, -1], [1, 1], [-2, 1], [-4, -1]], '#af593d');
+    A([[-4, -4], [-2, -8], [turn, -reach + 1], [2, -8], [4, -4], [3, -1], [-1, 0], [-3, -1]], '#f6a05a');
+    A([[-2, -4], [turn, -reach + 4], [2, -6], [2, -2], [0, -1], [-2, -2]], '#ffecaf');
+    p.box(x - 1, tip - 4, 2, 3, '#fff4d0');
+    if (Math.sin(flutter / 3) > .68) p.box(x + turn - 2, tip - reach - 8 - Math.sin(flutter) * 2, 1, 1, '#ee9b59');
+  }
+
+  function floatDust(p, wall) {
+    for (let i = 0; i < 29; i += 1) {
+      const drift = grain(i, 8, 4);
+      const x = (grain(i, 11) * 610 + 16 + Math.sin(wall * .34 + i) * 5.1);
+      const y = 75 + (grain(i, 1) * 182 - wall * (2.1 + drift * 1.9) + 9000) % 182;
+      const light = .5 + Math.sin(wall * (1 + drift) + i) * .5;
+      if (light > .25) p.box(x, y, 1, 1, light > .65 ? '#d3a77a66' : '#a681a02e');
+    }
+  }
+
+  function lanePosition(points, progress) {
+    const spans = [];
+    let distance = 0;
+    for (let i = 1; i < points.length; i += 1) {
+      const length = Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]);
+      spans.push(length);
+      distance += length;
+    }
+    let along = distance * progress;
+    for (let i = 0; i < spans.length; i += 1) {
+      if (along > spans[i] && i + 1 < spans.length) {
+        along -= spans[i];
+        continue;
+      }
+      const step = spans[i] > 0 ? clip(along / spans[i], 0, 1) : 0;
+      return [mix(points[i][0], points[i + 1][0], step), mix(points[i][1], points[i + 1][1], step)];
+    }
+    return points[0];
+  }
+
+  function makeLane(side, segment, level) {
+    const cx = CENTERS[side];
+    const targetX = cx + (segment.col - 2) * CELL;
+    if (!segment.from) {
+      const end = segment.to ? position(side, segment.to).y + 8 : level;
+      return [[cx, 118], [targetX, Math.max(119, end)]];
+    }
+
+    const parent = position(side, segment.from);
+    const direction = segment.col <= segment.from.col ? -1 : 1;
+    const exit = [parent.x + (direction === -1 ? 2 : 25), parent.y + 6];
+    const end = segment.to ? position(side, segment.to).y + 8 : level;
+    if (end <= exit[1] + 3) return [exit, [targetX, end]];
+    const bendY = Math.min(exit[1] + (segment.from.key === 'hammer' ? 16 : 9), end);
+    return [
+      exit,
+      [exit[0] + direction * 6, exit[1] + 3],
+      [targetX, bendY],
+      [targetX, end],
+    ];
+  }
+
+  function streams(p, side, bottle, waterline, wall) {
+    const routes = trace(bottle);
+    for (let id = 0; id < routes.length; id += 1) {
+      const segment = routes[id];
+      const lane = makeLane(side, segment, waterline);
+      const speed = segment.litresPerSecond;
+      const width = speed >= 1.8 ? 3 : speed >= .85 ? 2 : 1;
+      p.path(lane.map(([x, y]) => [x - 1, y]), '#4b1d3d', width + 2);
+      p.path(lane, speed >= .85 ? '#b33c55' : '#9c3252', width);
+      const length = Math.hypot(lane[0][0] - lane.at(-1)[0], lane[0][1] - lane.at(-1)[1]);
+      const dots = Math.max(2, Math.ceil(length / (speed > 1.5 ? 16 : 21)));
+      for (let i = 0; i < dots; i += 1) {
+        const phase = (i / dots + wall * (154 - id * 3) / Math.max(25, length) + id * .19) % 1;
+        if (phase > .971) continue;
+        const [x, y] = lanePosition(lane, phase);
+        const tip = Math.min(5, Math.max(2, length * (1 - phase)));
+        p.box(x, y, 1, tip, i % 3 === 0 ? '#ff9d80' : '#e16870');
+        if (width > 1) p.box(x + 1, y + 2, 1, Math.max(1, tip - 2), '#f689784f');
+      }
+
+      if (!segment.to && waterline < FLOOR) {
+        const [x] = lane.at(-1);
+        const span = 2 + Math.floor(((wall * 9 + id * .27) % 1) * (speed > .85 ? 7 : 4));
+        p.box(x - span, waterline + 1, span + 1, 1, '#ec8f896b');
+        p.box(x + 1, waterline + 2, span, 1, '#c76a789e');
+      }
+    }
+  }
+
+  function pool(p, cx, height, wall) {
+    if (height <= .13) return;
+    const y = FLOOR - height;
+    const left = cx - 78;
+    const right = cx + 80;
+    const color = p.ctx.createLinearGradient(0, y, 0, FLOOR + 3);
+    color.addColorStop(0, '#81284770');
+    color.addColorStop(.12, '#6d244aac');
+    color.addColorStop(.64, '#4d1d3c9e');
+    color.addColorStop(1, '#37142fc5');
+    for (let x = left; x < right; x += 1) {
+      const wave = Math.sin(wall * 4.1 + x * .11) * .55 + Math.sin(wall * 5 - x * .23) * .31;
+      const surface = clip(Math.round(y + wave), TOP, FLOOR);
+      p.box(x, surface, 1, FLOOR - surface + 2, color);
+      if (x % 43 < 30) p.box(x, surface, 1, 1, '#c36777b0');
+      if (x % 27 < 10) p.box(x, surface + 1, 1, 1, '#f9907c69');
+    }
+    p.box(left, FLOOR + 2, right - left, 2, '#33162c');
+    p.box(left + 1, y + 1, 2, height + 1, '#dc8c9165');
+    p.box(right - 2, y + 1, 1, height + 2, '#e08e8a75');
+    p.box(left + 2, y - 1, 5, 1, '#f4a29a94');
+    p.box(left + 4, y + 2, 4, Math.min(9, height - 3), '#d891971f');
+    p.box(right - 9, y + 4, 5, Math.min(17, height - 6), '#bc6c8f22');
+    if (height > 17) {
+      const current = wall * .82 % 1;
+      p.box(left + 14 + 54 * current, y + 8, 11, 1, '#d87f892a');
+      p.box(left + 24 + 47 * current, y + 9, 9, 1, '#d87f891b');
+      p.box(right - 57 + 23 * current, y + 6, 19, 1, '#cd748326');
+      p.box(right - 41 + 14 * current, y + 8, 9, 1, '#cd74831c');
+    }
+    p.box(right - 8, y - 1, 6, 1, '#e197a08c');
+
+    for (let i = 0; i < 16; i += 1) {
+      const x = left + 10 + Math.round(grain(i, cx, 14) * 137);
+      const flow = ((grain(i, cx, 1) + 1 - ((wall * .41 + i * .03) % 1)) % 1);
+      const bubble = y + 2 + flow * (height - 1);
+      if (bubble >= FLOOR || bubble <= y + 1) continue;
+      p.box(x, bubble, 1, 1, '#cc76863f');
+      if (i % 5 === 1) {
+        p.path([[x - 1, bubble + 2], [x, bubble], [x + 2, bubble], [x + 3, bubble + 2]], '#dc879351');
+      }
+    }
+  }
+
+  function wardRing(p, cx, ward, hitAge, wall) {
+    const flashed = hitAge !== null && hitAge < .3;
+    if (ward <= 0 && !flashed) return;
+    const remaining = ward > 0 ? clip(ward, 0, 1) : 1;
+    const shine = flashed ? '#ffeac0' : '#e3ba7ba9';
+    p.halo(cx, 85, flashed ? 53 : 43, '255,157,70', flashed ? .34 * (1 - hitAge / .31) : .17);
+    for (let i = 0; i < 24; i += 1) {
+      const a0 = i * TAU / 24 - Math.PI / 2;
+      const a1 = a0 + .21;
+      const point = (a, radius) => [cx + Math.cos(a) * radius, 84 + Math.sin(a) * radius * .76];
+      if (i / 24 > remaining) continue;
+      p.facet([point(a0, 40), point(a1, 40), point(a1, 36), point(a0, 36)], '#e4a16f38');
+      p.path([point(a0, 41), point(a1, 41)], shine, i % 6 === 0 ? 2 : 1);
+      if (i % 4 === 0 && Math.sin(wall * 8 + i) > .1) {
+        const [x, y] = point(a0, 44);
+        p.diamond(x, y, 1, '#f7cc92d8');
+      }
+    }
+  }
+
+  function attackSignal(p, time, warning, kick) {
+    const cable = [[453, 179], [425, 179], [414, 169], [372, 169]];
+    p.path(cable.map(([x, y]) => [x, y + 1]), '#251824', 3);
+    p.path(cable, warning ? '#a25645' : '#6b4b4d');
+    if (warning) {
+      p.halo(373, 169, 18, '254,125,59', .35);
+      p.halo(449, 179, 27, '255,126,53', .23);
+      for (let i = 0; i < 4; i += 1) {
+        const phase = (time * 1.8 + i * .24) % 1;
+        const [x, y] = lanePosition(cable, phase);
+        p.box(x - 2, y, 4, 1, '#ffc07a');
+      }
+      p.diamond(372, 169, 2, '#ffd094');
+      const color = kick > .7 ? '#f7b179' : '#c38361';
+      p.path([[275, 149], [281, 149], [282, 147], [358, 147], [361, 149], [365, 149]], color);
+    } else {
+      p.diamond(372, 169, 1, '#8d5852');
+    }
+  }
+
+  function arcPoint(start, arch, target, t) {
+    const k = 1 - t;
+    return [
+      k * k * start[0] + 2 * k * t * arch[0] + t * t * target[0],
+      k * k * start[1] + 2 * k * t * arch[1] + t * t * target[1],
+    ];
+  }
+
+  function strikeTrail(p, event, age) {
+    const enemyHit = event.kind === 'hammer';
+    const duration = enemyHit ? .32 : .39;
+    if (age > duration) return;
+    const start = enemyHit ? [462, 158] : [141, 218];
+    const arch = enemyHit ? [356, 3] : [254, 27];
+    const target = [enemyHit ? 170 : 470, 84];
+    const pulse = Math.min(1, age / (duration * .64));
+    const startOfTail = Math.min(.94, Math.max(0, pulse - .39) + Math.max(0, age - duration * .64) * 2);
+    const points = Array.from({ length: 22 }, (_, i) => arcPoint(start, arch, target, mix(startOfTail, pulse, i / 21)));
+    p.path(points, '#4b162f', 5);
+    p.path(points, enemyHit ? '#d84d57' : '#ac3858', 2);
+    p.path(points.slice(13), enemyHit ? '#ffb183' : '#fd8b84', 1);
+    const [x, y] = points.at(-1);
+    p.halo(x, y, enemyHit ? 21 : 15, '255,82,63', .3);
+    p.diamond(x, y, enemyHit ? 4 : 3, '#ffb59b');
+    p.box(x, y, 2, 2, '#ffedbb');
+    for (let i = 0; i < 8; i += 1) {
+      const [sx, sy] = points[2 * i + 2];
+      const drop = (i % 3) * 3;
+      p.box(sx + (drop - 3) * (enemyHit ? 1 : -1), sy + drop, 1, 1, '#e8796e9c');
+    }
+  }
+
+  function bellTrail(p, pulse, age) {
+    if (age > .49) return;
+    const progression = clip(age / .31, 0, 1);
+    const head = mix(199, 465, progression);
+    const tail = Math.max(199, head - (1 - age / .5) * 93);
+    const points = [];
+    for (let x = tail; x <= head; x += 2) {
+      const bend = 228 - 40 * Math.pow((x - 199) / 266, 2);
+      const y = bend + 4.2 * Math.sin(x / 10 - pulse * 27);
+      points.push([x, y]);
+    }
+    if (points.length < 2) return;
+    p.path(points, '#37213f', 5);
+    p.path(points, '#a269d7', 2);
+    p.path(points.slice(Math.floor(points.length * .4)), '#dbc0ed');
+    const [x, y] = points.at(-1);
+    p.halo(x, y, 21, '196,112,249', .33);
+    p.diamond(x, y, 4, '#e1b3f1');
+    if (age > .28) {
+      const r = 4 + (age - .28) * 74;
+      p.path(oval(470, 187, r, r * .8).slice(1, 18), '#c18ad982');
+    }
+  }
+
+  function waterfall(p, start, waterline, age, strong) {
+    const flight = .43;
+    if (age <= 0 || age > flight) return;
+    for (let i = 0; i < (strong ? 25 : 16); i += 1) {
+      const phase = (age - grain(i, start.x, 9) * .13) / .31;
+      if (phase < 0 || phase > 1.06) continue;
+      const height = Math.max(8, waterline - start.y);
+      const offset = (grain(i, 19, 11) - .5) * (strong ? 55 : 35);
+      const x = start.x + offset * Math.pow(phase, .7);
+      const progress = phase * phase;
+      const y = start.y + height * progress;
+      const color = i % 4 ? '#b64059' : '#ed856f';
+      p.box(x, Math.min(y, waterline), strong ? 2 : 1, Math.max(1, 3 + 7 * (1 - phase)), '#511b39');
+      p.box(x, Math.min(y + 1, waterline), 1, Math.max(1, 2 + 5 * (1 - phase)), color);
+    }
+    if (age > .23) {
+      const spread = (age - .22) * (strong ? 125 : 94);
+      p.box(start.x - spread, waterline, 2 + spread * 1.7, 1, '#f2a391a2');
+      p.box(start.x - spread * .74, waterline + 2, spread, 1, '#d77d8aa6');
+    }
+  }
+
+  function cutFlow(p, cupOrigin, age) {
+    if (age > .16) return;
+    const fade = Math.round((1 - age / .16) * 165).toString(16).padStart(2, '0');
+    for (const side of [-1, 1]) {
+      const x = cupOrigin.x + 14 + 29 * side;
+      for (let i = 0; i < 3; i += 1) {
+        const displacement = age * (74 + 17 * i) + age * age * 189;
+        p.box(x, cupOrigin.y + 15 + i * 12 + displacement, 1, 3, '#fd8b83' + fade);
+      }
+    }
+  }
+
+  function sparks(p, x, y, age, tint, count, weight = 1) {
+    if (age > .58) return;
+    for (let i = 0; i < count; i += 1) {
+      const angle = grain(i, x, 17) * TAU;
+      const speed = 18 + grain(i, y, 66) * 81 * weight;
+      const radius = age * speed;
+      const drag = 1 - age / .58;
+      if (drag * 2 < grain(i, x, 4)) continue;
+      const px = x + Math.cos(angle) * radius;
+      const py = y + Math.sin(angle) * radius + age * age * 121;
+      p.box(px, py, Math.max(1, Math.round(drag * 2.3)), i % 4 === 0 ? 2 : 1, tint);
+    }
+  }
+
+  class Atelier {
+    constructor(display) {
+      this.p = new Pixel(display.getContext('2d', { alpha: false }));
+      this.layers = S.sceneLayers();
+      this.heartArt = {
+        player: [heartSprite(false, false), heartSprite(false, true)],
+        enemy: [heartSprite(true, false), heartSprite(true, true)],
+      };
+      this.glasses = {};
+      for (const [key, recipe] of Object.entries(cups)) {
+        this.glasses[key] = { back: cupBack(key), front: cupFront(key), mask: rowsFor(recipe.bowl) };
+      }
+      this.levels = { player: 0, enemy: 0 };
+      this.wall = 0;
+    }
+
+    reset() {
+      this.levels.player = 0;
+      this.levels.enemy = 0;
+    }
+
+    drawHeart(side, bottle, game, wall, live, fx) {
+      const p = this.p;
+      const cx = CENTERS[side];
+      const enemy = side === 'enemy';
+      const health = bottle.heart / MAX_HEART;
+      const hit = fx.findLast(({ event }) =>
+        enemy ? event.kind === 'blade' || event.kind === 'bell' : event.kind === 'hammer');
+      const hitAge = hit ? wall - hit.at : null;
+      const recoil = hitAge !== null && hitAge < .29;
+      const shock = recoil ? Math.sin(hitAge * 85) * (1 - hitAge / .29) * 2.3 : 0;
+      const heartbeat = ((wall + (enemy ? .16 : 0)) % .87);
+      const squeeze = Math.max(0, 1 - Math.abs(.13 - heartbeat) * 15)
+        + Math.max(0, .59 - Math.abs(.29 - heartbeat) * 11);
+      const pulse = health <= 0 ? 0 : squeeze * (live ? 1 : .6);
+      const ward = bottle.shield > 0 ? (bottle.shieldUntil - game.tick) / (3 * HZ) : 0;
+      wardRing(p, cx, ward, hit?.event.blocked ? hitAge : null, wall);
+
+      if (health > 0) p.halo(cx, 85, 41, enemy ? '187,47,80' : '214,66,73', .21 + pulse * .1);
+      const im = this.heartArt[side][pulse > .42 || recoil ? 1 : 0];
+      const width = im.width + Math.round(pulse * 4);
+      const height = im.height + Math.round(pulse * 3);
+      p.ctx.globalAlpha = .49 + Math.min(1, health * 3) * .51;
+      p.ctx.drawImage(im, Math.round(cx - width / 2 + shock), 118 - height, width, height);
+      p.ctx.globalAlpha = 1;
+
+      if (live) {
+        p.path([[cx - 3, 108], [cx - 1, 112], [cx - 1, 121]], '#521d38', 3);
+        p.path([[cx + 1, 109], [cx, 113], [cx, 123]], '#bf4258', 2);
+        if ((wall * 17) % 1 > .22) p.box(cx, 112 + (wall * 46 % 8), 1, 3, '#fc947c');
+      }
+      if (recoil && hitAge > .07) {
+        sparks(p, cx, 87, hitAge - .07, hit?.event.blocked ? '#f0c590' : '#ef7a77', 9);
+      }
+    }
+
+    drawCup(side, cup, game, wall, choice, live, fx) {
+      const p = this.p;
+      const { x, y, h } = position(side, cup);
+      const { key } = cup;
+      const art = this.glasses[key];
+      const recipe = cups[key];
+      const full = cup.charge === cup.capacity;
+      const heavy = key === 'hammer';
+      const alarm = heavy && game.warning > 0 && live;
+      const guard = heavy && game.tick < game.protectedUntil;
+      const focus = choice === key;
+      const knocked = fx.findLast(({ event }) => event.kind === 'knock' && event.key === key);
+      const kick = knocked ? wall - knocked.at : 100;
+      const tremble = full && key === 'bell' ? Math.round(Math.sin(wall * 31) * .7) : 0;
+      const tap = kick < .18 ? Math.round(Math.sin(kick * 77) * (1 - kick / .18) * 2.1) : 0;
+      const shock = heavy ? fx.findLast(({ event }) => event.kind === 'bell' && event.spilled > 0) : null;
+      const shockAge = shock ? wall - shock.at : 100;
+      const pitch = shockAge > .04 && shockAge < .24 ? Math.round(Math.sin(shockAge * 98) * (1 - shockAge / .25) * 2.8) : 0;
+      const x0 = x + tremble + tap + pitch;
+      const shimmer = .5 + Math.sin(wall * (alarm ? 14 : 7) + x * .015) * .5;
+      if (full || focus || cup.submerged) {
+        p.halo(x0 + 14, y + h / 2, heavy ? 44 : 29, recipe.glow,
+          .10 + .18 * shimmer + (alarm ? .13 : 0));
+      }
+      if (guard) p.halo(x0 + 14, y + 22, 31, '164,113,215', .15);
+
+      p.ctx.drawImage(art.back, x0, y);
+      liquid(p, recipe, art.mask, x0, y, cup.charge / cup.capacity, wall, full || cup.submerged, key);
+      if (key !== 'bell') figure(p, key, x0, y - (alarm ? Math.round(shimmer * 1.4) : 0), full || focus);
+      p.ctx.drawImage(art.front, x0, y);
+      if (key === 'bell') figure(p, key, x0, y, full || focus);
+      if (full || focus || cup.submerged) {
+        const tint = full || focus ? recipe.amber : '#f3b782';
+        frameCorner(p, x0 - 2, y - 2, 31, h + 2, tint + (full || focus ? 'ef' : '8f'), heavy ? 4 : 3);
+        if (full) {
+          p.path(at(recipe.rim, x0, y), tint);
+          p.box(x0 + 5, y + h - 2, 16, 1, tint + '87');
+        }
+        if (full && !heavy && live) {
+          p.diamond(x0 + 13, y - 6, 2, tint);
+          if (shimmer > .43) p.box(x0 + 13, y + h + 4, 1, 1, tint);
+        }
+      }
+      if (alarm) {
+        const left = Math.max(0, game.warning - game.tick) / (1.5 * HZ);
+        for (let n = 0; n < 8; n += 1) {
+          const color = n / 8 < left ? (n % 2 ? '#efa56c' : '#f7ba79') : '#874a4e';
+          p.box(x0 + 31, y + 47 - n * 5, 2, 3, color);
+        }
+        p.box(x0 - 3, y + 8, 1, h - 16, '#e4756187');
+        p.path([[x0 - 5, y + 12], [x0 - 7, y + 10], [x0 - 7, y + 6], [x0 - 4, y + 2]], '#f18b5f95');
+        p.path([[x0 + 32, y + 2], [x0 + 35, y + 5], [x0 + 35, y + 10], [x0 + 33, y + 12]], '#f1986689');
+        p.diamond(x0 - 7, y + 5, 1, '#ffd08ab9');
+        for (let s = 0; s < 7; s += 1) {
+          const d = (wall * .87 + s / 7) % 1;
+          p.box(x0 + (s % 2 ? 28 : -2) + (s % 3 - 1) * 2, y + h * (1 - d),
+            s % 2 ? 1 : 2, 1, s % 2 ? '#ff8c69' : '#ffcb8a');
+        }
+      }
+      if (cup.submerged && !full && live) {
+        for (let i = 0; i < 5; i += 1) {
+          const d = ((wall * 1.6 + i * .27) % 1);
+          p.diamond(x + 6 + (i % 3) * 6, y + h + 13 - 18 * d, 1, '#ffc983b8');
+        }
+      }
+      if (guard) {
+        p.path([[x0 - 5, y + 17], [x0 - 6, y + 29], [x0 - 4, y + 41]], '#a68ac080');
+        p.path([[x0 + 33, y + 17], [x0 + 34, y + 29], [x0 + 32, y + 41]], '#a68ac080');
+      }
+    }
+
+    drawFx(game, wall, fx) {
+      const p = this.p;
+      for (const effect of fx) {
+        const age = wall - effect.at;
+        if (age < 0 || age > .64) continue;
+        const event = effect.event;
+        const key = event.kind;
+        if (!(key in cups)) continue;
+        const side = key === 'hammer' ? 'enemy' : 'player';
+        const where = position(side, game.cup(key));
+        const waterline = FLOOR - this.levels[side];
+        if (event.poured) waterfall(p, { x: where.x + 14, y: where.y + 12 }, waterline, age, key === 'hammer');
+        if (key === 'shield' && event.poured) cutFlow(p, where, age);
+        if (key === 'hammer' || key === 'blade') strikeTrail(p, event, age);
+        if (key === 'bell') {
+          bellTrail(p, wall, age);
+          const enemyLine = FLOOR - this.levels.enemy;
+          if (event.spilled > 0) {
+            waterfall(p, { x: 469, y: 164 }, enemyLine, age, event.interrupted);
+            sparks(p, 467, 168, age, '#e7b6ed', 17);
+          }
+        }
+        const recipe = cups[key];
+        sparks(p, where.x + 14, where.y + 7, age, recipe.amber, 14, key === 'hammer' ? 1.6 : .7);
+      }
+    }
+
+    draw(game, wall, live, selected, fx) {
+      const p = this.p;
+      const since = clip(wall - this.wall, 0, .1);
+      this.wall = wall;
+      p.ctx.drawImage(this.layers.setting, 0, 0);
+      floatDust(p, wall);
+      for (const candle of S.candles) candleBlaze(p, candle, wall);
+      p.ctx.drawImage(this.layers.vessels, 0, 0);
+
+      for (const side of ['player', 'enemy']) {
+        const bottle = game[side];
+        const target = bottle.pool / (10 * L) * CELL;
+        const step = Math.abs(target - this.levels[side]) < .4 ? 1 : 1 - Math.exp(-Math.max(.012, since) * 18);
+        this.levels[side] = mix(this.levels[side], target, step);
+        const cx = CENTERS[side];
+        pool(p, cx, this.levels[side], wall);
+        if (side === 'enemy') attackSignal(p, wall, live && game.warning, .5 + Math.sin(wall * 14) * .5);
+        if (live) streams(p, side, bottle, FLOOR - this.levels[side], wall);
+        for (const cup of bottle.vessels) this.drawCup(side, cup, game, wall, selected, live, fx);
+      }
+
+      p.ctx.drawImage(this.layers.fronts, 0, 0);
+      this.drawHeart('player', game.player, game, wall, live, fx);
+      this.drawHeart('enemy', game.enemy, game, wall, live, fx);
+      this.drawFx(game, wall, fx);
+    }
+  }
+
+  globalThis.CandleAtelier = Object.freeze({ Atelier, position });
+})();

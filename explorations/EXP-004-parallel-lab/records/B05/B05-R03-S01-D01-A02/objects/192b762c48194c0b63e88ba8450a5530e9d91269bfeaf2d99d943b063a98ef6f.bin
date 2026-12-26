@@ -1,0 +1,135 @@
+/* 随战况合成的短音。无需音频文件，浏览器静音或不支持时照常游玩。 */
+'use strict';
+function createResonator(){
+  let ctx,bus,reverb,noise,beat=-1,alarm=-1;
+  function reset(){
+    try{
+      if(!ctx){
+        ctx=new AudioContext({latencyHint:'interactive'});
+        noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);
+        const buf=noise.getChannelData(0),r=rng(41127);
+        for(let i=0;i<buf.length;i++)buf[i]=r()*2-1;
+        const impulse=ctx.createBuffer(2,ir(ctx.sampleRate*.75),ctx.sampleRate);
+        for(let j=0;j<2;j++){
+          const a=impulse.getChannelData(j);
+          for(let i=0;i<a.length;i++)a[i]=(r()*2-1)*pow(1-i/a.length,4);
+        }
+        reverb=ctx.createConvolver();
+        reverb.buffer=impulse;
+        const wet=ctx.createGain();
+        wet.gain.value=.18;
+        reverb.connect(wet).connect(ctx.destination);
+      }
+      if(ctx.state==='suspended')ctx.resume().catch(()=>{});
+      if(bus) {
+        const prev=bus;
+        prev.gain.setTargetAtTime(.0001,ctx.currentTime,.03);
+        setTimeout(()=>prev.disconnect(),180);
+      }
+      bus=ctx.createGain();bus.gain.value=.52;
+      bus.connect(ctx.destination);bus.connect(reverb);
+      beat=-1;alarm=-1;
+      noteTone('sine',196,146.83,.18,1.25);
+      noteTone('triangle',293.66,293.66,.08,.85,0,.055);
+      glass(587.33,.085,.095,0);
+    }catch(_){bus=null;}
+  }
+  function noteTone(type,start,end,volume,length,pan=0,delay=0,attack=.005){
+    if(!bus||ctx.state==='closed')return;
+    const t=ctx.currentTime+delay;
+    const source=type==='dust'?ctx.createBufferSource():ctx.createOscillator();
+    let n=source;
+    if(type==='dust'){
+      source.buffer=noise;
+      const filt=ctx.createBiquadFilter();filt.type='bandpass';filt.Q.value=.9;
+      source.connect(filt);n=filt;
+    }else source.type=type;
+    n.frequency.setValueAtTime(start,t);
+    n.frequency.exponentialRampToValueAtTime(end,t+length);
+    const g=ctx.createGain(),p=ctx.createStereoPanner();
+    g.gain.setValueAtTime(.0001,t);
+    g.gain.exponentialRampToValueAtTime(volume,t+attack);
+    g.gain.exponentialRampToValueAtTime(.0001,t+length);
+    p.pan.value=pan;
+    n.connect(g).connect(p).connect(bus);
+    source.start(t);
+    source.stop(t+length+.008);
+  }
+  function glass(f,v,d,p){
+    for(const [n,q,h] of [[1,1,1],[2.014,.33,.51],[3.12,.12,.25],[4.16,.055,.16]]){
+      noteTone('sine',n*f,n*f*.991,v*q,h,p,d);
+    }
+    noteTone('dust',4200,1200,v*.12,.085,p,d);
+  }
+  function sound(e){
+    if(!bus)return;
+    const pan=e.i===3?.38:-.35;
+    switch(e.tag){
+      case 'warning':
+        noteTone('sine',93,70,.32,1.2,.44);
+        noteTone('triangle',175,151,.13,.73,.4);
+        glass(349.23,.185,0,.32);
+        break;
+      case 'ready':
+        glass([659.26,523.25,783.99][e.i],.095,e.i===2?.08:0,pan);
+        break;
+      case 'tap':noteTone('triangle',273,145,.11,.1,pan);break;
+      case 'ward':
+        glass(392,.16,0,-.47);glass(587,.092,.062,-.35);glass(784,.079,.1,-.32);
+        noteTone('dust',450,2900,.06,.33,-.4);
+        break;
+      case 'fade':glass(493.88,.032,0,-.4);break;
+      case 'strike':
+        if(e.i===3){
+          noteTone('sine',165,35,.56,.64,-.4);
+          noteTone('triangle',88,31,.22,.56,-.41);
+          noteTone('dust',1800,80,.42,.52,-.26);
+          if(e.more) {glass(469,.18,.028,-.46);glass(702,.096,.06,-.32);}
+        }else if(e.i===1){
+          noteTone('dust',5300,490,.22,.28,.28);
+          noteTone('sine',342,82,.23,.34,.37);
+          glass(1017,.044,.009,.34);
+        }
+        break;
+      case 'quiet':
+      case 'quake':
+        glass(440,.22,0,-.18);glass(447,.15,.012,.34);
+        noteTone('sine',109,43,.43,.92,.4);
+        noteTone('dust',162,960,.16,.38,.35,.03);
+        if(e.more)glass(1046,.1,.13,.46);
+        break;
+      case 'pour':
+        for(let j=0;j<4;j++){
+          noteTone('sine',217+j*17,437+j*34,.05,.107,pan,.045*j,.013);
+        }
+        noteTone('dust',640,204,.19,.47,pan,.05);break;
+      case 'end':
+        if(e.good){
+          [293.66,440,587.33,880].forEach((f,j)=>glass(f,.127,.08+j*.1,0));
+        }else{
+          noteTone('triangle',146,63,.22,1.5,0,.05);
+          [293.66,277.18,146.83].forEach((f,j)=>glass(f,.09,.05+j*.16,0));
+        }
+        break;
+    }
+  }
+  function step(g,t){
+    if(!bus||g.done)return;
+    let k=floor(t*1.18+.1);
+    if(k!==beat){
+      beat=k;
+      const gain=g.a[0].hp<12*L?.23:.13;
+      noteTone('sine',96,42,gain,.21,-.16);
+      noteTone('sine',83,51,gain*.73,.18,-.19,.155);
+    }
+    const m=g.warning?ceil((g.warning-g.tick)/60):-1;
+    if(m!==alarm){
+      alarm=m;
+      if(m===2||m===1){
+        noteTone('triangle',m===1?262:196,156,.13,.23,.32);
+        noteTone('dust',1665,590,.095,.22,.32);
+      }
+    }
+  }
+  return {reset,sound,step};
+}

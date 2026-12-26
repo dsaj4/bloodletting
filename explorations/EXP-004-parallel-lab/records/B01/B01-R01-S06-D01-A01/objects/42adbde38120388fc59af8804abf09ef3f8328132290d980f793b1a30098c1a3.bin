@@ -1,0 +1,215 @@
+#pragma once
+// Orthographic triangle renderer. Lighting is evaluated per visible pixel on
+// a 640x360 raster, quantized by hand-tuned ramps and a small Bayer matrix.
+struct V {
+    float x=0,y=0,z=0;
+    constexpr V()=default;
+    constexpr V(float X,float Y,float Z=0):x(X),y(Y),z(Z){}
+    V operator+(V a)const{return V(x+a.x,y+a.y,z+a.z);}
+    V operator-(V a)const{return V(x-a.x,y-a.y,z-a.z);}
+    V operator*(float s)const{return V(x*s,y*s,z*s);}
+};
+inline float dot3(V a,V b){return a.x*b.x+a.y*b.y+a.z*b.z;}
+inline V cross3(V a,V b){return V(a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x);}
+inline V unit(V v){return v*(1.f/sqrtf(mx(1e-12f,dot3(v,v))));}
+inline V bez(V a,V b,V c,V d,float t){
+    float u=1-t;return a*(u*u*u)+b*(3*u*u*t)+c*(3*u*t*t)+d*(t*t*t);
+}
+inline V rotZ(V v,float s,float c){return V(v.x*c-v.y*s,v.x*s+v.y*c,v.z);}
+enum Mat{NONE, MYO, ORGAN, ARTERY, VEIN, FIBRE, CHROME, COPPER, CARBON, BONE, BLOOD, BRINE, GLOWARM, GLASS};
+constexpr Color ramps[][9]={
+ {0},
+ {0x160716,0x2e0a20,0x530828,0x890c29,0xc41129,0xed1c31,0xff4331,0xff8461,0xffefc0},
+ {0x0d091c,0x200f24,0x370e29,0x640d2c,0x9e112b,0xd6192f,0xf33638,0xff6f4e,0xffe7cf},
+ {0x2d0a24,0x540b23,0x921028,0xc82b28,0xe64a35,0xff7137,0xff9d54,0xffcb7c,0xfff6cf},
+ {0x110820,0x201024,0x381938,0x592548,0x864a56,0x9d636c,0xc56477,0xf5a489,0xffefc3},
+ {0x39101d,0x882731,0xac3938,0xe35b46,0xff9263,0xffc083,0xffdc9d,0xffe4cd,0xfff7e1},
+ {0x060e13,0x101b20,0x1d3035,0x31464a,0x4a6563,0x668681,0x94aea2,0xcbdbbd,0xf8ffe0},
+ {0x170f14,0x301b1b,0x542c22,0x814231,0xa66638,0xc4914a,0xf5b657,0xffdd8c,0xfffbd0},
+ {0x030608,0x050c12,0x0a1319,0x182228,0x24353b,0x344846,0x536865,0x739593,0xb0c4c1},
+ {0x241117,0x502b2c,0x755347,0xa27b5e,0xcba578,0xe0bd91,0xedd9ac,0xffe8be,0xfffcda},
+ {0x25061b,0x590820,0x83071c,0xd20926,0xf31830,0xff403c,0xff684f,0xff9470,0xffe9c3},
+ {0x170f1c,0x260f20,0x3e0e20,0x661228,0x941e29,0xbc2831,0xe8483b,0xff8061,0xffcc96},
+ {0x222028,0x422135,0x7a2930,0xae3a2e,0xe8572c,0xff8a46,0xffb962,0xffda93,0xfffce4}
+};
+static float rt=0,alarm=0,flash=0,motion=0;
+static V keylight=V(-.65f,-.59f,.48f), halfvec=V(-.37f,-.36f,.86f);
+struct Vertex{V p,n;};
+static float depth[H][W];
+static V normals[H][W];
+static Color copyPix[H][W];
+static int left3,top3,right3,bot3;
+inline void scene3(int x,int y,int w,int h){
+    left3=mx(x-w,0);right3=mn(x+w,W-1);top3=mx(y-h,0);bot3=mn(y+h,H-1);
+    for(int j=top3;j<=bot3;++j)for(int i=left3;i<=right3;++i)depth[j][i]=-1000;
+}
+inline Color lit(int x,int y,V n,Mat m){
+    n=unit(n);
+    if(n.z<-.05f)n=n*(-1.f);
+    float d=dot3(n,keylight),h=mx(0.f,dot3(n,halfvec)),gloss=sq(sq(sq(h))),rim=sq(1.f-sat(n.z));
+    float v=3.3f+d*2.9f+grain(x,y)*.65f;
+    if(m==CHROME||m==COPPER||m==CARBON){
+        float r=n.x*n.z*2;
+        v=2.7f+d*1.9f+grain(x,y)*.55f;
+        if(r<-.72f||r>.83f)v+=2.0f;
+        if(r<-.28f&&r>-.51f)v-=1.5f;
+        if(absf(n.y+.7f)<.14f)v+=2;
+        v+=sq(gloss)*3.2f+1.6f*rim;
+    }else if(m==BLOOD||m==BRINE){
+        v=3.85f+2.5f*d+grain(x,y)*.7f+sq(gloss)*3.1f+rim*.65f;
+        if(m==BLOOD)v+=.48f*sinf(.37f*y-rt*16+.13f*x);
+    }else if(m==BONE||m==GLOWARM){
+        v=4.45f+3.2f*d+gloss*1.2f+grain(x,y)*.6f;
+    }else{
+        v+=sq(gloss)*2.6f+rim*.6f+motion*.6f;
+        if(m==MYO||m==ORGAN)v+=-.52f+.38f*sinf(x*1.3f-y*.9f+2*n.z);
+    }
+    Color c=ramps[m][cut(int(v+.1f),0,8)];
+    if(n.x>.15f){
+        float v2=sq(n.x)*sat(.32f-.6f*n.y+.38f*alarm);
+        if(m<=FIBRE)c=addc(c,gain(0xff3d13,v2*.69f));
+        if(m==CARBON||m==COPPER||m==CHROME)c=addc(c,gain(0xec3222,v2*.47f));
+    }
+    if(flash>0)c=tint(c,0xffdfb2,flash*.66f);
+    return c;
+}
+constexpr float oblique=.165f;
+inline void tri(Vertex a,Vertex b,Vertex c,Mat m){
+    a.p.y+=a.p.z*oblique;b.p.y+=b.p.z*oblique;c.p.y+=c.p.z*oblique;
+    V ab=b.p-a.p,ac=c.p-a.p;
+    float det=ab.x*ac.y-ac.x*ab.y;
+    if(absf(det)<1e-4f)return;
+    int x0=mx(left3,int(ceilf(mn(a.p.x,mn(b.p.x,c.p.x))))), x1=mn(right3,int(floorf(mx(a.p.x,mx(b.p.x,c.p.x)))));
+    int y0=mx(top3,int(ceilf(mn(a.p.y,mn(b.p.y,c.p.y))))), y1=mn(bot3,int(floorf(mx(a.p.y,mx(b.p.y,c.p.y)))));
+    float is=1.f/det;
+    V nab=b.n-a.n,nac=c.n-a.n;
+    for(int y=y0;y<=y1;++y)for(int x=x0;x<=x1;++x){
+        float dx=x-a.p.x,dy=y-a.p.y;
+        float u=(dx*ac.y-dy*ac.x)*is,v=(dy*ab.x-dx*ab.y)*is;
+        if(u<-.0004f||v<-.0004f||u+v>1.0004f)continue;
+        float z=a.p.z+ab.z*u+ac.z*v;
+        if(z<depth[y][x])continue;
+        depth[y][x]=z;
+        V n=a.n+nab*u+nac*v;
+        if(m==GLASS)normals[y][x]=unit(n);
+        else pix[y][x]=lit(x,y,n,m);
+    }
+}
+inline void quad(Vertex a,Vertex b,Vertex c,Vertex d,Mat m){tri(a,b,c,m);tri(a,c,d,m);}
+inline void facet(V a,V b,V c,Mat m){
+    V n=unit(cross3(b-a,c-a));tri({a,n},{b,n},{c,n},m);
+}
+inline void panels(V a,V b,V c,V d,Mat m){
+    V n=unit(cross3(b-a,c-a));quad({a,n},{b,n},{c,n},{d,n},m);
+}
+inline void edge3(Color darkEdge=0x120914,float range=4){
+    for(int y=mx(top3+1,1);y<bot3;++y)for(int x=mx(left3+1,1);x<right3;++x){
+        float z=depth[y][x];
+        if(z< -900)continue;
+        float high=mx(depth[y-1][x],depth[y][x-1]);
+        float low=mn(depth[y+1][x],depth[y][x+1]);
+        if(high>z+range)blend(x,y,darkEdge,150);
+        if(low<-900)blend(x,y,darkEdge,120);
+        if(depth[y-1][x]<-900)blend(x,y,0xffdb92,48);
+    }
+}
+constexpr int STEPS=64;
+inline void stitch(Vertex *a,Vertex *b,int n,Mat m){
+    for(int i=0;i<n;++i){int j=(i+1)%n;quad(a[i],a[j],b[j],b[i],m);}
+}
+inline void spheroid(V center,V radius,Mat m,float angle=0,int n=16){
+    Vertex ring[2][32];
+    float s=sinf(angle),c=cosf(angle);
+    for(int j=0;j<=n/2;++j){
+        float f=j*TAU/n-PI*.5f,sy=sinf(f),r=cosf(f);
+        Vertex *row=ring[j&1];
+        for(int i=0;i<n;++i){
+            float a=TAU*i/n,sx=cosf(a)*r,sz=sinf(a)*r;
+            V off=rotZ(V(sx*radius.x,sy*radius.y,sz*radius.z),s,c);
+            V norm=unit(rotZ(V(sx/radius.x,sy/radius.y,sz/radius.z),s,c));
+            row[i]={center+off,norm};
+        }
+        if(j)stitch(ring[!(j&1)],row,n,m);
+    }
+}
+inline void tube(V a,V b,V c,V d,float r,float end,Mat m,int samples=12,int sides=8,float rib=0,float phase=0){
+    Vertex ring[2][16];
+    V normal{};
+    for(int j=0;j<=samples;++j){
+        float t=float(j)/samples,u=1-t;
+        V p=bez(a,b,c,d,t),axis=unit((b-a)*(u*u)+(c-b)*(2*t*u)+(d-c)*(t*t));
+        if(j==0)normal=unit(cross3(axis,absf(axis.z)<.95f?V(0,0,1):V(0,1,0)));
+        V binorm=unit(cross3(axis,normal));
+        normal=unit(cross3(binorm,axis));
+        float q=lerp(r,end,t)*(1+rib*sinf(phase+t*24));
+        Vertex *row=ring[j&1];
+        for(int i=0;i<sides;++i){
+            float a=TAU*i/sides;V n=normal*cosf(a)+binorm*sinf(a);
+            row[i]={p+n*q,n};
+        }
+        if(j)stitch(ring[!(j&1)],row,sides,m);
+    }
+}
+struct Ring{float y,rx,rz,x=0,z=0;};
+// Lathe or rectangular loft. A superellipse allows a neck to flare into
+// a thick, almost flat vessel while retaining round polished corners.
+inline float signedPow(float a,float p){return a<0?-powf(-a,p):powf(a,p);}
+inline void loft(float x,float y,const Ring *s,int count,Mat m,float curve=1,int n=24){
+    Vertex ring[2][STEPS];float xx[STEPS],zz[STEPS];
+    for(int i=0;i<n;++i){
+        float a=TAU*i/n;
+        xx[i]=curve==1?cosf(a):signedPow(cosf(a),curve);
+        zz[i]=curve==1?sinf(a):signedPow(sinf(a),curve);
+    }
+    for(int j=0;j<count;++j){
+        auto a=s[j],prev=s[mx(0,j-1)],next=s[mn(count-1,j+1)];
+        Vertex *row=ring[j&1];
+        for(int i=0;i<n;++i){
+            V top=V((next.rx-prev.rx)*xx[i]+next.x-prev.x,next.y-prev.y,(next.rz-prev.rz)*zz[i]+next.z-prev.z);
+            int l=(i+n-1)%n,r=(i+1)%n;
+            V side=V((xx[r]-xx[l])*a.rx,0,(zz[r]-zz[l])*a.rz);
+            V norm=unit(cross3(top,side));
+            V p=V(x+a.x+a.rx*xx[i],y+a.y,a.z+a.rz*zz[i]);
+            row[i]={p,norm};
+        }
+        if(j)stitch(ring[!(j&1)],row,n,m);
+    }
+}
+template<int N>inline void shape(float x,float y,const Ring (&s)[N],Mat m,float curve=1,int steps=24){loft(x,y,s,N,m,curve,steps);}
+inline void collar(float x,float y,float rx,float rz,float h,Mat m,float curve=1){
+    float b=mn(1.f,h*.32f);
+    Ring r[]={{0,rx*.86f,rz*.86f},{b*.5f,rx-.35f,rz-.35f},{b,rx,rz},{h-b,rx,rz},{h-b*.4f,rx-.45f,rz-.45f},{h,rx*.86f,rz*.86f}};
+    shape(x,y,r,m,curve);
+}
+inline void glassResolve(bool large,bool hot,float splash=0,Color edge=0x84ada4){
+    int l=left3,r=right3,t=top3,b=bot3;
+    for(int y=t;y<=b;++y)memcpy(copyPix[y]+l,pix[y]+l,sizeof(Color)*(r-l+1));
+    for(int y=t+1;y<b;++y)for(int x=l+1;x<r;++x){
+        if(depth[y][x]<-900)continue;
+        V n=normals[y][x]; if(n.z<0)n=n*-1.f;
+        float f=sq(1-sat(n.z)),nx=n.x;
+        int u=cut(x-ir(nx*(large?5.5f:2.8f)),l,r),v=cut(y-ir(n.y*3),t,b);
+        Color out=mixc(copyPix[y][x],copyPix[v][u],int((absf(nx)+absf(n.y))*(large?135:84)));
+        float dd=grain(x,y);
+        int side=mn(depth[y][x+1],depth[y][x-1])< -900;
+        int border=side||depth[y+1][x]<-900||depth[y-1][x]<-900;
+        float a=large?.023f:.045f;
+        out=tint(out,0x52918a,a+.12f*f);
+        float h=dot3(n,halfvec),g=sq(sq(sq(mx(0.f,h))));
+        float refl=0;
+        if(nx<-.37f&&nx>-.54f)refl+=.56f;
+        if(nx>.58f&&nx<.68f)refl+=.25f;
+        if(n.y<-.32f&&n.y>-.65f)refl+=.32f;
+        if(absf(nx)>.69f)refl-=.23f;
+        float flick=sin((y+x*.13f)*.16f+rt*.62f);
+        refl+=.18f*f+.38f*sq(g);
+        if(large)refl*=.73f+flick*.18f+dd*.43f;
+        if(refl<0)out=tint(out,0x071117,-refl);
+        else out=tint(out,edge,refl);
+        if(hot&&nx>.45f)out=addc(out,gain(0xff342c,(.28f+.25f*alarm)*nx));
+        if(splash>0)out=addc(out,gain(0xe31522,splash*f));
+        if(border)out=tint(out,edge,side?.58f:.62f);
+        pix[y][x]=out;
+    }
+}
+

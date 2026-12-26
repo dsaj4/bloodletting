@@ -1,0 +1,125 @@
+"""Pressed glass shell. Lofted shoulder, chamfer and ray displacement
+through the rim in an orthographic camera. Generates a refracted back
+plate from the painted room and a translucent foreground reflection."""
+from studio import *
+from scipy.ndimage import map_coordinates
+W,H=650,710
+Y0=140
+# half width of the glass volume from neck to base
+PROFILE=[(152,95),(166,111),(174,121),(185,155),(193,214),(198,244),(203,261),(216,279),(231,291),(250,297),(270,299),(302,299),(719,299),(765,298),(783,294),(799,282),(809,262),(813,242),(815,206),(816,0)]
+def white(c):
+    if isinstance(c,str):return col(c)
+    return c
+def glaze(idx,bg):
+    q=2; w,h=W*q,H*q
+    shoulder=PchipInterpolator(*np.array(PROFILE).T)
+    dy=np.linspace(152,816,2000)
+    pg=[((W/2+sign*shoulder(y))*q,(y-Y0)*q) for sign in [1,-1] for y in (dy if sign==1 else dy[::-1])]
+    im=Image.new('L',(w,h))
+    ImageDraw.Draw(im).polygon(pg,255)
+    mask=np.asarray(im)>0
+    D=edt(mask).astype('f')/q
+    D=blur(D,.9*q)
+    Y,X=np.ogrid[:h,:w];X=(X.astype('f')+.5)/q-W*.5;Y=(Y.astype('f')+.5)/q+Y0
+    rng=np.random.default_rng(112+idx)
+    noise=rng.normal(0,1,(h,w)).astype('f')
+    wav=blur(noise,5*q)*16+noise*.18
+    d=D+.54*wav+.6*np.sin(X*.074+Y*.026)+.3*np.sin(Y*.132)
+    dy,dx=np.gradient(blur(D,3*q)*q)
+    m=1 if idx==0 else -1
+    # offset the sampled environment for both glass interfaces
+    edge=clip(1-D/47)
+    bend=(27*edge+13+18*np.cos(d*.189))*edge
+    nx=(X+dx*bend-4*dx)*.93+W*.5
+    ny=(Y+dy*bend-6*dy-Y0-320)*.95+320
+    if bg is None:
+        bg=np.broadcast_to(col('151929'),(int(H*S),int(W*S),3))
+    else:bg=np.asarray(bg)[:,:,:3]
+    rear=np.zeros((h,w,4),np.float32)
+    x=abs(X)
+    tint='85dfff' if idx==0 else 'ffb37a'
+    cold='92dbff' if idx==0 else 'ffa067'
+    dark='071421' if idx==0 else '1a0d1b'
+    light=clip(.94-np.sqrt(((Y-420)/460)**2+(X/363)**2))
+    for i in range(3):
+        rear[:,:,i]=map_coordinates(bg[:,:,i],[(ny+.9*(i-1)*dy*edge)*S,(nx+.9*(i-1)*dx*edge)*S],order=1,mode='nearest')*(.47+.34*edge)+col(dark)[i]*(.58-edge*.32)+light*col(cold)[i]*.07
+    rear[:,:,3]=mask*255
+    front=np.zeros_like(rear)
+    # Alpha-over operations. Premultiplied until the last step.
+    def wash(a,c,f):
+        f=clip(f)*mask
+        for i,A in enumerate(white(c)):
+            a[:,:,i]=a[:,:,i]*(1-f)+A*f
+        if a is front:a[:,:,3]=a[:,:,3]*(1-f)+255*f
+    def beam(v,r):
+        return np.exp(-np.minimum((v/r)**2,28))
+    def line(x,w):return beam(d-x,w)
+    sig=lambda x,r:clip(x/r*.5+.5)
+    # deep outer channel, bevels, double wall and edge traps
+    wash(rear,'060b1b',clip((30-d)/7)*.67)
+    wash(rear,tint,line(5,12)*(.27+.13*np.cos(.019*Y)))
+    wash(rear,'b4e7ed',line(13,3)*.17+line(23,7)*.26)
+    wash(rear,tint,line(23,1.32)*.46+line(37,13)*.10)
+    wash(rear,'0c0d1c',line(17,2.35)*.77)
+    wash(rear,'070a15',line(21,1.5)*.62+line(27,2.8)*.53)
+    # Transmitted arcs at the base.
+    foot=Y-783-12*clip(1-(X/264)**2)
+    wash(rear,'9eb1bb',beam(foot,3)*.39+beam(foot-11,4)*.43)
+    wash(rear,'17192d',beam(foot-4,3)*.8)
+    wash(rear,'c1e1ff',beam(foot+3,1.12)*.23+beam(foot-9,1.3)*.56)
+    wash(rear,'598699',beam(Y-783,1.61)*.43)
+    # reflected tall window mullions: three warped panes and fine leadwork
+    err=(Y-480)*.003 - .13*wav
+    u=(x-.0017*(Y-530)-.34*wav)
+    pane=sig((u-223.8)+.00037*(Y-363)**2,6)*sig(256-u,6)
+    pane*=clip(1-((Y-246)/531)**2)
+    pane*=.42+.5*clip((-m*X)/300)
+    wash(front,cold,pane*.108)
+    for offset,amt,thick in [(239,.081,3.6),(253,.134,2.2),(261,.117,1)]:
+        first=beam(u-offset+3*np.sin(.007*Y),thick)*clip(1-((Y-254)/410)**2)
+        wash(front,'cad9ef',first*amt)
+    wash(front,'98d9ff',clip((180+sig(-m*X,120)*66+Y*.19-abs(X-.28*(Y-350)))/29)*beam((X-.44*(Y-475))+84,51)*.037)
+    # finely separated streaks of pale gold and blue
+    peak=.5+.34*np.sin(.014*Y-.006*X)+.18*np.cos(.026*Y+.013*X)
+    moon=clip(.32+.51*peak-.35*dx)
+    warm=clip(.25+.58*peak+.35*dx)
+    wash(front,'8bb3ca',line(7.5,9)*.15+line(22,4)*.16)
+    wash(front,'e3f0fb',line(1.4,1.29)*(.52+.39*peak)+line(11.8,1.17)*(.23+.25*peak))
+    wash(front,'a4d7ff',line(3.5,1.9)*.76*moon+line(15.6,.9)*.76*moon+line(23.6,.93)*moon*.76)
+    wash(front,'ffe8b6',line(5.3,1.72)*.43*warm+line(19,1.4)*warm*.68)
+    wash(front,'fbffff',line(7.9,1.36)*peak*.45+line(30,1.24)*moon*.23)
+    wash(front,'ffffff',beam(D-1.1,.9)*.5)
+    # reflections of the upper sill. These highlights curve over the shoulder.
+    wT=shoulder(np.minimum(800,np.maximum(Y,152)))
+    top=(np.sqrt(clip(1-(X/(wT+1))**2)))*21
+    lip=Y-211+18*clip(1-(X/224)**2)-top
+    wash(front,'81cee8',beam(lip-5,6)*clip((290-x)/65)*.22)
+    wash(front,'a8d2ea',beam(lip,1.5)*clip((290-x)/55)*(.23+.15*np.cos(X*.07)))
+    wash(front,'dceeff',beam(lip+4,1.3)*clip((290-x)/55)*.48*peak)
+    # distinct tapering softbox streaks
+    for c,a1,width,y0,dy0 in [(-1,35,2,290,90),(-1,44,4.7,265,44),(-1,51,1,277,58),(1,36,1.7,302,76),(1,29,2.5,688,74),(-1,36,1,653,82)]:
+        glow=beam(d-a1+.008*(Y-y0),width)*beam(Y-y0,dy0)*clip(((c*X)-155)/59)
+        wash(front,'ebf8ff',glow*.55)
+    # elliptic bottom rail seen through the glass
+    wash(front,'f1e7cc',beam(foot-9,1.86)*.38*peak)
+    wash(front,tint,beam(foot-13,1.6)*.47)
+    wash(front,'d6eefe',beam(foot-1.23,.96)*.56*peak)
+    f=front[:,:,3]
+    for i in range(3):front[:,:,i]=np.minimum(255,front[:,:,i]*255/np.maximum(f,.1))
+    # Pixel redraw: floating trapped air, curved glints, pinprick scratches
+    a=img(rear);b=img(front)
+    g=ImageDraw.Draw(b)
+    for j in range(268):
+        s=rng.choice([-1,1]);y=rng.uniform(215,798)
+        v=rng.exponential(14)+4
+        x=s*(float(shoulder(y))-v)
+        size=rng.uniform(.55,1.9)*q
+        xp=(W*.5+x)*q; yp=(y-Y0)*q
+        g.arc((xp-size,yp-size*1.1,xp+size,yp+size*1.2),195,324,fill=(210,233,255,int(rng.uniform(55,150))),width=1)
+        g.arc((xp-size,yp-size*1.1,xp+size,yp+size*1.2),15,133,fill=(8,14,34,130),width=1)
+    return scaled(a,W,H),scaled(b,W,H)
+
+if __name__=='__main__':
+    a,b=glaze(0,None)
+    compare([(a,0,0),(b,0,0)],'tmp/glass.png',650,710)
+

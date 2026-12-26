@@ -1,0 +1,157 @@
+// One clock for simulation and input, 120 intervals per second. All fluid
+// volumes and vitality are integer 1/360 L, even for a submerged 8 L cup.
+'use strict';
+const Battle = (() => {
+  const HZ = 120, L = 360;
+  // Trial-only values for the still unspecified coefficients in rule 05.
+  // They apply only when the 50 L ceiling is reached.
+  const overload={speedFactor:2, extraLossPerLitre:1};
+  const rate=b=>b.pool>=50*L?2*overload.speedFactor:2;
+  const vessel = (id, capacity, top, base) => ({
+    id, cap:capacity*L, top:top*L, base:base*L, q:0, wet:false, filledFromPool:false, n:0
+  });
+  const still = ()=>({life:60*L, pool:0, spent:0, lost:0});
+  const newGame = (notify=()=>{})=>({
+    ticks:0, me:still(), foe:still(),
+    cups:[vessel(0,4,40,30),vessel(1,4,20,10),vessel(2,4,20,10),vessel(3,8,40,20)],
+    shield:0, expires:0, locked:0, warn:0, win:null, cause:'',
+    blocked:0, broken:0, damage:[0,0,0,0], notify
+  });
+  function flowSource(b) {
+    const d = Math.min(b.life, rate(b)*L/HZ);
+    b.life -= d;
+    return d;
+  }
+  function fill(g,c,incoming) {
+    const v=g.cups[c];
+    if(v.wet) return incoming;
+    const add=Math.min(v.cap-v.q,incoming);
+    v.q+=add;
+    if(add>0 && v.q===v.cap) full(g,v);
+    return incoming-add;
+  }
+  function full(g,v){
+    if(v.wet) v.filledFromPool=true;
+    if(v.id===3) {
+      g.warn=g.ticks+180;
+      g.notify('warn',3);
+    } else g.notify('full',v.id);
+  }
+  function waterline(g) {
+    for(const v of g.cups) {
+      const pool = v.id===3 ? g.foe.pool : g.me.pool;
+      const wet = pool >= v.top || (v.wet && pool>=v.base && pool>0);
+      if(wet&&!v.wet) g.notify('wet',v.id);
+      v.wet=wet;
+    }
+  }
+  // Each active siphon keeps its constant rate until the pool falls below its
+  // foot. The smallest possible active pool (10 L) covers all sinks in a tick.
+  function siphon(g) {
+    for(const v of g.cups){
+      if(!v.wet || v.q===v.cap) continue;
+      const b=v.id===3?g.foe:g.me;
+      const n=Math.min(v.cap-v.q,v.cap/(3*HZ),b.pool);
+      b.pool-=n;
+      v.q+=n;
+      if(v.q===v.cap) full(g,v);
+    }
+  }
+  function limit(b) {
+    if(b.pool <= 50*L) return;
+    const spill=b.pool-50*L;
+    b.pool-=spill;
+    b.spent+=spill;
+    const harm = Math.min(spill*overload.extraLossPerLitre,b.life);
+    b.life-=harm;
+    b.lost+=harm;
+  }
+  function judge(g,cause) {
+    if(g.win!==null) return true;
+    if(g.me.life>0 && g.foe.life>0) return false;
+    g.win=g.me.life>0;
+    const loser=g.win?g.foe:g.me;
+    if(!g.me.life&&!g.foe.life)g.cause='双方流尽，同刻判负';
+    else if(loser.pool>=50*L)g.cause=g.win?'敌瓶漫顶失血':'己瓶漫顶失血';
+    else g.cause=cause||(g.win?'敌心流尽':'己心流尽');
+    g.notify(g.win?'win':'lose');
+    return true;
+  }
+  function strike(g,id,damage) {
+    const b=id===3?g.me:g.foe;
+    const blocked=id===3?Math.min(damage,g.shield):0;
+    g.shield-=blocked;
+    g.blocked+=blocked;
+    if(!g.shield)g.expires=0;
+    const dealt=Math.min(b.life,(damage-blocked)*L);
+    b.life-=dealt; b.lost+=dealt;
+    g.damage[id]+=dealt/L;
+    g.notify('hit',id,dealt/L,blocked);
+  }
+  function trigger(g,id) {
+    if(g.win!==null) return;
+    const v=g.cups[id];
+    if(!v || v.q<v.cap){g.notify('tap',id);return}
+    const b=id===3?g.foe:g.me;
+    const fromPool=v.wet||v.filledFromPool;
+    if(fromPool) b.spent+=v.q;
+    else b.pool+=v.q;
+    v.q=0; v.n++; v.wet=false; v.filledFromPool=false;
+    g.notify('burst',id,fromPool);
+    let death;
+    if(id===0) {
+      g.shield=Math.min(30,g.shield+7);
+      g.expires=g.ticks+360;
+      g.notify('shield',0);
+    } else if(id===1){
+      strike(g,id,5);
+      death='血刃击穿敌心';
+    } else if(id===2){
+      strike(g,id,2);
+      const t=g.cups[3];
+      if(t.q && g.ticks>=g.locked) {
+        const q=Math.min(3*L,t.q);
+        t.q-=q;
+        t.filledFromPool=false;
+        g.foe.pool+=q;
+        g.locked=g.ticks+360;
+        const was=g.warn;
+        if(was)g.broken++;
+        g.warn=0;
+        g.notify('quake',3,q/L,!!was);
+      } else g.notify('immune',3,t.q!==0);
+      death='碎铃震碎敌心';
+    } else {
+      g.warn=0;
+      strike(g,id,14);
+      death='骨锤击穿己心';
+    }
+    limit(g.me); limit(g.foe); waterline(g);
+    judge(g,death);
+  }
+  function step(g) {
+    g.ticks++;
+    if(g.expires && g.ticks>=g.expires) {
+      g.shield=0;g.expires=0;g.notify('fade',0);
+    }
+    if(g.ticks>=g.locked)g.locked=0;
+    const p=flowSource(g.me), e=flowSource(g.foe);
+    const left=fill(g,0,p);
+    if(g.cups[0].wet)g.me.pool+=left;
+    else g.me.pool+=fill(g,1,left/2)+fill(g,2,left/2);
+    g.foe.pool+=fill(g,3,e);
+    waterline(g); siphon(g); waterline(g);
+    limit(g.me); limit(g.foe);
+    if(judge(g)) return;
+    if(g.warn && g.ticks>=g.warn)trigger(g,3);
+  }
+  function playTo(g,seconds) {
+    const until=Math.floor(seconds*HZ+1e-7);
+    while(g.win===null&&g.ticks<until) step(g);
+  }
+  function click(g,id) {
+    if(id>=0&&id<3)trigger(g,id);
+  }
+  return {rate,HZ,L,newGame,playTo,click};
+})();
+if(typeof module!=='undefined') module.exports=Battle;

@@ -1,0 +1,108 @@
+#pragma once
+struct Viewport {int x,y,w,h;};
+static GLuint tex2D(int w,int h,GLint type=GL_RGBA16F,const void* data=nullptr,bool wrap=false){
+    GLuint tex;glGenTextures(1,&tex);glBindTexture(GL_TEXTURE_2D,tex);
+    glTexImage2D(GL_TEXTURE_2D,0,type,w,h,0,type==GL_R8?GL_RED:GL_RGBA,GL_UNSIGNED_BYTE,data);
+    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,wrap?GL_REPEAT:GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,wrap?GL_REPEAT:GL_CLAMP_TO_EDGE);
+    return tex;
+}
+struct Buffer {
+    int w,h;GLuint tex,fbo;
+    void start(int W,int H,bool depth=false){
+        w=W;h=H;
+        tex=tex2D(w,h);
+        glGenFramebuffers(1,&fbo);glBindFramebuffer(GL_FRAMEBUFFER,fbo);
+        glFramebufferTexture2D(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_TEXTURE_2D,tex,0);
+        if(depth){
+            GLuint z;glGenRenderbuffers(1,&z);glBindRenderbuffer(GL_RENDERBUFFER,z);
+            glRenderbufferStorage(GL_RENDERBUFFER,GL_DEPTH_COMPONENT24,w,h);
+            glFramebufferRenderbuffer(GL_FRAMEBUFFER,GL_DEPTH_ATTACHMENT,GL_RENDERBUFFER,z);
+        }
+        if(glCheckFramebufferStatus(GL_FRAMEBUFFER)!=GL_FRAMEBUFFER_COMPLETE)fatal("Off-screen buffer unavailable");
+    }
+    void bind(){glBindFramebuffer(GL_FRAMEBUFFER,fbo);glViewport(0,0,w,h);}
+};
+struct Uniforms {
+    float time[4],power[4],glint[4];
+};
+static Uniforms uniforms;
+static GLuint glyphs=0;
+struct Renderer {
+    GLuint bg,lit,refr,fx,blur,post,noise,reflection,empty;
+    Buffer scene,pass1,pass2,pass3,pass4;
+    void init(int w,int h){
+        glGenVertexArrays(1,&empty);
+        bg=program(screenVS,bgFS);
+        lit=program(geomVS,sceneFS);
+        refr=program(geomVS,glassFS);
+        fx=program(geomVS,fxFS);
+        blur=program(screenVS,glowFS);
+        post=program(screenVS,postFS);
+        uint32_t* values=(uint32_t*)malloc(512*512*4);
+        for(int i=0;i<512*512;i++)values[i]=mixbits(i+3883);
+        noise=tex2D(512,512,GL_RGBA8,values,true);free(values);
+        reflection=tex2D(w,h);
+        scene.start(w,h,true);
+        pass1.start(w/4,h/4);pass2.start(w/4,h/4);
+        pass3.start(w/8,h/8);pass4.start(w/8,h/8);
+        glBindFramebuffer(GL_FRAMEBUFFER,0);
+        glDisable(GL_CULL_FACE);
+    }
+    void sampler(GLuint p,const char* name,int slot,GLuint tex){
+        glActiveTexture(GL_TEXTURE0+slot);glBindTexture(GL_TEXTURE_2D,tex);glUniform1i(glGetUniformLocation(p,name),slot);
+    }
+    void use(GLuint p,int ui=0){
+        glUseProgram(p);
+        sampler(p,"texNoise",5,noise);
+        glUniform4fv(glGetUniformLocation(p,"clock"),1,uniforms.time);
+        glUniform4fv(glGetUniformLocation(p,"power"),1,uniforms.power);
+        glUniform4fv(glGetUniformLocation(p,"glints"),1,uniforms.glint);
+        glUniform1i(glGetUniformLocation(p,"flatUI"),ui);
+    }
+    void screen(){glBindVertexArray(empty); glDrawArrays(GL_TRIANGLES,0,3);}
+    void soft(Buffer& src,Buffer& dest,float dx,float dy,int extract=0){
+        dest.bind();
+        sampler(blur,"scene",0,src.tex);
+        glUniform1i(glGetUniformLocation(blur,"extract"),extract);
+        glUniform2f(glGetUniformLocation(blur,"dir"),dx,dy);
+        screen();
+    }
+    void draw(Viewport port){
+        dynamic.upload();
+        scene.bind();
+        glDepthMask(GL_TRUE);glDisable(GL_BLEND);glDisable(GL_DEPTH_TEST);
+        glClear(GL_DEPTH_BUFFER_BIT);
+        use(bg); screen();
+        glEnable(GL_DEPTH_TEST); glDepthFunc(GL_LEQUAL);
+        use(lit); carved.solid.draw();if(displayClock)clockwork.solid.draw();dynamic.solid.draw();
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D,reflection);
+        glCopyTexSubImage2D(GL_TEXTURE_2D,0,0,0,0,0,scene.w,scene.h);
+        use(refr); sampler(refr,"scene",0,reflection);
+        glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
+        carved.glass.draw();dynamic.glass.draw();
+        glDepthMask(GL_FALSE);panes.draw();
+        glBlendFunc(GL_SRC_ALPHA,GL_ONE);
+        use(fx);sampler(fx,"glyphs",0,glyphs);
+        carved.sparks.draw();dynamic.sparks.draw();
+        glDisable(GL_DEPTH_TEST);
+        glDisable(GL_BLEND);
+        glUseProgram(blur);
+        soft(scene,pass1,1.33f,1.33f,1);
+        soft(pass1,pass2,1,0);soft(pass2,pass1,0,1);
+        soft(pass1,pass3,3.6f,0);soft(pass3,pass4,0,1.8f);
+        glBindFramebuffer(GL_FRAMEBUFFER,0);
+        glViewport(port.x,port.y,port.w,port.h);
+        glClearColor(.006f,.007f,.012f,1);glClear(GL_COLOR_BUFFER_BIT);
+        use(post);sampler(post,"scene",0,scene.tex);sampler(post,"soft",1,pass1.tex);sampler(post,"wide",2,pass4.tex);
+        screen();
+        glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
+        use(fx,1); sampler(fx,"glyphs",0,glyphs);
+        carved.ui.draw();dynamic.ui.draw();
+        glDisable(GL_BLEND);
+    }
+};
+static Renderer renderer;

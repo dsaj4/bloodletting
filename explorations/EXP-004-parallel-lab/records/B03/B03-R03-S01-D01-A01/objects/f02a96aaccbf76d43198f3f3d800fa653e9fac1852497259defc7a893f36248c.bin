@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>截流与反制</title>
+  <link rel="stylesheet" href="interface.css">
+  <script src="battle.js" defer></script>
+  <script src="pixels.js" defer></script>
+  <script src="plates.js" defer></script>
+  <script src="anatomy.js" defer></script>
+  <script src="scene.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main id="stage" aria-label="双瓶决斗">
+    <canvas id="plate" width="640" height="360" aria-label="左边是我方瓶，右边是敌方瓶。心脏放血，血流经过杯皿后落进底池。"></canvas>
+
+    <header class="top">
+      <h1>截流与反制</h1>
+      <div class="timing"><span id="phase">闸门关闭</span><time id="clock">00:00.0</time></div>
+    </header>
+
+    <section class="heart-hud own" aria-label="我方心血">
+      <span>我方心血</span><div><strong id="own-life">60.0</strong><small>L</small></div>
+    </section>
+    <section class="heart-hud foe" aria-label="敌方心血">
+      <span>敌方心血</span><div><strong id="foe-life">60.0</strong><small>L</small></div>
+    </section>
+    <span class="flow flow-own" id="own-flow"></span>
+    <span class="flow flow-foe" id="foe-flow"></span>
+    <span class="guard" id="guard"></span>
+
+    <aside class="cup-info" aria-label="我方器物">
+      <div class="cup shield">
+        <strong>凝血护盾</strong><span id="shield-read">0.0 / 4 L</span>
+      </div>
+      <div class="cup blade">
+        <strong>分流血刃</strong><span id="blade-read">0.0 / 4 L</span>
+      </div>
+      <div class="cup bell">
+        <strong>震响碎铃</strong><span id="bell-read">0.0 / 4 L</span>
+      </div>
+    </aside>
+
+    <aside class="threat" id="threat" aria-label="敌方重击骨锤">
+      <h2 id="threat-title">重击骨锤</h2>
+      <div class="reading"><strong id="threat-number">0.0</strong><span id="threat-unit">/ 8 L</span></div>
+      <p id="threat-state">等待注水</p>
+      <p id="protection"></p>
+    </aside>
+
+    <div class="pool-label own-pool"><span>底池</span><strong id="own-pool">0.0 L</strong></div>
+    <div class="pool-label foe-pool"><span>底池</span><strong id="foe-pool">0.0 L</strong></div>
+
+    <footer class="console">
+      <div class="channel">
+        <span class="legend">活水分流</span>
+        <strong id="split">开闸后，盾杯先蓄血</strong>
+      </div>
+      <div id="event-line">
+        <span id="note-label" class="legend">开闸前</span>
+        <strong id="note" aria-live="polite">留盾分流，或趁重击预警开盾。</strong>
+      </div>
+      <div class="mouse-hint">
+        <span><b>左键</b> 点满杯</span>
+        <span><b>右键</b> 按住查器物</span>
+      </div>
+    </footer>
+
+    <div class="entrance" id="entrance">
+      <button id="open-valve" type="button">开闸</button>
+      <p>开闸即开始放血</p>
+    </div>
+    <section class="result" id="result" hidden aria-label="本场复盘">
+      <h2 id="outcome"></h2>
+      <p id="cause"></p>
+      <dl>
+        <div data-item="shield"><dt>凝血护盾</dt><dd id="shield-stat"></dd></div>
+        <div data-item="blade"><dt>分流血刃</dt><dd id="blade-stat"></dd></div>
+        <div data-item="bell"><dt>震响碎铃</dt><dd id="bell-stat"></dd></div>
+      </dl>
+      <button id="retry" type="button">再开一局</button>
+    </section>
+  </main>
+</body>
+</html>

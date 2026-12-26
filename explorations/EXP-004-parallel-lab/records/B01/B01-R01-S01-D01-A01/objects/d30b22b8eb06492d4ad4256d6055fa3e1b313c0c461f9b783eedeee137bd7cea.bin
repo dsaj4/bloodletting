@@ -1,0 +1,57 @@
+#pragma once
+#include "hud.hpp"
+namespace stage {
+inline void draw(const Battle& g,float t,bool active,int hover,int watch,bool over){
+    if(g.result)t=g.time();
+    float shock=1-sat(g.age(g.impact[0])/.46f);
+    begin(t,g.result?0.f:shock,g.warn()&&!g.result?1.f:0.f,
+          g.hp[0]/float(60*L),g.hp[1]/float(60*L));
+    night(t);permanent([](){glasswork(px,0);glasswork(ex,1);});scaleLabels();
+    for(int side=0;side<2;side++){
+        float x=side?ex:px;
+        float hit=1-sat(g.age(g.impact[side])/.4f);
+        float jitter=sinf(t*58)*hit*8;
+        anatomy(x+jitter,t,g.hp[side]/float(60*L),hit);
+
+    }
+    pool(g,t);
+    for(int side=0;side<2;side++){
+        float x=side?ex:px;
+        float d=side?1.f:-1.f;
+        auto f=[&](float a,float b){return P{x+(240-a)*d,b,-36};};
+        float intensity=.32f+.19f*cosf(t*1.7f+side);
+        for(int i=0;i<5;i++){
+            float k=i*9.2f,z=7.f*sinf(t*.62f+side);
+            panel(f(3,268+k),f(3,282+k),f(116+z,388+k),f(122+z,379+k),ICE,intensity*(i<2?.057f:.029f));
+            line(f(0,501+k),f(36+i*3,551+k),1.4f,BONE,.09f);
+        }
+        for(int i=0;i<13;i++){
+            float y=300+noise(i+side)*350;
+            float flicker=sat(.54f+.66f*sinf(.013f*y+t*1.92f));
+            star({x+(256+noise(i)*8)*d,y,92},3,8,ICE,.55f*flicker);
+        }
+        if(side&&g.warn()&&!g.result){
+            float k=.65f+.35f*sinf(t*12);
+            glow({x,350,-80},240,218,0xb81930,k*.53f);
+            for(float q:{-1.f,1.f}){
+                line({x+q*254,290,121},{x+q*254,554,121},2,0xf35947,k*.56f);
+                for(int i=0;i<12;i++){
+                    float a=t*1.12f+i*.235f;
+                    float y=550-(a-floorf(a))*289;
+                    star({x+q*(110+noise(i)*61),y,153},3,7,0xe34135,k*.56f);
+                }
+            }
+        }
+    }
+    if(active&&!g.result)routes(g,t);
+    for(int i=0;i<4;i++)chamber(g,i,t,hover,active&&!g.result);
+    flush(); if(active&&!g.result)react(g,t); flush();
+    for(int i:{0,1})life(g,i,t);
+    if(active)dial(g);
+    if(!g.result)cupStats(g,t,active);
+    if(!active)titleScene(over);
+    else if(!g.result)notification(g,t);
+    if(g.result)finish(g,hover,over);
+    else {controls(active);inspect(watch,g);}
+}
+}

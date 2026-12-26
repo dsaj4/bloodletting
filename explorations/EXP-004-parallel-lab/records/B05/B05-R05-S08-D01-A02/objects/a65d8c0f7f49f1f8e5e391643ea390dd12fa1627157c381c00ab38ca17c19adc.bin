@@ -1,0 +1,188 @@
+'use strict';
+// Low-resolution color buffer. Colors in the drawing code are packed as RRGGBB.
+const W=480, H=270, PI=Math.PI, TAU=2*PI;
+const {sin,cos,sqrt,abs,pow,exp,floor,ceil,round,min,max,atan2,hypot}=Math;
+const display=document.querySelector('#scene').getContext('2d',{alpha:false});
+const ink=document.querySelector('#type').getContext('2d');
+const rgba=display.createImageData(W,H), bytes=new Uint32Array(rgba.data.buffer);
+const px=new Uint32Array(W*H);
+const BLACK=0x0c0916, SKY=0xeee5ff, PEARL=0xfff3d7, GOLD=0xf8c678, CREAM=0xffdfa0;
+let randomState=23;
+function seed(v){randomState=v>>>0}
+function rnd(){let s=randomState; s^=s<<13;s^=s>>>17;s^=s<<5;return (randomState=s>>>0)/4294967296}
+const roll=(a,b)=>floor(a+(b+1-a)*rnd());
+const sat=x=>max(0,min(1,x));
+const ease=x=>(x=sat(x), x*x*(3-2*x));
+const mix=(a,b,t)=>a+(b-a)*t;
+const rgb=(r,g,b)=>(r<<16)|(g<<8)|b;
+function blend(a,b,f){
+  if(f>=1)return b;
+  if(f<=0)return a;
+  const r=a>>16,g=(a>>8)&255,l=a&255;
+  return rgb(round(r+((b>>16)-r)*f),round(g+(((b>>8)&255)-g)*f),round(l+((b&255)-l)*f));
+}
+function light(a,b,f){
+  return rgb(min(255,(a>>16)+floor((b>>16)*f)),min(255,((a>>8)&255)+floor(((b>>8)&255)*f)),min(255,(a&255)+floor((b&255)*f)));
+}
+function mult(a,f){return rgb(min(255,(a>>16)*f),min(255,((a>>8)&255)*f),min(255,(a&255)*f))}
+const colorHex=n=>'#'+n.toString(16).padStart(6,'0');
+function flush(){
+  for(let i=0;i<px.length;i++){
+    const c=px[i];
+    bytes[i]=0xff000000|(c&0xff00)|(c>>>16)|(c<<16);
+  }
+  display.putImageData(rgba,0,0);
+}
+function dot(x,y,c,a=1){
+  x=round(x);y=round(y);
+  if(x<0||y<0||x>=W||y>=H)return;
+  const i=x+y*W;
+  px[i]=a>=1?c:blend(px[i],c,a);
+}
+function box(x,y,w,h,c,a=1){
+  const l=max(0,round(x)),r=min(W,round(x+w)),t=max(0,round(y)),b=min(H,round(y+h));
+  if(r<=l||b<=t)return;
+  if(a>=1)for(let j=t;j<b;j++)px.fill(c,j*W+l,j*W+r);
+  else for(let j=t;j<b;j++)for(let i=j*W+l;i<j*W+r;i++)px[i]=blend(px[i],c,a);
+}
+function line(x,y,u,v,c,a=1){
+  x=round(x);y=round(y);u=round(u);v=round(v);
+  let dx=abs(u-x),sx=x<u?1:-1,dy=-abs(v-y),sy=y<v?1:-1,err=dx+dy;
+  for(;;){
+    dot(x,y,c,a);
+    if(x===u && y===v)break;
+    const twice=2*err;
+    if(twice>=dy){err+=dy;x+=sx}
+    if(twice<=dx){err+=dx;y+=sy}
+  }
+}
+function path(vertices,c,a=1){
+  for(let k=2;k<vertices.length;k+=2)line(vertices[k-2],vertices[k-1],vertices[k],vertices[k+1],c,a);
+}
+function poly(p,c,a=1){
+  let y0=H,y1=0;
+  for(let i=1;i<p.length;i+=2){y0=min(y0,p[i]);y1=max(y1,p[i])}
+  for(let y=max(0,ceil(y0));y<=min(H-1,y1);y++){
+    const x=[];
+    for(let i=0,j=p.length-2;i<p.length;j=i,i+=2){
+      let ya=p[i+1],yb=p[j+1];
+      if((ya>y)!==(yb>y))x.push(mix(p[i],p[j],(y-ya)/(yb-ya)));
+    }
+    x.sort((a,b)=>a-b);
+    for(let k=0;k<x.length;k+=2)box(ceil(x[k]),y,floor(x[k+1])-ceil(x[k])+1,1,c,a);
+  }
+}
+function oval(x,y,rx,ry,c,a=1){
+  for(let j=ceil(-ry);j<=ry;j++){
+    const s=round(rx*sqrt(max(0,1-j*j/(ry*ry))));
+    box(x-s,y+j,s*2+1,1,c,a);
+  }
+}
+function arc(x,y,rx,ry,from,to,c,a=1){
+  const count=ceil(abs(to-from)*max(rx,ry)*1.3);
+  let lastX=round(x+rx*cos(from)),lastY=round(y+ry*sin(from));
+  for(let i=1;i<=count;i++){
+    let ang=mix(from,to,i/count),u=round(x+rx*cos(ang)),v=round(y+ry*sin(ang));
+    if(lastX!==u||lastY!==v)line(lastX,lastY,u,v,c,a);
+    lastX=u;lastY=v;
+  }
+}
+const ring=(x,y,rx,ry,c,a=1)=>arc(x,y,rx,ry,0,TAU,c,a);
+function jewel(x,y,r,c,a=1){
+  for(let k=-r;k<=r;k++)box(x-r+abs(k),y+k,2*(r-abs(k))+1,1,c,a);
+}
+function star(x,y,r,c,a=1){
+  line(x-r,y,x+r,y,c,a);
+  line(x,y-r-1,x,y+r+1,c,a);
+  if(r>2)jewel(x,y,2,c,a);
+  dot(x,y,PEARL,a);
+}
+function bloom(x,y,rx,ry,c,power=1,quant=0){
+  const l=max(0,ceil(x-rx)),r=min(W-1,floor(x+rx));
+  const ix=1/(rx*rx), iy=1/(ry*ry);
+  for(let j=max(0,ceil(y-ry)),bottom=min(H-1,y+ry);j<=bottom;j++){
+    const Y=1-(j-y)*(j-y)*iy;
+    for(let k=l;k<=r;k++){
+      let f=Y-(k-x)*(k-x)*ix;
+      if(f<=0)continue;
+      f=f*f*f*power;
+      if(quant)f=round(f*quant)/quant;
+      const i=j*W+k;
+      px[i]=light(px[i],c,f);
+    }
+  }
+}
+// Small bitmap numerals are deliberately drawn in the same pixel plane as the dials.
+const nums={
+  '0':['01110','11011','11011','11011','11011','11011','01110'],
+  '1':['00100','01100','11100','01100','01100','01100','11111'],
+  '2':['01110','11011','00011','00110','01100','11001','11111'],
+  '3':['11110','00011','00011','01110','00011','10011','01110'],
+  '4':['00011','00111','01111','11011','11111','00011','00011'],
+  '5':['11111','11000','11110','00011','00011','11011','01110'],
+  '6':['00111','01100','11000','11110','11011','11011','01110'],
+  '7':['11111','10011','00110','00110','01100','01100','01100'],
+  '8':['01110','11011','11011','01110','11011','11011','01110'],
+  '9':['01110','11011','11011','01111','00011','00110','11100'],
+  '.':['00','00','00','00','00','11','11'],
+  ':':['00','11','11','00','11','11','00'],
+  ' ':['00','00','00','00','00','00','00'],
+  'L':['1100','1100','1100','1100','1100','1100','1111'],
+  '+':['00000','00100','00100','11111','00100','00100','00000'],
+  '-':['0000','0000','0000','1111','0000','0000','0000'],
+  '/':['0001','0001','0010','0010','0100','1000','1000'],
+  's':['0000','0000','0111','1000','0110','0001','1110'],
+  '!':['11','11','11','11','11','00','11']
+};
+const tiny={
+  '0':[7,5,5,5,7],'1':[2,6,2,2,7],'2':[7,1,7,4,7],'3':[7,1,7,1,7],
+  '4':[5,5,7,1,1],'5':[7,4,7,1,7],'6':[7,4,7,5,7],'7':[7,1,2,2,2],
+  '8':[7,5,7,5,7],'9':[7,5,7,1,7],'/':[1,1,2,4,4],'L':[4,4,4,4,7],
+  '.':[0,0,0,0,1],'-':[0,0,7,0,0],'+':[0,2,7,2,0],' ':[0,0,0,0,0],
+  's':[0,3,4,2,6],'x':[0,5,2,5,0],':':[0,1,0,1,0],'!':[1,1,1,0,1]
+};
+function digits(txt,x,y,c,small=false,align=0,shade=BLACK,scale=1){
+  const s=String(txt),font=small?tiny:nums;
+  const width=k=>!font[k]?2:small?('.:! '.includes(k)?1:3):font[k][0].length;
+  let w=-1;
+  for(const k of s)w+=width(k)+1;
+  let u=round(x-(1+align)*w*scale/2);
+  for(const k of s){
+    const glyph=font[k],gw=width(k);
+    if(glyph)for(let j=0;j<glyph.length;j++)for(let i=0;i<gw;i++){
+      if(small?(glyph[j]&(1<<(gw-1-i))):glyph[j][i]==='1'){
+        if(shade!==null)box(u+i*scale,y+j*scale+1,scale,scale,shade);
+        box(u+i*scale,y+j*scale,scale,scale,c);
+      }
+    }
+    u+=(gw+1)*scale;
+  }
+  return w*scale;
+}
+function text(str,x,y,size,c,align='center',family='sans',weight=700,shadow=BLACK){
+  ink.font=weight+' '+round(3*size)+'px '+(family==='serif'?'"SimSun","宋体",serif':'"Microsoft YaHei","微软雅黑",sans-serif');
+  ink.textAlign=align;
+  ink.textBaseline='middle';
+  const u=round(3*x),v=round(3*y);
+  if(shadow!==null){
+    ink.fillStyle=colorHex(shadow);
+    ink.fillText(str,u,v+3);
+    ink.lineJoin='round';
+    ink.lineWidth=2;
+    ink.strokeStyle=ink.fillStyle;
+    ink.strokeText(str,u,v);
+  }
+  ink.fillStyle=colorHex(c);
+  ink.fillText(str,u,v);
+}
+function stamp(grid,x,y,pal,mirror=1){
+  for(let j=0;j<grid.length;j++)for(let i=0;i<grid[j].length;i++){
+    const c=pal[grid[j][i]];
+    if(c!==undefined)dot(x+mirror*i,y+j,c);
+  }
+}
+const CENTERS=[135,345], CELL=28, LEVEL=210, CEILING=70;
+const center=c=>c.id==='hammer'?CENTERS[1]:CENTERS[0];
+const cupX=c=>center(c)+(c.col-2)*CELL;
+const cupY=c=>CEILING+(c.row+c.height/2)*CELL;
+const poolY=v=>LEVEL-140*v.pool/(50*L);

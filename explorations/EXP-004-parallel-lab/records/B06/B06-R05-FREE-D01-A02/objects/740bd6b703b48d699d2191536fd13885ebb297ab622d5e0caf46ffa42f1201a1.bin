@@ -1,0 +1,127 @@
+'use strict';
+// 所有声源均来自 Web Audio 振荡器和本地生成的噪声。不开启网络请求。
+const Score=(()=>{
+  let ctx,master,noise,send,limiter,bed=null,cue=null,beatAt=-1,coda=-1;
+  function setup(){
+    if(ctx)return true;
+    try{
+      ctx=new AudioContext({latencyHint:'interactive'});
+      limiter=ctx.createDynamicsCompressor();limiter.threshold.value=-15;limiter.knee.value=14;limiter.ratio.value=3.5;
+      limiter.attack.value=.005;limiter.release.value=.18;
+      master=ctx.createGain();master.gain.value=.54;master.connect(limiter);limiter.connect(ctx.destination);
+      const hz=ctx.sampleRate;
+      noise=ctx.createBuffer(1,hz*2,hz);let v=noise.getChannelData(0);
+      let rng=random(7836);
+      for(let i=0;i<v.length;i++)v[i]=2*rng()-1;
+      const ir=ctx.createBuffer(2,floor(hz*1.52),hz);
+      for(let ch=0;ch<2;ch++){
+        const a=ir.getChannelData(ch);
+        for(let i=0;i<a.length;i++)a[i]=(rng()*2-1)*pow(1-i/a.length,4)*(i>hz*.03?1:0);
+      }
+      send=ctx.createGain();send.gain.value=.25;
+      const reverb=ctx.createConvolver();reverb.buffer=ir;send.connect(reverb);reverb.connect(master);
+      return true;
+    }catch{return false;}
+  }
+  function envelope(source,level,at,len,attack,target=master,wet=true){
+    const a=ctx.createGain(),t=ctx.currentTime+at;
+    a.gain.setValueAtTime(.0001,t);
+    a.gain.exponentialRampToValueAtTime(level,t+attack);
+    a.gain.exponentialRampToValueAtTime(.0001,t+len);
+    source.connect(a);a.connect(target);if(wet&&target===master)a.connect(send);return a;
+  }
+  function tone(freq,level,len,offset=0,type='sine',end=0,attack=.009,target=master){
+    const osc=ctx.createOscillator(),t=ctx.currentTime+offset;
+    osc.type=type;osc.frequency.setValueAtTime(freq,t);
+    if(end)osc.frequency.exponentialRampToValueAtTime(end,t+len*.76);
+    envelope(osc,level,offset,len,attack,target,freq>110);
+    osc.start(t);osc.stop(t+len+.015);
+  }
+  function rustle(freq,q,vol,len,offset=0,target=master){
+    const n=ctx.createBufferSource(),filter=ctx.createBiquadFilter();
+    const t=ctx.currentTime+offset;
+    n.buffer=noise;filter.type='bandpass';filter.frequency.value=freq;filter.Q.value=q;
+    n.connect(filter);envelope(filter,vol,offset,len,.008,target,true);
+    n.start(t);n.stop(t+len+.02);
+  }
+  function chime(f,vol=.09,offset=0,duration=1.15,target=master){
+    for(let i=0;i<5;i++){
+      let ratio=[1,2.009,2.568,4.061,5.418][i];
+      tone(f*ratio,vol*[1,.52,.29,.15,.1][i],duration/(1+i*.34),offset+i*.001,'sine',0,.009,target);
+    }
+  }
+  function cancelCue(){
+    if(!cue)return;
+    const g=cue.gain,t=ctx.currentTime;
+    g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.exponentialRampToValueAtTime(.0001,t+.044);
+    cue=null;
+  }
+  function fadeBed(){
+    cancelCue();
+    if(!bed)return;
+    const g=bed.gain,t=ctx.currentTime;
+    g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.exponentialRampToValueAtTime(.0001,t+.1);
+    bed=null;
+  }
+  function start(){
+    if(!setup())return;
+    if(ctx.state==='suspended')ctx.resume().catch(()=>{});
+    fadeBed();
+    beatAt=coda=-1;bed=ctx.createGain();bed.gain.value=.72;bed.connect(master);
+    for(let i=0;i<4;i++)for(let f of [55,82.407,110.27,164.81,220.35])tone(f,.058*sqrt(55/f),11.2,i*8,'sine',f*1.003,2.15,bed);
+    chime(330,.12);chime(493.88,.09,.083);tone(141,.21,.68,0,'sine',44);rustle(1800,.8,.04,.52);
+  }
+  function pump(d){
+    if(!ctx||d.result)return;
+    let n=floor((d.time+.005)/.88);
+    if(n>beatAt){
+      beatAt=n;
+      const str=d.hp[0]<15*L?.16:.105;
+      tone(80,str,.26,.04,'sine',38);tone(74,str*.68,.23,.23,'sine',42);rustle(168,.62,.042,.23,.08);
+    }
+    let j=floor(d.time*3.6);
+    if(j>coda){
+      coda=j;
+      const f=d.fork(0)?1204:924;
+      rustle(f+170*sin(j*1.5),2.5,.022,.48);
+      if(j%3===1)tone(584+j%11*11,.015,.125,0,'sine',903);
+    }
+  }
+  function signal(type,i,data){
+    if(!ctx)return;
+    if(type==='ready'){
+      chime([659.26,783.99,987.77][i],.062,i===2?.06:0,.86);
+    }else if(type==='tap'){
+      tone(247+80*i,.045,.11,0,'triangle',178);rustle(1902,1,.03,.06);
+    }else if(type==='warning'){
+      cancelCue();cue=ctx.createGain();cue.connect(master);
+      chime(138.59,.142,0,1.55,cue);tone(55,.17,1.46,0,'triangle',92,.32,cue);
+      tone(220,.064,.45,.51,'sine',208,.009,cue);tone(220,.088,.44,1,'sine',207,.009,cue);
+    }else if(type==='ward'){
+      chime(554.37,.133);chime(830.6,.079,.08);rustle(2721,.4,.073,.47);
+    }else if(type==='block'){
+      rustle(2600,1,.17,.28);chime(890,.115,.015,.59);
+    }else if(type==='empty'){
+      rustle(433,.86,.111,.52);tone(176,.087,.32,.06,'sine',73);
+    }else if(type==='strike'){
+      if(i===3){
+        tone(124,.44,.59,0,'sine',23);tone(69,.21,.69,.036,'triangle',27);
+        rustle(328,.54,.38,.42);rustle(1864,1,.132,.19);
+      }else if(i===2){
+        chime(293.66,.165,0,1.47);chime(587.33,.097,.032,1.07);tone(136,.19,.61,0,'triangle',50);
+      }else{
+        tone(528,.106,.2,0,'triangle',74);rustle(3912,.94,.1,.25);
+        tone(125,.185,.36,.06,'sine',49);
+      }
+    }else if(type==='break'){
+      cancelCue();
+      for(let j=0;j<7;j++)chime(840+(j*723)%1215,.05,.015*j,.42+j*.04);
+      rustle(3952,1.2,.12,.5);
+    }else if(type==='end'){
+      fadeBed();
+      const notes=i===1?[293.66,369.99,440,587.33]:[196,174.61,130.81,98];
+      notes.forEach((f,j)=>chime(f,.122,.21+j*.18,2.6-j*.16));
+    }
+  }
+  return {start,pump,signal};
+})();

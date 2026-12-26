@@ -1,0 +1,119 @@
+'use strict';
+(()=>{
+  let f=new Duel(),phase='idle',began=0,target=0,now=0,events=[];
+  const mouse={x:-50,y:-50,inspect:false};
+  function inside(r){
+    return mouse.x>=r.x&&mouse.y>=r.y&&mouse.x<r.x+r.w&&mouse.y<r.y+r.h;
+  }
+  function picked(){
+    for(const c of f.cups){
+      const {x,y}=cupsXY[c.id];
+      // The plate and the physical chamber share a single control.
+      if(abs(mouse.x-x)<=20&&abs(mouse.y-y)<=20*c.size)return c.id;
+      const z=y+20*c.size;
+      if(abs(mouse.x-x)<=25&&mouse.y>z&&mouse.y<=z+31)return c.id;
+    }
+    for(let j=0;j<2;j++){
+      const x=CENTERS[j];
+      if(abs(mouse.x-x)<44&&mouse.y<83)return 4+j;
+      if(abs(mouse.x-x)<110&&mouse.y>=83&&mouse.y<325)return 6+j;
+    }
+    return -1;
+  }
+  function signal(type,id,a,b) {
+    if(target-f.time>1.15)return;
+    events.push({type,id,a,b,at:f.time});
+    if(target-f.time<.18&&!document.hidden)sound.cue(type,id,a,b);
+  }
+  function begin(at) {
+    events=[];target=now=0;f=new Duel(signal);phase='live';began=at;
+    mouse.inspect=false;
+    sound.unlock();sound.cue('begin');
+  }
+  function sync(at) {
+    if(phase==='idle'){now=at/1000;return}
+    // Always catch up to actual elapsed time, including background intervals.
+    // Event delivery is serialized at input time, not at a future paint.
+    target=max(target,(at-began)/1000);
+    if(phase==='live'){
+      f.advance(target);
+      if(f.end)phase='end';
+    }
+    now=target;
+  }
+  function replayOpen(){return phase==='end'&&now-f.time>=.24}
+  function position(e) {
+    const r=display.getBoundingClientRect();
+    mouse.x=(e.clientX-r.left)*W/r.width;
+    mouse.y=(e.clientY-r.top)*H/r.height;
+  }
+  display.addEventListener('mousemove',position);
+  display.addEventListener('mouseleave',()=>{mouse.x=mouse.y=-50;mouse.inspect=false});
+  window.addEventListener('mouseup',e=>{if(e.button===2)mouse.inspect=false});
+  window.addEventListener('blur',()=>{mouse.inspect=false});
+  display.addEventListener('contextmenu',e=>e.preventDefault());
+  display.addEventListener('mousedown',e=>{
+    e.preventDefault();position(e);
+    const at=performance.now();
+    sync(at);
+    if(e.button===2){mouse.inspect=true;return}
+    if(e.button!==0)return;
+    if(phase==='idle'){
+      if(inside(START))begin(at);
+    }else if(phase==='live'){
+      const id=picked();
+      if(id>=0&&id<=2)f.click(id);
+      if(f.end)phase='end';
+    }else if(replayOpen()&&inside(AGAIN))begin(at);
+  });
+  function paint() {
+    const live=phase==='live',menu=phase==='idle',end=replayOpen(),id=picked();
+    const hover=menu?inside(START):end?inside(AGAIN):false;
+    const index=end?SUMMARY.findIndex(inside):-1;
+    display.style.cursor=hover||index>=0||live&&id>=0&&id<3&&f.full(id)?'pointer':'default';
+    events=events.filter(e=>now-e.at<1.16);
+    const r=reactions(f,events,now);
+    const t=phase==='end'?f.time:now;
+    image(mounting());
+    const hazard=f.due&&live?.35:0;
+    interference(now,clamp(hazard+.04+r.noise));
+    for(let i=0;i<2;i++){
+      const x=CENTERS[i],s=f.sides[i];
+      push(r.jolt[i],0);
+      image(glassPanel(i),x-123,78);
+      drawFlow(f,i,t,live,r.surface[i]);
+      drawOrgan(x,i,now,s.hp/L,!!s.hp,s.armor?f.remaining(f.expires)/3:0,r.bruise[i]);
+      nozzle(x,live,t);
+      for(const c of f.cups)if(c.side===i){
+        drawCup(f,c,t,live,live&&id===c.id,r.flash[c.id],index===c.id);
+      }
+      pop();
+      healthReadout(f,i,now,live,r.bruise[i]);
+      reservoir(f,i);
+    }
+    monitorClock(f,now,phase);
+    nameplates(f,t,phase);
+    warning(f,t,phase);
+    transient(f,events,now);
+    if(mouse.inspect&&!end)inspectFooter(f,id);else footer(f,phase);
+    flush();
+    if(menu||end){
+      if(menu)startup(f,now,hover);
+      else debrief(f,now,index,hover);
+      flush();
+    }
+  }
+  let last=-Infinity;
+  function animate(){
+    const wall=performance.now();
+    if(wall-last>=(phase==='live'?14:29)){
+      last=wall;
+      sync(wall);
+      if(phase==='live')sound.clock(f);
+      paint();
+    }
+    requestAnimationFrame(animate);
+  }
+  animate();
+})();
+

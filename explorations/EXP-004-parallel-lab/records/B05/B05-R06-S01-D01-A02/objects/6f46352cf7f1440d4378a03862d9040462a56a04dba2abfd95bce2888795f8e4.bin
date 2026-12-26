@@ -1,0 +1,165 @@
+'use strict';
+// 120 Hz. One litre = 720 drops, so even a half stream and a 3 s pump
+// can both be represented by integer transfers. The renderer never settles a hit.
+const Blood = (() => {
+  const L = 720, HZ = 120, BEAT = 2*L/HZ;
+  function vessel(name, row, height=1) {
+    return {name, cap:4*L*height, q:0, wet:false, top:(5-row)*10*L,
+      bottom:(5-row-height)*10*L, pumped:0};
+  }
+  function side(list) {
+    return {hp:60*L, pool:0, spent:0, hit:0, vessels:list};
+  }
+  function full(c) { return c.q===c.cap; }
+  function thresholds(s) {
+    for(const c of s.vessels) c.wet=s.pool>=c.top || (c.wet && s.pool>=c.bottom && s.pool>0);
+  }
+  function take(c,q) {
+    if(c.wet || full(c)) return q;
+    const x=Math.min(c.cap-c.q,q);
+    c.q+=x;
+    return q-x;
+  }
+  function feed(s) {
+    const q=Math.min(s.hp,BEAT);
+    s.hp-=q;
+    const [top,left,right]=s.vessels;
+    const r=take(top,q);
+    if(left && !top.wet) s.pool+=take(left,r/2)+take(right,r/2);
+    else s.pool+=r;
+
+    thresholds(s);
+    const rates=s.vessels.map(c=>c.wet?Math.min(c.cap-c.q,c.cap/(3*HZ)):0);
+    const demand=rates.reduce((a,b)=>a+b,0);
+    if(demand){
+      const ratio=Math.min(1,s.pool/demand);
+      s.vessels.forEach((c,i)=>{
+        c.q+=rates[i]*ratio;
+        c.pumped+=rates[i]*ratio;
+      });
+      s.pool-=ratio*demand;
+    }
+    thresholds(s);
+  }
+  function empty(s,c) {
+    const flooded=c.wet;
+    if(flooded) s.spent+=c.q;
+    else s.pool+=c.q;
+    c.q=0;
+    c.wet=false;
+    thresholds(s);
+    return flooded;
+  }
+  function hurt(s,x) {
+    const loss=Math.min(s.hp,x*L);
+    s.hp-=loss;
+    s.hit+=loss;
+    return loss/L;
+  }
+  class Match {
+    constructor() {
+      this.p=side([vessel('shield',1),vessel('blade',3),vessel('bell',3)]);
+      this.e=side([vessel('hammer',1,2)]);
+      this.cups=[...this.p.vessels,...this.e.vessels];
+      this.t=0;
+      this.guard=0;
+      this.until=0;
+      this.protect=0;
+      this.due=0;
+      this.outcome=null;
+      this.events=[];
+      this.stats={used:[0,0,0,0],block:0,breaks:0,spill:0,loss:[0,0,0,0]};
+    }
+    get time(){ return this.t/HZ; }
+    get warning(){ return this.due? (this.due-this.t)/HZ:0; }
+    get split(){ return full(this.cups[0])&&!this.cups[0].wet; }
+    emit(type,props={}) {
+      this.events.push({t:this.time, type, ...props});
+    }
+    check(cause) {
+      if(this.p.hp>0 && this.e.hp>0) return;
+      this.outcome={win:this.p.hp>0,cause:this.p.hp===this.e.hp?'tie':cause};
+      this.emit('over',this.outcome);
+    }
+    tick() {
+      if(this.outcome) return;
+      ++this.t;
+      const was=this.cups.map(full), wet=this.cups.map(c=>c.wet);
+      if(this.guard && this.until<=this.t){
+        this.emit('vanish',{amount:this.guard});
+        this.guard=0;
+      }
+      feed(this.p);
+      feed(this.e);
+      this.check('bleed');
+      if(this.outcome) return;
+      this.cups.forEach((c,i)=>{
+        if(!wet[i] && c.wet) this.emit('submerge',{i});
+        if(!was[i] && full(c)) this.emit('ready',{i});
+      });
+      const hammer=this.cups[3];
+      if(full(hammer) && !this.due){
+        // This duel uses the 1.5 s trial wind-up for the isolated hammer.
+        this.due=this.t+HZ*3/2;
+        this.emit('warn');
+      }
+      if(this.due && this.due<=this.t){
+        this.due=0;
+        const wet=empty(this.e,hammer);
+        const blocked=Math.min(14,this.guard);
+        this.guard-=blocked;
+        this.stats.block+=blocked;
+        const loss=hurt(this.p,14-blocked);
+        this.stats.loss[3]+=loss;
+        ++this.stats.used[3];
+        this.emit('smash',{i:3,loss,blocked,wet});
+        this.check('hammer');
+      }
+    }
+    to(seconds) {
+      const tick=Math.floor(seconds*HZ+1e-7);
+      while(this.t<tick && !this.outcome) this.tick();
+      return this;
+    }
+    press(i) {
+      if(this.outcome || !Number.isInteger(i) || i<0 || i>2) return;
+      const c=this.cups[i];
+      if(!full(c)) { this.emit('tap',{i}); return; }
+      const prev=this.cups.map(c=>c.wet);
+      const wet=empty(this.p,c);
+      const event={i,wet};
+      ++this.stats.used[i];
+      if(i===0){
+        const old=this.guard;
+        this.guard=Math.min(30,this.guard+7);
+        this.until=this.t+3*HZ;
+        event.add=this.guard-old;
+      } else {
+        event.loss=hurt(this.e,i===1?5:2);
+        this.stats.loss[i]+=event.loss;
+        if(i===2) {
+          const c=this.cups[3];
+          event.spill=0;
+          event.immune=this.t<this.protect;
+          if(c.q>0 && !event.immune){
+            const spill=Math.min(c.q,3*L);
+            event.interrupt=!!this.due;
+            if(event.interrupt) ++this.stats.breaks;
+            this.due=0;
+            this.protect=this.t+3*HZ;
+            event.spill=spill/L;
+            this.stats.spill+=event.spill;
+            c.q-=spill;
+            this.e.pool+=spill;
+            thresholds(this.e);
+          }
+        }
+      }
+      this.emit(c.name,event);
+      this.cups.forEach((c,j)=>{if(c.wet && !prev[j]) this.emit('submerge',{i:j});});
+      this.check(c.name);
+    }
+  }
+  return {Match,L,HZ,full};
+})();
+if(typeof module!=='undefined') module.exports=Blood;

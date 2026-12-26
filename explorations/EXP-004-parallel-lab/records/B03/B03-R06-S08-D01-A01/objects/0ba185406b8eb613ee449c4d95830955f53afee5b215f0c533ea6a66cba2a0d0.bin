@@ -1,0 +1,352 @@
+'use strict';
+
+(() => {
+  const { Duel, HZ, L, MAX_HEART } = DuelModel;
+  const { Atelier, position } = CandleAtelier;
+  const display = document.getElementById('lab');
+  const art = new Atelier(display);
+  const sound = new GlassSound();
+  const get = (id) => document.getElementById(id);
+  const stage = get('stage');
+  const cover = get('cover');
+  const startButton = get('start');
+  const detail = get('tips');
+  const junction = get('junction');
+  const counter = get('timer');
+  const intent = get('intent');
+  const intentValue = get('intent-value');
+  const intentTitle = get('intent-title');
+  const intentFill = get('intent-fill');
+  const intentNote = get('intent-note');
+  const recentTitle = get('recent-title');
+  const recentBody = get('recent-body');
+  const ward = get('ward');
+  const immunity = get('immunity');
+  const sideHud = {
+    player: { heart: get('player-heart'), meter: get('player-life'), pool: get('player-pool') },
+    enemy: { heart: get('enemy-heart'), meter: get('enemy-life'), pool: get('enemy-pool') },
+  };
+  const details = {
+    shield: ['凝血护盾杯', '4 L。护盾 7，持续 3 秒，可叠至 30。留满时左右各分 1 L/s。'],
+    blade: ['分流血刃杯', '4 L。对敌心造成 5 点创击。活水满杯触发时，4 L 泄入底池。'],
+    bell: ['震响碎铃杯', '4 L。创击 2，将敌锤最多 3 L 震入敌池。未落的重击中断，敌锤抗震 3 秒。'],
+    hammer: ['重击骨锤', '8 L。预警 1.5 秒后造成 14 点创击，先扣护盾。'],
+  };
+
+  let game = new Duel();
+  const hitZones = Object.fromEntries(Object.keys(details).map((key) => [key, get('hit-' + key)]));
+  const readouts = Object.fromEntries([...document.querySelectorAll('.cup-readout')].map((node) =>
+    [node.dataset.key, { node, value: node.querySelector('output b') }]));
+  const uiClock = performance.now();
+  let startedAt = null;
+  let seen = 0;
+  let fx = [];
+  let bellSignal = null;
+  let endedAt = null;
+  let held = false;
+  let hovered = null;
+  let recapHighlight = null;
+  let lateSignalSent = false;
+
+  function print(node, value) {
+    if (node.textContent !== value) node.textContent = value;
+  }
+
+  function ratio(element, portion) {
+    const scale = 'scaleX(' + portion.toFixed(4) + ')';
+    if (element.style.transform !== scale) element.style.transform = scale;
+  }
+
+  function litre(amount) {
+    return (amount / L).toFixed(1);
+  }
+
+  function briefNumber(amount) {
+    return Number(amount.toFixed(1)).toString();
+  }
+
+  function tenth(ticks) {
+    return (Math.ceil(ticks / (HZ / 10)) / 10).toFixed(1);
+  }
+
+  function live() {
+    return startedAt !== null && !game.result;
+  }
+
+  function stageScale() {
+    stage.style.setProperty('--view', Math.min(window.innerWidth / 1280, window.innerHeight / 720));
+  }
+
+  function setHits() {
+    for (const [key, node] of Object.entries(hitZones)) {
+      const cup = game.cup(key);
+      const side = key === 'hammer' ? 'enemy' : 'player';
+      const { x, y, h } = position(side, cup);
+      node.style.left = (x - 3) * 2 + 'px';
+      node.style.top = (y - 3) * 2 + 'px';
+      node.style.width = '66px';
+      node.style.height = (h + 6) * 2 + 'px';
+    }
+  }
+
+  function hear(now) {
+    for (const event of game.events.slice(seen)) {
+      const at = (startedAt - uiClock) / 1000 + event.tick / HZ;
+      const age = (now - uiClock) / 1000 - at;
+      if (event.kind === 'finish') {
+        endedAt = now;
+        stage.classList.add('resting');
+        held = false;
+        detail.hidden = true;
+        sound.play(event.won ? 'win' : 'loss');
+      } else if (age < .16) {
+        fx.push({ event, at });
+        sound.play(event.kind, event);
+      }
+
+      switch (event.kind) {
+        case 'warning':
+          lateSignalSent = false;
+          break;
+        case 'shield':
+          print(recentTitle, event.poured ? '盾杯截流' : '盾杯开盾');
+          print(recentBody, '护盾 +' + briefNumber(event.gain) + (event.poured ? ' · 两侧停蓄' : ' · 浸没耗水'));
+          break;
+        case 'blade':
+          print(recentTitle, '血刃出鞘');
+          print(recentBody, '敌心失血 ' + briefNumber(event.damage) + ' L');
+          break;
+        case 'bell':
+          bellSignal = event.interrupted
+            ? { until: event.tick + HZ * .65, title: '震断蓄势', note: '锤内液面已下降' }
+            : null;
+          print(recentTitle, event.interrupted ? '碎铃截击' : '碎铃回响');
+          if (event.immune) {
+            print(recentBody, '创击 2 · 敌锤抗震');
+          } else if (event.spilled > 0) {
+            print(recentBody, (event.interrupted ? '已打断 · ' : '创击 2 · ') + '敌池 +' + briefNumber(event.spilled) + ' L');
+          } else {
+            print(recentBody, '敌心失血 ' + briefNumber(event.damage) + ' L');
+          }
+          break;
+        case 'hammer':
+          print(recentTitle, '骨锤落击');
+          print(recentBody, (event.blocked ? '抵伤 ' + briefNumber(event.blocked) + ' · ' : '') + '我方失血 '
+            + briefNumber(event.damage) + ' L');
+          break;
+      }
+    }
+    seen = game.events.length;
+  }
+
+  function advance(now) {
+    if (live()) {
+      game.advanceTo((now - startedAt) / 1000);
+      hear(now);
+      const remaining = game.warning - game.tick;
+      if (!lateSignalSent && remaining > 0 && remaining <= HZ * .42) {
+        lateSignalSent = true;
+        sound.play('imminent');
+      }
+    }
+  }
+
+  function showDetail() {
+    const key = held && hovered && live() ? hovered : null;
+    detail.hidden = !key;
+    if (key) {
+      print(get('detail-name'), details[key][0]);
+      print(get('detail-body'), details[key][1]);
+    }
+  }
+
+  function inspect(on, key = hovered) {
+    held = on;
+    hovered = key;
+    showDetail();
+  }
+
+  function trigger(key) {
+    if (key === 'hammer' || !live()) return;
+    const now = performance.now();
+    advance(now);
+    game.activate(key);
+    hear(now);
+    refresh();
+  }
+
+  function readIntent() {
+    const hammer = game.cup('hammer');
+    const remaining = Math.max(0, game.warning - game.tick);
+    const danger = remaining > 0;
+    const disrupted = bellSignal && bellSignal.until > game.tick;
+    intent.classList.toggle('danger', danger);
+    intent.classList.toggle('disrupted', !danger && disrupted);
+    const protection = game.protectedUntil - game.tick;
+    immunity.hidden = protection <= 0 || !live();
+    if (!immunity.hidden) print(immunity, '抗震 ' + tenth(protection) + ' s');
+
+    if (danger) {
+      print(intentTitle, '重击将至');
+      print(intentValue.firstElementChild, tenth(remaining));
+      print(intentValue.lastElementChild, ' s');
+      print(intentNote, '攻心 · 14 点创击');
+      ratio(intentFill, remaining / (HZ * 1.5));
+    } else {
+      print(intentTitle, disrupted ? bellSignal.title : '骨锤蓄势');
+      print(intentValue.firstElementChild, litre(hammer.charge));
+      print(intentValue.lastElementChild, ' / 8 L');
+      print(intentNote, disrupted ? bellSignal.note : hammer.submerged ? '浸没抽底' : '蓄满后预警');
+      ratio(intentFill, hammer.charge / hammer.capacity);
+    }
+  }
+
+  function refresh() {
+    const clock = Math.floor(game.tick / (HZ / 10));
+    print(counter, '00:' + (clock / 10).toFixed(1).padStart(4, '0'));
+    for (const [side, hud] of Object.entries(sideHud)) {
+      const bottle = game[side];
+      print(hud.heart, litre(bottle.heart));
+      ratio(hud.meter, bottle.heart / MAX_HEART);
+      print(hud.pool, litre(bottle.pool));
+    }
+    for (const cup of game.player.vessels) {
+      const { node, value } = readouts[cup.key];
+      const ready = cup.charge === cup.capacity;
+      const label = details[cup.key][0] + ' ' + litre(cup.charge) + '／4 L' + (ready ? '，已满可触发' : '');
+      if (hitZones[cup.key].getAttribute('aria-label') !== label) hitZones[cup.key].setAttribute('aria-label', label);
+      hitZones[cup.key].classList.toggle('ready', ready && live());
+      print(value, litre(cup.charge));
+      node.classList.toggle('ready', ready && live());
+      node.classList.toggle('submerged', cup.submerged);
+    }
+    for (const node of Object.values(hitZones)) node.disabled = !live();
+
+    ward.hidden = game.player.shield <= 0 || !live();
+    if (!ward.hidden) {
+      print(ward, '护盾 ' + briefNumber(game.player.shield / L) + ' · ' + tenth(game.player.shieldUntil - game.tick) + ' s');
+    }
+
+    const shield = game.cup('shield');
+    const branching = shield.charge === shield.capacity && !shield.submerged;
+    const afterUse = game.events.some((event) => event.kind === 'shield');
+    print(junction.firstElementChild, shield.submerged ? '浸没抽底' : branching ? '左右分流' : '截流蓄盾');
+    const below = shield.submerged ? '活水绕流入底' : branching ? '各 1.0 L/s' : afterUse ? '两侧停蓄' : '满后向两侧分流';
+    print(junction.lastElementChild, below);
+    junction.classList.toggle('branching', branching);
+    readIntent();
+  }
+
+  function resultCover() {
+    const { won, cause, tied } = game.result;
+    const title = get('cover-title');
+    title.hidden = false;
+    print(title, won ? '胜利' : '落败');
+    if (won) {
+      print(get('cover-copy'), cause === 'flow' ? '敌心先于你流干。' : '敌心被最后一次创击击破。');
+    } else {
+      const loss = cause === 'hammer' ? '骨锤击碎了剩余心血。' : '我方心血在放流中耗尽。';
+      print(get('cover-copy'), tied ? '双心同刻流干，这一局落败。' : loss);
+    }
+    const recap = get('recap');
+    recap.hidden = false;
+    const entries = [
+      ['shield', '盾杯抵伤', briefNumber(game.stats.shield)],
+      ['bell', '碎铃打断', game.stats.interrupts + ' 次'],
+      ['blade', '血刃创击', briefNumber(game.stats.blade)],
+    ];
+    recap.replaceChildren(...entries.map(([key, label, value]) => {
+      const item = document.createElement('div');
+      const number = document.createElement('strong');
+      number.textContent = value;
+      item.append(number, label);
+      item.addEventListener('pointerenter', () => { recapHighlight = key; });
+      item.addEventListener('pointerleave', () => { recapHighlight = null; });
+      return item;
+    }));
+    const hint = get('cover-hint');
+    if (!won && game.stats.shield === 0 && game.stats.blows > 0) {
+      print(hint, '等骨锤亮起预警，再点满溢的盾杯。');
+    } else if (!won && game.stats.interrupts === 0) {
+      print(hint, '留一盅满碎铃，在读秒时截住重击。');
+    } else {
+      print(hint, '');
+    }
+    hint.hidden = !hint.textContent;
+    print(startButton, '重新开闸');
+    cover.hidden = false;
+    startButton.focus({ preventScroll: true });
+  }
+
+  function start() {
+    if (live()) return;
+    game = new Duel();
+    seen = 0;
+    fx = [];
+    endedAt = null;
+    hovered = null;
+    held = false;
+    recapHighlight = null;
+    bellSignal = null;
+    lateSignalSent = false;
+    stage.classList.remove('resting');
+    art.reset();
+    print(recentTitle, '上次落击');
+    print(recentBody, '尚未落下');
+    cover.hidden = true;
+    sound.wake();
+    sound.play('start');
+    startedAt = performance.now();
+    refresh();
+  }
+
+  function animate() {
+    const now = performance.now();
+    advance(now);
+    const wall = (now - uiClock) / 1000;
+    fx = fx.filter((effect) => wall - effect.at < .65);
+    if (endedAt !== null && now - endedAt > 365 && cover.hidden) resultCover();
+    const selected = recapHighlight || (held ? hovered : hovered && hitZones[hovered].classList.contains('ready') ? hovered : null);
+    art.draw(game, wall, live(), selected, fx);
+    refresh();
+    requestAnimationFrame(animate);
+  }
+
+  stageScale();
+  setHits();
+  refresh();
+
+  stage.addEventListener('contextmenu', (event) => event.preventDefault());
+  window.addEventListener('resize', stageScale);
+  window.addEventListener('pointerup', (event) => {
+    if (event.button === 2) inspect(false);
+  });
+  window.addEventListener('pointercancel', () => inspect(false));
+  window.addEventListener('blur', () => inspect(false));
+
+  for (const [key, node] of Object.entries(hitZones)) {
+    node.addEventListener('pointerenter', () => { hovered = key; showDetail(); });
+    node.addEventListener('pointerleave', () => { hovered = null; showDetail(); });
+    node.addEventListener('pointerdown', (event) => {
+      if (event.button === 2) {
+        event.preventDefault();
+        inspect(true, key);
+      } else if (event.button === 0) {
+        trigger(key);
+      }
+    });
+    node.addEventListener('click', (event) => {
+      if (event.detail === 0) trigger(key);
+    });
+  }
+
+  startButton.addEventListener('click', start);
+  get('audio').addEventListener('click', () => {
+    const enabled = sound.toggle();
+    const control = get('audio');
+    control.setAttribute('aria-pressed', String(enabled));
+    print(control.querySelector('span'), enabled ? '音效开' : '音效关');
+  });
+
+  requestAnimationFrame(animate);
+})();

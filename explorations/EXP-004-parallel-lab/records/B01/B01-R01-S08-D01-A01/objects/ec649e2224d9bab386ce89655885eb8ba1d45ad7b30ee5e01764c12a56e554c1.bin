@@ -1,0 +1,12 @@
+@echo off
+setlocal
+cd /d "%~dp0\.."
+if not defined ZIG set "ZIG=%LOCALAPPDATA%\uv\cache\archive-v0\K7nyQXBeT3trALGZhamu0\ziglang\zig.exe"
+if not exist "%ZIG%" set "ZIG=zig"
+for %%F in (build cache cache\temp cache\local cache\global evidence logs) do if not exist "%%F" mkdir "%%F"
+set "TEMP=%CD%\cache\temp"
+set "TMP=%TEMP%"
+set "ZIG_GLOBAL_CACHE_DIR=%CD%\cache\global"
+set "ZIG_LOCAL_CACHE_DIR=%CD%\cache\local"
+"%ZIG%" c++ -target x86_64-windows-gnu -O2 -std=c++17 -fno-exceptions -fno-rtti -nostdlib++ -s -Wl,--subsystem,windows src\main.cpp -o build\Vigil.exe -luser32 -lgdi32 -lwinmm
+exit /b %ERRORLEVEL%

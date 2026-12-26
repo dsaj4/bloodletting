@@ -1,0 +1,114 @@
+'use strict';
+// The whole score and all the plates are local; index.html also runs on file://.
+const chapel=new Chapel();
+const set=prepareCases();
+makeHeart();makeVessels();makeWheel();
+let fight=new Fight(), mode='setup', fx=[], origin=0, stageTime=0, viewing=-1;
+const cursor={x:-100,y:-100};
+const spot=()=>{
+  for(let i=0;i<4;i++){
+    const dx=abs(cursor.x-X[i]),dy=cursor.y-Y[i];
+    if(dx<=73&&abs(dy)<=(i===3?132:68))return i;
+    if(i<3&&mode==='play'&&fight.full(i)&&dx<86&&dy>=68&&dy<=140)return i
+  }
+  return -1
+};
+const overButton=()=>mode!=='play'&&abs(cursor.x-960)<=136&&abs(cursor.y-(mode==='end'?againY:startY))<40;
+function hoveringContribution(){
+  if(mode!=='end'||abs(cursor.x-960)>156)return -1;
+  const i=floor((cursor.y-460)/49);
+  return i>=0&&i<=3?i:-1
+}
+function point(e){
+  const area=stage.getBoundingClientRect();
+  cursor.x=(e.clientX-area.left)*W/area.width;
+  cursor.y=(e.clientY-area.top)*H/area.height;
+  stage.style.cursor=overButton()||mode==='play'&&spot()>=0&&spot()<3?'pointer':'default'
+}
+function receive(e){
+  fx.push(e);
+  if(e.name==='end'){mode='end';viewing=-1}
+  chapel.signal(e)
+}
+function begin(time){
+  fx.length=0;viewing=-1;
+  fight=new Fight(receive);
+  stageTime=0;mode='play';origin=time;
+  chapel.start()
+}
+function clockTime(now){
+  if(mode==='setup'){stageTime=now/1000;return}
+  const elapsed=max(0,(now-origin)/1000);
+  if(mode==='play')fight.advance(elapsed);
+  stageTime=fight.end?elapsed:fight.t;
+  while(fx[0]?.t<stageTime-2.32)fx.shift();
+}
+function action(e){
+  if(e.button!==0&&e.button!==2)return;
+  e.preventDefault();
+  const now=performance.now();
+  clockTime(now);point(e);
+  const i=spot();
+  if(e.button===2){
+    if(mode!=='end')viewing=i;
+  }else if(overButton()){
+    begin(now);point(e)
+  }else if(mode==='play'&&i>=0&&i<3){
+    fight.tap(i)
+  }
+}
+stage.addEventListener('pointermove',e=>{
+  point(e);
+  if(viewing!==-1&&!(e.buttons&2))viewing=-1;
+});
+stage.addEventListener('pointerleave',()=>{cursor.x=cursor.y=-100;viewing=-1});
+stage.addEventListener('contextmenu',e=>e.preventDefault());
+stage.addEventListener('mousedown',action);
+stage.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'){e.preventDefault();action(e)}});
+window.addEventListener('mouseup',e=>{if(e.button===2)viewing=-1});
+window.addEventListener('blur',()=>{viewing=-1;cursor.x=cursor.y=-100});
+function impactValue(p,t){
+  let a=ageOf(fx,'hit',p===0?3:1,t);
+  if(p===1)a=min(a,ageOf(fx,'hit',2,t));
+  return a<.059?0:exp(-max(0,a-.091)*9.5)
+}
+function scene(){
+  const t=stageTime,f=fight,preview=mode==='setup',review=mode==='end';
+  const x=spot(),hi=hoveringContribution();
+  const left=impactValue(0,t),right=impactValue(1,t),spilled=ageOf(fx,'spill',3,t);
+  const impact=11*left+4*right+4*exp(-spilled*8);
+  const dx=impact*sin(t*153),dy=impact*.46*cos(t*126);
+  // A low kick in the glass, with the click coordinates left stable.
+  c.save();
+  if(impact>.59){
+    c.translate(W/2,H/2);c.scale(1.018,1.018);c.translate(-W/2+dx,-H/2+dy);
+  }
+  c.drawImage(set,0,0);
+  nightLights(t);
+  for(let p=0;p<2;p++)beating(p,t,f.hp[p]/L,p?right:left);
+  if(mode==='play')menace(f,t);
+  feedScene(f,t,fx,mode);
+  for(let i=0;i<4;i++)drawCup(f,i,t,fx,mode,x===i&&!review,hi===i||viewing===i);
+  gates(t,f,fx);
+  casesFront();
+  reflections(f,t,fx);
+  armor(f,t);
+  tracers(f,t,fx);
+  c.restore();
+  if(mode==='play'&&f.hp[0]<14*L){
+    const fade=(.44+.18*sin(t*6.7))*clamp(.34+1-f.hp[0]/(14*L));
+    alpha(fade,()=>rect(0,0,W,H,rad(890,520,1132,'#7b0d0000',[.75,'#ae000300'],'#db0b07')));
+  }
+  reading(f,t,mode,fx);
+  if(!review)receipts(f,t,fx);
+  if(preview)prologue(t,overButton());
+  if(review)finalWord(f,t,hi,overButton());
+  else if(viewing>=0||preview&&x>=0)note(f,viewing>=0?viewing:x,preview?808:781)
+}
+function frame(){
+  clockTime(performance.now());
+  if(mode==='play')chapel.frame(fight);
+  scene();
+  requestAnimationFrame(frame)
+}
+frame()

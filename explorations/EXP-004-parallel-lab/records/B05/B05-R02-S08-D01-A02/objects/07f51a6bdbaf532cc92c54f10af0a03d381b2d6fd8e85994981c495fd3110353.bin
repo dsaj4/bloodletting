@@ -1,0 +1,82 @@
+"""Run from this work's directory: python -B src/bake.py
+Builds a complete file:// game. No external runtime imports or web server.
+"""
+import os
+for k in ('OMP_NUM_THREADS','OPENBLAS_NUM_THREADS','MKL_NUM_THREADS','NUMEXPR_NUM_THREADS'):
+    os.environ[k]='2'
+import sys
+import json
+import base64
+from foundry import *
+import models, scenery, vessels
+
+def assets():
+    parts={'room':scenery.room(),'clock':scenery.hourglass()}
+    for i,lamp in enumerate((1,-1)):
+        parts[f'back{i}'],parts[f'glass{i}']=models.window(lamp,parts['room'])
+        parts[f'rim{i}']=models.fittings(lamp)
+        for k in range(7):
+            im=models.heart(k/6,lamp)
+            parts[f'heart{i}{k}']=im
+            p=np.array(im)
+            index=np.clip(np.rint((p[:,:,0]*.64+p[:,:,1]*.36)/27),0,8).astype(int)
+            p[:,:,:3]=ramp('110e20 1f1228 281631 421c36 4a253e 602c49 783453 884459 b26666')[index]
+            parts[f'spent{i}{k}']=Image.fromarray(p)
+    for i in range(4):
+        base,face,mask=vessels.cup(i)
+        parts[f'bowl{i}']=base
+        parts[f'face{i}']=face
+        parts[f'mask{i}']=mask
+        a=ImageChops.lighter(base.getchannel('A'),face.getchannel('A')).point(lambda x:255 if x>95 else 0)
+        rim=ImageChops.subtract(a.filter(ImageFilter.MaxFilter(3)),a)
+        for tier,c in enumerate((['aff9ff','ffb597','f8adff','ff7449'][i],'ffedaf')):
+            line=flat(a.size,c);line.putalpha(rim)
+            parts[f'line{i}{tier}']=line
+    for j,c in enumerate(('ff9d42','ff253b','ee82ff','85d8ff','ff4720','ffc659','b62932')):
+        ball=flat((96,96))
+        halo(ball,48,48,47,c,1,1,12,falloff=1.69)
+        parts[f'halo{j}']=ball
+    x,y,mh=0,0,0
+    rects={}
+    for name,im in sorted(parts.items(),key=lambda a:-a[1].height):
+        if x+im.width>=1024:
+            y+=mh+2;x=0;mh=0
+        mh=max(mh,im.height)
+        rects[name]=[x,y,im.width,im.height]
+        x+=im.width+2
+    atlas=flat((1024,y+mh))
+    for name,(x,y,_,__) in rects.items():atlas.paste(parts[name],(x,y))
+    atlas.save(TMP/'plates.png')
+    (TMP/'plates.json').write_text(json.dumps(dict(plates=rects,candles=scenery.CANDLES)),encoding='utf8')
+
+shell="""<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,height=device-height,initial-scale=1">
+<title>烛下血契</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;user-select:none}
+body{background:#0b0812;display:grid;place-items:center;height:100vh;overflow:hidden}
+canvas{display:block;width:min(100vw,177.777778vh);height:min(56.25vw,100vh);touch-action:none;image-rendering:pixelated}
+</style>
+</head>
+<body>
+<canvas width="1920" height="1080" aria-label="烛下血契。点击开闸开始，左键触发蓄满的器皿，右键按住看详情。"></canvas>
+<script>
+(() => {
+'use strict';
+"""
+if __name__=='__main__':
+    TMP.mkdir(parents=True,exist_ok=True)
+    (ROOT/'build').mkdir(parents=True,exist_ok=True)
+    if '--script' not in sys.argv or not (TMP/'plates.png').exists():assets()
+    if '--models' in sys.argv:sys.exit()
+    a=base64.b64encode((TMP/'plates.png').read_bytes()).decode('ascii')
+    atlas='const ART='+ (TMP/'plates.json').read_text(encoding='utf8')+';\n'
+    scripts='\n'.join((ROOT/'src'/f).read_text(encoding='utf8') for f in
+                     ['duel.js','sound.js','stage.js','anim.js','hud.js','game.js'])
+    data=shell+atlas+scripts+'\nplates.src="data:image/png;base64,'+a+'";\n})();\n</script></body></html>\n'
+    (ROOT/'build'/'index.html').write_text(data,encoding='utf8')
+    print('Built',len(data),'characters')
+

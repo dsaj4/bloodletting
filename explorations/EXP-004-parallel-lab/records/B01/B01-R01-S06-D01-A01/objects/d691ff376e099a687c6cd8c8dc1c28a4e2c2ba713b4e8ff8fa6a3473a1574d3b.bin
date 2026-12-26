@@ -1,0 +1,111 @@
+#pragma once
+constexpr int C[2]={174,466};
+constexpr int TOP=108, FLOOR=303, ROW=39, STEP=41;
+constexpr int cupX[4]={174,133,215,466},cupY[4]={166,244,244,186};
+inline float beat(float phase){
+    float t=frac(phase);
+    return pulse(t,.16f,.065f)+.48f*pulse(t,.34f,.075f);
+}
+inline float ecg(float x){
+    x=frac(x);
+    return pulse(x,.15f,.036f)*.19f-pulse(x,.30f,.017f)*.32f+pulse(x,.34f,.018f)*1.25f-
+        pulse(x,.38f,.018f)*.48f+pulse(x,.6f,.07f)*.29f;
+}
+inline float bphase(int side){return rt*1.21f+side*.053f;}
+inline void heart(int cx,int cy,int side,float life,float damage,int shield,float shieldRemain){
+    float phase=bphase(side);
+    float k=life>0?beat(phase):0;
+    float s=life>0?1.f:.87f;
+    float hit=sat(damage);
+    float sx=s*(1-.092f*k+.075f*hit),sy=s*(1+.063f*k);
+    float tilt=(side?-1.f:1.f)*(.06f*k-.035f)+.13f*hit;
+    float si=sinf(tilt),co=cosf(tilt);
+    auto p=[&](float x,float y,float z){
+        V a=rotZ({x*sx,y*sy,z*sx},si,co);
+        return V(cx+a.x,cy+a.y-1.3f*k,a.z);
+    };
+    auto cord=[&](V a,V b,V c,V d,float r,float e,Mat m,int segments=12){
+        tube(p(a.x,a.y,a.z),p(b.x,b.y,b.z),p(c.x,c.y,c.z),p(d.x,d.y,d.z),r,e,m,segments,r>3?10:6);
+    };
+    glow(cx,cy,51,49,0xcd1430,.22f+.23f*k+hit*.55f);
+    motion=k;flash=damage;
+    scene3(cx,cy,42,44);
+    // Posterior return and paired outflow trunks.
+    cord({-12,5,-9},{-25,-9,-10},{-15,-22,-10},{-19,-29,-9},6.4f,4.1f,ORGAN);
+    cord({7,0,-7},{29,3,-9},{22,-14,-10},{36,-13,-6},5.7f,3.7f,ORGAN);
+    cord({4,5,-9},{20,-5,-6},{24,-7,-10},{31,-5,-8},5,3.1f,MYO);
+    cord({9,-2,-7},{7,-22,-13},{12,-29,-5},{10,-34,-5},5,3.6f,ORGAN);
+    cord({-5,12,-5},{-31,7,-9},{-23,-7,-7},{-32,-9,-6},5,3.5f,MYO);
+    // Aortic arch with three open branches.
+    cord({-2,-1,-3},{-22,-34,-3},{17,-34,-6},{12,-4,-10},6.1f,5.5f,MYO,20);
+    cord({-7,-20,-1},{-8,-24,-1},{-12,-29,0},{-12,-34,0},3.5f,2.8f,MYO);
+    cord({-3,-20,0},{-4,-28,0},{-5,-28,0},{-4,-34,1},3.2f,2.6f,ARTERY);
+    cord({1,-22,-2},{5,-27,-2},{1,-32,-1},{4,-36,0},3.1f,2.5f,MYO);
+    // Elliptical cross sections, center migrates towards the apex.
+    Ring core[]={{-12,3,4,-3,-2},{-10,13,11,-4,-2},{-6,20,14,-2,-1},{-2,24,17,-1,0},
+        {3,25,18,0,0},{7,24,17,1,0},{12,21,15.9f,3,0},{17,17,14,5,0},{21,14,11,7,0},
+        {25,10,8,9,0},{28,7.7f,6,10,0},{31,4,3.4f,12,0},{32,1,1,13,0}};
+    for(auto &r:core){
+        r.rx*=sx;r.rz*=sx;r.x=r.x*sx-tilt*r.y;r.y=r.y*sy-1.3f*k;
+    }
+    shape((float)cx,(float)cy,core,MYO,1,32);
+    spheroid(p(-16,-7,1),{10*sx,11.5f*sy,11*sx},ORGAN,-.3f,20);
+    spheroid(p(15,-7,1),{11*sx,10*sy,12*sx},MYO,.29f,20);
+    spheroid(p(12,7,7),{11.95f*sx,17*sy,10*sx},ORGAN,-.27f+tilt,24);
+    spheroid(p(-5,8,8),{13.7f*sx,16.8f*sy,11.4f*sx},MYO,-.65f+tilt,24);
+    // Anterior trunk travels up in front of the arch. Dark slits on cuffs.
+    cord({-5,0,8},{-5,-12,13},{8,-18,5},{19,-22,2},5.3f,4.4f,ORGAN);
+    cord({-4,-3,8},{-6,-12,9},{-10,-12,7},{-18,-19,5},4.4f,2.8f,MYO);
+    cord({-11,-3,12},{-19,-12,10},{-25,-8,6},{-20,-15,6},4,2.35f,MYO);
+    spheroid(p(19,-22,2),{4.3f,2.1f,4.1f},VEIN,.84f,12);
+    spheroid(p(19.5f,-22.5f,3),{3,1.5f,3},CARBON,.84f,12);
+    spheroid(p(-18,-19,5),{3,1.5f,2.8f},ORGAN,-.45f,12);
+    // Coronary groove, stem and fine branches at anatomical depth.
+    cord({-8,-9,12},{-6,-1,19},{4,-1,18},{4,7,18},2.25f,1.5f,VEIN);
+    cord({4,7,18},{4,14,18},{14,21,10},{11,27,7},1.9f,.65f,ORGAN);
+    cord({-9,-8,12},{-6,-2,19},{3,-3,19},{3,6,19},1.35f,1.1f,ARTERY);
+    cord({3,6,19},{2,13,19},{12,21,12},{11,27,7},1.2f,.55f,ARTERY);
+    cord({1,1,19},{8,-1,19},{11,-9,12},{22,-6,10},1.8f,.65f,ORGAN);
+    cord({0,0,20},{6,-2,19},{13,-11,13},{21,-7,10},1,.5f,ARTERY);
+    cord({8,-5,17},{15,-3,14},{21,-4,12},{22,6,12},1.2f,.35f,ARTERY);
+    cord({6,12,18},{11,11,17},{16,8,17},{20,11,14},1.2f,.46f,MYO);
+    cord({5,10,19},{8,9,18},{12,4,17},{14,0,15},.84f,.4f,FIBRE);
+    cord({5,12,18},{0,13,18},{0,16,17},{4,22,12},1.2f,.38f,ORGAN);
+    cord({-7,-5,16},{-14,-4,16},{-15,-2,15},{-24,1,8},1.6f,.46f,ORGAN);
+    cord({-8,-5,17},{-13,-3,17},{-17,-3,13},{-24,0,8},1,.34f,FIBRE);
+    cord({-12,-3,16},{-14,0,17},{-11,8,19},{-17,10,13},1,.36f,ORGAN);
+    cord({-2,0,19},{-5,6,20},{-3,8,19},{-8,11,19},.92f,.47f,ARTERY);
+    cord({3,4,19},{-2,6,20},{-2,11,20},{-6,17,17},.72f,.41f,FIBRE);
+    edge3(0x16091a,3.6f);
+    motion=0;flash=0;
+    // Crisp oxygen-rich glints and sub-pixel adhesion beads.
+    if(life>0){
+        V q=p(-13,1,18);
+        dot(ir(q.x),ir(q.y+2),0xffd191);dot(ir(q.x+1),ir(q.y+1),0xff9a65);
+        if(k>.38f)glow(cx-9,cy-3,25,19,0xff4831,.22f);
+    }else{
+        for(int j=top3;j<bot3;++j)for(int i=left3;i<right3;++i)if(depth[j][i]>-900)
+            pix[j][i]=tint(pix[j][i],0x132027,.65f);
+    }
+    if(shield){
+        glow(cx,cy,53,51,0x5399ac,.31f);
+        arc(cx,cy,37,37,0,TAU,0x348187,2);
+        arc(cx,cy,39,39,-PI/2,-PI/2+TAU*shieldRemain,0xc5ffff,2);
+        arc(cx,cy,42,42,.28f,TAU+.28f,0x538d99,1,9);
+        for(int j=-1;j<=1;j+=2){
+            line(cx+36*j,cy-17,cx+40*j,cy-12,cold,2);
+            line(cx+40*j,cy-12,cx+39*j,cy+10,mint);
+            line(cx+39*j,cy+10,cx+34*j,cy+21,cold,2);
+        }
+    }
+}
+inline void trace(int x,int y,int w,int side,Color color,bool alive){
+    int last=y;
+    float p=bphase(side);
+    for(int i=0;i<w;++i){
+        float phase=p-(w-i)*.018f;
+        int t=alive?y-ir(ecg(phase)*7):y;
+        line(x+i-1,last,x+i,t,tint(0x24332f,color,.25f+.75f*i/w));last=t;
+    }
+    if(alive){glow(x+w,last,7,7,color,.35f);box(x+w-1,last-1,2,2,color);}
+}

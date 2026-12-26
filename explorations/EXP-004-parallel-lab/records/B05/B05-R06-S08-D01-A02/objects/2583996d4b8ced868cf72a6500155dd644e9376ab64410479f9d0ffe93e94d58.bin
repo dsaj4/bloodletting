@@ -1,0 +1,186 @@
+'use strict';
+// Volumes are in 1/720 L. The 120 Hz step gives exact integers for this board:
+// 2 L/s => 12 units per tick. Branches halve twice. Dry-to-full siphons take 360 ticks.
+const HZ = 120, L = 720, PERIOD = 3 * HZ, WINDUP = 180;
+const SEC = t => t / HZ;
+const liter = v => v / L;
+class Jar {
+  constructor(opponent) {
+    this.hp = 60 * L;
+    this.pool = 0;
+    this.lost = 0;
+    this.used = 0;
+    this.lastDrain = -400;
+    this.hit = -400;
+    this.pieces = opponent ? [new Bowl(3, 8, 40, 20)] :
+      [new Bowl(0, 4, 40, 30), new Bowl(1, 4, 20, 10), new Bowl(2, 4, 20, 10)];
+  }
+  levels() {
+    for (const c of this.pieces) {
+      // A completed pumping cycle consumes its stored blood upon release.
+      if (!c.wet) c.wet = this.pool >= c.top;
+      else if (!c.full && this.pool < c.bottom) c.wet = false;
+    }
+  }
+  step(t, volume) {
+    this.hp -= volume;
+    const spill = this.pieces[0].rain(volume);
+    if (this.pieces.length === 1 || this.pieces[0].wet) this.pool += spill;
+    else this.pool += this.pieces[1].rain(spill / 2) + this.pieces[2].rain(spill / 2);
+    let total = 0;
+    for (const c of this.pieces) total += c.demand;
+    if (total > 0) {
+      const factor = Math.min(this.pool / total, 1);
+      for (const c of this.pieces) c.v += factor * c.demand;
+      this.pool -= factor * total;
+    }
+    this.levels();
+    for (const c of this.pieces) {
+      if (c.full && c.ready < 0) c.ready = t;
+    }
+  }
+  release(c, now) {
+    const wet = c.wet;
+    if (wet) this.used += c.v;
+    else {
+      this.pool += c.v;
+      this.lastDrain = now;
+    }
+    c.v = 0;
+    c.wet = false;
+    c.ready = -1;
+    c.uses++;
+    c.last = now;
+    return wet;
+  }
+}
+class Bowl {
+  constructor(id, cap, top, bottom) {
+    this.id = id;
+    this.cap = cap * L;
+    this.top = top * L;
+    this.bottom = bottom * L;
+    this.v = 0;
+    this.ready = -1;
+    this.last = this.knock = -400;
+    this.wet = false;
+    this.uses = 0;
+  }
+  get full() { return this.v >= this.cap; }
+  get fraction() { return this.v / this.cap; }
+  get demand() { return this.wet ? Math.min(this.cap / PERIOD, this.cap - this.v) : 0; }
+  rain(incoming) {
+    if (this.wet) return incoming;
+    const n = Math.min(this.cap - this.v, incoming);
+    this.v += n;
+    return incoming - n;
+  }
+}
+class Duel {
+  constructor(active = false, notify = () => {}) {
+    this.me = new Jar(false);
+    this.foe = new Jar(true);
+    this.cups = [...this.me.pieces, ...this.foe.pieces];
+    this.t = 0;
+    this.phase = active ? 'fight' : 'ready';
+    this.notice = notify;
+    this.shield = this.shieldTo = this.resistTo = 0;
+    this.strikeAt = 0;
+    this.lastSpill = this.lastDeflect = this.lastBreak = -400;
+    this.quake = null;
+    this.stats = { blocked:0, broken:0, spilled:0, blade:0, bell:0, damage:0 };
+    this.cause = '';
+  }
+  get alarm() { return this.strikeAt > 0; }
+  get split() {return this.cups[0].full && !this.cups[0].wet;}
+  emit(type, more={}) { this.notice({type, t:this.t,...more}); }
+  verify(cause) {
+    const lost = this.me.hp <= 0;
+    if (!lost && this.foe.hp > 0) return false;
+    this.phase = lost ? 'lost' : 'won';
+    this.cause = cause;
+    this.emit(this.phase);
+    return true;
+  }
+  tick() {
+    const t = ++this.t;
+    if (this.shield && t >= this.shieldTo) {
+      this.shield = 0;
+      this.emit('decay');
+    }
+    const source = 2 * L / HZ;
+    this.me.step(t, Math.min(source, this.me.hp));
+    this.foe.step(t, Math.min(source, this.foe.hp));
+    if (this.verify('flow')) return;
+    for (const c of this.me.pieces) if (c.ready === t) this.emit('full',{id:c.id});
+    const hammer = this.cups[3];
+    if (hammer.full && !this.alarm) {
+      this.strikeAt = t + WINDUP;
+      this.emit('alarm');
+    }
+    if (t === this.strikeAt) {
+      this.strikeAt = 0;
+      const wet = this.foe.release(hammer,t);
+      const blocked = Math.min(14,this.shield);
+      this.shield -= blocked;
+      this.stats.blocked += blocked;
+      if (blocked) this.lastDeflect = t;
+      const amount = this.hurt(this.me,14-blocked);
+      this.stats.damage += amount;
+      this.emit('hammer',{id:3,blocked,amount,wet});
+      this.foe.levels();
+      this.verify('hammer');
+    }
+  }
+  through(n) {
+    while (this.phase === 'fight' && this.t < n) this.tick();
+  }
+  hurt(jar,damage) {
+    const v = Math.min(damage * L, jar.hp);
+    jar.hp -= v;
+    jar.lost += v;
+    if (v) jar.hit = this.t;
+    return liter(v);
+  }
+  tap(id) {
+    if (this.phase !== 'fight' || id < 0 || id > 2) return;
+    const c = this.cups[id], t = this.t;
+    if (!c.full) {
+      c.knock = t;
+      this.emit('knock',{id});
+      return;
+    }
+    const wet = this.me.release(c,t);
+    if (id === 0) {
+      const amount = Math.min(30 - this.shield, 7);
+      this.shield += amount;
+      this.shieldTo = t + PERIOD;
+      this.emit('guard',{id,amount,wet});
+    } else if (id === 1) {
+      const amount = this.hurt(this.foe,5);
+      this.stats.blade += amount;
+      this.emit('blade',{id,amount,wet});
+    } else {
+      const amount = this.hurt(this.foe,2);
+      this.stats.bell += amount;
+      const h = this.cups[3];
+      const spilled = this.resistTo <= t ? Math.min(3 * L,h.v) : 0;
+      const interrupted = this.alarm && spilled > 0;
+      if (spilled) {
+        h.v -= spilled;
+        h.ready = -1;
+        this.foe.pool += spilled;
+        this.stats.spilled += liter(spilled);
+        this.lastSpill = this.foe.lastDrain = t;
+        this.strikeAt = 0;
+        this.resistTo = t + PERIOD;
+        if (interrupted) { this.stats.broken++; this.lastBreak = t; }
+      }
+      this.quake = {t,spilled:liter(spilled),interrupted,immune:spilled===0&&this.resistTo>t};
+      this.emit('bell',{id,amount,spilled:liter(spilled),interrupted,wet});
+    }
+    this.me.levels();
+    this.foe.levels();
+    this.verify(id === 1 ? 'blade' : 'bell');
+  }
+}

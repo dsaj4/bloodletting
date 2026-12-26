@@ -1,0 +1,556 @@
+'use strict';
+
+const WIDTH = 480;
+const HEIGHT = 270;
+const TOP = 99;
+const CELL = 23;
+const FLOOR = TOP + 5 * CELL;
+const BOARDS = {
+  player: { id: 'player', x: 91, cx: 148, light: -1 },
+  enemy: { id: 'enemy', x: 274, cx: 331, light: 1 }
+};
+
+const INK = '#100e18';
+const VIOLET = '#4e3d59';
+const LILAC = '#8f789e';
+const GLINT = '#c6afbf';
+const CREAM = '#f5dfba';
+const OCHRE = '#694238';
+const BRONZE = '#8e6247';
+const GOLD = '#bd8956';
+const AMBER = '#eeb371';
+const BERRY = '#3a142f';
+const BLOOD = '#6f1b39';
+const RED = '#a32c44';
+const RUBY = '#dc4758';
+const FLAME = '#ff7b6c';
+const FROTH = '#ffb390';
+
+const clamp = (value, minimum, maximum) => Math.max(minimum, Math.min(maximum, value));
+const mix = (a, b, fraction) => a + (b - a) * fraction;
+
+function seeded(seed) {
+  let value = seed;
+  return () => {
+    value = (Math.imul(value, 1664525) + 1013904223) >>> 0;
+    return value / 4294967296;
+  };
+}
+
+class Pixels {
+  constructor(canvas) {
+    this.c = canvas.getContext('2d');
+    this.c.imageSmoothingEnabled = false;
+  }
+
+  rect(x, y, width, height, color) {
+    if (width <= 0 || height <= 0) return;
+    this.c.fillStyle = color;
+    this.c.fillRect(Math.round(x), Math.round(y), Math.round(width), Math.round(height));
+  }
+
+  poly(points, color) {
+    const minY = Math.floor(Math.min(...points.map(point => point[1])));
+    const maxY = Math.ceil(Math.max(...points.map(point => point[1])));
+    this.c.fillStyle = color;
+    for (let y = minY; y < maxY; y++) {
+      const crossings = [];
+      const row = y + 0.5;
+      for (let i = 0; i < points.length; i++) {
+        const [x1, y1] = points[i];
+        const [x2, y2] = points[(i + 1) % points.length];
+        if ((y1 <= row && row < y2) || (y2 <= row && row < y1)) {
+          crossings.push(x1 + (row - y1) * (x2 - x1) / (y2 - y1));
+        }
+      }
+      crossings.sort((a, b) => a - b);
+      for (let k = 0; k < crossings.length; k += 2) {
+        const left = Math.ceil(crossings[k] - 0.5);
+        const right = Math.ceil(crossings[k + 1] - 0.5);
+        this.c.fillRect(left, y, right - left, 1);
+      }
+    }
+  }
+
+  line(x1, y1, x2, y2, color, width = 1) {
+    x1 = Math.round(x1);
+    y1 = Math.round(y1);
+    x2 = Math.round(x2);
+    y2 = Math.round(y2);
+    const dx = Math.abs(x2 - x1);
+    const dy = -Math.abs(y2 - y1);
+    const sx = x1 < x2 ? 1 : -1;
+    const sy = y1 < y2 ? 1 : -1;
+    let error = dx + dy;
+    this.c.fillStyle = color;
+    for (;;) {
+      this.c.fillRect(x1, y1, width, width);
+      if (x1 === x2 && y1 === y2) break;
+      const correction = 2 * error;
+      if (correction >= dy) {
+        error += dy;
+        x1 += sx;
+      }
+      if (correction <= dx) {
+        error += dx;
+        y1 += sy;
+      }
+    }
+  }
+
+  path(points, color, width = 1) {
+    for (let i = 1; i < points.length; i++) {
+      this.line(...points[i - 1], ...points[i], color, width);
+    }
+  }
+
+  translated(x, y, draw) {
+    this.c.save();
+    this.c.translate(Math.round(x), Math.round(y));
+    draw(this);
+    this.c.restore();
+  }
+}
+
+function pixelSurface(width, height, draw) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  draw(new Pixels(canvas));
+  return canvas;
+}
+
+const DIAL_DIGITS = {
+  '0': ['011110', '110011', '100011', '100011', '110001', '110001', '110011', '011110'],
+  '1': ['001100', '011100', '001100', '001100', '001100', '001100', '001100', '011110'],
+  '2': ['011110', '110011', '000011', '000110', '001100', '011000', '110000', '111111'],
+  '3': ['011110', '110011', '000011', '001110', '000011', '000011', '110011', '011110'],
+  '4': ['000110', '001110', '011110', '110110', '110110', '111111', '000110', '000110'],
+  '5': ['111110', '110000', '110000', '111110', '000011', '000011', '110011', '011110'],
+  '6': ['001110', '011000', '110000', '111110', '110011', '110011', '110011', '011110'],
+  '7': ['111111', '000011', '000110', '001100', '001100', '011000', '011000', '011000'],
+  '8': ['011110', '110011', '110011', '011110', '110011', '110011', '110011', '011110'],
+  '9': ['011110', '110011', '110011', '110011', '011111', '000011', '000110', '011100'],
+  '.': ['00', '00', '00', '00', '00', '00', '11', '11']
+};
+
+function paintDial(p, clock) {
+  const glyphs = [...clock].map(character => DIAL_DIGITS[character]);
+  const width = glyphs.reduce((sum, glyph) => sum + glyph[0].length + 2, -2);
+  let x = 240 - Math.floor(width / 2);
+  for (const glyph of glyphs) {
+    for (let y = 0; y < glyph.length; y++) {
+      for (let column = 0; column < glyph[y].length; column++) {
+        if (glyph[y][column] === '1') {
+          p.rect(x + column, y + 21, 1, 1, '#552d3e');
+          p.rect(x + column, y + 20, 1, 1, y < 2 ? '#efc398' : '#dbac86');
+        }
+      }
+    }
+    x += glyph[0].length + 2;
+  }
+}
+
+function diamond(p, x, y, size, color) {
+  p.poly([[x, y - size], [x + size + 1, y], [x + 1, y + size + 1], [x - size, y]], color);
+}
+
+function sparkle(p, x, y, color, arm = 2) {
+  p.rect(x - arm, y, 2 * arm + 1, 1, color);
+  p.rect(x, y - arm, 1, 2 * arm + 1, color);
+  p.rect(x, y, 1, 1, CREAM);
+}
+
+function arch(p, cx, width, y, bottom, color) {
+  const a = Math.round(width / 2);
+  p.poly([[cx - a, bottom], [cx - a, y + 31], [cx - a + 5, y + 19],
+    [cx - a + 17, y + 8], [cx - a + 32, y], [cx + a - 32, y], [cx + a - 17, y + 8],
+    [cx + a - 5, y + 19], [cx + a, y + 31], [cx + a, bottom]], color);
+}
+
+function wallNiche(p, cx, flip) {
+  arch(p, cx, 150, 43, 224, '#211a29');
+  arch(p, cx, 146, 45, 224, '#302333');
+  arch(p, cx, 140, 47, 224, '#3a2939');
+  arch(p, cx, 138, 49, 224, '#241b2c');
+  arch(p, cx, 129, 55, 224, '#171424');
+  arch(p, cx, 123, 59, 224, '#1c1728');
+  const off = flip ? 3 : 0;
+  for (let row = 0; row < 7; row++) {
+    const y = 75 + row * 20;
+    const margin = row === 0 ? 26 : 8;
+    const left = cx - 62 + margin;
+    const right = cx + 62 - margin;
+    p.rect(left, y, right - left, 1, '#15121e');
+    p.rect(left + 6, y + 1, right - left - 12, 1, '#22192b');
+    for (let col = 0; col < 4; col++) {
+      const x = cx - 42 + col * 27 + (row % 2) * 9 + off;
+      if (x > left && x < right) p.rect(x, y + 1, 1, 17, '#191524');
+    }
+  }
+  for (const side of [-1, 1]) {
+    const x = cx + side * 71;
+    p.rect(x, 83, 1, 139, '#4b3140');
+    p.rect(x - side, 93, 1, 110, '#54353f');
+    for (let y = 84; y < 216; y += 13) {
+      p.rect(x - 3, y, 6, 1, '#231927');
+      p.rect(x - 2, y + 1, 4, 1, '#3b2837');
+    }
+    p.path([[cx + side * 33, 45], [cx + side * 48, 49], [cx + side * 57, 55]], '#523647');
+  }
+}
+
+function softLight(p, cx, cy, radiusX, radiusY, seed) {
+  const random = seeded(seed);
+  const ordered = [
+    [0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]
+  ];
+  for (let y = cy - radiusY; y <= cy + radiusY; y++) {
+    for (let x = Math.max(17, cx - radiusX * 2); x <= Math.min(462, cx + radiusX * 2); x++) {
+      const distance = ((x - cx) / (radiusX * 2)) ** 2 + ((y - cy) / radiusY) ** 2;
+      const density = clamp(1 - distance, 0, 1);
+      if (density < 0.09) continue;
+      const threshold = ordered[y % 4][x % 4] / 16;
+      const alpha = (density * (0.105 + (density > threshold ? 0.15 : 0) + random() * 0.03)).toFixed(3);
+      p.rect(x, y, 1, 1, 'rgba(175,89,41,' + alpha + ')');
+    }
+  }
+}
+
+function woodKnot(p, x, y, direction) {
+  const d = direction;
+  p.path([[x - 29 * d, y + 3], [x - 17 * d, y + 2], [x - 10 * d, y],
+    [x - 4 * d, y - 1], [x + 5 * d, y - 1], [x + 11 * d, y + 1],
+    [x + 19 * d, y + 2], [x + 39 * d, y + 2]], '#884e3b');
+  p.path([[x - 13 * d, y + 2], [x - 8 * d, y + 1], [x + 5 * d, y + 1],
+    [x + 10 * d, y + 3], [x + 20 * d, y + 3]], '#2a1d25');
+  p.rect(x - 3, y + 1, 6, 1, '#b4774c');
+}
+
+function makeRoom(p) {
+  p.rect(0, 0, WIDTH, HEIGHT, INK);
+  p.rect(6, 7, 468, 256, '#291d2a');
+  p.rect(9, 10, 462, 250, '#181421');
+  p.rect(12, 38, 456, 192, '#231927');
+  p.rect(17, 41, 446, 187, '#1f1725');
+  p.rect(17, 41, 446, 1, '#493140');
+  p.rect(17, 43, 446, 2, '#15121e');
+
+  for (const x of [22, 459]) {
+    p.rect(x - 2, 43, 5, 176, '#2b1d2a');
+    p.rect(x - 1, 45, 1, 168, '#382333');
+    for (let y = 54; y <= 203; y += 15) p.rect(x - 2, y, 5, 1, '#1a1421');
+  }
+
+  wallNiche(p, 148, false);
+  wallNiche(p, 331, true);
+  p.rect(232, 43, 15, 177, '#17131f');
+  p.rect(233, 46, 1, 172, '#342338');
+  p.rect(245, 46, 1, 172, '#2d2032');
+  p.rect(236, 53, 7, 154, '#211728');
+  p.rect(239, 62, 1, 149, '#2d2030');
+  for (let y = 68; y < 210; y += 12) {
+    p.rect(237, y, y % 24 === 8 ? 4 : 2, 1, '#453044');
+    if (y % 24 === 8) p.rect(240, y, 2, 1, '#5b3a42');
+  }
+  for (const y of [92, 187]) {
+    p.path([[232, y - 5], [235, y - 8], [244, y - 8], [247, y - 5],
+      [247, y + 5], [244, y + 8], [235, y + 8], [232, y + 5], [232, y - 5]], '#463040');
+    diamond(p, 239, y, 4, '#4b3341');
+    diamond(p, 239, y, 2, '#1d1726');
+    p.rect(239, y, 1, 1, '#83604c');
+  }
+  diamond(p, 239, 55, 5, '#654135');
+  diamond(p, 239, 55, 3, '#211725');
+  diamond(p, 239, 55, 1, GOLD);
+
+  p.poly([[17, 216], [462, 216], [473, 235], [7, 235]], '#38232b');
+  p.rect(8, 230, 464, 6, '#4e2f31');
+  p.rect(8, 231, 464, 1, '#72483c');
+  p.rect(8, 235, 464, 3, '#201722');
+  p.rect(8, 237, 464, 1, '#523437');
+  p.rect(8, 238, 464, 23, '#1b1622');
+  p.rect(13, 260, 454, 1, '#4a3037');
+  p.rect(17, 218, 446, 1, '#583735');
+  p.rect(13, 225, 453, 1, '#613d36');
+  p.rect(14, 226, 451, 1, '#271c25');
+
+  const random = seeded(173);
+  for (let i = 0; i < 490; i++) {
+    const x = 11 + Math.floor(random() * 449);
+    const y = 215 + Math.floor(random() * 20);
+    const width = 1 + Math.floor(random() * 14);
+    p.rect(x, y, Math.min(WIDTH - 11 - x, width), 1, [
+      '#482c2e', '#5e3933', '#563435', '#2d202b', '#513335'
+    ][Math.floor(random() * 5)]);
+  }
+
+  woodKnot(p, 38, 229, 1);
+  woodKnot(p, 231, 226, -1);
+  woodKnot(p, 439, 231, -1);
+  p.rect(19, 233, 58, 1, '#7b4d41');
+  p.rect(113, 233, 49, 1, '#6d453d');
+  p.rect(351, 233, 82, 1, '#72473f');
+  softLight(p, 44, 193, 34, 42, 13);
+  softLight(p, 438, 196, 31, 40, 44);
+
+  for (const x of [12, 468]) {
+    p.rect(x, 14, 1, 23, '#55373f');
+    p.rect(x, 42, 1, 187, '#49313b');
+    p.rect(x, 242, 1, 14, '#57353c');
+    for (const y of [13, 35, 238, 257]) {
+      diamond(p, x, y, 2, BRONZE);
+      p.rect(x, y, 1, 1, '#dfad72');
+    }
+  }
+  p.rect(17, 12, 446, 1, '#51363e');
+  p.rect(17, 35, 446, 1, '#412934');
+
+  p.poly([[216, 12], [263, 12], [266, 15], [266, 33], [263, 37], [216, 37],
+    [213, 33], [213, 15]], '#583d3d');
+  p.poly([[217, 13], [262, 13], [265, 16], [265, 32], [262, 36], [217, 36],
+    [214, 32], [214, 16]], '#231926');
+  p.rect(219, 14, 41, 1, '#805246');
+  p.rect(219, 34, 41, 1, '#4b343b');
+  diamond(p, 217, 25, 1, GOLD);
+  diamond(p, 262, 25, 1, GOLD);
+}
+
+function bottleGlass(p, board) {
+  const { cx, x, light } = board;
+
+  p.poly([[x - 18, 218], [x + 132, 218], [x + 141, 226], [x + 121, 229],
+    [x - 21, 227], [x - 28, 224]], '#20181f');
+  p.poly([[x - 16, 221], [x - 11, 216], [x + 125, 216], [x + 130, 222],
+    [x + 124, 227], [x - 11, 227]], '#241921');
+  p.rect(x - 12, 219, 138, 5, '#523335');
+  p.rect(x - 12, 219, 137, 1, '#995f44');
+  p.rect(x - 8, 223, 130, 1, '#694039');
+  p.rect(x - 7, 225, 128, 1, '#805242');
+  p.rect(x - 4, 226, 122, 1, '#4b3032');
+
+  const body = [[cx - 22, 82], [cx + 22, 82], [cx + 26, 87], [cx + 57, 88],
+    [cx + 65, 94], [cx + 67, 104], [cx + 67, 207], [cx + 65, 214], [cx + 57, 219],
+    [cx - 57, 219], [cx - 65, 214], [cx - 67, 207], [cx - 67, 104], [cx - 65, 94],
+    [cx - 57, 88], [cx - 26, 87]];
+  p.poly(body, 'rgba(37,29,49,.55)');
+  p.path([...body, body[0]], '#4c3b54', 2);
+  p.path([[cx - 19, 85], [cx - 25, 89], [cx - 56, 91], [cx - 62, 95], [cx - 64, 104],
+    [cx - 64, 207], [cx - 61, 212], [cx - 55, 216], [cx + 55, 216],
+    [cx + 61, 213], [cx + 64, 208], [cx + 64, 103], [cx + 61, 95], [cx + 56, 91],
+    [cx + 24, 89], [cx + 19, 85]], '#62516b');
+  p.path([[cx - 18, 87], [cx - 25, 92], [cx - 54, 94], [cx - 59, 97], [cx - 60, 104],
+    [cx - 60, 209], [cx - 53, 213]], '#292337');
+  p.path([[cx + 18, 87], [cx + 25, 92], [cx + 54, 94], [cx + 59, 97], [cx + 60, 104],
+    [cx + 60, 209], [cx + 53, 213]], '#2c2539');
+
+  p.rect(x, TOP, 5 * CELL, 5 * CELL, 'rgba(13,12,22,.25)');
+  p.translated(cx, 0, q => {
+    const near = light * 48;
+    const far = -light * 43;
+    q.poly([[near + light * 8, 96], [near - light * 8, 101], [near - light * 15, 109],
+      [near - light * 9, 112], [near - light * 3, 105], [near + light * 6, 103]], 'rgba(159,119,161,.15)');
+    q.path([[near + light * 2, 100], [near - light * 4, 102], [near - light * 9, 107]], '#57445f');
+    q.rect(near + light * 8, 116, 2, 43, 'rgba(159,119,161,.16)');
+    q.rect(near + light * 6, 119, 1, 28, 'rgba(205,165,181,.12)');
+    q.rect(near + light * 3, 161, 2, 17, 'rgba(172,99,116,.12)');
+    q.rect(far, 121, 2, 63, 'rgba(127,96,146,.15)');
+    q.rect(far - 1, 126, 1, 42, 'rgba(140,109,149,.10)');
+    q.path([[near + light * 9, 190], [near + light * 9, 203], [near + light * 4, 209],
+      [near - light * 9, 211]], 'rgba(156,115,137,.33)', 2);
+    q.path([[near + light * 6, 192], [near + light * 6, 201], [near + light * 3, 205],
+      [near - light * 4, 208]], 'rgba(205,131,122,.26)');
+    q.path([[far - light * 10, 97], [far - light * 3, 100], [far + light * 5, 101]],
+      'rgba(149,118,165,.20)', 2);
+    q.rect(far + light * 4, 146, 1, 24, 'rgba(188,145,166,.10)');
+  });
+  for (let i = 0; i <= 5; i++) {
+    const y = TOP + i * CELL;
+    const gx = x + i * CELL;
+    p.rect(gx, TOP, 1, 5 * CELL, '#2c2338');
+    p.rect(x, y, 5 * CELL, 1, '#30253b');
+    if (i < 5) {
+      const tickX = light < 0 ? x - 4 : x + 116;
+      p.rect(tickX, y, 3, 1, '#8a6f81');
+      p.rect(tickX + 1, y + 11, 2, 1, '#55435a');
+    }
+    for (let j = 0; j <= 5; j++) p.rect(gx, TOP + j * CELL, 1, 1, '#44354c');
+  }
+
+  const catchX = cx + light * 62;
+  p.path([[catchX - light * 8, 91], [catchX - light * 2, 93],
+    [catchX + light, 98], [catchX + light, 114]], GLINT);
+  p.rect(catchX + light, 123, 1, 17, LILAC);
+  p.rect(catchX + light, 146, 1, 29, '#6b5577');
+  p.rect(catchX - light, 104, 1, 7, '#9d819d');
+  p.path([[cx - light * 63, 173], [cx - light * 63, 207], [cx - light * 59, 212],
+    [cx - light * 50, 216]], '#88708d');
+  p.rect(cx + light * 59, 117, 1, 28, '#524059');
+  p.rect(cx - light * 61, 157, 1, 31, '#48374f');
+  p.rect(cx + light * 38, 91, 13, 1, '#826885');
+  p.rect(cx - light * 51, 94, 14, 1, '#5e4b66');
+  p.path([[cx + light * 63, 190], [cx + light * 63, 205], [cx + light * 61, 211],
+    [cx + light * 57, 213]], '#95707d');
+  p.rect(cx + light * 63, 192, 1, 6, '#ba8887');
+  p.rect(cx + light * 63, 201, 1, 3, '#cc8b7a');
+  p.rect(cx + light * 60, 211, 4, 1, '#9a757c');
+  p.rect(cx + light * 42, 216, 11, 1, '#bd887b');
+  p.rect(cx + light * 41, 217, 6, 1, '#805168');
+  p.rect(cx - 49, 217, 25, 1, '#ad7984');
+  p.rect(cx + 26, 215, 19, 1, '#786282');
+
+  p.poly([[cx - 22, 78], [cx + 22, 78], [cx + 21, 87], [cx - 21, 87]], '#3b2a36');
+  p.rect(cx - 24, 80, 48, 4, OCHRE);
+  p.rect(cx - 20, 80, 40, 1, GOLD);
+  p.rect(cx - 22, 83, 44, 1, BRONZE);
+  p.rect(cx - 24, 84, 48, 1, '#251c2b');
+  p.rect(cx - 11, 77, 22, 3, '#302238');
+  p.rect(cx - 5, 80, 11, 5, '#775b76');
+  p.rect(cx - 4, 81, 3, 4, GLINT);
+  p.rect(cx + 3, 80, 2, 6, '#5b4769');
+
+  for (const side of [-1, 1]) {
+    const px = cx + side * 54;
+    p.rect(px - 4, 216, 8, 6, '#433038');
+    p.rect(px - 6, 220, 12, 2, '#291b22');
+    p.rect(px - 5, 220, 10, 1, GOLD);
+    p.rect(px - 3, 216, 6, 1, '#ba805b');
+    p.rect(px, 218, 1, 1, AMBER);
+  }
+  p.poly([[cx - 30, 218], [cx + 30, 218], [cx + 33, 220], [cx + 33, 230],
+    [cx + 30, 232], [cx - 30, 232], [cx - 33, 230], [cx - 33, 220]], '#271d29');
+  p.rect(cx - 30, 219, 60, 1, '#855443');
+  p.rect(cx - 30, 231, 60, 1, '#50313b');
+  diamond(p, cx - 28, 225, 1, '#c48657');
+  diamond(p, cx + 28, 225, 1, '#c48657');
+}
+
+function makeHeart(p, dim, hot, warm) {
+  const ink = '#291427';
+  const shadow = dim ? '#45223a' : '#651e3a';
+  const base = dim ? '#76384c' : (warm ? '#a0354a' : '#9b324d');
+  const bright = dim ? '#925366' : (warm ? '#d14c5a' : '#c84964');
+  const upper = dim ? '#b47679' : (hot ? '#ff9976' : warm ? '#ef6e68' : '#ef7081');
+  const lower = dim ? '#5b2b47' : '#812645';
+
+  p.poly([[17, 24], [14, 18], [14, 11], [18, 9], [21, 10], [22, 16], [25, 16],
+    [25, 8], [29, 3], [34, 2], [40, 2], [44, 7], [44, 11], [47, 9], [51, 10],
+    [52, 15], [50, 20], [44, 25]], ink);
+  p.poly([[18, 22], [16, 17], [16, 12], [19, 11], [20, 17], [27, 20],
+    [27, 9], [30, 5], [37, 4], [41, 5], [43, 10], [42, 16], [47, 11], [49, 11],
+    [50, 14], [46, 21], [40, 23]], base);
+  p.path([[29, 14], [29, 9], [32, 6], [38, 6], [40, 8]], upper);
+  p.path([[31, 17], [31, 11], [33, 9], [38, 9], [39, 13]], shadow, 2);
+  p.path([[17, 13], [18, 18], [21, 20]], bright);
+  p.path([[42, 17], [47, 12], [48, 12]], bright);
+  p.rect(33, 4, 3, 1, CREAM);
+
+  p.poly([[27, 17], [32, 17], [36, 20], [42, 16], [48, 18], [54, 24], [55, 31],
+    [52, 37], [48, 43], [42, 48], [34, 52], [27, 51], [21, 47], [14, 40], [10, 35],
+    [9, 29], [12, 23], [17, 19], [23, 18]], ink);
+  p.poly([[27, 19], [32, 19], [36, 22], [42, 18], [48, 20], [52, 25], [53, 31],
+    [50, 37], [46, 42], [41, 47], [33, 50], [28, 49], [23, 46], [16, 39], [12, 33],
+    [11, 29], [14, 24], [18, 21], [24, 20]], shadow);
+  p.poly([[28, 20], [31, 21], [36, 24], [41, 19], [46, 20], [50, 25], [50, 30],
+    [48, 33], [43, 38], [38, 44], [32, 47], [28, 47], [24, 44], [20, 39], [16, 35],
+    [13, 30], [14, 26], [19, 22]], base);
+  p.poly([[19, 22], [24, 21], [28, 21], [32, 24], [31, 28], [28, 30],
+    [27, 36], [29, 41], [26, 44], [21, 39], [18, 37], [15, 33], [14, 29], [16, 25]], bright);
+  p.poly([[17, 26], [20, 24], [24, 23], [28, 23], [29, 25], [25, 26], [22, 29],
+    [21, 33], [19, 33], [17, 30]], upper);
+  p.poly([[39, 23], [42, 20], [46, 21], [49, 24], [49, 27], [45, 27],
+    [43, 30], [39, 34], [39, 30], [37, 28]], bright);
+  p.path([[41, 22], [44, 22], [47, 24]], upper);
+  p.poly([[31, 31], [35, 27], [38, 29], [37, 33], [32, 37], [35, 41], [34, 45],
+    [31, 47], [29, 43], [30, 39], [28, 36]], lower);
+  p.path([[31, 23], [34, 27], [32, 32], [34, 36], [37, 38], [35, 44]], '#552242');
+  p.path([[32, 32], [26, 34], [24, 37], [22, 37]], '#682445');
+  p.path([[37, 38], [41, 35], [46, 34]], '#692340');
+  p.path([[16, 31], [18, 35], [21, 37]], base);
+  p.path([[24, 44], [27, 46], [31, 47], [36, 46]], bright);
+  p.path([[22, 24], [20, 25], [18, 28]], FROTH);
+  p.rect(17, 29, 1, 2, FROTH);
+  p.rect(29, 47, 2, 1, FROTH);
+  p.rect(45, 24, 2, 1, upper);
+  p.rect(44, 25, 1, 1, FROTH);
+  p.rect(40, 34, 1, 2, upper);
+  p.rect(24, 38, 2, 1, upper);
+  p.path([[20, 32], [21, 33], [24, 34]], base);
+  p.path([[43, 26], [42, 28], [42, 30], [39, 33]], base);
+  p.path([[45, 37], [42, 39], [39, 43]], bright);
+  p.rect(42, 39, 2, 1, warm ? '#e97c73' : '#cc6b84');
+  p.rect(36, 46, 2, 1, '#8a3a55');
+  p.rect(32, 49, 2, 1, bright);
+}
+
+function wireHeart(p, board) {
+  const { cx } = board;
+  for (const side of [-1, 1]) {
+    p.path([[cx + 12 * side, 41], [cx + 12 * side, 48], [cx + 16 * side, 54],
+      [cx + 16 * side, 61]], '#3b293b', 2);
+    p.rect(cx + 11 * side, 41, 3, 2, '#795144');
+    p.rect(cx + 12 * side, 44, 1, 5, '#9c6750');
+    p.rect(cx + 15 * side, 51, 1, 5, '#664552');
+  }
+}
+
+function candle(p, x, y, height, light, time) {
+  const tip = y - height;
+  const phase = Math.floor(time * 8 + x) % 4;
+  const bend = [0, 1, -1, 0][phase];
+  p.translated(x, y, q => {
+    q.poly([[-11, -1], [-3, -4], [8, -4], [13, -1], [10, 1], [-9, 1]], '#251b23');
+    q.rect(-11, -3, 23, 2, '#54353a');
+    q.rect(-9, -4, 18, 1, GOLD);
+    q.rect(-3, -7, 6, 3, BRONZE);
+    q.rect(-2, -15, 4, 9, '#8d604b');
+    q.rect(-2, -13, 1, 5, '#d08f59');
+    q.rect(-7, -16, 14, 2, '#4f3135');
+    q.rect(-6, -17, 12, 1, GOLD);
+    q.rect(-3, -height, 7, height - 16, '#86523d');
+    q.rect(-2, -height, 5, height - 17, '#ad754c');
+    q.rect(-2, -height, 2, height - 17, '#dfaa6d');
+    q.rect(-3, -height, 7, 3, '#edbb7b');
+    q.rect(-2, -height + 2, 2, 5, '#ffd39a');
+    q.rect(2, -height + 1, 1, 8, '#f4bf7e');
+    q.rect(3, -height + 1, 1, 3, '#f4bf7e');
+    q.rect(-3, -height + 4, 1, Math.min(9, height - 20), '#d49b64');
+    q.rect(-3, -19, 3, 2, '#d49b64');
+    q.rect(-5, -18, 7, 1, '#b77e52');
+    q.rect(3, -15, 3, 1, '#91624a');
+    q.rect(-1, -height - 3, 2, 3, '#493238');
+  });
+  if (!light) return;
+  p.translated(x, tip - 3, q => {
+    q.poly([[-5, -5], [-2, -11], [bend + 1, -16], [4, -9], [5, -3],
+      [3, 0], [-3, 0]], 'rgba(214,103,52,.32)');
+    q.poly([[-3, -5], [bend, -10], [bend + 1, -13], [2, -9], [4, -4],
+      [3, -1], [-2, -1]], '#e38d57');
+    q.poly([[-2, -4], [bend, -8], [bend + 1, -10], [2, -6], [2, -2], [0, 0]], '#ffd58e');
+    q.rect(0, -4, 1, 3, '#fff1bd');
+  });
+}
+
+function props(p) {
+  p.poly([[27, 219], [32, 215], [64, 216], [74, 219], [71, 223], [64, 225],
+    [34, 225], [27, 222]], '#2e2026');
+  p.poly([[27, 219], [33, 215], [63, 215], [72, 218], [68, 222], [34, 223]], '#593638');
+  p.path([[28, 219], [34, 216], [62, 216], [70, 218]], '#a77953');
+  p.path([[31, 221], [36, 222], [62, 222], [67, 221]], '#c58b56');
+  p.rect(55, 220, 3, 2, '#bd865e');
+  p.rect(66, 222, 5, 1, '#ac735c');
+
+  p.poly([[402, 223], [409, 218], [421, 218], [425, 213], [442, 215], [439, 221],
+    [428, 224], [421, 228], [407, 226]], '#2d1d27');
+  p.poly([[403, 222], [410, 218], [421, 217], [425, 212], [441, 214], [437, 219],
+    [427, 222], [421, 226], [409, 226]], '#9a6a55');
+  p.poly([[404, 222], [410, 218], [420, 219], [422, 216], [426, 213], [439, 214],
+    [435, 218], [426, 220], [421, 224], [408, 224]], '#bb8c63');
+  p.path([[407, 222], [413, 219], [419, 220], [422, 217], [427, 214], [434, 215]], '#d4a670');
+  p.path([[410, 222], [417, 222], [421, 221], [424, 219], [429, 218], [434, 218]], '#855446');
+  p.rect(412, 221, 3, 1, '#795347');
+  p.rect(426, 216, 5, 1, '#795347');
+  p.path([[416, 218], [425, 209], [426, 207]], '#594250');
+  p.rect(424, 209, 2, 1, '#dcc098');
+}
+

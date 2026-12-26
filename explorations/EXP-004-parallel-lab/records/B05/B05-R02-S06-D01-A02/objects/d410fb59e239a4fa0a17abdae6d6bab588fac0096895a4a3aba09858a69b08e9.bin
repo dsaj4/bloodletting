@@ -1,0 +1,163 @@
+/* Time is in 120 Hz ticks. A microunit is 1/720 L, so all five
+   rates in this encounter are integer transfers, even half streams. */
+'use strict';
+const Fluid = (() => {
+  const hz = 120, U = 720;
+  const sec = t => Math.round(t * hz);
+  const cup = (id, col, row, height) => ({
+    id, col, row, height, blood:0, cap:4*height*U, wet:false, pumped:false,
+    top:10*(5-row)*U, bottom:10*(5-row-height)*U
+  });
+  const bottle = cups => ({
+    hp:60*U, pool:0, guard:0, ends:0, cups, immune:0, due:0
+  });
+  const full = c => c.blood === c.cap;
+  const split = c => !c.wet && full(c);
+  const secs = (end,t) => Math.max(0,(end-t)/hz);
+  class Encounter {
+    constructor(emit = () => {}) {
+      this.emit = emit;
+      this.t = 0;
+      this.hero = bottle([cup(0,2,1,1),cup(1,1,3,1),cup(2,3,3,1)]);
+      this.foe  = bottle([cup(3,2,1,2)]);
+      this.cups = [...this.hero.cups,...this.foe.cups];
+      this.stats = {used:[0,0,0,0], guarded:0, cancelled:0, spilt:0, lost:0, hurt:[0,0,0,0]};
+      this.result = null;
+    }
+    get time() { return this.t / hz; }
+    get shieldTime() { return secs(this.hero.ends,this.t); }
+    get immunity()   { return secs(this.foe.immune,this.t); }
+    get warning()    { return secs(this.foe.due,this.t); }
+    signal(kind, id, data = {}) { this.emit({kind,id,at:this.t/hz,...data}); }
+    // Latching at the top and releasing below the bottom prevents oscillation.
+    levels(b) {
+      for (const c of b.cups) {
+        if (b.pool>=c.top && !c.wet) {
+          c.wet=true;
+          this.signal('dive',c.id);
+        } else if (b.pool<c.bottom || !b.pool) c.wet=false;
+      }
+    }
+    // Only a dry, full central cup can feed the two branches.
+    pour(b, c, amount) {
+      if (c.wet) return amount;
+      const n=Math.min(amount,c.cap-c.blood);
+      c.blood+=n;
+      return amount-n;
+    }
+    feed(b, q) {
+      const [center,left,right]=b.cups;
+      let extra=this.pour(b,center,q);
+      if (extra && !center.wet && left) {
+        extra = this.pour(b,left,extra/2)+this.pour(b,right,extra/2);
+      }
+      b.pool+=extra;
+      const needs=b.cups.map(c=>c.wet? Math.min(c.cap/(hz*3),c.cap-c.blood):0);
+      const sum=needs.reduce((a,b)=>a+b,0);
+      if (sum) {
+        const fraction=Math.min(1,b.pool/sum);
+        for (let i=0;i<b.cups.length;i++) {
+          const take=needs[i]*fraction;
+          if (take) {
+            const c=b.cups[i];
+            c.blood+=take;
+            b.pool-=take;
+            c.pumped=full(c);
+          }
+        }
+      }
+      this.levels(b);
+    }
+    check(cause) {
+      if (this.hero.hp>0 && this.foe.hp>0) return false;
+      this.result={win:this.hero.hp>0,cause};
+      this.signal('end',this.result.win?3:0,{win:this.result.win});
+      return true;
+    }
+    advance(time) {
+      const goal = Math.floor(time*hz+1e-6);
+      const {foe,hero,cups}=this;
+      while (!this.result && this.t<goal) {
+        this.t++;
+        if (hero.guard && hero.ends<=this.t) {
+          hero.guard=0;
+          this.signal('expire',0);
+        }
+        let prev=0;
+        for (const c of cups) if (full(c)) prev|=1<<c.id;
+        for (const b of [hero,foe]) {
+          const q=Math.min(2*U/hz,b.hp);
+          b.hp-=q;
+          this.feed(b,q);
+        }
+        if (this.check('flow')) break;
+        for (const c of cups) if (!(prev & (1<<c.id)) && full(c)) {
+          if (c.id===3) foe.due=this.t+sec(1.5);
+          this.signal('full',c.id);
+        }
+        if (this.t===foe.due) this.fire(3);
+        if (this.t%12===0) this.signal('record',0,{
+          split:split(cups[0])?1:0,
+          charge:cups[3].blood/cups[3].cap,
+          alarm:!!foe.due
+        });
+        if (this.t%sec(0.84)===8) this.signal('beat',0);
+      }
+    }
+    tap(id) {
+      if (this.result||![0,1,2].includes(id)) return;
+      if (!full(this.cups[id])) this.signal('tap',id);
+      else this.fire(id);
+    }
+    fire(id) {
+      const {hero,foe,cups,stats}=this, c=cups[id], b=id===3?foe:hero;
+      const consumed=c.wet||c.pumped;
+      if (!consumed) b.pool+=c.blood;
+      c.blood=0;
+      c.wet=false;
+      c.pumped=false;
+      stats.used[id]++;
+      if (id===3) foe.due=0;
+      this.signal('open',id,{consumed});
+      if (!id) {
+        const gain=Math.min(7,30-hero.guard);
+        hero.guard+=gain;
+        hero.ends=this.t+sec(3);
+        this.signal('guard',0,{gain});
+      } else {
+        const target=id===3?hero:foe;
+        const amount=[0,5,2,14][id];
+        const block=Math.min(amount,target.guard);
+        target.guard-=block;
+        if (!target.guard) target.ends=0;
+        const damage=amount-block;
+        const lost=Math.min(target.hp,damage*U);
+        target.hp-=lost;
+        stats.hurt[id]+=lost/U;
+        stats.guarded+=block;
+        if (id===3) stats.lost+=lost/U;
+        this.signal('strike',id,{damage,block});
+        if (id===2) {
+          const h=cups[3];
+          if (foe.immune<=this.t && h.blood) {
+            const spill=Math.min(3*U,h.blood);
+            const cut=!!foe.due;
+            foe.pool+=spill;
+            h.blood-=spill;
+            h.pumped=false;
+            foe.due=0;
+            foe.immune=this.t+sec(3);
+            stats.spilt+=spill/U;
+            if (cut) stats.cancelled++;
+            this.signal('spill',3,{cut,litres:spill/U});
+          } else this.signal('miss',3,{immune:this.immunity>0});
+        }
+      }
+      this.levels(b);
+      this.levels(id===3?hero:foe);
+      this.check(id);
+    }
+  }
+  return {Encounter,hz,U,full,split};
+})();
+if (typeof module!=='undefined') module.exports=Fluid;

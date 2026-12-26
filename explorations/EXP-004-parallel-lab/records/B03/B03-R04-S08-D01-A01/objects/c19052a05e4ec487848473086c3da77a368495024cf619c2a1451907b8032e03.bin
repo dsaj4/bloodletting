@@ -1,0 +1,492 @@
+(function (root) {
+  "use strict";
+
+  const G = root.RoomGL, Set = root.AlchemySet, Props = root.AlchemyProps;
+  const { M, PI, TAU, box, bar, slab, piece, gem, transform, pigment, triangle, quad, chamfer, arc, add } = G;
+  const { DEFS } = Props;
+  const { POSITION, GRID_BASE, CELL, CANDLES, halo, noise } = Set;
+  const { isFull } = root.BattleLogic;
+  const clamp = (value, a = 0, b = 1) => Math.min(b,Math.max(a,value));
+  const approach = (old, value, dt, rate) => value + (old-value)*Math.exp(-dt*rate);
+
+  function cupAt(key) {
+    const d=DEFS[key];
+    return [d.x,d.y+d.height*.52,d.z+.25];
+  }
+
+  function heartAt(who) {
+    const [x,,z]=POSITION[who];
+    return [x,5.714,z+.40];
+  }
+
+  function droplet(out, position, scale, tone, alpha=1, stretch=1) {
+    const [x,y,z]=position;
+    out.push(piece(gem,transform(x,y,z,scale,scale*stretch,scale),tone,M.ember,alpha));
+  }
+
+  function cubic(points, t) {
+    const [a,b,c,d]=points;
+    const z=1-t;
+    return a.map((v,i)=>v*z*z*z + 3*b[i]*z*z*t + 3*c[i]*z*t*t + d[i]*t*t*t);
+  }
+
+  function litPath(out, points, thickness, tone, alpha=1) {
+    for(let i=1;i<points.length;i++) {
+      out.push(bar(points[i-1],points[i],thickness,thickness,tone,M.ember,alpha));
+    }
+  }
+
+  function endAtSurface(points, level) {
+    if (level === null || level <= points[points.length-1][1]) return points;
+    const exposed=[];
+    for(let i=0;i<points.length;i++) {
+      const current=points[i];
+      if(current[1]>level) {
+        exposed.push(current);
+        continue;
+      }
+      if (exposed.length) {
+        const previous=points[i-1];
+        const f=(previous[1]-level)/(previous[1]-current[1]);
+        exposed.push(G.lerp3(previous,current,f));
+      }
+      break;
+    }
+    return exposed;
+  }
+
+  function stream(opaque, lighting, points, width, time, phase, cutAge, surface=null) {
+    points=endAtSurface(points,surface);
+    if(points.length<2) return;
+    const plen = points.length-1;
+    for(let i=1;i<points.length;i++) {
+      const a=points[i-1], b=points[i];
+      const surge = .86+.15*Math.sin(time*10 - i*1.84 + phase);
+      const w=width*surge;
+      opaque.push(bar(a,b,w,w,"8b204b",M.blood));
+      const m=.26+.2*Math.sin(time*6+phase+i*.92);
+      const ax=[a[0]-.012,a[1],a[2]+w*.44], bx=[b[0]-.012,b[1],b[2]+w*.44];
+      lighting.push(bar(ax,G.lerp3(ax,bx,.70+m*.30),w*.34,w*.28,"f16c78",M.ember,.81));
+    }
+    const beads=width>.051? 5 : 4;
+    for(let j=0;j<beads;j++) {
+      const f=((time*.78 + j/beads + phase*1.67)%1+1)%1*plen;
+      const i=Math.floor(f);
+      const p=G.lerp3(points[i],points[i+1],f-i);
+      p[2]+=.023;
+      const visible = cutAge === null || cutAge < .12;
+      if (visible) droplet(lighting,p,width*(.75+.29*Math.sin(phase+j)),"f69888",.82,1.42);
+    }
+  }
+
+  function liquid(out, x, z, y0, y1, w, d, corner, tone, alpha, age, lean=0, amount=1) {
+    if (y1-y0 < .001) return;
+    const side=[], front=[], top=[], lip=[];
+    const layers=chamfer(w,d,corner);
+    const wave = (u,v)=>Math.sin(u*15+v*13-age*5.2)*Math.min(.009,(y1-y0)*.07) + u*lean;
+    const base = layers.map(([u,v])=>[x+u*.95,y0,z+v*.97]);
+    const crest = layers.map(([u,v])=>[x+u,y1+wave(u,v),z+v]);
+    const middle = [x,y1+wave(0,0)*.37,z];
+    for(let i=0;i<layers.length;i++) {
+      const j=(i+1)%layers.length;
+      quad(i<1||i>5?side:front,base[i],base[j],crest[j],crest[i]);
+      triangle(top,middle,crest[i],crest[j]);
+      if(i<6 && i>=1) {
+        lip.push(bar(crest[i],crest[j],amount>.7?.018:.012,.011,
+          amount>.7?"f16f83":"cf5e7c",M.ember,alpha*.75));
+      }
+    }
+    out.push(slab(side,0,0,0,tone,amount>.7?M.blood:M.water,alpha));
+    out.push(slab(front,0,0,0,tone,amount>.7?M.blood:M.water,alpha*(amount>.7?.55:.93)));
+    out.push(slab(top,0,0,0,tone,M.blood,alpha+.048,.36));
+    out.push(...lip);
+  }
+
+  function cupLiquid(out,key,volume,age,jolt,immersed) {
+    const def=DEFS[key];
+    const pct=clamp(volume/(key==="maul"?8:4));
+    const y0=def.y+.071, top=def.y+def.height-.053;
+    const w=def.w*(.743+.165*pct);
+    const d=def.d*(.774+.108*pct);
+    const tone=immersed ? G.lerp3(pigment(def.hue),pigment("ff856b"),.30) : def.hue;
+    liquid(out,def.x,def.z,y0,y0+(top-y0)*pct,w,d,.063,tone,.72,age,jolt,1);
+  }
+
+  function poolLiquid(out,reflections,who,volume,age,jolt) {
+    const [x,,z]=POSITION[who];
+    liquid(out,x,z,GRID_BASE+.002,GRID_BASE+volume*CELL/10,1.81,.679,.178,"70284e",.63,age,jolt,.18);
+    if (volume>1) {
+      const shine=clamp(volume/14,.055,.43);
+      reflections.push(halo(x,.031,z+1.18,4.9,2.91,"bb4a66",shine,true));
+      const waterY=GRID_BASE + volume*CELL/10;
+      for (const side of [-1,1]) {
+        const ox=x+side*1.80;
+        const p=[ox,waterY+.012,z+.51];
+        const q=[ox+side*.04,waterY+.012,z+.694];
+        out.push(bar(p,q,.021,.021,"e7808a",M.ember,.58));
+      }
+      for(let i=0;i<8;i++) {
+        const px = x + (noise(i + (who==="enemy"?13:29))-.5) * 3.30;
+        const pz = z + (noise(i*2+17)-.5) * 1.13;
+        const y = GRID_BASE + volume*CELL/10 + .014;
+        const sparkle=.2+.25*Math.sin(age*5.60+i*2.4);
+        out.push(box(px,y,pz,.047+(i%3)*.015,.010,.012,"f18f8a",M.ember,Math.max(0,sparkle)));
+      }
+    }
+  }
+
+  function glassLighting(out, key, cup, time, highlighted, warned, protect, spent) {
+    if(!isFull(cup)&&!cup.submerged&&!highlighted&&protect<=0&&spent<=0) return;
+    const d=DEFS[key], z=d.z+d.d*.96;
+    const ready=isFull(cup);
+    const wave=.5+.5*Math.sin(time*(warned?19:key==="bell"?13:5.6));
+    const quantity=warned?.93: highlighted?.94:ready?.67+wave*.22:.42;
+    const tone=warned?"ff9574": protect>0&&!ready?"b486d5": d.glow;
+    const extra=ready?.095:.074;
+    const y=d.top+.010;
+    out.push(halo(d.x,d.y+d.height*.56,d.z-.285,1.55,key==="maul"?1.90:1.06,tone,quantity*.31));
+    if(ready || highlighted || spent>0 || protect>0) {
+      Set.ringOutline(out,d.x,d.z,y,d.w+.017,d.d+.013,.063,ready?.027:.019,tone,M.ember,quantity);
+      for(const direction of [-1,1]) {
+        const x=d.x+direction*(d.w+extra);
+        const inner=x-direction*.098;
+        const bot=d.y+.034;
+        litPath(out,[[x,bot+.117,z],[x,bot,z],[inner,bot,z]],.020,tone,quantity*.76);
+        litPath(out,[[x,y-.119,z],[x,y+.021,z],[inner,y+.021,z]],.021,tone,quantity*.86);
+      }
+    }
+    if(cup.submerged) {
+      const p=clamp(cup.volume/cup.capacity);
+      const width=d.w*(p*2-.94);
+      const a = [d.x-d.w*.94,d.y+.023,z+.045];
+      out.push(bar(a,[d.x+width,a[1],a[2]],.023,.015,"ffd48d",M.ember,.92));
+      if(p<1) {
+        for(let i=0;i<3;i++) {
+          const f=(time*(.86+i*.13)+i*.361)%1;
+          const xy=[d.x + (i-1)*.12,d.y-.15+f*.33,d.z+d.d+.02];
+          droplet(out,xy,.030,"ffc78d",.82,1.1);
+        }
+      }
+    }
+  }
+
+  function warningRing(out, state, age) {
+    const d=DEFS.maul;
+    if(state.warnUntil===null) return;
+    const fraction=clamp((state.warnUntil-state.time)/1.5);
+    const a=age*2.4;
+    const ring=Array.from({length:16},(_,i)=>{
+      const r=a-i*TAU/16;
+      return [d.x+Math.cos(r)*.533,d.top+.087+Math.sin(r)*.101,d.z+.020+Math.sin(r)*.313];
+    });
+    for(let i=0;i<ring.length;i++) {
+      const strength=i/16<fraction? .87 : .25;
+      const start=ring[i], end=G.lerp3(start,ring[(i+1)%ring.length],.69);
+      litPath(out,[start,end],strength>.6?.024:.016,strength>.6?"ffc68d":"bc554f",strength);
+    }
+    for(let i=0;i<5;i++) {
+      const f=(age*(1.34+(i%3)*.07)+i*.213)%1;
+      const dy=f*.48+.084;
+      const a=(i+age*.12)*TAU/5;
+      const p=[d.x+.40*Math.cos(a),d.top+dy,d.z+.28*Math.sin(a)];
+      droplet(out,p,.021+(1-f)*.021,i===0?"ffe1aa":"f78b64",(1-f)*.84,1.38);
+    }
+  }
+
+  function shieldLight(out, state, age, hit) {
+    if(state.player.shield <= 0 && hit <= .035) return;
+    const [x,y,z] = heartAt("player");
+    const fraction=clamp((state.player.shieldUntil-state.time)/3);
+    const opacity=state.player.shield>0?.62+hit*.32:hit*.77;
+    const points=arc(x,y,z+.043,1.104,PI*.31,PI*.31+TAU*fraction,Math.max(3,Math.ceil(fraction*28)));
+    litPath(out,points,.024+hit*.013,"ffdcaa",opacity);
+    for (let i=0;i<8;i++) {
+      const a=(age*.29+i*TAU/8)%TAU;
+      const p=[x+Math.cos(a)*1.10,y+Math.sin(a)*1.10,z+.101];
+      if (i/8>fraction||opacity<.10) continue;
+      droplet(out,p,.062,"fbe3bf",opacity);
+    }
+    if(state.player.shield>0) {
+      const skin = [];
+      const p=[x,y,z+.39];
+      for(let i=1;i<points.length;i++) {
+        triangle(skin,p,points[i-1],points[i]);
+      }
+      out.push(slab(skin,0,0,0,"f6c1ae",M.glass,.084+hit*.13));
+      out.push(halo(x,y,z+.51,2.74,2.64,"ffba89",.10+hit*.24));
+    }
+  }
+
+  function fire(opaques, auras, time) {
+    for (const c of CANDLES) {
+      const grain=noise(c.seed);
+      const y=c.y+.112, x=c.x, z=c.z;
+      const pulse=.90+Math.sin(time*11.0+c.seed)*.085+Math.sin(time*6.8+grain*3)*.066;
+      const curl=.016*Math.sin(time*10+grain);
+      const tall=.285*pulse*(c.width/.24)**.67;
+      const pose=transform(x+curl,y,z,.151*pulse,tall,.087,0,.08,-.07-curl*9);
+      opaques.push(piece(gem,pose,"ff8f48",M.ember));
+      opaques.push(piece(gem,transform(x+curl*.6,y-.028,z+.035,.079*pulse,tall*.69,.060,0,0,-.06-curl*7),
+        "ffe096",M.ember));
+      opaques.push(piece(gem,transform(x,y-.050,z+.059,.047,tall*.40,.044,0,0,-.08),"fff1b2",M.ember));
+      auras.push(halo(x,y,z-.112,1.50*pulse,1.76*pulse,"f28d5a",.41));
+      auras.push(halo(x,y,z+.080,.673,.84,"ff9549",.17));
+      const f=(time*.74+grain)%1;
+      droplet(auras,[x+curl*f*3,y+f*.81,z],.018,"e69a62",(1-f)*.60,1.32);
+    }
+  }
+
+  function drawPulse(out, event, age, from, to, color, type) {
+    const progress=clamp(age/.30);
+    const points=type==="bell"
+      ? [from,[from[0]+1.20,from[1]+1.17,1.11],[to[0]-1.06,to[1]-.93,1.2],to]
+      : [from,[from[0]+(to[0]-from[0])*.31,6.91,1.20],[to[0]-(to[0]-from[0])*.25,7.09,1.26],to];
+    for(let j=1;j<=12;j++) {
+      const f=progress-(j-1)*.035;
+      if(f<=0||f>1) continue;
+      const tail=clamp(f-.039);
+      const a=cubic(points,tail),b=cubic(points,f);
+      if (type==="bell") {
+        a[1]+=Math.sin(tail*41-event.time*5)*.118;
+        b[1]+=Math.sin(f*41-event.time*5)*.118;
+      }
+      const opacity=clamp(1-j*.055)*clamp((.48-age)/.19);
+      const width=(type==="maul"?.143:type==="bell"?.092:.078)*(1-j*.048);
+      out.push(bar(a,b,width,width*.53,color,M.ember,opacity*.83));
+      out.push(bar(a,b,width*.37,width*.32,type==="bell"?"f4c3fb":"ffb382",M.ember,opacity));
+    }
+  }
+
+  function ringBurst(out, center, r, opacity, tone, stepCount=16) {
+    const [x,y,z]=center;
+    const points=arc(x,y,z,r,0,TAU,stepCount);
+    for(let i=1;i<points.length;i++) {
+      litPath(out,[points[i-1],G.lerp3(points[i-1],points[i],.55)],.021,tone,opacity);
+    }
+  }
+
+  function falling(out,event,from,age) {
+    const [x,y,z] = from;
+    if(age<0||age>.69) return;
+    const spent=event.submerged;
+    const amp=event.volume===8?.25:.16;
+    for(let i=0;i<13;i++) {
+      const f=(age-i*.018)*(spent?2.8:3.96);
+      if(f<0||f>1) continue;
+      const j=i*37+event.time;
+      const px=x+(noise(j)-.5)*(amp+.26*f);
+      const py=spent ? y+f*.31 : Math.max(.68,y+.087-f*f*(y-.65));
+      const pz=z+(noise(3+j)-.52)*(.23+.15*f);
+      droplet(out,[px,py,pz],.039+noise(j+7)*.043,spent?"e49bc0":i%3?"d34e68":"ed9087",
+        .92-.37*f,spent? .99:1+f*1.62);
+    }
+  }
+
+  class Scene {
+    constructor(canvas) {
+      this.render = new G.Renderer(canvas);
+      const set = Set.sceneSet();
+      Props.vessels(set.solid,set.far,set.near);
+      Props.heartFixtures(set.solid,set.near);
+      for (const [key,pieces] of Object.entries(set)) this[key] = this.render.bake(pieces);
+      this.reset();
+    }
+
+    reset() {
+      this.events=[];
+      this.levels={ ward:0,blade:0,bell:0,maul:0,player:0,enemy:0 };
+      this.age=null;
+    }
+
+    record(event,age) {
+      this.events.push({...event,age});
+    }
+
+    eventAge(k,time) {
+      for(let i=this.events.length-1;i>=0;i--) {
+        if(this.events[i].kind===k) return time-this.events[i].age;
+      }
+      return 99;
+    }
+
+    layouts() {
+      const targets={};
+      for(const [key,def] of Object.entries(DEFS)) {
+        const at=cupAt(key);
+        targets[key]={
+          center:this.render.project(at),
+          width:key==="maul"?91:86, height:Math.round(def.height*85+16)
+        };
+      }
+      return {
+        targets,
+        playerVital:this.render.project(heartAt("player"))[0],
+        enemyVital:this.render.project(heartAt("enemy"))[0],
+        playerPool:this.render.project([-3.44,.248,1.059]),
+        enemyPool:this.render.project([3.44,.248,.809])
+      };
+    }
+
+    draw(state,age,begun,highlighted) {
+      const dt=this.age===null ? .10 : clamp(age-this.age,0,3);
+      this.age=age;
+      this.events=this.events.filter(e=>age-e.age<4.0);
+      const cups={...state.player.cups,...state.enemy.cups};
+      const maulTime=this.eventAge("maul",age);
+      const wardTime=this.eventAge("ward",age);
+      const warnTime=this.eventAge("warning",age);
+      const quakeTime=this.eventAge("bell",age);
+      const bladeTime=this.eventAge("blade",age);
+      const warn=begun&&!state.result&&state.warnUntil!==null;
+      const protect=Math.max(0,state.protectUntil-state.time);
+      const shieldFlash=this.events.some(e=>e.kind==="maul"&&age-e.age<.43&&e.blocked>0)?Math.exp(-maulTime*7):0;
+      const wobble=Math.exp(-quakeTime*6)*Math.sin(quakeTime*32);
+      for(const [k,c] of Object.entries(cups)) {
+        this.levels[k]=approach(this.levels[k],c.volume,dt,c.volume<this.levels[k]?48:29);
+      }
+      for(const key of ["player","enemy"]) {
+        this.levels[key]=approach(this.levels[key],state[key].pool,dt,31);
+      }
+
+      const sparkA=cupAt("ward"), sparkB=cupAt("maul");
+      const viewDrift=.16*Math.sin(age*.39);
+      const eye=[2.82+viewDrift,5.64+.042*Math.sin(age*.62),18.82];
+      const pulse=[.90+.11*Math.sin(age*8.8)+.071*Math.sin(age*15.11),.89+.12*Math.sin(age*8.22+.94)+.063*Math.sin(age*13.2)];
+      this.render.start(eye,[0,2.87,0],18.19,age,[-6.91,2.15,1.02],[6.86,1.96,.38],pulse,
+        [sparkA,sparkB,[clamp((state.player.shield>0?.9:0)+(isFull(cups.ward)?.56:0)),
+          warn?.75+.24*Math.sin(age*17):protect>0?.29:0]]);
+
+      const solids=[], neon=[], liquidParts=[], foreground=[], candleAura=[], ambience=[];
+      fire(solids,candleAura,age);
+      Props.heart(solids,POSITION.player[0],POSITION.player[2],state.player.heart,age,
+        Math.exp(-maulTime*8)*.85,begun&&!state.result&&state.player.heart>0);
+      Props.heart(solids,POSITION.enemy[0],POSITION.enemy[2],state.enemy.heart,age+.244,
+        Math.exp(-Math.min(bladeTime,quakeTime)*8)*.75,begun&&!state.result&&state.enemy.heart>0);
+      for(const [key,cup] of Object.entries(cups)) {
+        const hot=key==="maul"? clamp((warn?.47:0)+Math.abs(wobble)*1.18) : isFull(cup)?.32:0;
+        Props.objectSymbols(solids,key,age,hot);
+        cupLiquid(liquidParts,key,this.levels[key],age,key==="maul"?wobble*.150:0,cup.submerged);
+        glassLighting(neon,key,cup,age,highlighted===key,key==="maul"&&warn,key==="maul"?protect:0,
+          Math.exp(-this.eventAge(key,age)*10)>.12?1:0);
+      }
+      const playerRock = Math.sin(wardTime*16)*Math.exp(-wardTime*5)*.026;
+      const enemyRock = wobble*.062+Math.sin(maulTime*19)*Math.exp(-maulTime*7)*.024;
+      poolLiquid(liquidParts,ambience,"player",this.levels.player,age,playerRock);
+      poolLiquid(liquidParts,ambience,"enemy",this.levels.enemy,age,enemyRock);
+
+      if (begun&&!state.result) this.flows(state,solids,neon,age,wardTime);
+      if (warn) {
+        warningRing(neon,state,age);
+        const t=clamp((state.warnUntil-state.time)/1.5);
+        const j=.10+.16*(1-t)+.04*Math.sin(age*13);
+        const p=cupAt("maul");
+        ambience.push(halo(p[0],p[1]+.20,p[2]-.42,2.84,2.84,"d76258",j));
+        if(warnTime<.27) ringBurst(neon,[p[0],p[1]+.41,p[2]+.06],.44+warnTime*.79,.71-warnTime*2.3,"ffc28a",14);
+      }
+      shieldLight(foreground,state,age,shieldFlash);
+      this.effects(age,foreground,neon);
+      this.drawDust(age,foreground);
+
+      this.render.draw(this.solid);
+      this.render.drawPieces(solids);
+      this.render.draw(this.aura,true);
+      this.render.drawPieces(ambience,true);
+      this.render.draw(this.far,true);
+      this.render.drawPieces(liquidParts,true);
+      this.render.drawPieces(neon,true);
+      this.render.draw(this.near,true);
+      this.render.draw(this.edge,true);
+      this.render.drawPieces(candleAura,true);
+      this.render.drawPieces(foreground,true);
+      return this.layouts();
+    }
+
+    flows(state, opaque, neon, age, wardTime) {
+      const paths=state.flows;
+      const ward=DEFS.ward, maul=DEFS.maul;
+      const playerY=GRID_BASE+.015+this.levels.player*CELL/10;
+      const enemyY=GRID_BASE+.015+this.levels.enemy*CELL/10;
+      const upperP=[ward.x,4.752,ward.z-.045], upperE=[maul.x,4.752,maul.z-.045];
+      stream(opaque,neon,[upperP,[ward.x,4.17,ward.z-.012],
+        [ward.x,paths.playerCenterToPool?GRID_BASE:ward.top-.067,ward.z]],.078,age,0,null,playerY);
+      stream(opaque,neon,[upperE,[maul.x,4.08,maul.z-.020],
+        [maul.x,paths.enemyCenterToPool?GRID_BASE:maul.top-.061,maul.z]],.078,age,.47,null,enemyY);
+      for (const [i,key] of ["blade","bell"].entries()) {
+        const sign=i===0?-1:1, d=DEFS[key];
+        if(paths.playerSplit) {
+          stream(opaque,neon,[[ward.x+sign*.366,ward.top-.085,ward.z+.066],
+            [ward.x+sign*.598,ward.top-.145,ward.z+.092],[d.x,ward.top-.340,d.z+.112],
+            [d.x,state.player.cups[key].submerged?GRID_BASE:d.top-.047,d.z+.134]],
+            .052,age,i*.48+.18,null,playerY);
+        } else if(wardTime<.26) {
+          const f=clamp(wardTime/.26);
+          const top=ward.top-.085-(ward.top-d.top)*f;
+          const point=[d.x,top,d.z+.12];
+          const tail=[d.x,Math.max(d.top-.047,top-.26),d.z+.13];
+          if(point[1]>tail[1]+.02) stream(opaque,neon,[point,tail],.045*(1-f*.68),age,i*.38,wardTime);
+        }
+        if(paths.playerSplit && paths[key+"ToPool"] && !state.player.cups[key].submerged) {
+          for(const j of [-1,1]) {
+            const x=d.x+j*CELL, y=d.top;
+            stream(opaque,neon,[[d.x+j*.28,y-.081,d.z+.09],[x,y-.24,d.z+.105],[x,GRID_BASE,d.z+.165]],
+              .032,age,i*.98+j*.71,null,playerY);
+          }
+        }
+        if(paths.enemySplit) {
+          stream(opaque,neon,[[maul.x+sign*.31,maul.top-.057,maul.z+.125],
+            [maul.x+sign*.60,maul.top-.179,maul.z+.111],[maul.x+sign*CELL,maul.top-.315,maul.z+.14],
+            [maul.x+sign*CELL,GRID_BASE,maul.z+.155]],.053,age,i*.39 + .65,null,enemyY);
+        }
+      }
+    }
+
+    effects(age, front, near) {
+      for(const e of this.events) {
+        const t=age-e.age;
+        if(t<0||t>1.2) continue;
+        if(["ward","blade","bell","maul"].includes(e.kind)) {
+          const source=cupAt(e.kind);
+          falling(near,e,source,t);
+          if(e.kind==="bell") {
+            const target=cupAt("maul");
+            drawPulse(front,e,t,source,target,"ae64d4","bell");
+            if(e.spill>0) {
+              const k=t-.14;
+              if(k>.0) falling(near,{volume:e.spill,submerged:false,time:e.time+.18},target,k);
+              if(k>.0&&k<.35) ringBurst(front,add(target,[0,.12,.31]),.27+k*1.72,clamp(1-k*3.1),"e1a1f7");
+            }
+          }
+          if(e.kind==="blade"||e.kind==="maul") {
+            const target=heartAt(e.kind==="blade"?"enemy":"player");
+            const color=e.kind==="blade"?"ea5368":"df594d";
+            drawPulse(front,e,t,source,target,color,e.kind);
+            const k=t-.21;
+            if(k>0&&k<.53) ringBurst(front,add(target,[0,.034,.072]),.26+k*1.54,clamp(1-k*2.25),
+              e.blocked?"ffdea2":"fb9a83",e.kind==="maul"?17:12);
+          }
+          if(e.kind==="ward"&&t<.44) {
+            const target=heartAt("player");
+            const a=clamp(t/.25);
+            ringBurst(front,add(target,[0,0,.08]),.76+a*.56,clamp(1.1-t*2.7),"fff0b4",18);
+          }
+        }
+        if(e.kind==="knock"&&t<.25) {
+          ringBurst(front,cupAt(e.key),.125+t*.36,clamp(.48-t*1.63),"c3a2b4",8);
+        }
+      }
+    }
+
+    drawDust(t,out) {
+      for(let i=0;i<28;i++) {
+        const a=noise(i+4), b=noise(49+i), c=noise(205+i);
+        const x=(a-.50)*17.1+Math.sin(t*(.14+b*.53)+b*TAU)*.24;
+        const y=(c*7.0+t*(.10+.07*a))%6.9;
+        const z=(b-.48)*4.0;
+        const opacity=.12+.18*Math.sin(t*2+i);
+        if(opacity>.04) droplet(out,[x,y-.10,z],i%6===0?.033:.020,b>.51?"e5a484":"b693c9",opacity);
+      }
+    }
+  }
+
+  root.AlchemyScene = Scene;
+})(globalThis);

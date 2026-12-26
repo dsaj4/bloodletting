@@ -1,0 +1,246 @@
+#pragma once
+// Dynamic 3D liquid. A finite-width sheet has two travelling gravity waves,
+// an impulse at the inlet and a decaying splash. Each vertex has its own
+// height and normal. Volume remains governed by the battle state.
+float level(const Game& g,int k){return BOT-(STEP*.1f/L)*g.pool[k];}
+void basin(int x,float bottom,float width,float size,float amount,bool pool,float impact,float tilt=0){
+    if(amount<=.001f)return;
+    float height=amount*size;
+    float flat=bottom-height;
+    float d=pool?10:5;
+    float z0=pool?-11:-1;
+    float amp=smaller(height*.35f,pool?.67f:1.03f);
+    float t=tm+x*.36f;
+    auto wave=[&](float a,float b){
+        float rx=a/width;
+        float waveA=.49f*sinf(a*.235f-t*4.9f+b*.22f);
+        float waveB=.42f*sinf(a*.535f+t*6.8f-b*.19f);
+        float entry=sinf(t*24.f-absf(a)*.73f)*sq(sat(1-absf(rx)*1.3f));
+        float hit=impact*(1.94f*sinf(absf(a)*.38f-t*16.f)+2.13f*rx);
+        float capillary=-.96f*sq(sq(rx));
+        return flat+amp*(waveA+waveB+entry*.76f+capillary+hit)+tilt*rx;
+    };
+    int n=pool?62:19;
+    Vertex prev[64],now[64];
+    for(int j=0;j<=5;++j){
+        float b=mix(-d,d,j*.2f);
+        float w=width*(pool?1.f:sqrtf(1-sq(.81f*b/d)));
+        for(int i=0;i<=n;++i){
+            float a=mix(-w,w,i/float(n));
+            float y=wave(a,b);
+            V p{x+a,y,z0+b};
+            V normal=unit({(wave(a+1,b)-wave(a-1,b))*.5f,-1.f,(wave(a,b+1)-wave(a,b-1))*.5f});
+            now[i]={p,normal};
+            if(j&&i)quad(prev[i-1],prev[i],now[i],now[i-1],pool?WATER:BLOOD);
+            if(j==5&&i){
+                V q=now[i-1].p;
+                V r=q,s=p;r.y=s.y=bottom;
+                V face=unit({a*.52f/width,.05f,1});
+                V bright=face+V{-.24f,-.3f,0};
+                quad({q,bright},{p,bright},{s,face},{r,face},pool?POOL:WATER);
+            }
+            if(j&&(i==0||i==n)){
+                V q=prev[i].p,r=q,s=p;r.y=s.y=bottom;
+                plane(q,p,s,r,{a/width,0,.63f},pool?POOL:WATER);
+            }
+        }
+        memcpy(prev,now,(n+1)*sizeof(Vertex));
+    }
+    for(int i=1;i<=n;++i){
+        V a=now[i-1].p,b=now[i].p;
+        int y=ir(projectY(a)),v=ir(projectY(b));
+        stroke(ir(a.x),y,ir(b.x),v,pool?0xff6758:0xff8e66,pool?151:215);
+        if(i%8<=3)stroke(ir(a.x),y+1,ir(b.x),v+1,0xff9378,pool?72:111);
+    }
+    for(int i=0;i<(pool?24:6);++i){
+        float x0=(noise(x+70,i)-.5f)*1.85f*width;
+        float f=frac(t*.66f+noise(x+17,i));
+        int y=int(bottom-f*height);
+        int u=ir(x+x0+1.21f*sinf(t*6+i));
+        if(height>4&&y>=flat+1&&y<bottom-1){
+            fade(u,y,0xff8656,pool?66:130);
+            if(!(i%5))fade(u+1,y,0xff8656,40);
+        }
+    }
+}
+void splashes(float x,float y,int seed,float strength,int count=8){
+    for(int j=0;j<count;++j){
+        int sign=(j%2)?1:-1;
+        float f=frac((tm*(2.5f+noise(seed,j)))+noise(seed*7,j));
+        float l=5+noise(seed*4,j)*9;
+        float h=(5.f+noise(seed*3,j)*6)*strength;
+        float dx=f*l*sign*strength;
+        float dy=-4*f*(1-f)*h;
+        int u=ir(x+dx),v=ir(y+dy);
+        if(f<.83f){
+            put(u,v,0xfc453b);
+            if(j%2){put(u,v+1,0xb00d2b);if(f<.54f)put(u,v-1,0xff9461);}
+        }
+    }
+}
+void spout(float x,float y,float targetX,float targetY,float radius,int seed,float flow=1.f){
+    if(targetY<y+1.f)return;
+    float angle=seed*7.2f;
+    bool branch=absf(x-targetX)>1;
+    int pieces=branch?29:16;
+    float startDrop=y+(branch?10:0);
+    float fall=bigger(targetY-startDrop,1.f);
+    auto curve=[&](float u){
+        float motion=tm*13.f;
+        float f=branch?sat((u-.36f)/.64f):u;
+        float drift=.52f*sinf(4*f-motion+angle)+.22f*sinf(17*f-motion*.87f);
+        if(branch && u<.36f){
+            float t=u/.36f;
+            float s=targetX>x?1.f:-1.f;
+            return cubic({x,y,4},{x+s*10,y-5.2f+drift,3},{targetX,y-4.3f,2},{targetX,startDrop,2},t);
+        }
+        return V{targetX+drift*f,startDrop+fall*(.48f*f+.52f*f*f),2};
+    };
+    auto width=[&](float u){
+        float pulse=phase(20*u-tm*22+angle);
+        float base=1.f-.26f*u+.18f*pulse+.16f*phase(33*u-tm*18);
+        return radius*(base+.62f*sq(sat((u-.914f)*11.f))) *flow;
+    };
+    sweep(curve,width,pieces,BLOOD,9);
+    for(int i=0;i<8;++i){
+        float f=frac(i*.131f+tm*.98f+angle);
+        V a=curve(f),b=curve(smaller(1.f,f+.034f));
+        float t=-width(f)*.32f;
+        if(f>.014f)stroke(ir(a.x+t),ir(projectY(a)),ir(b.x+t),ir(projectY(b)),i%3?0xff8357:0xffbec0,171);
+    }
+    glow(targetX,targetY,7,6,0xff342a,.47f);
+    splashes(targetX,targetY,seed,radius*.33f*flow,radius>1.5f?7:4);
+}
+void spillCurtain(float x,float y,float target,float age,float strength){
+    if(age>=.52f||target<y+2)return;
+    float t=sat(age/.52f),span=target-y;
+    int seed=ir(x+y);
+    auto flight=[&](float local,float drift)->V{
+        float u=sat(local);
+        return {x+u*drift+sinf(u*6.f+seed)*2.f,y+u*u*span,5.f};
+    };
+    // The pour breaks up into a contracting neck, a heavy head and beads.
+    float head=sat(t*1.43f),tail=sat((t-.22f)*1.5f);
+    float sway=(noise(seed)-.5f)*8.f;
+    if(head>tail+.005f){
+        auto path=[&](float u){return flight(mix(tail,head,u),sway);};
+        auto radius=[&](float u){
+            float neck=.22f+1.45f*sinf(PI*u)+1.77f*sq(sat((u-.47f)*2.3f));
+            return strength*(neck+1.3f*phase(13*u+tm*16)+.94f*phase(19*u-seed))*sat((head-tail)*6);
+        };
+        sweep(path,radius,13,BLOOD,9);
+        egg(path(1),{radius(1),radius(1)*1.35f,radius(1)},BLOOD,0,10,6);
+    }
+    for(int i=0;i<15;++i){
+        float delay=noise(i,seed)*.33f;
+        float f=(t-delay)*(1.41f+.18f*noise(i+3,seed));
+        if(f<=0||f>1)continue;
+        float drift=(noise(i+18,seed)-.5f)*30;
+        V p=flight(f,drift);
+        float r=(.38f+1.06f*noise(i+9,seed))*strength;
+        p.x+=drift*.24f;
+        egg(p,{r,r*(1.1f+1.7f*f),r},BLOOD,-drift*.008f,7,4);
+        if(!(i%3))put(ir(p.x),ir(projectY(p)-r),0xffac67);
+    }
+    if(head>.93f)splashes(x+sway,target,11,1.5f*strength,18);
+}
+void hydraulics(const Game& g){
+    capture();
+    for(int k=0;k<2;++k){
+        float a=g.age(k?SLAM:PARRY),b=g.age(k?SPILL:CUT);
+        float r=smaller(a,b);if(!k)r=smaller(r,g.age(RING));
+        float hit=sat(1-r*1.69f);
+        basin(CX[k],BOT,80.7f,155.f,float(g.pool[k])/maxPool,true,hit);
+        if(hit>0)glow(CX[k],level(g,k),75,9,0xea3647,.32f*hit);
+    }
+    if(g.phase==DUEL){
+        for(int k=0;k<2;++k){
+            int i=k?MAUL:GUARD,mid=CX[k];
+            float yy=g.sub[i]?level(g,k):112.f;
+            spout(mid,65,mid,yy,3.08f,9+k);
+            if(g.sub[i]||!g.full(i))continue;
+            for(int s:SIGNS){
+                int j=s<0?BLADE:BELL;
+                float target=(k||g.sub[j])?level(g,k):173.f;
+                spout(mid+11*s,113.f,mid+STEP*s,target,2.06f,13+s+7*k);
+                if(!k&&!g.sub[j]&&g.full(j)){
+                    for(int d:SIGNS){
+                        int u=mid+STEP*s;
+                        spout(u+11*d,175.f,u+STEP*d,level(g,k),1.15f,2+j+d);
+                    }
+                }
+            }
+        }
+    }
+    for(int i=0;i<4;++i){
+        float age=g.age(Event(i)),y=level(g,i==MAUL);
+        if(g.sub[i])continue;
+        if(age<.52f)spillCurtain(X[i],Y[i]+(i==MAUL?25:11),y,age,i==MAUL?1.32f:1.f);
+    }
+    float age=g.age(SPILL);
+    if(age<.53f){
+        for(int s:SIGNS)spillCurtain(X[3]+s*16,133,level(g,1),age,.8f);
+    }
+}
+void shieldMedallion(V origin,bool ready){
+    auto p=[&](float x,float y,float z){return origin+V{x,y,z};};
+    V path[]={p(0,-8,0),p(7,-5,0),p(6,2,0),p(4,5,0),p(0,8,0),p(-4,5,0),p(-6,2,0),p(-7,-5,0),p(0,-8,0)};
+    for(int k=0;k<8;++k){
+        V n=unit({k<4?.62f:-.62f,k%4<2?-.22f:.13f,.74f});
+        tri({path[k],n},{path[k+1],n},{p(0,0,3),n},ready?BLEACHED:STEEL);
+    }
+    for(int k=0;k<8;++k)rod(path[k],path[k+1],1.26f,ready?BLEACHED:IVORY,6);
+    rod(p(0,-6,3),p(0,6,3),1.13f,GOLD);
+    rod(p(-4,-2,3),p(4,-2,3),1.1f,GOLD);
+    jewel(p(0,-2,4),2,2.5f,ready?BLEACHED:TEAL);
+}
+void bladeMedallion(V o,bool full){
+    auto q=[&](float x,float y,float z){return o+V{.79f*x-.61f*y,.61f*x+.79f*y,z};};
+    V l=q(-3,3,2),r=q(3,3,2),t=q(0,-11,1),b=q(0,3,4);
+    V n{-.5f,-.4f,.8f},m{.6f,.1f,.7f};
+    tri({l,n},{b,n},{t,n},full?IVORY:STEEL);
+    tri({r,m},{b,m},{t,m},GARNET);
+    rod(t,r,.74f,IVORY);
+    rod(q(-5,3,3),q(5,3,3),1.23f,GOLD);
+    rod(q(0,3,3),q(0,8.4f,3),1.37f,BRASS);
+    egg(q(0,9,3),{2,2,2},GOLD,0,8,4);jewel(q(0,3,4),1.8f,2.2f,GARNET);
+}
+void bellMedallion(V o,bool ready){
+    o.z-=1;
+    hoop(o+V{0,-6,0},{2,0,0},{0,2,0},.95f,GOLD,10);
+    egg(o+V{0,-2,0},{4.93f,4.2f,4},BRASS,0,12,7);
+    lathe(o+V{0,-3,0},4.6f,6.7f,7,GOLD,14,.65f);
+    egg(o+V{0,5,0},{2.86f,3.05f,2.5f},GOLD,0,9,6);
+    ring(o+V{0,4,0},6.7f,1.31f,IVORY,.71f,16);
+    ring(o+V{0,-1,0},5,.62f,BRASS,.72f,16);
+    jewel(o+V{0,1,5},1.7f,2.2f,ready?VIOLET:GARNET);
+    for(int s:SIGNS){
+        V side=o+V{6.4f*s,-1,0};
+        cord(side,side+V{3.1f*s,-1.4f,0},side+V{4.f*s,-4.6f,0},side+V{2.1f*s,-5,0},1.03f,.4f,BRASS,6,5);
+    }
+}
+void hammer(V o,bool loaded,float shock){
+    float liftHeight=loaded?-3.f-1.5f*phase(tm*17.f):2.6f;
+    auto q=[&](float x,float y,float z){
+        float s=.18f+.12f*shock*sinf(tm*38.f);
+        return o+V{x+y*s,y-x*s+liftHeight,z};
+    };
+    rod(q(0,-9,0),q(0,17,0),2.54f,BRONZE);
+    rod(q(-.65f,-9,3),q(-.65f,17,3),.85f,IVORY);
+    egg(q(0,17,0),{3.83f,3.3f,3.6f},BRASS);
+    for(int i=0;i<4;++i)rod(q(-2,4+i*3,1),q(2,2+i*3,1),1.05f,IRON);
+    rod(q(-8,-8,0),q(8,-8,0),5.2f,IVORY,9);
+    for(int s:SIGNS){
+        V end=q(s*8,-8,0);
+        for(int d:SIGNS)egg(end+V{0,3.5f*d,0},{3.8f,4.1f,4.3f},IVORY,0,9,6);
+        rod(q(6*s,-14,3),q(6*s,-2,3),1.33f,GOLD);
+    }
+    jewel(q(0,-8,4),6.f,8.1f,BRASS);
+    jewel(q(0,-8,7),3.63f,5.64f,loaded?EMBER:GARNET);
+    for(int s:SIGNS){
+        V p=q(7*s,-9,5);
+        egg(p,{1.64f,1.46f,.79f},CLOT,.43f*s,8,5);
+        egg(p+V{.33f*s,.5f,.72f},{.84f,.83f,.69f},loaded?EMBER:GARNET,0,6,4);
+        cord(q(8*s,-3,1),q(12*s,-3,1),q(12*s,0,2),q(13*s,3,1),1.9f,.21f,IVORY,7);
+    }
+}

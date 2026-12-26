@@ -1,0 +1,272 @@
+'use strict';
+
+(() => {
+  const { Mesh, mix, clamp, random, matter, light, curve, TAU, unit, sub, cross } = window.Etch;
+  const { oct, ellipse, plate, walls, sweep, rim, group, paint } = window.Apothecary;
+
+  const parts = {
+    flesh: matter('e64a58','250a1b',1),
+    organShadow: matter('a83e59','271223',1),
+    fleshFiber: light('a12942',.35),
+    fleshCut: light('440e26',.63),
+    fleshShine: light('ed746e',.67),
+    veinLight: matter('f28277','381024',1),
+    artery: matter('b94051','1c1024',1),
+    arteryLight: light('d86365',.72),
+    valve: matter('976e77','211728',1),
+    whiteBone: matter('f4dfbf','34282e'),
+    ribs: matter('c5a884','211525'),
+    purple: matter('a17bba','2c1d3d'),
+    redCore: matter('d35d64','2e0f23'),
+    vesselGlass: matter('b4a6c3','362541',3,.43),
+    glassBand: matter('767083','1c1323'),
+    copperFaint: light('9f735f',.61),
+    shield: light('f0dcbf'),
+    blade: light('ff877d'),
+    bell: light('c4a0ef'),
+    hammer: light('eab076'),
+    veinShadow: matter('6a253f','160c1a',1)
+  };
+
+  const contours = [
+    [-.83,.28,.174,.010,.011],[-.69,.260,.176,.14,.137],[-.52,.20,.139,.32,.247],
+    [-.30,.13,.103,.49,.35],[-.065,.015,.059,.622,.430],[.155,-.039,.025,.670,.457],
+    [.337,-.062,-.01,.664,.428],[.493,-.066,-.054,.552,.332],
+    [.61,-.079,-.051,.410,.257],[.68,-.09,-.045,.248,.164],[.713,-.08,-.051,.052,.053]
+  ];
+
+  function myofiber(t, angle, elevation = 0) {
+    const q = Math.min(contours.length - 1.001, Math.max(0,t * (contours.length-1)));
+    const i = Math.floor(q);
+    const f = q - i;
+    const profile = contours[i].map((b,k) => {
+      const a = contours[Math.max(0,i-1)][k];
+      const c = contours[i+1][k];
+      const d = contours[Math.min(contours.length-1,i+2)][k];
+      return .5*(2*b+(c-a)*f+(2*a-5*b+4*c-d)*f*f+(3*b-a-3*c+d)*f*f*f);
+    });
+    const [y, x, z, rx, rz] = profile;
+    const groove = Math.exp(-Math.pow((angle - .2 - .44*t)/.25,2)) * .12 * Math.sin(t*Math.PI);
+    const warp = 1+.065*Math.sin(3*angle-t*8)+.035*Math.sin(7*angle+t*11)-groove*1.33;
+    const crown = .073*Math.sin(2*angle-1.2)*Math.pow(t,3)*Math.sin(t*Math.PI);
+    return [x+(rx*warp+elevation)*Math.sin(angle),y+crown,z+(rz*warp+elevation)*Math.cos(angle)];
+  }
+
+  function createHeart(renderer) {
+    const mesh = group(renderer);
+    const body = mesh.mesh(parts.flesh);
+    const columns = 48;
+    const rows = 55;
+    const samples = [];
+    for (let i = 0; i <= rows; i++) {
+      const t = i / rows;
+      samples.push(Array.from({ length:columns+1 }, (_, j) => {
+        const angle = j * TAU / columns - Math.PI;
+        const u = sub(myofiber(t,angle+.003),myofiber(t,angle-.003));
+        const v = sub(myofiber(t+.001,angle),myofiber(t-.001,angle));
+        return { p:myofiber(t,angle), n: unit(cross(u,v)) };
+      }));
+    }
+    for (let i = 0; i < rows; i++) {
+      for (let j = 0; j < columns; j++) {
+        const a = samples[i][j];
+        const b = samples[i][j+1];
+        const c = samples[i+1][j+1];
+        const d = samples[i+1][j];
+        body.triangle(a.p,b.p,c.p,null,[a.n,b.n,c.n]);
+        body.triangle(a.p,c.p,d.p,null,[a.n,c.n,d.n]);
+      }
+    }
+
+    const arteries = mesh.mesh(parts.artery);
+    const aorta = [[.18,.34,.235],[.357,.60,.18],[.372,.853,.096],[.23,1.048,.024],[-.041,1.123,-.017],[-.294,1.061,-.044],[-.498,.858,-.023],[-.538,.622,-.067]];
+    arteries.tube(curve(aorta,7),t => .141+.053*Math.sin(t*Math.PI),11);
+    const subclavian = [[.115,.99,.049],[.148,1.185,.077],[.112,1.318,.061],[.151,1.413,.062]];
+    arteries.tube(curve(subclavian,6),t => .083-.036*t,9);
+    arteries.tube(curve([[-.18,1.004,-.037],[-.188,1.180,-.072],[-.277,1.307,-.109],[-.318,1.355,-.091]],6),t => .079-.028*t,9);
+    const pulmonary = [[-.42,.448,.179],[-.467,.652,.182],[-.307,.763,.25],[-.05,.729,.287],[.252,.647,.336],[.454,.711,.296],[.566,.896,.193]];
+    mesh.mesh(parts.valve).tube(curve(pulmonary,7),t => .120-.031*t,11);
+    const returnPipe = [[.454,.279,-.207],[.615,.452,-.191],[.694,.705,-.213],[.648,.931,-.271],[.642,1.075,-.237]];
+    mesh.mesh(parts.organShadow).tube(curve(returnPipe,7),t => .126-.034*t,11);
+
+    const vesselInk = mesh.mesh(parts.arteryLight,'trim',true);
+    vesselInk.polyline(curve(aorta.map(([x,y,z]) => [x-.059,y+.039,z+.163]),7));
+    vesselInk.polyline(curve(pulmonary.map(([x,y,z]) => [x-.039,y+.040,z+.104]),7));
+    vesselInk.polyline(curve(subclavian.map(([x,y,z])=>[x-.043,y,z+.055]),6));
+    for (let i = 0; i < 14; i++) {
+      const s = curve(aorta,9)[i*4+4];
+      vesselInk.line([s[0]-.052,s[1]+.047,s[2]+.155],[s[0]-.006,s[1]+.098,s[2]+.137]);
+    }
+
+    const vein = mesh.mesh(parts.veinLight);
+    const seam = mesh.mesh(parts.veinShadow);
+    const leading = [[.74,.51],[.667,.42],[.582,.42],[.497,.55],[.398,.52],[.26,.46],[.125,.58]];
+    const track = (line, elevation) => curve(line,7).map(([y,angle])=>myofiber(y,angle,elevation));
+    seam.tube(track(leading,.005),t => .041-.032*t,6);
+    vein.tube(track(leading,.046),t => .030-.024*t,7);
+    vein.tube(track([[.65,.44],[.603,-.01],[.544,-.32],[.529,-.73],[.443,-1.01]],.037),t => .022-.018*t,6);
+    vein.tube(track([[.52,.51],[.471,.11],[.429,-.13],[.395,-.45],[.34,-.47]],.021),t => .016-.013*t,6);
+    vein.tube(track([[.57,.47],[.562,.94],[.546,1.25],[.522,1.58]],.028),t => .018-.014*t,6);
+    vein.tube(track([[.42,.52],[.36,.78],[.321,1.07],[.26,1.25]],.025),t => .014-.011*t,6);
+    seam.tube(track([[.82,-.80],[.71,-.74],[.62,-.91],[.51,-1.06],[.403,-.91]],.027),t => .031-.026*t,6);
+
+    const broad = mesh.mesh(parts.fleshCut,'trim',true);
+    const fine = mesh.mesh(parts.fleshFiber,'trim',true);
+    const highlight = mesh.mesh(parts.fleshShine,'trim',true);
+    for (let i = 0; i < 265; i++) {
+      const t = .100 + random(i*13)*.83;
+      const angle = -1.76 + random(i*37+21)*3.49;
+      const d = .028+random(i+70)*.079;
+      const drift = .051+random(i*11+13)*.17;
+      const points = [myofiber(t,angle,.009), myofiber(t+d*.48,angle+drift*.43,.009), myofiber(t+d,angle+drift,.009)];
+      const layer = i % 5 === 0 && angle < .63 ? highlight : i % 3 === 0 || angle > .96 ? broad : fine;
+      layer.polyline(points);
+    }
+    for (let i=0; i<10; i++) {
+      const k = i*.07;
+      broad.polyline(track([[.889-k,-1.26],[.868-k,-1.15],[.826-k,-.99],[.80-k,-.82]],.010));
+    }
+
+    const stalk = [[.236,-.652,.178],[.217,-.797,.17],[.108,-.876,.127],[.004,-.935,.076],[0,-1.025,.045]];
+    arteries.tube(curve(stalk,5),t => .088-.035*t,9);
+    const coupling = [
+      [-1.098,.072,.070],[-1.045,.093,.075],[-1.028,.098,.078],
+      [-.977,.117,.096],[-.943,.111,.09]
+    ].map(([y,rx,rz])=>ellipse(y,rx,rz,13,.006,.05));
+    walls(mesh.mesh(paint.silver),coupling);
+    for (const profile of coupling) rim(mesh.mesh(paint.shine,'trim',true),profile);
+    const crown = mesh.mesh(paint.bronze);
+    for (const [x, y, z] of [[.152,1.384,.062],[-.314,1.335,-.090]]) {
+      const flange = [ellipse(y-.045,.068,.065,10,x,z),ellipse(y+.008,.075,.07,10,x,z),ellipse(y+.045,.063,.064,10,x,z)];
+      plate(crown,flange);
+      rim(mesh.mesh(paint.gold,'trim',true),flange[1]);
+    }
+    return mesh.build();
+  }
+
+  function cupEnvelope(renderer, key) {
+    const shell = group(renderer);
+    const height = key === 'hammer' ? .741 : .338;
+    const width = key === 'hammer' ? .333 : .309;
+    const profile = [
+      [-height,width*.69,.151,.080],[-height+.042,width,.219,.090],
+      [-height+.091,width,.248,.095],[height-.063,width,.248,.090],[height,width*.89,.229,.082]
+    ].map(p=>oct(...p));
+    const lip = [oct(height-.035,width+.015,.267,.102),oct(height-.015,width+.018,.269,.103),oct(height+.006,width-.015,.237,.092)];
+    const boot = [oct(-height+.012,width*.74,.143,.065), oct(-height+.039,width*.96,.230,.083),oct(-height+.078,width*.99,.242,.091)];
+    const outside = shell.mesh(parts.vesselGlass,'casing');
+    walls(outside,profile);
+    walls(shell.mesh(parts.glassBand),lip);
+    plate(shell.mesh(paint.graphite),boot);
+    const edges = shell.mesh(paint.silverEdge,'detail',true);
+    const face = shell.mesh(paint.shine,'detail',true);
+    for (const ring of [profile[0],profile[2],profile[4],lip[2],boot[1]]) {
+      rim(edges,ring);
+    }
+    for (const i of [0,1,2,7]) {
+      edges.polyline(profile.map(p=>p[i]));
+      face.line(profile[2][i], profile[3][i].map((x,k)=>mix(x,profile[2][i][k],i===0 ? .32 : .62)));
+    }
+    for (const sign of [-1,1]) {
+      for (let i = 0; i < (key === 'hammer' ? 17 : 7); i++) {
+        const y = -height+.108+i*.076;
+        edges.line([sign*(width-.135),y,.252],[sign*(width-.061),y+.036,.251]);
+      }
+      const delta = key === 'hammer' ? .075 : .037;
+      const y = height-.047;
+      const x = sign*.228;
+      sweep(shell.mesh(key === 'bell' ? paint.bronze : paint.silver),
+        [[x-.069,y+.025],[x-.04,y-delta],[x+.034,y-delta],[x+.064,y+.021]], .218,.276,.76);
+    }
+
+    const aura = shell.mesh(parts[key],'active',true);
+    for (const side of [-1,1]) {
+      const x = side*(width+.035);
+      aura.polyline([[x*.62,-height-.036,.282],[x,-height-.036,.282],[x,-height+.111,.282]]);
+      aura.polyline([[x,height-.133,.282],[x,height+.019,.282],[x*.63,height+.019,.282]]);
+      aura.line([x+side*.041,height-.014,.281],[x+side*.041,height-.11,.281]);
+    }
+    aura.line([-.114,height+.025,.289],[.113,height+.025,.289]);
+    return shell.build();
+  }
+
+  function createTool(renderer, key) {
+    const mesh = group(renderer);
+    const ivory = mesh.mesh(parts.whiteBone);
+    const shadow = mesh.mesh(parts.ribs);
+    const pen = mesh.mesh(paint.darkEdge,'trim',true);
+    const fleck = mesh.mesh(paint.gold,'trim',true);
+
+    if (key === 'shield') {
+      const shape = [[0,-.263],[-.136,-.167],[-.217,-.040],[-.232,.154],[-.146,.184],[0,.239],
+        [.146,.184],[.232,.154],[.217,-.040],[.136,-.167]];
+      sweep(shadow,shape,-.069,.073,.89);
+      sweep(ivory,shape.map(([x,y])=>[x*.86,y*.87]),.073,.123,.93);
+      const silver = mesh.mesh(paint.shine,'trim',true);
+      rim(silver,shape.map(([x,y])=>[x*.91,y*.92,.130]));
+      for (let i=0;i<14;i++) {
+        const y=-.156+i*.022;
+        const w = .052+(y+.156)*.28;
+        pen.line([-w,y,.129],[-.024,y+.032,.129]);
+        pen.line([w,y,.129],[.024,y+.032,.129]);
+      }
+      sweep(shadow,[[0,-.211],[-.027,-.088],[-.046,.115],[0,.206],[.046,.115],[.027,-.088]],.123,.166,.88);
+      silver.polyline([[0,-.204,.170],[-.015,.01,.170],[.005,.173,.170]]);
+    } else if (key === 'blade') {
+      const shape = [[-.14,-.242],[-.168,-.119],[-.107,-.019],[.031,.064],[.167,.252],
+        [.152,.098],[.088,-.064],[-.057,-.200]];
+      const tipLight = mesh.mesh(parts.redCore);
+      sweep(tipLight,shape,-.060,.115,.74);
+      sweep(ivory,[[-.14,-.242],[-.168,-.119],[-.107,-.019],[.031,.064],[.167,.252],[.066,.062],[-.062,-.049],[-.118,-.135]],.114,.141,.9);
+      pen.polyline(curve([[-.116,-.168,.145],[-.056,-.094,.145],[.043,-.033,.145],[.098,.073,.145]],6));
+      fleck.polyline([[-.129,-.192,.149],[-.129,-.089,.149],[-.054,-.006,.149],[.081,.112,.149],[.156,.23,.149]]);
+      for(let i=0;i<9;i++) {
+        const x=-.107+i*.021;
+        const y=-.159+i*.021;
+        pen.line([x,y,.144],[x+.040,y+.057,.144]);
+      }
+      plate(shadow,[ellipse(-.258,.163,.130,10),ellipse(-.231,.14,.117,10),ellipse(-.202,.102,.09,10)]);
+    } else if (key === 'bell') {
+      const shapes = [-.137,.014,.143];
+      for (let i=0;i<shapes.length;i++) {
+        const x=shapes[i];
+        const z=i===1?.105:.001;
+        const size=i===1?1:.70;
+        const floor=-.202*size+.044*(i===2);
+        const dome = [
+          [floor,.105,.089],[floor+.039,.107,.086],[floor+.061,.076,.061],
+          [floor+.145*size,.052,.043],[floor+.222*size,.032,.034],[floor+.258*size,.009,.013]
+        ].map(([y,rx,rz])=>ellipse(y,rx*size,rz*size,10,x,z));
+        walls(mesh.mesh(i===1?parts.purple:paint.bronze),dome);
+        rim(fleck,dome[0]);
+        rim(fleck,dome[2]);
+        mesh.mesh(i===1?paint.silver:parts.purple).tube([[x,floor-.045,z],[x,floor+.042,z]],.021,6);
+        shadow.tube(curve([[x,floor+.238*size,z],[x-.028,.109,z],[x,.197,z-.059],[0,.225,-.042]],6),.019);
+        mesh.mesh(parts.bell,'trim',true).polyline([dome[0][8],dome[2][8],dome[3][8],dome[4][9]]);
+      }
+      ivory.tube(curve([[-.224,.050,-.083],[-.210,.217,-.048],[0,.276,-.055],[.191,.19,-.07],[.214,.068,-.108]],4),.024);
+    } else {
+      const head = [[-.250,.352],[-.255,.487],[-.234,.609],[-.156,.646],[-.095,.587],[-.031,.542],
+        [.059,.535],[.141,.599],[.226,.618],[.259,.532],[.244,.400],[.185,.338],[.108,.377],[.03,.392],[-.091,.349],[-.152,.306]];
+      sweep(shadow,head,-.155,.146,.9);
+      sweep(ivory,head.map(([x,y])=>[x*.91,y*.92+.035]),.14,.19,.87);
+      shadow.tube(curve([[-.08,-.592,-.002],[-.024,-.451,.004],[.022,-.154,-.028],[-.02,.152,-.017],[.016,.458,.052]],6),
+        t=>.048+.043*Math.cos(t*2.4)**2,10);
+      ivory.tube(curve([[-.08,-.569,.047],[-.047,-.41,.056],[-.016,-.139,.021],[-.049,.131,.031],[-.002,.393,.084]],6),
+        t=>.023+.015*Math.cos(t*3.6)**2,8);
+      for (let j=0;j<11;j++) {
+        const y=-.540+j*.069;
+        mesh.mesh(paint.silver,'trim').tube([[-.111+j*.006,y,.060],[.031+j*.002,y+.016,.060]], .011,5);
+      }
+      for(let i=0;i<23;i++) {
+        const x=-.193+i*.017;
+        const y=.380+(i%3)*.027;
+        pen.line([x,y,.196],[x+.024,y+.114+.029*Math.sin(i*2.0),.197]);
+      }
+      fleck.polyline([[-.23,.511,.197],[-.173,.587,.198],[-.077,.519,.198],[.017,.503,.198],[.107,.527,.198],[.189,.568,.198]]);
+    }
+    return mesh.build();
+  }
+
+  window.Instruments = { parts, createHeart, cupEnvelope, createTool };
+})();

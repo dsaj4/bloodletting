@@ -1,0 +1,233 @@
+{
+  "receipt": {
+    "id": "B02-R01-FREE-D01-A01",
+    "commonId": "9b5d600f738445b285751d06a81156d808ac5bf0352be779eeac28f37f33c43f",
+    "inputId": "6be503ecdb4c052e1590f7d9fe15b80172afed4cdeac8ca52bd7a02a3c083f41",
+    "mode": "interactive",
+    "status": "submitted",
+    "owner": "R01-FREE 独立创作者 / B02-R01-FREE-D01-A01",
+    "actualInputs": "BRIEF.txt、input/events.json（首读）、input/GDD.txt、input/rule-03.txt、input/rule-04.txt（共边部分）、input/rule-05.txt、input/rule-06.txt、input/rule-07.txt、input/BTL-0001.txt、input/HRT-0001.txt、input/VSL-0001.txt、input/VSL-0002.txt、input/VSL-0004.txt、input/VSL-0005.txt，另含统筹 E03 勘误与测试参数。无外来图像、模型或音频。",
+    "commands": "根目录运行 .\\src\\build.cmd 复建，双击 build/Vesper.exe 交互。.\\src\\check.cmd 运行断言、窗口消息和七帧复现。单帧用 .\\build\\Vesper.exe --frame 4.8 cache/preview.png 或 .\\build\\Vesper.exe --frame 10.4 cache/counter.png 10:bell 10.2:blade。计时用 .\\build\\Vesper.exe --bench 5 logs/perf.txt 10:bell 10.2:blade。另可用 .\\src\\film.cmd 重新编码短片。",
+    "environment": "Windows 11 专业版 x64 10.0.26300，Core Ultra 7 255HX，RTX 5060 Laptop GPU，OpenGL 4.6.0 NVIDIA 616.56。Zig 0.14.1 C++17、手写 GLSL、Win32/WGL/GDI/WIC/WinMM 与系统字形。仅录制使用 FFmpeg 8.1.1。内部 3200×1800，1600×900 隐藏完整绘制 glFinish 5.0069 秒共 576 帧，平均 115.04 fps，P95 10.428 ms。",
+    "minutes": 45.61,
+    "observations": [
+      {
+        "id": "E01",
+        "result": "不操作，2 秒盾满后各 1 L/s，4 秒锤满预警。4.8 秒双方心血各 50.4 L，两侧各 2.8 L，敌池 1.6 L。重复输出 PNG 哈希一致。"
+      },
+      {
+        "id": "E02",
+        "result": "4.5 秒开盾立即得 7 并入底 4 L，两侧各 2.5 L 停流。5.5 秒锤击格挡 7，己心血 42 L，敌池 11 L。窗口消息同值。"
+      },
+      {
+        "id": "E03",
+        "result": "5.5 秒首击，9.5 秒再预警。10 秒震铃，敌锤 5 L，敌池 15 L，防连震至 13 秒。10.2 秒血刃，两次共额外伤害 7。按统筹勘误，11 秒锤 7 L 且旧击未发生，11.5 秒重启预警，13 秒落下新击。"
+      },
+      {
+        "id": "E04",
+        "result": "不操作 16 秒负。原生窗口消息点再战，4.5 盾、8 刃、10.8 震、12 刃、12.3 盾、18 刃、18.2 震，20.5 秒胜余 5 L，格挡共 14、打断两次。另测连续开盾至 30 秒双方同零判负。1600 组附加输入逐步守恒。"
+      }
+    ],
+    "limitations": "只覆盖本题战阵。浸没按空杯 3 秒匀速补差，叠盾 +7 上限 30 并刷新 3 秒，均按统筹试验口径。水量精确结算，流体画面用动态网格、折射和粒子近似。单机验证，定步长隐藏窗口消息测试，性能数据不含交换链、音频和抓帧。短片按真实结算离线采帧。未做外部玩家测试、扬声器听感或其他硬件验证。",
+    "entry": "build/Vesper.exe",
+    "files": [
+      "src/build.cmd",
+      "src/check.cmd",
+      "src/duel.hpp",
+      "src/effects.hpp",
+      "src/film.cmd",
+      "src/flow.hpp",
+      "src/heart.hpp",
+      "src/hud.hpp",
+      "src/lettering.hpp",
+      "src/main.cpp",
+      "src/mesh.hpp",
+      "src/ornament.hpp",
+      "src/platform.hpp",
+      "src/README.txt",
+      "src/reliquary.hpp",
+      "src/render.hpp",
+      "src/shaders.hpp",
+      "src/sound.hpp",
+      "src/verify.hpp",
+      "src/vessels.hpp",
+      "build/Vesper.exe",
+      "evidence/block.png",
+      "evidence/counter.png",
+      "evidence/gpu.csv",
+      "evidence/guard.png",
+      "evidence/loss.png",
+      "evidence/preview.png",
+      "evidence/pumps.png",
+      "evidence/reversal.mp4",
+      "evidence/tests.txt",
+      "evidence/timeline.txt",
+      "evidence/win.png"
+    ],
+    "preview": "evidence/preview.png",
+    "failure": ""
+  },
+  "files": [
+    {
+      "name": "src/build.cmd",
+      "digest": "c3d589e6697a974d9e61ac02ba59eb8d6b771b1c0373b9e20b9422a3f7fdc858",
+      "size": 690
+    },
+    {
+      "name": "src/check.cmd",
+      "digest": "a93f280e2fd6ed63fef7208dc7a098e8a8a9bdfef5cb750e6c0b7ffcf52c00eb",
+      "size": 1221
+    },
+    {
+      "name": "src/duel.hpp",
+      "digest": "cd0ffc791a191566c2fea50e552d70e3c3982f6ffbb712861bffa5097ea07c61",
+      "size": 5233
+    },
+    {
+      "name": "src/effects.hpp",
+      "digest": "1dcd7202d5ed25887d5314d1bd3fd706a6277debafbaf3902c47b8ff8dd1dd07",
+      "size": 9492
+    },
+    {
+      "name": "src/film.cmd",
+      "digest": "e1d2e13c94c8a3716f407507a889a8201833df34ad4982f05da6ad8c553121dd",
+      "size": 851
+    },
+    {
+      "name": "src/flow.hpp",
+      "digest": "4bdfaf024f9d5edf1ef9c105965e0992f6b02e961f235230e580383b743f7741",
+      "size": 12777
+    },
+    {
+      "name": "src/heart.hpp",
+      "digest": "ea96b4847fd31be7fa3ce9e0c228900d4ebb0a790b8a4bbe9d54a81265529d5c",
+      "size": 7301
+    },
+    {
+      "name": "src/hud.hpp",
+      "digest": "2d3a4b072727bd82d20df706155b38610288bdaf8836d383416418251a8e7339",
+      "size": 11292
+    },
+    {
+      "name": "src/lettering.hpp",
+      "digest": "c8965e8c4f52879ef5ffba50f009cd50df1dfa5c0dfd71bc3a5b689ee5a04297",
+      "size": 6571
+    },
+    {
+      "name": "src/main.cpp",
+      "digest": "3b7ba6785b11aba4f210d34529fea562b677d69809905f719b4c9c424f88d182",
+      "size": 5838
+    },
+    {
+      "name": "src/mesh.hpp",
+      "digest": "7b06bbe92c394a0fd292dbdae98f8305422c84c6a3e9806ec7a86b6b768e1dae",
+      "size": 9293
+    },
+    {
+      "name": "src/ornament.hpp",
+      "digest": "25184884d94223002d73f3799d485e9d4dfdf997e744835738d1aef0b0a8c99a",
+      "size": 8333
+    },
+    {
+      "name": "src/platform.hpp",
+      "digest": "337f016ad7e64c1a245ff3dee311a34e510ff94bbbe47f2c0357917fe1c796a0",
+      "size": 5435
+    },
+    {
+      "name": "src/README.txt",
+      "digest": "f0047e349cc0c43cf9b25b20a3e69fc6675b5676df85b969a422ec76dde8694e",
+      "size": 5263
+    },
+    {
+      "name": "src/reliquary.hpp",
+      "digest": "9fc1353feb69e9bbb5717967c04d2f5037369ccf7aa8f08a9cf04e06c6014744",
+      "size": 6433
+    },
+    {
+      "name": "src/render.hpp",
+      "digest": "9eda8c777714e670150a911fa69c8096be1827861a32495e87eec4e440b35bf2",
+      "size": 4972
+    },
+    {
+      "name": "src/shaders.hpp",
+      "digest": "fa6dd03561298f1d116fcb3d2507124f4d3ab98a1f8c1b9cc8873cc3e28f0b5f",
+      "size": 18256
+    },
+    {
+      "name": "src/sound.hpp",
+      "digest": "e9d22ce8c74d87d91ecb940d71d88c866eb2aa7d3a2299c1e3f72f59b6f9e392",
+      "size": 7337
+    },
+    {
+      "name": "src/verify.hpp",
+      "digest": "c788a863d76d636721958d2f39235060fb4f700a4037b7dea99deb61aac5ad33",
+      "size": 11495
+    },
+    {
+      "name": "src/vessels.hpp",
+      "digest": "ed2097a06fda101154d895966588fc3a18a484dda4cd6f52dab63e1943cbcb7a",
+      "size": 8714
+    },
+    {
+      "name": "build/Vesper.exe",
+      "digest": "e1caf0f8e955f06b0d8b14b47a7f5373b54fdd6aee1ce8e7a4e47e6a4d08f3a5",
+      "size": 311808
+    },
+    {
+      "name": "evidence/block.png",
+      "digest": "b40393a7ff15b680593cf9945f1c0e3bba0439c0f37ec323b89c6042c28f1545",
+      "size": 2060233
+    },
+    {
+      "name": "evidence/counter.png",
+      "digest": "3c2c0f7962ac981c607dce76208b70b3fa735419cbdb8c8dbc412bcb13ff1f5d",
+      "size": 2139317
+    },
+    {
+      "name": "evidence/gpu.csv",
+      "digest": "220eef8537d369e931b8748993b00c30f7ee974082ccd358993ab03dcccd49aa",
+      "size": 1246
+    },
+    {
+      "name": "evidence/guard.png",
+      "digest": "2ae5eb4a0c903c4d308f35c5f96a77a4399c369ed713fa9e3de8c00e3f424a42",
+      "size": 2069878
+    },
+    {
+      "name": "evidence/loss.png",
+      "digest": "50b0001306f4722a442a1faeffca21bf0d364fd4e2de70d72948f93a1ee873e4",
+      "size": 1907979
+    },
+    {
+      "name": "evidence/preview.png",
+      "digest": "538e9c803d4a815ed7c20a86837a12937a99944bf71286f0e55916b633a537be",
+      "size": 2045285
+    },
+    {
+      "name": "evidence/pumps.png",
+      "digest": "1bd17b006cbb9511437df322b898a54a5eef5f3a54230d9e6e6ef076b1920da6",
+      "size": 2044895
+    },
+    {
+      "name": "evidence/reversal.mp4",
+      "digest": "41ee8987a204109a219f28e911e553e5f1389019769dfd0ca2fe00278c30373e",
+      "size": 6726027
+    },
+    {
+      "name": "evidence/tests.txt",
+      "digest": "e444fb3232df9bb9ec709e3ab4894b85bbf63f7588bb218f6c0d23022941e34a",
+      "size": 7920
+    },
+    {
+      "name": "evidence/timeline.txt",
+      "digest": "2cc35005e306b13684ef1d9f98efdc568b73110d2a977f9071b40207e745cce2",
+      "size": 3622
+    },
+    {
+      "name": "evidence/win.png",
+      "digest": "d9828ec334e5d75f5a2ce9ca0b5d2050b5a603be9a9cda193acc79fea80703a1",
+      "size": 1906304
+    }
+  ],
+  "collectedAt": "2026-12-12T07:37:41.292Z"
+}

@@ -1,0 +1,475 @@
+'use strict';
+function litres(amount){return (amount/L).toFixed(1);}
+function remaining(ticks){return (ceil(max(0,ticks)/12)/10).toFixed(1);}
+function timeText(b){return (floor(b.tick/12)/10).toFixed(1).padStart(4,'0');}
+function ecg(x,d,t,hot,still) {
+    const ink=hot?'#fb3a2e':'#e53e33';
+    shift(x,40,()=>{
+        for(let y=-15;y<=15;y+=5)for(let u=1;u<=55;u+=5)dot(u,y,'#253529');
+        box(0,0,56,1,'#471717');
+        let prev=0;
+        for(let i=0;i<56;i++){
+            const f=frac(t*1.16+(55-i)/51);
+            const v=still?0:-2*max(0,1-abs(f-.893)/.057)+5*max(0,1-abs(f-.028)/.039)
+               -16*max(0,1-abs(f-.071)/.043)+8*max(0,1-abs(f-.12)/.054)-3*max(0,1-abs(f-.282)/.076);
+            if(i)line(i-1,prev,i,v,i>45?'#ff8d62':i>19?ink:'#a72c2b');
+            prev=v;
+        }
+        glow(48,prev,13,6,'#db3028',.21);box(54,prev-1,2,3,'#ffb570');
+    },d);
+}
+function heartGauge(side,b,t,mode,after) {
+    const x=side?596:44, v=b.hp[side]/(60*L),d=side?-1:1;
+    const low=v<.31,critical=low&&!b.finish;
+    const engaged=mode==='live';
+    const hit=eventAge(b,'strike',side?'blade':'hammer',after);
+    const struck=min(hit,side?eventAge(b,'strike','bell',after):100);
+    const bright=clamp(1-struck/.8);
+    const c=critical||bright>.36?'#ff7455':cWhite;
+    const x1=x-31;
+    const tag=side?'敌方心血':'我方心血';
+    const eye=side?cRed:'#c2e1c7';
+    box(x-29,14,3,7,eye);box(x-24,14,1,7,eye);
+    label(tag,x-19,17,19,eye,'left',700);
+    micro('L',x+29,17,'#a19b72');
+    digits(litres(b.hp[side]),x-4,28,'#471c1d',2,'center',true);
+    digits(litres(b.hp[side]),x-5,27,c,2,'center',true);
+    box(x1,54,62,9,'#171813');box(x1,54,62,1,'#475142');
+    const incoming=side===0&&b.warnEnd&&engaged;
+    const saved=incoming&&b.shieldEnd>b.warnEnd?min(14,b.shield):0;
+    const blood=ceil(v*60),atRisk=incoming?max(0,blood-14):blood;
+    const predicted=incoming?max(0,blood-14+saved):blood;
+    for(let j=0;j<60;j++){
+        const a=x+(side?29:-30)+d*j;
+        if(j%3!==2){
+            const lit=j<blood;
+            const risk=lit&&j>=predicted;
+            const shielded=lit&&j>=atRisk&&j<predicted;
+            const fill=!lit?'#492022':risk?'#a5241f':shielded?'#5f9687':'#f03534';
+            box(a,56,1,5,fill);
+            box(a,56,1,1,!lit?'#6f3330':risk?'#ffd97c':shielded?'#d9ffe2':'#ff9467');
+            if(risk||shielded){
+                for(let k=1;k<5;k++)if((k+j+floor(t*9))%4<2)dot(a,56+k,shielded?'#bcfcd3':'#ffb04f');
+            }
+        }
+        if(j%15===0)box(a,63,1,2,'#506449');
+    }
+    if(incoming){
+        const marker=x-30+predicted;
+        path([marker-2,66,marker,64,marker+2,66],saved>=14?'#f2ffdd':cAmber);
+    }
+    if(critical)glow(x,52,54,35,'#e41e16',.15+.23*beat(t));
+    if(bright>.01)glow(x,41,56,24,'#ec2824',.22*bright);
+    const px=side?412:228;
+    ecg(px,d,t+side*.084,!!b.warnEnd,b.hp[side]===0);
+    const nx=px+d*28;
+    const activeShield=!side&&b.shield>0;
+    const legend=mode==='over'?'监测结束':'2.0 L/s';
+    label(legend,nx,59,18,'#aeccad','center',600,true,mode!=='over');
+    if(activeShield) {
+        label('盾 '+b.shield+' · '+remaining(b.shieldEnd-b.tick)+' 秒',nx,15,17,'#cefff1');
+        box(nx-25,22,50,1,'#335349');
+        box(nx-25,22,50*(b.shieldEnd-b.tick)/PROTECTION,1,'#9fedd3');
+    } else {
+        micro(v===0?'HR  /  000':engaged&&low?'LO  /  HR':'HR  /  070',nx,12,critical?'#fc7053':'#667e6e','center',1,2);
+    }
+}
+function chronometer(b,t,mode) {
+    const completed=mode==='over';
+    // A fixed recorder aperture. Its timebase never pauses during lookup.
+    cut(289,5,63,63,4,'#151e19');
+    cut(290,6,61,61,3,'#060c0b');
+    corners(291,7,59,59,4,'#788170');
+    const tint=completed?'#aeaea0':cAmber;
+    box(300,15,4,4,completed?'#614841':mode==='idle'?'#ca992f':'#f8362a');
+    if(mode==='live')glow(302,17,11,9,'#f22912',.24+.18*sin(t*7));
+    label(completed?'已停机':mode==='idle'?'待启动':'监测中',322,17,17,tint);
+    digits('00:'+timeText(b),320,28,cWhite,1,'center');
+    for(let j=0;j<24;j++){
+        const c=j<frac(b.tick/HZ)*24?'#d1a962':'#374436';
+        box(297+j*2,46,1,j%6===0?4:2,c);
+    }
+    micro('TIME / S',320,56,'#89947a','center',1,2);
+}
+function reservoirRead(x,v) {
+    label('底池',x-36,312,16,'#9fb29b','left',600);
+    label(litres(v)+' / 50 L',x+12,312,17,v>0?'#ffad84':'#b0c3ae','center',600,true,true);
+}
+function clickIcon(x,y,button,tint) {
+    cut(x-5,y-7,11,15,3,tint);cut(x-4,y-6,9,13,2,'#0d1613');
+    const dx=button===0?-4:1;
+    box(x+dx,y-5,4,5,tint);box(x+dx+1,y-6,2,1,tint);
+    box(x-4,y,9,1,tint);box(x,y-6,1,6,tint);box(x,y-5,1,4,'#0d1613');
+}
+function litCaption(c,b,x,y,mode) {
+    const full=ready(c);
+    if(full&&mode==='live'&&c.side===0) {
+        const col=CUPS[c.id].tint;
+        if(c===b.guard){
+            clickIcon(x-13,y,0,col);
+            label('已满',x+6,y,21,col);
+        }else{
+            label('已满',x,y,18,col);
+        }
+    } else {
+        const col=c.immersed?'#ffde91':full?cAmber:'#bcd1c2';
+        const val=litres(c.volume);
+        label(val+' / '+c.cap/L+' L',x,y,17,col,'center',600,true,true);
+    }
+}
+function playerPrint(b,t,mode) {
+    const s=b.guard, a=b.blade, q=b.bell;
+    const split=through(s)&&mode==='live', on=b.shield>0;
+    // Leaders never cross a spillway.
+    const labelX=83,right=231;
+    label('盾杯',labelX,146,22,on?'#b2ffde':cWhite);
+    label('+7 盾 · 3 秒',labelX,160,17,'#abcfbc');
+    box(70,168,27,1,'#4c6b59');box(83,168,4,1,'#b8d6bf');
+    if(ready(s)&&mode==='live'){
+        litCaption(s,b,right,150,mode);
+        label(litres(s.volume)+' / 4 L',right,164,16,'#c4ddca','center',600,true,true);
+    } else {
+        litCaption(s,b,right,153,mode);
+        const w=round(30*s.volume/s.cap);
+        box(right-15,161,30,2,'#35433b');box(right-15,161,w,2,'#e56f59');
+    }
+    const status=s.immersed?'浸没':split?'分流':mode==='idle'?'满杯分流':mode==='over'?'':s.used?'截流':'蓄血';
+    const l=s.immersed?cAmber:split?'#b6e3b1':mode==='idle'?cSage:!s.used?cSage:'#ffbe6c';
+    if(status)label(status,157,193,19,l);
+    if(split) {
+        label('各 1 L/s',157,206,16,'#9dbba7','center',600,true,true);
+        for(const d of [-1,1]){
+            box(157+d*20-6,193,12,1,'#567561');
+            const n=round(frac(t*1.4)*8);
+            chevron(157+d*(20+n),193,3,d,l);
+        }
+    }else if(mode==='live'&&!s.immersed){
+        label(remaining(capacity(s)/6)+' 秒',157,206,16,l);
+        for(const d of [-1,1]){
+            const x=157+d*27;
+            box(x-4,191,8,2,l);box(x-2,195,5,1,'#775d42');
+        }
+    }
+    for(const c of [a,q]) {
+        const {x,name,tint}=CUPS[c.id],isBlade=c===a;
+        const full=ready(c)&&mode==='live';
+        const col=full?tint:cWhite;
+        label(name,x,271,22,col);
+        const fx=isBlade?'攻心 5':'伤 2 · 震洒 3 L';
+        label(fx,x,285,17,isBlade?'#ffad90':'#dbb3ed');
+        const infoX=isBlade?76:238;
+        if(!full) {
+            if(mode==='live'&&s.used&&!split&&!c.immersed&&!s.immersed) {
+                box(infoX-4,218,3,6,cAmber);box(infoX+1,218,3,6,cAmber);
+                box(infoX-8,226,17,1,'#675335');
+            }
+            label(litres(c.volume),infoX,235,21,c.immersed?'#ffde87':'#e2e9d7','center',700,true,true);
+            label('/ 4 L',infoX,246,15,'#92a694','center',500,true,true);
+        } else if(!through(s)||c.immersed){
+            litCaption(c,b,infoX,240,mode);
+        } else {
+            const dir=isBlade?-1:1;
+            chevron(x+dir*22,234,3,-dir,tint,2);
+            chevron(x-dir*23,234,3,dir,tint,2);
+        }
+    }
+}
+function enemyPrint(b,t,mode,after) {
+    const c=b.hammer, x=CUPS.hammer.x, alert=!!b.warnEnd&&mode==='live';
+    const immune=b.immuneEnd>b.tick;
+    const age=eventAge(b,'quake','',after);
+    const lit=alert?'#ff785a':'#a7bda6';
+    // The interrupted waveform and warning teeth frame the long chamber.
+    for(const dir of [-1,1]){
+        const u=x+dir*71;
+        if(alert){
+            for(let i=0;i<3;i++){
+                const live=i===floor(frac(t*2.2)*3);
+                const dx=round(u+dir*(8-i*6));
+                chevron(dx,175,7,-dir,live?'#ffb770':'#aa3330',2);
+            }
+            slashes(u-12,151,25,3,'#943120',5,3,dir);
+            slashes(u-12,197,25,3,'#943120',5,3,dir);
+            box(u-11,156,22,1,'#8f3126');
+            box(u-11,194,22,1,'#8f3126');
+            glow(u,175,28,22,'#f61d17',.13+.06*sin(t*10));
+        }else{
+            for(let i=0;i<8;i++){
+                const on=(i+1)*L<=c.volume;
+                box(u-3,204-i*8,7,4,on?immune?'#cf98f9':'#ca4837':'#2b3f39');
+                box(u-6,205-i*8,1,2,'#4f6657');box(u+6,205-i*8,1,2,'#4f6657');
+            }
+        }
+    }
+    label('重击骨锤',x,235,22,alert?'#ffd4ae':cWhite);
+    if(immune) {
+        label('防震 '+remaining(b.immuneEnd-b.tick)+' 秒',x,250,17,'#e3b7f4');
+    } else label('攻心 14',x,250,19,alert?'#ff8060':'#ed9c7a');
+    const y=263;
+    for(let j=0;j<8;j++){
+        box(x-27+j*7,y,6,3,'#384338');
+        const r=clamp(c.volume/L-j);
+        box(x-27+j*7,y,6*r,3,alert?'#fc5036':c.immersed?'#ffd471':'#ac4034');
+        if(r>=1)box(x-27+j*7,y,6,1,alert?'#ffb06d':'#de7955');
+    }
+    label(litres(c.volume)+' / 8 L',x,276,18,lit,'center',600,true,true);
+    if(age<.85){
+        const e=recent(b,'quake');
+        label('震洒 '+litres(e.loss)+' L',x,119-round(age*10),21,'#efc6ff');
+    }
+}
+
+
+function alarmGlyph(x,y,w,col) {
+    const h=round(.86*w);
+    poly([x,y-h/2,x+w/2,y+h/2,x-w/2,y+h/2],col);
+    poly([x,y-h/2+4,x+w/2-4,y+h/2-2,x-w/2+4,y+h/2-2],'#291416');
+    box(x-1,y-4,3,8,col);
+    box(x-1,y+6,3,2,col);
+}
+function spine(b,t,mode,after) {
+    const live=mode==='live', alert=live&&b.warnEnd!==0;
+    const x=320,p=.5+.5*sin(t*10);
+    for(let s=0;s<2;s++) {
+        const d=s?1:-1;
+        const u=x+d*33;
+        for(let j=0;j<3;j++) {
+            const y=80+j*111;
+            box(u,y,1,11,'#424b3e');box(u,y+13,1,6,'#1a2c24');
+        }
+        const y=307;
+        box(u,y,1,7,'#596251');
+        cross(u,y+4,2,'#6e7663');
+    }
+    if(!live)return;
+    for(let j=0;j<58;j++){
+        const y=75+j*4;
+        box(x,y,1,1,alert?'#a33e28':'#465244');
+    }
+    if(alert) {
+        const remain=b.warnEnd-b.tick,amount=remain/WARN;
+        glow(x,171,64,110,'#e81813',.17+.09*p);
+        cut(288,109,65,132,4,'#1e0e0f');
+        box(289,116,63,117,'#100b0c');
+        const alarmColor=amount<.35?'#ffad6a':'#ff6040';
+        slashes(290,109,61,5,'#ed4129',7,4);
+        slashes(290,236,61,5,'#ed4129',7,4);
+        box(290,115,61,1,'#92251e');box(290,234,61,1,'#92251e');
+        box(287,126,1,50,'#9d3128');box(353,174,1,50,'#9d3128');
+        glow(320,133,30,23,'#fb220d',.26+.22*p);
+        alarmGlyph(x,134,32,alarmColor);
+        label('重击预警',x,159,23,'#ff8765','center',700);
+        digits(remaining(remain),314,172,'#811c1e',2,'center',true);
+        digits(remaining(remain),313,171,'#ffedcc',2,'center',true);
+        label('秒',342,187,18,cAmber);
+        for(let j=0;j<15;j++) {
+            const x0=291+j*4;
+            box(x0,200,3,6,j<amount*15?'#ff4b33':'#4e191b');
+            box(x0,200,3,1,j<amount*15?'#ff9859':'#6a2524');
+        }
+        const net=max(0,14-b.shield);
+        const effective=b.shieldEnd>b.warnEnd&&b.shield>0;
+        label(effective?(net?'心血 −'+net:'可全挡'):'心血 −14',320,220,19,effective?'#caffdd':'#ff9a76');
+        for(const y of [103,247]){
+            box(301,y,39,1,'#9a362a');box(306,y+2,29,1,'#543228');
+        }
+    } else {
+        const e=recent(b,'quake'),qAge=eventAge(b,'quake','',after),hitAge=eventAge(b,'strike','hammer',after);
+        const action=recent(b,'strike','hammer');
+        const lost=action?Math.round(action.loss/L):0;
+        const display=qAge<1.44&&qAge<hitAge?'bell':hitAge<1.72?'hammer':'neutral';
+        const col=display==='bell'?cViolet:display==='hammer'?lost?'#ff7d56':cWhite:'#a6996a';
+        cut(289,122,63,106,4,'#0a100e');
+        for(const y of [122,225])slashes(294,y,54,3,display==='neutral'?'#555239':col,6,2);
+        if(display==='bell'){
+            glow(x,168,41,49,'#b06efa',.2);
+            for(let j=0;j<3;j++){
+                const f=frac(t+j/3);
+                fade(1-f,()=>arc(x,153,6+18*f,6+18*f,0,TAU,col));
+            }
+            path([310,153,314,153,316,145,318,159,320,151,322,155,325,146,328,153,332,153],col);
+            label(e.interrupt?'打断重击':'震洒',x,183,22,col);
+            label('−'+litres(e.loss)+' L',x,202,22,cWhite);
+        } else if(display==='hammer'){
+            glow(x,166,44,49,lost?'#fc2318':'#8cdcc8',.17);
+            label(lost?'重击命中':'完全格挡',x,148,22,col);
+            digits('-'+lost,x,165,cWhite,2,'center',true);
+            label('抵挡 '+action.blocked+' 点',x,207,18,cSage);
+        } else {
+            // A broken, hand-set V/S mark at the crossing of the tubes.
+            for(let j=0;j<2;j++){
+                const off=j===0?1:0;
+                const c=j===0?'#293b30':'#a9ae8e';
+                shift(0,off,()=>{
+                    poly([301,158,307,158,311,171,318,158,324,158,312,179,307,179],c);
+                    poly([323,172,327,167,340,167,338,172,328,172,327,175,335,175,338,178,335,185,331,188,317,188,319,183,330,183,332,180,324,180,321,177],c);
+                    line(309,190,332,156,'#917d4d');
+                });
+            }
+            micro('LIVE',320,138,'#a9976e','center',1,2);
+            for(let n=0;n<9;n++) {
+                const h=n===4?6:n%2===0?3:1;
+                box(304+n*4,202-h,2,2*h+1,n===4?'#a39d6d':'#465b47');
+            }
+        }
+    }
+}
+function hint(b,mode,after) {
+    if(mode==='idle')return ['点击亮杯触发效果。让对方的心血先归零。',cWhite];
+    if(mode==='over')return ['',cWhite];
+    const s=b.guard,upper=through(s),q=b.bell;
+    const hit=recent(b,'strike','hammer'), quake=recent(b,'quake');
+    const hitAge=eventAge(b,'strike','hammer',after),qAge=eventAge(b,'quake','',after);
+    if(b.warnEnd){
+        if(ready(q)&&!b.immuneEnd)return ['现在点震杯，震洒 3 L 即可打断重击',cViolet];
+        if(b.shield>=14&&b.shieldEnd>b.warnEnd)return ['护盾足以挡下重击，留满盾杯继续分流','#c3efd0'];
+        if(ready(s))return [s.immersed||q.immersed||b.blade.immersed?'点击盾杯抵挡 7 点伤害，浸没的杯子仍可抽血':'开盾可抵挡 7 点伤害，两侧将停供 2 秒',cAmber];
+        if(b.shield>0&&b.shieldEnd>b.warnEnd)return ['护盾已展开，可抵挡 '+min(14,b.shield)+' 点伤害','#cefff1'];
+        if(b.immuneEnd)return ['骨锤暂时免疫震洒，注意格挡',cViolet];
+        return ['重击即将命中，盾杯蓄满后可开盾',cPale];
+    }
+    if(qAge<1.35&&qAge<hitAge)return [quake.interrupt?'已打断重击，骨锤重新蓄满后才会预警':'骨锤洒出 '+litres(quake.loss)+' L，接下来 3 秒免疫震洒',cViolet];
+    if(hitAge<1.5)return [hit.blocked?'护盾抵挡 '+hit.blocked+' 点，心血损失 '+Math.round(hit.loss/L)+' L':'重击命中。下次预警时可开盾或震洒',hit.blocked?cWhite:cPale];
+    if(q.immersed&&q.volume<q.cap)return ['震杯已浸没，正在从底池抽血蓄满',cAmber];
+    if(ready(q)&&ready(b.blade))return ['血刃可直击敌心，震杯可留到重击预警时使用',cWhite];
+    if(ready(q))return ['震杯已满，等骨锤预警时点击可打断重击',cViolet];
+    if(ready(b.blade))return ['血刃已满，点击可消耗敌方 5 L 心血',cPale];
+    if(upper)return ['留满盾杯为两侧分流，开盾会截流 2 秒',cWhite];
+    if(s.immersed)return ['盾杯已浸没，正在从底池抽血蓄满',cAmber];
+    if(s.used)return ['盾杯正在补血，蓄满后恢复分流',cAmber];
+    return ['盾杯蓄满后，血液将分给血刃和震杯',cWhite];
+}
+function baseStrip(b,t,mode,after,info) {
+    box(0,323,640,37,'#060b0a');
+    box(0,325,640,1,'#2a3931');
+    box(0,354,640,1,'#243a32');
+    for(let i=0;i<2;i++){
+        const x=i?639:0,d=i?-1:1;
+        for(let j=0;j<30;j++)box(x+d*j*4,356,1,j%6===0?3:1,'#4c5848');
+        box(x,325,24*d,1,'#95825a');
+        slashes(i?614:9,331,17,17,'#283a2f',5,2);
+        if(mode!=='over') {
+            const mx=i?522:48;
+            clickIcon(mx,340,i,'#cad9be');
+            label(i?'按住右键查阅':'左键点击满杯',mx+13,340,19,'#b8cdaf','left',600);
+            box(x+d*143,332,1,16,'#424d3e');
+            cross(x+d*143,340,1,'#a5aa81');
+        }
+    }
+    if(mode!=='over'){
+        const [msg,color]=hint(b,mode,after);
+        if(!info)label(msg,320,340,21,color);
+    }
+}
+
+
+const START={x:284,y:177,w:73,h:34};
+function inRect(ax,ay,x,y,w,h){return ax>=x&&ax<x+w&&ay>=y&&ay<y+h;}
+function inStart(x,y){return inRect(x,y,START.x,START.y,START.w,START.h);}
+function pick(x,y) {
+    for(const id in CUPS) {
+        const p=CUPS[id];
+        if(inRect(x,y,p.x-21,p.y,42,p.h))return id;
+    }
+    for(let i=0;i<2;i++){
+        if(inRect(x,y,X[i]-50,0,100,89))return 'heart'+i;
+        if(inRect(x,y,X[i]-116,89,232,230))return 'tank'+i;
+    }
+    return '';
+}
+function reviewPick(x,y) {
+    if(!inRect(x,y,16,325,608,31))return '';
+    return ['guard','blade','bell','hammer'][min(3,floor((x-16)/152))];
+}
+function powerButton(t,hot,done){
+    const {x,y,w,h}=START;
+    const color=hot?'#ffe8aa':'#f5b455';
+    cut(x-1,y,w+2,h+2,4,'#010505');
+    cut(x,y,w,h,4,hot?'#ffffc5':'#805327');
+    cut(x+1,y+1,w-2,h-4,4,color);
+    box(x+6,y+1,w-12,1,'#fff4b4');
+    box(x+4,y+h-5,w-8,1,'#c78536');
+    slashes(x+5,y+4,w-10,3,'#b47b35',6,2);
+    for(let i=0;i<3;i++)box(x+6+i*3,y+23,1,3,'#bf782e');
+    for(let i=0;i<3;i++)box(x+w-7-i*3,y+23,1,3,'#bf782e');
+    const col='#201b12';
+    label(done?'重新开始':'开始战斗',320,y+16,24,col,'center',800,false);
+    glow(320,y+h/2,47,24,'#e48621',hot?.29:.1+.055*sin(t*5));
+}
+function stationarySpine(b,t,mode,hot) {
+    const done=mode==='over',won=b.finish?.win;
+    const color=done?(won?'#bbf1bc':'#ff5b49'):cAmber;
+    const title=done?(won?'胜利':'战败'):'截流';
+    cut(286,82,69,199,5,'#132019');
+    cut(287,83,67,197,4,'#08100e');
+    corners(288,84,65,194,6,'#485b46');
+    for(const y of [95,267]){
+        box(299,y,43,1,'#45543f');
+        for(let j=0;j<5;j++)box(313+j*3,y-1,2,3,color);
+    }
+    const phase=frac(t*.8);
+    box(291,115,59,1,'#522424');
+    path([293,115,302,115,305,113,308,115,312,115,315,120,318,103,321,123,325,111,328,115,335,115,338,113,342,115,347,115],
+       !done?'#ea4434':won?'#b8db8e':'#cf4834');
+    if(!done)glow(294+53*phase,115,9,7,'#f33e23',.52);
+    glow(320,141,44,31,done?(won?'#8df0af':'#f5291d'):'#ea7120',.11);
+    label(title,320,138,42,color,'center',900);
+    let cause;
+    if(!done)cause='双瓶对决';
+    else if(b.finish.tie)cause='同时流干';
+    else if(b.finish.source==='flow')cause=won?'敌心流干':'心血流干';
+    else cause=won?CUPS[b.finish.source].name+'击杀':'骨锤致命';
+    label(cause,320,161,20,cWhite);
+    powerButton(t,hot,done);
+    if(done){
+        label('下方为战绩',320,230,17,cSage);
+        label('悬停找器皿',320,245,17,cSage);
+    }else{
+        label('实时战斗',320,228,19,cWhite);
+        label('无法暂停',320,243,17,cSage);
+    }
+}
+function statsStrip(b,review) {
+    const items=[
+        [b.guard,'抵挡 '+b.guard.absorbed+' 点'],
+        [b.blade,'攻心 '+litres(b.blade.damage)+' L'],
+        [b.bell,'打断 '+b.bell.broken+' 次 · 伤 '+litres(b.bell.damage)],
+        [b.hammer,'攻心 '+litres(b.hammer.damage)+' L']
+    ];
+    for(let j=0;j<4;j++) {
+        const [c,stats]=items[j],x=92+j*152;
+        const info=CUPS[c.id],on=c.id===review;
+        if(on) {
+            cut(x-71,327,142,26,3,'#233931');
+            corners(x-72,326,144,28,4,cAmber);
+        }
+        if(j)box(x-76,331,1,18,'#3c4938');
+        label(info.name+' ×'+c.used,x,334,19,on?cAmber:info.tint);
+        label(stats,x,346,16,'#c2d0bb');
+    }
+}
+function details(id,b,mode) {
+    const c=b[id];
+    const defs={
+        guard:['凝血护盾杯','获得 7 点护盾，持续 3 秒。可叠至 30 点并刷新时限。'],
+        blade:['分流血刃杯','直击敌心，消耗敌方 5 L 心血。蓄满后随时可点。'],
+        bell:['震响碎铃杯','攻心 2 点，震洒最多 3 L 入敌池。可打断预警，敌锤防震 3 秒。'],
+        hammer:['重击骨锤','蓄满后预警 1.5 秒，再攻心 14 点。打断后需重满再预警。'],
+        heart0:['常搏凡心','每秒消耗 2 L 心血供给盾杯。心血流干即败，同时归零也判负。'],
+        heart1:['常搏凡心','每秒消耗 2 L 心血供给骨锤。让对方的心血先归零即可获胜。'],
+        tank0:['标准透明瓶','每行 10 L。水位淹过杯口时，器皿从底池抽血，空杯 3 秒抽满。'],
+        tank1:['标准透明瓶','水位淹过锤口时，骨锤从底池抽血。浸没蓄满后释放不再回流。']
+    };
+    let [head,desc]=defs[id]||['查阅','按住右键并移到器皿、瓶身或心脏上，松开返回。'];
+    if(c&&c.cap) {
+        const tail=c.immersed||c.pumped?'浸没消耗':'释放入池';
+        head+='   '+litres(c.volume)+' / '+(c.cap/L)+' L   ·   '+tail;
+    } else if(id.startsWith('heart')){
+        head+='  /  '+litres(b.hp[Number(id.at(-1))])+' / 60 L';
+    } else if(id.startsWith('tank')){
+        head+='  /  '+litres(b.pools[Number(id.at(-1))])+' / 50 L';
+    }
+    label(head,320,333,17,cAmber);
+    label(desc,320,346,17,cWhite);
+}
+

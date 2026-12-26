@@ -1,0 +1,370 @@
+(function () {
+  "use strict";
+
+  const rules=globalThis.DuelRules, instrument=globalThis.GlassInstrument;
+  const $=id=>document.getElementById(id);
+  const table=$("table"), begin=$("begin"), sound=$("sound"), intent=$("intent"), thread=$("target-thread");
+  const reaction=$("reaction"), gate=$("gate"), review=$("review"), notice=$("notice");
+  const cupText={
+    shield:{ title:"凝血护盾杯", color:"#eed39a", capacity:4, detail:"4 L · 护盾 +7，持续 3 秒。排空后截断两侧供液。" },
+    blade: { title:"分流血刃杯", color:"#f09886", capacity:4, detail:"4 L · 创击 5 点。活水触发时，4 L 倾入己方底池。" },
+    chime: { title:"震响碎铃杯", color:"#dfb2f2", capacity:4, detail:"4 L · 创击 2 点，向敌池震洒至多 3 L 并中断预警。防连震 3 秒。" },
+    hammer:{ title:"重击骨锤", color:"#fc9774", capacity:8, detail:"8 L · 蓄满预警 1.5 秒，自动造成 14 点创击。" }
+  };
+
+  const sceneNodes={};
+  for (const id of ["clock","phase-label","near-hp","near-bar","near-rate","far-hp","far-bar","far-rate","shield-register",
+    "shield-points","shield-seconds","intent-label","intent-main","intent-unit","intent-damage","intent-bar","intent-note",
+    "reaction-title","reaction-detail","inspection","inspection-title","inspection-detail","gate-title","gate-detail","gate-kicker",
+    "tactic-flow","tactic-shield","tactic-chime"]) sceneNodes[id]=$(id);
+  const N=sceneNodes;
+  const poolOut={player:$("near-pool").querySelector("output"),enemy:$("far-pool").querySelector("output")};
+
+  let state=rules.fresh(), scene=null, startAt=0, endedAt=0, previousFrame=null, soundSerial=0;
+  let inspected=null, emphasized=null, audio=null, muted=false, heartbeat=-1, lastUiTick=-1, lastUiTime=-1;
+
+  const uiCups={};
+  const fmt=units=>rules.L(units).toFixed(1);
+  const set=(element,value)=>{ if(element.textContent!==String(value)) element.textContent=value; };
+  const data=(element,key,value)=>{ if(element.dataset[key]!==String(value)) element.dataset[key]=value; };
+  const at=(el,point)=>{ el.style.left=point[0]+"px"; el.style.top=point[1]+"px"; };
+
+  function fit() {
+    const scale=Math.min(window.innerWidth/instrument.WIDTH,window.innerHeight/instrument.HEIGHT);
+    table.style.setProperty("--scale",scale);
+  }
+  fit();
+  window.addEventListener("resize",fit);
+
+  function audioReady() {
+    if (muted) return;
+    if (!audio) {
+      const Audio=window.AudioContext || window.webkitAudioContext;
+      if (Audio) audio=new Audio();
+    }
+    if (audio && audio.state==="suspended") audio.resume().catch(()=>{});
+  }
+
+  function tone(frequency,destination,length,volume,kind="sine",delay=0) {
+    if(muted || !audio || audio.state!=="running") return;
+    const when=audio.currentTime+delay, osc=audio.createOscillator(), gain=audio.createGain();
+    osc.type=kind;
+    osc.frequency.setValueAtTime(frequency,when);
+    osc.frequency.exponentialRampToValueAtTime(destination,when+length*.92);
+    gain.gain.setValueAtTime(.0001,when);
+    gain.gain.exponentialRampToValueAtTime(volume,when+.011);
+    gain.gain.exponentialRampToValueAtTime(.0001,when+length);
+    osc.connect(gain).connect(audio.destination);
+    osc.start(when); osc.stop(when+length+.015);
+  }
+
+  function soundFor(event) {
+    switch(event.type) {
+      case "warning":
+        tone(260,223,.22,.052,"triangle");
+        tone(392,361,.24,.026,"sine",.09);
+        break;
+      case "hammer":
+        tone(94,38,.45,.15,"triangle");
+        tone(event.blocked?580:156,event.blocked?278:67,.3,.059,"triangle",.024);
+        break;
+      case "shield":
+        tone(480,344,.24,.044,"triangle");
+        tone(720,558,.34,.037,"sine",.055);
+        break;
+      case "blade":
+        tone(240,69,.26,.071,"triangle");
+        tone(890,270,.13,.029,"sine");
+        break;
+      case "chime":
+        tone(172,114,.56,.089,"triangle");
+        tone(290,202,.35,.046,"sine",.032);
+        if(event.interrupted) tone(570,409,.28,.035,"triangle",.08);
+        break;
+      case "tap":
+        tone(301,181,.072,.021,"triangle");
+        break;
+    }
+  }
+
+  function playSounds() {
+    for(const event of state.effects) {
+      if(event.serial<=soundSerial) continue;
+      soundSerial=event.serial;
+      if(state.tick-event.tick<16) soundFor(event);
+    }
+    const beat=Math.floor(state.tick/49);
+    if(state.phase==="running" && heartbeat!==beat) {
+      heartbeat=beat;
+      tone(72,49,.18,.057,"sine");
+      tone(83,52,.16,.027,"sine",.104);
+    }
+  }
+
+  sound.addEventListener("click",()=>{
+    muted=!muted;
+    sound.setAttribute("aria-pressed",String(!muted));
+    sound.setAttribute("aria-label",muted?"声音已静音，点击开启":"声音已开启，点击静音");
+    if(!muted) {
+      audioReady();
+      tone(490,427,.12,.037,"sine");
+    }
+  });
+
+  function sync(now) {
+    if(state.phase!=="running") return;
+    const until=Math.floor((now-startAt)*rules.TICKS/1000+1e-6);
+    while(state.tick<until && state.phase==="running") rules.step(state);
+    if(state.phase==="ended") finish(now);
+  }
+
+  function beginFight() {
+    if(!scene || state.phase==="running") return;
+    audioReady();
+    state=rules.fresh();
+    rules.begin(state);
+    startAt=performance.now();
+    endedAt=0;
+    lastUiTick=-1;
+    inspected=emphasized=null;
+    heartbeat=-1;
+    soundSerial=0;
+    scene.reset();
+    gate.hidden=true;
+    data(table,"phase","running");
+    set(N["phase-label"],"放血中");
+    tone(144,79,.31,.068,"triangle");
+    repaint();
+  }
+  begin.addEventListener("click",beginFight);
+
+  function finish(now) {
+    endedAt=now;
+    inspected=emphasized=null;
+    data(table,"phase","ended");
+    set(N["phase-label"],"放血结束");
+    set(N["gate-kicker"],"战后回看");
+    set(N["gate-title"],state.result==="won"?"胜利":"战败");
+    set(N["gate-detail"],state.cause);
+    set($("gate-hint"),state.result==="lost" && state.stats.shield===0 ? "下一局，把盾留到预警亮起。" : "");
+    $("gate-hint").hidden=!$("gate-hint").textContent;
+    begin.firstChild.textContent="再开一局";
+    review.replaceChildren();
+    const summary=state.stats;
+    function row(id,label,value) {
+      const node=document.createElement("div");
+      const title=document.createElement("span"), amount=document.createElement("b");
+      title.textContent=label; amount.textContent=value;
+      node.append(title,amount);
+      node.addEventListener("pointerenter",()=>{ emphasized=id; });
+      node.addEventListener("pointerleave",()=>{ emphasized=null; });
+      review.append(node);
+    }
+    if(summary.shield) row("shield","盾杯抵伤",summary.blocked+" 点");
+    if(summary.chime) row("chime","震杯打断",summary.ruptures+" 次");
+    if(summary.blade) row("blade","血刃创击",summary.blade*5+" 点");
+    if(summary.strikes && (!summary.shield && !summary.blade && !summary.chime)) row("hammer","骨锤落击",summary.strikes+" 次");
+    review.hidden=review.childElementCount===0;
+    gate.classList.add("is-result");
+    gate.hidden=false;
+    tone(state.result==="won"?308:137,state.result==="won"?440:72,.54,.062,"sine",.15);
+  }
+
+  function bindScene() {
+    scene=instrument.room($("chambers"));
+    const anchors=scene.anchors();
+    const zone=$("rig-cups"), rulers=$("rig-rulers");
+    for(const [id,info] of Object.entries(cupText)) {
+      const ref=anchors[id];
+      const button=document.createElement("button"), amount=document.createElement("div");
+      button.className="cup-hotzone";
+      button.type="button";
+      button.tabIndex=-1;
+      button.setAttribute("aria-label",info.title);
+      button.style.setProperty("--cup",info.color);
+      button.style.width=id==="hammer"?"69px":"64px";
+      button.style.height=id==="hammer"?"109px":"60px";
+      at(button,ref.center);
+      amount.className="cup-amount";
+      amount.style.setProperty("--cup",info.color);
+      at(amount,[ref.bottom[0],ref.bottom[1]+3]);
+      const digits=document.createElement("b"), total=document.createElement("span"), ready=document.createElement("i");
+      digits.textContent="0.0";
+      total.textContent="/ "+info.capacity+" L";
+      amount.append(digits,total,ready);
+      zone.append(button,amount);
+      uiCups[id]={button,amount,digits};
+      button.addEventListener("pointerdown",event=>{
+        if(event.button===2) {
+          event.preventDefault();
+          if(state.phase==="ended") return;
+          inspected=id;
+          set(N["inspection-title"],info.title);
+          set(N["inspection-detail"],info.detail);
+          N.inspection.hidden=false;
+        }
+      });
+      button.addEventListener("click",event=>{
+        if(id==="hammer" || event.button!==0 || event.detail===0) return;
+        sync(performance.now());
+        rules.trigger(state,id);
+        repaint();
+        playSounds();
+      });
+    }
+    table.addEventListener("contextmenu",event=>event.preventDefault());
+    window.addEventListener("pointerup",event=>{
+      if(event.button===2) {
+        inspected=null; N.inspection.hidden=true;
+      }
+    });
+    window.addEventListener("pointercancel",()=>{ inspected=null; N.inspection.hidden=true; });
+    window.addEventListener("blur",()=>{ inspected=null; N.inspection.hidden=true; });
+
+    for(const [side,short] of [["player","near"],["enemy","far"]]) {
+      const ref=anchors[side];
+      at($(short+"-pool"),[ref.pool[0],ref.pool[1]+8]);
+      for(let i=0;i<5;i++) {
+        const label=document.createElement("span");
+        label.className=short;
+        label.textContent=(i+1)*10+(i===4?" L":"");
+        at(label,[ref.ruler[i][0]+(side==="player"?-4:9),ref.ruler[i][1]]);
+        rulers.append(label);
+      }
+    }
+    const a=[811,391], b=[anchors.hammer.center[0]-41,anchors.hammer.center[1]-27];
+    at(thread,a);
+    thread.style.width=Math.hypot(b[0]-a[0],b[1]-a[1])+"px";
+    thread.style.transform="rotate("+Math.atan2(b[1]-a[1],b[0]-a[0])+"rad)";
+  }
+
+  function clockText() {
+    const slice=Math.floor(state.tick/6);
+    if(lastUiTime===slice) return;
+    lastUiTime=slice;
+    const min=String(Math.floor(slice/600)).padStart(2,"0");
+    const sec=String(Math.floor(slice/10)%60).padStart(2,"0");
+    N.clock.innerHTML=min+":"+sec+"<span>."+slice%10+"</span>";
+  }
+
+  function meters() {
+    for(const [side,short] of [["player","near"],["enemy","far"]]) {
+      const tank=state[side];
+      set(N[short+"-hp"],fmt(tank.heart));
+      N[short+"-bar"].style.width=rules.L(tank.heart)/60*100+"%";
+      set(poolOut[side],fmt(tank.pool));
+      set(N[short+"-rate"],state.phase==="running"?"2.0":"0.0");
+    }
+    const {shield,shieldUntil}=state.player;
+    N["shield-register"].hidden=!shield;
+    if(shield) {
+      set(N["shield-points"],shield);
+      set(N["shield-seconds"],((shieldUntil-state.tick)/60).toFixed(1)+" s");
+    }
+  }
+
+  function warning() {
+    const live=state.phase==="running", isWarning=!!state.warning;
+    const protectedFor=Math.max(0,(state.protectedUntil-state.tick)/60);
+    const wasBroken=protectedFor>2.1 && state.effects.some(e=>e.type==="chime" && e.interrupted && state.tick-e.tick<54);
+    intent.hidden=!live;
+    thread.hidden=!live || !isWarning;
+    if(!live) return;
+    const status=isWarning?"warning":wasBroken?"broken":"quiet";
+    const remaining=Math.max(0,state.warning-state.tick);
+    data(intent,"status",status);
+    set(N["intent-label"],isWarning?"骨锤预警 · 攻心":wasBroken?"骨锤预警已断":"骨锤蓄势");
+    set(N["intent-main"],isWarning?(remaining/60).toFixed(1):fmt(state.hammer.units));
+    set(N["intent-unit"],isWarning?"秒":"/ 8 L");
+    set(N["intent-damage"],isWarning?"14 创击":"");
+    N["intent-bar"].style.width=(isWarning?remaining/90:state.hammer.units/state.hammer.cap)*100+"%";
+    N["intent-note"].hidden=protectedFor<=0;
+    if(protectedFor>0) set(N["intent-note"],"防连震 · "+protectedFor.toFixed(1)+" 秒");
+  }
+
+  function callout() {
+    reaction.hidden=state.phase!=="running";
+    if(reaction.hidden) return;
+    const last=state.last, recent=last && state.tick-last.tick<130;
+    const feeding=rules.isFull(state.shield) && !state.shield.submerged;
+    let title,detail,tone="quiet";
+    if(recent && last.type==="shield") {
+      title=state.player.shield ? "护盾 "+state.player.shield+(feeding?" · 恢复分流":state.shield.submerged?" · 浸没抽水":" · 两翼停流") : "护盾已耗尽";
+      detail=last.spent?"浸没血水已转化":"己方底池 +4 L";
+      tone="ready";
+    } else if(recent && last.type==="blade") {
+      title="血刃 · 敌心 −"+last.damage;
+      detail=last.spent?"浸没血水已转化":"己方底池 +4 L";
+      tone="strike";
+    } else if(recent && last.type==="chime") {
+      title=last.interrupted?"预警中断":last.spill?"骨锤震洒":"碎铃创击";
+      detail=last.protectedHammer?"防连震生效 · 敌心 −"+last.damage
+        :last.spill?"敌方底池 +"+last.spill+" L · 敌心 −"+last.damage:"敌心 −"+last.damage;
+      tone="chime";
+    } else if(recent && last.type==="hammer") {
+      title=last.blocked?"护盾抵消 "+last.blocked:"重击命中";
+      detail=last.damage?"己心 −"+last.damage:"己心挡下整次重击";
+      tone=last.blocked?"ready":"strike";
+    } else if(recent && last.type==="expiry") {
+      title="护盾消退"; detail="剩余 "+last.amount+" 点盾失效";
+    } else if(feeding) {
+      title="两翼分流";
+      detail="左 1.0 　右 1.0 L/s";
+      tone="ready";
+    } else {
+      title=state.shield.submerged?"盾杯浸没抽水":"盾杯正在截流";
+      detail=state.shield.submerged?"由己方底池供液":"上游蓄满后才供给两翼";
+    }
+    data(reaction,"tone",tone);
+    set(N["reaction-title"],title);
+    set(N["reaction-detail"],detail);
+  }
+
+  function repaint() {
+    clockText();
+    meters();
+    warning();
+    callout();
+    if(!inspected) N.inspection.hidden=true;
+    for(const cell of state.player.cells.concat(state.enemy.cells)) {
+      const marker=uiCups[cell.id];
+      const full=rules.isFull(cell), playerCup=cell.id!=="hammer";
+      set(marker.digits,fmt(cell.units));
+      data(marker.button,"full",full);
+      data(marker.button,"play",state.phase==="running" && playerCup);
+      data(marker.amount,"full",full);
+      const name=cupText[cell.id].title+" "+fmt(cell.units)+" / "+cell.capacity+" 升"+(playerCup && full?"，可点击":"");
+      if(marker.button.getAttribute("aria-label")!==name) marker.button.setAttribute("aria-label",name);
+    }
+    N["tactic-flow"].classList.toggle("is-active",state.phase==="running" && rules.isFull(state.shield) && !state.shield.submerged);
+    N["tactic-shield"].classList.toggle("is-active",state.phase==="running" && state.player.shield>0);
+    N["tactic-chime"].classList.toggle("is-active",state.phase==="running" && (rules.isFull(state.chime) || state.tick<state.protectedUntil));
+  }
+
+  function frame(now) {
+    const delta=previousFrame===null?.016:Math.min(.08,Math.max(0,(now-previousFrame)/1000));
+    previousFrame=now;
+    sync(Math.max(now,performance.now()));
+    if(lastUiTick!==state.tick) {
+      repaint();
+      lastUiTick=state.tick;
+    }
+    playSounds();
+    const tail=state.phase==="ended"?Math.max(0,(now-endedAt)/1000):0;
+    const t=state.phase==="ready"?now/1000:state.tick/60+tail;
+    scene.paint(state,t,delta,tail,inspected||emphasized);
+    window.requestAnimationFrame(frame);
+  }
+
+  try {
+    bindScene();
+    repaint();
+    window.requestAnimationFrame(frame);
+  } catch(error) {
+    console.error(error);
+    notice.textContent="无法绘制双心仪。请在启用 WebGL 2 的 Edge 或 Chrome 中打开。";
+    notice.hidden=false;
+    begin.disabled=true;
+  }
+})();
+

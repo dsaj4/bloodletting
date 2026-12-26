@@ -1,0 +1,193 @@
+"""Cut glass, mounts, and sculpted emblems of the four vessels."""
+from studio import *
+
+def setting(t,x,y,z,r,color,diamond=False):
+    if diamond:
+        for rr,d,m in [(1.36,-.3,1),(1.12,.2,2),(.94,.55,4),(.75,1,color)]:
+            w=r*rr;t.plate([(x,y-w*1.4),(x+w,y),(x,y+w*1.4),(x-w,y)],z+r*d,m,w*.45,curve=.24)
+    else:
+        t.blob(x,y,z,r*1.5,r*1.5,r*.95,3)
+        t.ring(x,y,z+r*.47,r*1.1,r*1.1,r*.22,2)
+        t.ball(x,y,z+r*.72,r*.88,color)
+def leaf(t,x,y,z,length,width,a,m=2,scallop=1):
+    sn,cs=sin(radians(a)),cos(radians(a))
+    def pt(u,v):return (x+u*cs-v*sn,y+u*sn+v*cs)
+    p=[pt(length*u/16,width*(sin(pi*u/16)**.75)*(.72+.42*u/16)*s*(.92+.08*cos(7*u/16*pi*scallop))) for s in [1,-1] for u in (range(17) if s==1 else range(16,-1,-1))]
+    t.plate(p,z,m,bevel=width*.74,height=width*.58,curve=.29)
+    t.pipe([(*pt(length*u,0),z+width*.52*sin(pi*u)) for u in [0,.25,.58,.81,.95]],[.24*width,.155*width,.11*width,.08*width,.07],2,n=1)
+def glass(tall,tint):
+    hh=270 if tall else 160;w=166
+    h=104 if tall else 49
+    z=3
+    Y,X=np.ogrid[:hh*z,:w*z]
+    Y=(Y+.5)/z-hh/2; X=(X+.5)/z-w/2
+    profile=[(-h-7,0),(-h-6,56),(-h-4,59),(-h,59),(-h+3,55),(-h+5,51),(-h+17,50),(-h+24,48),(h-23,44),(h-12,41),(h-5,37),(h+1,22),(h+2,0)]
+    if tall:profile=profile[:8]+[(-27,46),(6,46),(34,45)]+profile[8:]
+    W=np.maximum(.04,PchipInterpolator(*np.asarray(profile).T)(np.clip(Y,-h-7,h+2)))
+    g=X/W
+    mask=(abs(g)<=1)*(Y>-h-7)*(Y<h+2)
+    C=np.clip(g,-1,1)
+    angle=np.arcsin(C)
+    v=np.sqrt(1-C*C)
+    edge=1-v
+    inside=np.exp(-((abs(C)-.9)*39)**2)
+    facet=.5+.5*np.cos(angle*24)
+    d=np.cos(angle*7)
+    thickness=(clip((abs(C)-.77)*8)+clip((Y-h+15)*.1)+clip((-Y-h+12)*.1))
+    rear=np.zeros((Y.size,X.size,4))
+    for i in range(3):
+        rear[:,:,i]=((.15+.48*thickness+.24*(1-C*C)+.08*d+.07*facet)*col(tint)[i]*.52+inside*40)
+    rear[:,:,3]=(215+thickness*42)*mask
+    front=np.zeros_like(rear)
+    # Long slivers of reflected window light, refracted inner wall and foot.
+    L=0
+    for xx,ww,yy,im in [(-.76,.036,-.6,.74),(-.68,.013,-.43,.8),(-.59,.065,-.72,.22),(.73,.027,.63,.58),(.69,.038,-.3,.32),(.51,.02,-.84,.22),(.94,.055,-.65,.61),(-.92,.022,.25,.71),(-.82,.022,.7,.7)]:
+        L+=np.exp(-(((C-xx-.014*d)*1/ww)**4+((Y-yy*h)/(h*.92))**2))*im
+    L+=clip(((np.abs(C)-.954)/.06))*.88+inside*.50+np.exp(-((Y-h+12+v*7)/2)**2)*.57
+    L+=np.exp(-((Y+h-8-v*9)/1.4)**2)*.62
+    L+=.2*clip((-Y-h+26)/25)*(.5+facet*.5)
+    L+=.07*facet+.055*edge+.04*d
+    for i in range(3): front[:,:,i]=col(tint)[i]*(1-L)+255*L
+    front[:,:,3]=clip(L)*255*mask
+    return scaled(img(rear),w,hh),scaled(img(front),w,hh)
+
+def chassis(kind):
+    tall=kind==3
+    h=104 if tall else 49
+    hh=2*h+62; w=166
+    t=Stage(w,hh,3);p=t.pipe;r=t.ring;b=t.blob
+    metal=[25,1,6,3][kind]
+    hue=[13,14,15,14][kind]
+    color=['85cdfa','91abee','b795ef','b88577'][kind]
+    rear,front=glass(tall,color)
+    # Dark seat, flared rim, recessed copper lip. Front and rear parts
+    # rendered separately so the fluid actually passes between them.
+    for sign in [-1,1]:
+        p([(sign*43,-h+16,12),(sign*60,-h+6,2),(sign*71,-h+1,3),(sign*66,-h+19,8),(sign*48,-h+31,9)],[4,5,1,2,4],metal)
+        p([(sign*42,h-23,-1),(sign*55,h-15,-1),(sign*55,h-6,-1),(sign*35,h+5,-1)],[5,3,.8,3.5],1)
+    for d,wr,m0,sz in [(-3,54,metal,4),(1,57,1,2),(-6,56,2,1.65)]:
+        r(0,-h+d,0,wr,7,sz,m0,29,start=pi,span=pi,n=44)
+    a=t.render();stamp(a,rear,0,0)
+    t=Stage(w,hh,3);p=t.pipe;r=t.ring;b=t.blob
+    for d,wr,m0,sz in [(-3,54,metal,4),(1,57,1,2),(-6,56,2,1.65),(3,54,3,1.25),(5,51,5,.68)]:
+        r(0,-h+d,0,wr,7,sz,m0,29,start=0,span=pi,n=44)
+    # Stepped foot and spigot
+    t.loft([(h-7,38),(h-6,43),(h-2,44),(h+1,39),(h+4,30),(h+7,24),(h+8,21),(h+12,14),(h+17,11)],3,depth=.47)
+    for d,wr,m0,sz in [(-7,41,1,2.7),(-4,43,2,1.1),(-1,39,metal,3.6),(3,30,1,2),(6,24,2,1.6),(9,17,4,2.35),(12,15,1,1.85),(15,11,2,1.15)]:
+        r(0,h+d,2,wr,4,sz,m0,wr*.55,start=0,span=pi,n=30)
+    b(0,h+17,1,9,3,5,20)
+    for s in [-1,1]:
+        def stroke(pts,rad,m,y=h,z=24):
+            p([(x*s,v+y,z) for x,v in pts],rad,m,n=5)
+        stroke([(12,3),(32,-1),(44,-14),(50,-35)],[2,5,4,.32],metal)
+        stroke([(14,3),(31,-1),(43,-13),(50,-34)],[.95,1.4,1.25,.17],2,z=29)
+        stroke([(21,3),(33,6),(50,-2),(53,-14),(48,-21)],[1.55,2.75,1.8,.94,.35],1)
+        stroke([(18,4),(9,8),(3,15)],[3,2,.3],2)
+        stroke([(37,1),(47,6),(55,16),(48,24),(45,19)],[2,4,2,1.2,.8],metal,y=-h,z=24)
+        stroke([(32,4),(44,10),(49,18),(48,27)],[1.4,1.8,1.25,.12],2,y=-h,z=28)
+        setting(t,s*46,-h+7,29,4,hue)
+        setting(t,s*34,h-4,27,3,2)
+        stroke([(4,3),(17,4),(31,2),(41,-3)],[1.1,1.6,1,.3],metal,y=-h,z=32)
+    setting(t,0,h+2,31,6,hue,True)
+    for i in (-2,-1,0,1,2):t.ball(i*8,-h+4-i*i*.4,34,1.7,2)
+    if kind==2: # three little resonators on the binding
+        for s in [-1,1]:
+            p([(s*42,-4),(s*49,4),(s*55,12)],1.15,6,z=31)
+            r(s*55,12,30,3,3,1,1)
+            b(s*55,19,31,6,6,6,1)
+            b(s*55,21,36,1.1,2,1,4)
+    if tall:
+        for s in [-1,1]:
+            p([(s*50,y,z) for y,z in [(-96,22),(-60,14),(5,11),(55,14),(89,22)]],[3,1.6,1.3,1.9,3],1)
+            for j in [-58,58]:
+                b(s*47,j,20,5,14,6,metal)
+                setting(t,s*47,j,28,3.15,hue,True)
+    f=t.render(cool=1 if kind==0 else -1)
+    stamp(front,f,0,0)
+    return a,front
+
+def emblems(kind):
+    hh=240 if kind==3 else 114
+    t=Stage(120,hh,4);p=t.pipe;b=t.blob;r=t.ring
+    if kind==0: # opaline kite shield
+        shape=[(0,-35),(8,-29),(22,-25),(33,-24),(32,0),(27,13),(18,24),(0,37),(-18,24),(-27,13),(-32,0),(-33,-24),(-22,-25),(-8,-29)]
+        for scale,z,m in [(1,-4,4),(.976,-2,2),(.87,2,5),(.79,5,25),(.73,6,16)]:
+            t.plate([(x*scale,y*scale) for x,y in shape],z,m,2,curve=.21)
+        for s in [-1,1]:
+            t.plate([(s*1,-25),(s*10,-21),(s*23,-17),(s*21,2),(s*15,12),(s*2,25)],11,28 if s<0 else 5,4,curve=.45,slope=-s*.21)
+            p([(s*21,-14,13),(s*15,-9,14),(s*10,-4,16),(s*0,22,16)],[.45,1.8,1.5,.4],25)
+            p([(s*22,-10,11),(s*19,3,12),(s*12,15,14),(s*1,26,16)],[1.05,1.65,.86,.26],2)
+            for i in [-1,7,15]:b(s*(28-max(0,i*.52)),i,6,1.65,1.65,1.8,2)
+        t.plate(star(0,-5,23,30,4,.25),17,2,2.5,curve=.4)
+        setting(t,0,-5,24,6,13,True)
+    elif kind==1: # carved blood fang
+        for s in [-1,1]:
+            t.plate([(0,-41),(s*6,-25),(s*10,0),(s*15,9),(s*5,5),(s*4,14),(0,11)],10,12 if s<0 else 11,1.6,curve=.2,slope=-s*.47)
+            p([(0,15,16),(s*7,10,14),(s*20,9,17),(s*23,4,18)],[4,3,2,1],1)
+            p([(s*2,11,18),(s*8,7,17),(s*20,9,20),(s*23,4,19)],[2,1,1.5,.2],2)
+            leaf(t,s*11,8,19,16,3,-50 if s>0 else -130,6)
+        t.plate([(0,-34),(3,1),(0,9),(-3,1)],14,29,1)
+        b(0,22,8,4,16,5,6)
+        for i in range(5):b(0,18+i*3.5,13,5,1.65,2,2 if i%2==0 else 3,-17)
+        setting(t,0,11,21,6,14,True)
+        setting(t,0,34,19,4.2,14)
+    elif kind==2:
+        r(0,-28,0,6.5,6.5,3.3,1)
+        b(0,-21,3,10,6.5,9,2)
+        t.loft([(-22,6),(-18,14),(-11,18),(-1,19),(12,24),(18,30),(22,31)],1,facets=16,depth=.92)
+        for y,w,m,tr in [(-17,14,2,1),(-13,18,6,2),(-10,18,2,1.15),(9,23,3,2.3),(12,25,2,1.45),(17,30,1,3.4),(19,31,2,1.6)]:r(0,y,2,w,5,tr,m,w*.95)
+        b(0,22,24,30,5.5,4,21)
+        b(0,25,28,7,8,8,15)
+        setting(t,0,1,27,6,30,True)
+        for s in [-1,1]:
+            p([(s*23,-15,26),(s*30,-5,27),(s*32,7,29)],[1,2.45,.8],30)
+            p([(s*28,-22,26),(s*38,-5,27),(s*40,8,29)],[.8,1.6,.5],2)
+        p([(-8,24,35),(-14,13,34),(-10,9,33),(-13,4,31)],[1.6,1.7,1,.1],21,n=1)
+    else:
+        t.loft([(-59,12),(-40,15),(-18,9),(1,6),(35,7),(62,8),(73,12),(78,9)],11,facets=12,depth=.86)
+        b(0,-35,1,34,18,18,11)
+        for s in [-1,1]:
+            b(28*s,-38,2,15,21,17,12,-s*6,k=3)
+            b(34*s,-51,3,10,10,14,12,-s*21,k=4)
+            b(34*s,-26,3,10,11,13,12,s*21,k=4)
+            b(24*s,-37,16,4,23,4,1,s*4)
+            b(21*s,-37,18,2,21,3,3,s*4)
+            b(28*s,-37,17,1.8,22,3,2,s*5)
+            for j in [-49,-37,-25]:t.ball(24*s,j,20,2.25,2)
+            p([(15*s,-50,12),(35*s,-38,19),(43*s,-40,9)],[2.5,1.4,.12],11)
+        b(0,-51,18,19,17,14,12)
+        b(0,-36,18,21,19,16,12,k=6)
+        b(0,-23,22,14,12,13,11,k=4)
+        for s in [-1,1]:
+            b(s*9,-37,33,7,6.5,3,20,-s*19)
+            p([(s*1,-37,37),(s*8,-44,36),(s*18,-48,31)],[2,2.4,.3],12)
+            b(9*s,-36,36,3,3,3,14)
+            b(10*s,-36,39,1.5,1.6,1,23)
+            b(2*s,-29,36,2.1,3.6,1,3,20*s)
+            for j in [2,6,10]:b(j*s,-19,35,2,6,2,12,-j*s*.6)
+            p([(12*s,-51,26),(18*s,-60,25),(26*s,-67,23),(28*s,-77,17)],[5,5,3,.25],12)
+        setting(t,0,-54,34,4,14,True)
+        for y,w,m in [(-10,13,1),(-6,11,2),(-2,10,3),(10,10,1),(14,10,2),(52,10,1),(58,11,2),(65,14,1),(69,13,2)]:
+            b(0,y,10,w,3,w*.65,m)
+        for j in range(9):
+            b(0,18+j*4,11,8,3,5,3 if j%2 else 1,-15)
+        setting(t,0,76,13,7,14,True)
+    return t.render(rough=.026,occ=.9,lum=1.16,soft=.2)
+def run():
+    result=[]
+    for i in range(4):
+        rear,front=chassis(i); icon=emblems(i)
+        save(rear,f'cup{i}b');save(front,f'cup{i}f');save(icon,f'icon{i}')
+        if "test" not in sys.argv:continue
+        x=15+170*i
+        a=rear.copy()
+        d=ImageDraw.Draw(a)
+        h=104 if i==3 else 49
+        y0=h+31
+        d.polygon([dim(83+xx,y0+yy) for xx,yy in [(-47,-h+11),(47,-h+11),(39,h-5),(-39,h-5)]],fill='#aa0e24')
+        stamp(a,front,0,0)
+        stamp(a,icon,23,15 if i==3 else 23)
+        result.append((a,x,10+104-h))
+    if result:compare(result,"tmp/relic.png",710,295)
+if __name__=='__main__':run()
+

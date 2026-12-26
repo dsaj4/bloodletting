@@ -1,0 +1,204 @@
+'use strict';
+/*
+ * A small CPU triangle renderer for the reliquaries.
+ * Coordinates: +X to the right, +Y down, +Z towards the viewer.
+ * Vertex normals feed the glass buffers. Opaque surfaces get a hand-picked
+ * ramp, a stepped metal lobe and opposing candle / skylight accents.
+ */
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const unit=a=>{const d=hypot(...a)||1; return a.map(v=>v/d)};
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
+const plus=(a,b,t=1)=>[a[0]+b[0]*t,a[1]+b[1]*t,a[2]+b[2]*t];
+const superPower=(x,p)=>x<0?-pow(-x,p):pow(x,p);
+function material(r,shine=.25,bias=0,dither=.25,edge=.09){
+  return {r:palette(r),shine,bias,dither,edge};
+}
+const MAT={
+  gold:material('241128 442039 733338 a45437 dd813d f5b85d ffeb94 fff1c3',1.0,-.06,.36,.18),
+  old:material('170f22 28172a 432235 6a3c38 925139 ba7342 de9951 fcd484',.8,-.11,.25,.14),
+  iron:material('100e1b 1c172c 2c243b 42314b 60485d 96706d d9a580 e6d0ac',.7,-.15,.35,.23),
+  moon:material('17152f 302548 443765 62558b 857bbc babbee e4edff fffef3',.95,0,.24,.24),
+  bone:material('30142b 573047 875353 b0775e e0b781 f1d69e fff1c1 fffff6',.36,.09,.25,.12),
+  red:material('240f24 430e2d 680c31 911031 be1335 e52b3a ff4c4b ff8a6a ffd3a0',.74,-.035,.28,.09),
+  blush:material('370f29 5e1231 951338 c21c40 e83543 ff5a4d ff9075 ffd1a0',.62,-.02,.28,.13),
+  vein:material('210f24 381026 52132c 811936 b52c48 d54950 e87c76',.45,-.05,.2,.12),
+  amethyst:material('150e2e 2c1845 4b2c70 653998 9852c9 bd85f9 f0c2ff fbe1fe',.9,-.04,.3,.23),
+  pearl:material('15223e 234360 417696 74b6c9 b8e6e7 effafa fcfff3 fbf8e7',.8,0,.25,.22),
+  crystal:material('171328 271c3c 36274c 4d3e6b 6a6190 9d8bbe d8cefc f5fff9',1.1,-.18,.22,.28),
+  wax:material('462335 793637 b3613d dc8847 eca659 ffd47c ffea9c fff5c7',.35,.06,.28,.10),
+  dark:material('0a0914 110c1c 150f22 1a132a 211832 2b1c36 36233d',.05,0,.38),
+  ochre:material('1a1021 2c1525 502838 713536 a2543b bd7241 e8a968 f8d089',.21,-.05,.31),
+  night:material('0e0c1a 120f21 19162e 28203d 352949 493964 635082 907cc1',.35,-.05,.44,.19),
+  garnet:material('1f0d24 470e2d 751133 9d0f3d da1640 f52c4c ff495b ff887e ffd3bf',.95,-.04,.3,.22)
+};
+class Pose {
+  constructor(x,y,z=0,yaw=0,pitch=.135,roll=0,sx=1,sy=sx,sz=sx,f=1400) {
+    this.x=x;this.y=y;this.z=z;this.f=f;
+    const a=cos(yaw),b=sin(yaw),c=cos(pitch),d=sin(pitch),e=cos(roll),g=sin(roll);
+    this.xx=sx*(e*a+g*d*b);this.xy=-sy*g*c;this.xz=sz*(e*b-g*d*a);
+    this.yx=sx*(g*a-e*d*b);this.yy=sy*e*c;this.yz=sz*(g*b+e*d*a);
+    this.zx=-sx*c*b;this.zy=-sy*d;this.zz=sz*c*a;
+  }
+  at(x,y,z){
+    const dz=this.zx*x+this.zy*y+this.zz*z,f=this.f/(this.f-dz);
+    return [this.x+(this.xx*x+this.xy*y+this.xz*z)*f,this.y+(this.yx*x+this.yy*y+this.yz*z)*f,this.z+dz];
+  }
+}
+class Mesh {
+  constructor(){
+    this.v=[];this.f=[];
+    this.view=null;
+  }
+  point(x,y,z){
+    this.v.push(x,y,z,0,0,0);
+    return this.v.length-6;
+  }
+  tri(i,j,k,mat){
+    let v=this.v;
+    let a=v[j]-v[i],b=v[j+1]-v[i+1],c=v[j+2]-v[i+2],
+        d=v[k]-v[i],e=v[k+1]-v[i+1],f=v[k+2]-v[i+2];
+    let u=b*f-c*e,m=c*d-a*f,n=a*e-b*d, inv=1/(sqrt(u*u+m*m+n*n)||1);
+    u*=inv; m*=inv; n*=inv;
+    for(let p of [i,j,k]){
+      v[p+3]+=u;v[p+4]+=m;v[p+5]+=n;
+    }
+    if(mat)this.f.push([i,j,k,mat,u,m,n]);
+  }
+  bridge(a,b,mat,rev=false){
+    const len=a.length;
+    for(let i=0;i<len;i++){
+      const j=(i+1)%len,m=typeof mat==='function'?mat(i):mat;
+      if(!rev){ this.tri(a[i],a[j],b[i],m); this.tri(b[i],a[j],b[j],m) }
+      else{ this.tri(a[j],a[i],b[i],m); this.tri(a[j],b[i],b[j],m) }
+    }
+    return this;
+  }
+  // Free lathe sections: y, half width, half depth, offset x, offset z, exponent.
+  lathe(rows,mat,steps=16,x=0,y=0,z=0,p=1,twist=0){
+    let last;
+    for(let i=0;i<rows.length;i++){
+      const [h,r,d=r,dx=0,dz=0,cur=p]=rows[i],ring=[];
+      for(let j=0;j<steps;j++){
+        const t=(j+twist)*TAU/steps;
+        const a=sin(t),b=cos(t);
+        ring.push(this.point(x+dx+r*superPower(abs(a)<1e-6?0:a,cur),y+h,z+dz+d*superPower(abs(b)<1e-6?0:b,cur)));
+      }
+      if(i)this.bridge(last,ring,Array.isArray(mat)?mat[i-1]:mat);
+      last=ring;
+    }
+    return this;
+  }
+  ball(x,y,z,rx,ry,rz,mat,steps=12,rings=8,p=1) {
+    let data=[];
+    for(let i=0;i<=rings;i++) {
+      const t=Math.PI*(i/rings-.5);
+      data.push([superPower(sin(t),p)*ry,pow(cos(t),p)*rx,pow(cos(t),p)*rz]);
+    }
+    return this.lathe(data,mat,steps,x,y,z,p);
+  }
+  tube(points,radius,mat,steps=8,closed=false){
+    let last,up=[0,0,1];
+    for(let i=0;i<points.length;i++){
+      let q=points[i],prev=points[i?i-1:closed?points.length-2:0],next=points[i+1<points.length?i+1:closed?1:i];
+      const v=unit(sub(next,prev));
+      if(abs(v[0]*up[0]+v[1]*up[1]+v[2]*up[2])>.98)up=[0,1,0];
+      const u=unit(cross(v,up));
+      up=unit(cross(u,v));
+      const ring=[],r=Array.isArray(radius)?radius[i]:radius;
+      for(let j=0;j<steps;j++){
+        const t=j*TAU/steps;
+        const p=plus(plus(q,u,r*sin(t)),up,r*cos(t));
+        ring.push(this.point(...p));
+      }
+      if(last)this.bridge(last,ring,Array.isArray(mat)?mat[i-1]:mat);
+      last=ring;
+    }
+    return this;
+  }
+  prism(pts,z,d,mat,edge=mat){
+    const head=[],tail=[];
+    for(let i=0;i<pts.length;i+=2){
+      head.push(this.point(pts[i],pts[i+1],z));
+      tail.push(this.point(pts[i],pts[i+1],z-d));
+    }
+    for(let i=2;i<head.length;i++){
+      this.tri(head[0],head[i-1],head[i],mat);
+      this.tri(tail[0],tail[i],tail[i-1],mat);
+    }
+    return this.bridge(head,tail,edge,true);
+  }
+  box(x,y,z,w,h,d,mat){
+    return this.prism([x-w/2,y-h/2,x+w/2,y-h/2,x+w/2,y+h/2,x-w/2,y+h/2],z+d/2,d,mat);
+  }
+  render(screen,t,lighting=0,dye=0,bleach=0){
+    const v=this.v,N=v.length;
+    if(!this.view||this.view.length!==N)this.view=new Float32Array(N);
+    const w=this.view;
+    const probe=screen.probe;
+    for(let i=0;i<N;i+=6){
+      let x=v[i],y=v[i+1],z=v[i+2],tz=t.zx*x+t.zy*y+t.zz*z,p=t.f/(t.f-tz);
+      w[i]=t.x+(t.xx*x+t.xy*y+t.xz*z)*p;
+      w[i+1]=t.y+(t.yx*x+t.yy*y+t.yz*z)*p;
+      w[i+2]=t.z+tz;
+      if(probe){
+        x=v[i+3];y=v[i+4];z=v[i+5];
+        const d=1/(sqrt(x*x+y*y+z*z)||1);
+        w[i+3]=(t.xx*x+t.xy*y+t.xz*z)*d;
+        w[i+4]=(t.yx*x+t.yy*y+t.yz*z)*d;
+        w[i+5]=(t.zx*x+t.zy*y+t.zz*z)*d;
+      }
+    }
+    const left=t.x<256?-1:1;
+    const zbuf=screen.depth,buf=screen.u;
+    for(let k=0;k<this.f.length;k++) {
+      const face=this.f[k],ai=face[0],bi=face[1],ci=face[2],m=face[3];
+      const ax=w[ai],ay=w[ai+1],bx=w[bi],by=w[bi+1],cx=w[ci],cy=w[ci+1],
+        abx=bx-ax,aby=by-ay,acx=cx-ax,acy=cy-ay;
+      let det=abx*acy-aby*acx;
+      if(det<.0001)continue;
+      const l=max(0,ceil(min(ax,bx,cx))),r=min(W-1,floor(max(ax,bx,cx))),
+        top=max(0,ceil(min(ay,by,cy))),btm=min(H-1,floor(max(ay,by,cy)));
+      if(r<l||btm<top)continue;
+      const nx=face[4],ny=face[5],nz=face[6];
+      let dx=t.xx*nx+t.xy*ny+t.xz*nz,dy=t.yx*nx+t.yy*ny+t.yz*nz,dz=t.zx*nx+t.zy*ny+t.zz*nz;
+      const mag=1/(sqrt(dx*dx+dy*dy+dz*dz)||1);
+      dx*=mag;dy*=mag;dz*=mag;
+      const side=dx*left;
+      const key=.47*side-.69*dy+.53*dz;
+      const spec=max(0,.34*side-.46*dy+.821*dz),
+        metal=spec>.965?.22:spec>.92?.10:0;
+      const edge=max(0,-.78*side-.38*dy-.4*dz);
+      let val=.25+key*.49 + max(0,side)*.14 + m.shine*metal+edge*.28+m.bias+lighting;
+      if(dz<.16&&key<.3)val-=.12;
+      val=clamp(val,0,.9999);
+      const ramp=m.r,ma=ramp.length-1,stage=val*ma;
+      let band=round(stage),a=ramp[band],b=ramp[min(ma,band+1)];
+      const tint=max(0,edge-.06)*m.edge*2.7;
+      if(tint>.01){
+        a=mix(a,0xffffb298,tint); b=mix(b,0xffffc19c,tint);
+      }
+      if(bleach){
+        a=mix(a,dye,bleach);b=mix(b,dye,bleach);
+      }
+      const threshold=(stage-band)*m.dither;
+      const az=w[ai+2],bz=w[bi+2]-az,cz=w[ci+2]-az;
+      const ua=acy/det,ub=-acx/det,va=-aby/det,vb=abx/det;
+      for(let y=top;y<=btm;y++){
+        let u=(l-ax)*ua+(y-ay)*ub,vv=(l-ax)*va+(y-ay)*vb;
+        let at=y*W+l;
+        for(let x=l;x<=r;x++,at++,u+=ua,vv+=va){
+          if(u<-.0001||vv<-.0001||u+vv>1.0001)continue;
+          let z=az+bz*u+cz*vv;
+          if(z<zbuf[at])continue;
+          zbuf[at]=z;
+          if(probe){
+            const s=at*3;
+            for(let i=0;i<3;i++)probe[s+i]=w[ai+3+i]*(1-u-vv)+w[bi+3+i]*u+w[ci+3+i]*vv;
+          }else{
+            buf[at]=threshold>0 && d4(x,y)<threshold?b:a;
+          }
+        }
+      }
+    }
+  }
+}

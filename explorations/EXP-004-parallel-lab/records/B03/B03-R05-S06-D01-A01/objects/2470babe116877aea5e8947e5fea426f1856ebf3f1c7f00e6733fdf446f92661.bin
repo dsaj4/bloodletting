@@ -1,0 +1,254 @@
+(() => {
+  "use strict";
+
+  const TICKS = 120;
+  const STEP = 1 / TICKS;
+  const EPSILON = 1e-8;
+  const MAX_HEART = 60;
+  const LINE_VOLUME = 10;
+  const GRID = 5;
+  const MAX_POOL = LINE_VOLUME * GRID;
+  const RATE = 2;
+  const PUMP_TIME = 3;
+  const WARNING_TICKS = 1.5 * TICKS;
+  const PROTECT_TICKS = 3 * TICKS;
+
+  function vessel(key, col, row, rows, capacity) {
+    return { key, col, row, rows, capacity, volume: 0, submerged: false, bottomCharged: false };
+  }
+
+  function bottle(key, cups) {
+    return { key, heart: MAX_HEART, pool: 0, overflow: 0, shield: 0, shieldUntil: 0, cups };
+  }
+
+  function full(cup) {
+    return cup.volume + EPSILON >= cup.capacity;
+  }
+
+  function poolAdd(side, amount) {
+    const total = side.pool + amount;
+    side.pool = Math.min(MAX_POOL, total);
+    side.overflow += Math.max(0, total - MAX_POOL);
+  }
+
+  function establishDepth(side) {
+    for (const cup of side.cups) {
+      const top = (GRID - cup.row) * LINE_VOLUME;
+      const bottom = (GRID - cup.row - cup.rows) * LINE_VOLUME;
+      if (cup.submerged) {
+        cup.submerged = side.pool > EPSILON && side.pool + EPSILON >= bottom;
+      } else if (side.pool + EPSILON >= top) {
+        cup.submerged = true;
+      }
+    }
+  }
+
+  function withdrawPool(side) {
+    const active = side.cups.filter(cup => cup.submerged && !full(cup));
+    const requests = active.map(cup => Math.min(cup.capacity - cup.volume, cup.capacity * STEP / PUMP_TIME));
+    const total = requests.reduce((sum, request) => sum + request, 0);
+    if (total <= EPSILON) return;
+
+    const share = Math.min(1, side.pool / total);
+    for (let index = 0; index < active.length; index += 1) {
+      const cup = active[index];
+      const amount = requests[index] * share;
+      side.pool = Math.max(0, side.pool - amount);
+      cup.volume += amount;
+      if (full(cup)) {
+        cup.volume = cup.capacity;
+        cup.bottomCharged = true;
+      }
+    }
+  }
+
+  function route(side, volume, readOnly = false) {
+    const channels = [];
+
+    function descend(col, minRow, origin, incoming) {
+      if (incoming <= EPSILON) return;
+
+      const cup = side.cups.find(item => item.col === col && item.row >= minRow);
+      if (readOnly) channels.push({ col, origin, target: cup && !cup.submerged ? cup : null, rate: incoming });
+
+      if (!cup || cup.submerged) {
+        if (!readOnly) poolAdd(side, incoming);
+        return;
+      }
+
+      let remainder = incoming;
+      if (!full(cup)) {
+        if (readOnly) return;
+        const taken = Math.min(cup.capacity - cup.volume, incoming);
+        cup.volume += taken;
+        remainder -= taken;
+        if (full(cup)) cup.volume = cup.capacity;
+      }
+
+      if (remainder <= EPSILON) return;
+      const outRow = cup.row + cup.rows;
+      descend(cup.col - 1, outRow, { cup, direction: -1 }, remainder / 2);
+      descend(cup.col + 1, outRow, { cup, direction: 1 }, remainder / 2);
+    }
+
+    descend(2, 0, null, volume);
+    return channels;
+  }
+
+  class HydroMatch {
+    constructor(onEvent) {
+      this.tick = 0;
+      this.player = bottle("player", [
+        vessel("shield", 2, 1, 1, 4),
+        vessel("blade", 1, 3, 1, 4),
+        vessel("bell", 3, 3, 1, 4),
+      ]);
+      this.enemy = bottle("enemy", [vessel("hammer", 2, 1, 2, 8)]);
+      this.hammer = this.enemy.cups[0];
+      this.warningUntil = 0;
+      this.immuneUntil = 0;
+      this.result = null;
+      this.onEvent = onEvent;
+      this.stats = {
+        uses: { shield: 0, blade: 0, bell: 0 },
+        blocked: 0, bladeDamage: 0, bellDamage: 0, cancelled: 0, hammerHits: 0,
+      };
+    }
+
+    get seconds() {
+      return this.tick / TICKS;
+    }
+
+    get warningRemaining() {
+      return Math.max(0, this.warningUntil - this.tick) / TICKS;
+    }
+
+    get protectedRemaining() {
+      return Math.max(0, this.immuneUntil - this.tick) / TICKS;
+    }
+
+    flows(side) {
+      return route(side, RATE, true);
+    }
+
+    emit(type, detail = {}) {
+      this.onEvent?.({ type, tick: this.tick, ...detail });
+    }
+
+    damage(target, amount) {
+      const blocked = Math.min(target.shield, amount);
+      const dealt = Math.min(target.heart, amount - blocked);
+      target.shield -= blocked;
+      if (target.shield <= EPSILON) target.shieldUntil = 0;
+      target.heart -= dealt;
+      return { blocked, dealt };
+    }
+
+    checkResult(cause) {
+      const playerDown = this.player.heart <= EPSILON;
+      const enemyDown = this.enemy.heart <= EPSILON;
+      if (!playerDown && !enemyDown) return;
+      if (playerDown) this.player.heart = 0;
+      if (enemyDown) this.enemy.heart = 0;
+      const reason = playerDown && enemyDown ? "bothDry" : cause;
+      this.result = { won: !playerDown, reason };
+      this.emit("end", this.result);
+    }
+
+    drain(side, cup) {
+      const amount = cup.volume;
+      const flooded = cup.submerged || cup.bottomCharged;
+      cup.volume = 0;
+      cup.submerged = false;
+      cup.bottomCharged = false;
+      if (!flooded) poolAdd(side, amount);
+      this.emit("release", { actor: side.key, cup: cup.key, amount, flooded });
+    }
+
+    step() {
+      if (this.result) return;
+      this.tick += 1;
+
+      for (const side of [this.player, this.enemy]) {
+        if (side.shieldUntil && this.tick >= side.shieldUntil) {
+          side.shield = 0;
+          side.shieldUntil = 0;
+          this.emit("shieldEnd", { actor: side.key });
+        }
+        const out = Math.min(side.heart, RATE * STEP);
+        side.heart -= out;
+        route(side, out);
+        establishDepth(side);
+        withdrawPool(side);
+        establishDepth(side);
+      }
+      this.checkResult("dry");
+      if (this.result) return;
+
+      if (this.warningUntil && this.tick >= this.warningUntil) {
+        this.warningUntil = 0;
+        this.drain(this.enemy, this.hammer);
+        const hit = this.damage(this.player, 14);
+        this.stats.hammerHits += 1;
+        this.stats.blocked += hit.blocked;
+        establishDepth(this.enemy);
+        this.emit("impact", hit);
+        this.checkResult("hammer");
+      } else if (!this.warningUntil && full(this.hammer)) {
+        this.warningUntil = this.tick + WARNING_TICKS;
+        this.emit("warning");
+      }
+    }
+
+    activate(key) {
+      if (this.result) return false;
+      const cup = this.player.cups.find(item => item.key === key);
+      if (!cup || !full(cup)) return false;
+      this.drain(this.player, cup);
+      this.stats.uses[key] += 1;
+
+      switch (key) {
+        case "shield": {
+          this.player.shield = Math.min(this.player.shield + 7, MAX_HEART / 2);
+          this.player.shieldUntil = this.tick + PROTECT_TICKS;
+          this.emit("shield", { shield: this.player.shield });
+          break;
+        }
+        case "blade": {
+          const hit = this.damage(this.enemy, 5);
+          this.stats.bladeDamage += hit.dealt;
+          this.emit("blade", hit);
+          break;
+        }
+        case "bell": {
+          const hit = this.damage(this.enemy, 2);
+          this.stats.bellDamage += hit.dealt;
+          const immune = this.immuneUntil > this.tick;
+          let spilled = 0;
+          let cancelled = false;
+          if (!immune && this.hammer.volume > EPSILON) {
+            spilled = Math.min(3, this.hammer.volume);
+            this.hammer.volume -= spilled;
+            poolAdd(this.enemy, spilled);
+            this.immuneUntil = this.tick + PROTECT_TICKS;
+            if (this.warningUntil && !full(this.hammer)) {
+              this.warningUntil = 0;
+              cancelled = true;
+              this.stats.cancelled += 1;
+            }
+          }
+          this.emit("bell", { ...hit, spilled, cancelled, immune });
+          break;
+        }
+      }
+
+      establishDepth(this.player);
+      establishDepth(this.enemy);
+      this.checkResult("attack");
+      return true;
+    }
+  }
+
+  window.HydroMatch = HydroMatch;
+  window.HYDROLOGY = Object.freeze({ TICKS, RATE, MAX_HEART, MAX_POOL, full });
+})();

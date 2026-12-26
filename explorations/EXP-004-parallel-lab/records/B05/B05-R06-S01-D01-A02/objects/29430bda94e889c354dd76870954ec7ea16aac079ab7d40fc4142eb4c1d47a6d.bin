@@ -1,0 +1,587 @@
+'use strict';
+// Marginal figures cut into the uprights, facing the laboratory.
+const ash=['#08080e','#12121b','#22212c','#373541','#514d55','#726b6c','#918884','#b9aea0','#d8cdb7'];
+function aureole(x,y,r,p=ash) {
+  const q=rng(39);
+  for(let i=0;i<96;i++){
+    const a=i*TAU/96,d=r+q(2,6)+(i%6===0?6:0);
+    line(x+(r+1)*cos(a),y+(r+1)*sin(a),x+d*cos(a),y+d*sin(a),p[i%6?2:4]);
+  }
+  for(const [k,c] of [[-5,2],[-3,3],[-1,2],[0,5]])arc(x,y,r+k,r+k,p[c]);
+  for(let i=0;i<24;i++){
+    const a=i*PI/12,xx=x+(r-2)*cos(a),yy=y+(r-2)*sin(a);
+    pix(xx,yy,p[i%2?3:6]);
+  }
+}
+function shrineVeil(p,dark) {
+  // Hood and long veil falling over the shoulder.
+  shape('38 41 Q33 52 37 66 39 79 34 95 Q26 83 16 75 -5 72 0 28 Q4 8 19 1 30 0 36 8 44 18',p[1],p[3]);
+  shape('16 6 Q25 -1 34 8 40 13 45 28 Q38 23 35 25 Q22 34 14 58 Q11 69 3 71 9 50',p[2]);
+  shape('21 5 Q14 12 9 35 2 56 0 46 4 19 11 10',p[3],p[1]);
+  shape('15 7 Q31 -1 37 11 39 15 Q28 6 22 11 10 31',p[4]);
+  for(let i=0;i<7;i++){
+    stroke([3+i,30-i*2,9+i,15-i,17+i,6+i*.3],p[2+i%3]);
+  }
+  stroke('3 30 Q8 3 25 3 33 6 38 13',p[6]);
+  stroke('2 44 Q15 9 24 8 33 8 37 13',p[4]);
+  stroke('5 57 Q15 15 29 11 Q37 11 42 21',p[5]);
+  stroke('22 19 Q31 10 38 15 45 28',p[7]);
+  stroke('13 42 Q20 13 37 15 43 23',p[4]);
+  stroke('15 38 Q20 20 31 16 39 18 42 24',p[3]);
+  if(dark) {
+    // The inner hood is nearly a void, with a long, down-turned beak of cloth.
+    shape('25 27 Q30 15 40 18 47 35 41 30 30 39 25 48 21 60 18 53',p[0]);
+    stroke('19 44 Q25 20 36 18 41 21 46 34',p[5]);
+    stroke('41 20 46 31 46 35',p[6]);
+    stroke('18 30 22 19 29 14',p[6]);
+    return;
+  }
+  // Stone hair beneath the veil.
+  shape('28 17 Q38 11 42 24 34 33 Q26 47 26 62 20 70 10 63 12 49',p[3],p[1]);
+  for(let i=0;i<6;i++){
+    const d=i*1.9;
+    stroke([13+d,63-i,17+d,54-i,17+d,44,20+d,32,26+d,21],p[2+i%4]);
+    stroke([13+d,61-i,17+d,57-i,17+d,46],p[1]);
+  }
+  stroke('14 64 Q18 55 17 47 Q18 27 35 16',p[5]);
+  stroke('24 48 Q22 38 34 26 Q39 22 40 18',p[6]);
+  stroke('27 56 29 45 26 36',p[4]);
+}
+function angelFace(p) {
+  shape('22 47 29 35 32 26 37 20 42 24 43 29 41 34 42 40 39 40 39 43 37 44 36 47 32 47 31 54',p[5],p[1]);
+  shape('29 41 32 33 36 29 42 28 41 35 42 39 38 39 35 44 30 43',p[6]);
+  shape('30 34 33 29 38 26 40 28 41 31 38 33',p[7]);
+  stroke('39 31 41 35 41 38',p[8]);
+  stroke('30 38 34 41 35 44',p[4]);
+  // downcast eyes, nose and lips
+  stroke('34 31 39 32 40 34',p[3]);
+  stroke('33 33 36 35 39 35',p[1]);pix(33,34,p[2]);
+  line(35,36,38,36,p[7]);pix(39,39,p[3]);pix(38,40,p[4]);
+  line(36,41,39,42,p[2]);pix(37,43,p[7]);pix(35,46,p[7]);
+  stroke('31 43 33 46 36 47 30 49',p[2]);
+  // locks around the brow
+  shape('40 20 Q35 27 28 31 Q28 42 24 49 21 55 22 43 Q20 28 33 19',p[3],p[2]);
+  stroke('40 19 Q39 23 31 27 27 30 25 39',p[7]);
+  stroke('37 18 Q26 22 24 35 Q24 43 21 48',p[5]);
+  stroke('40 18 34 24 31 24',p[6]);
+  stroke('29 33 26 39 26 43',p[5]);
+  stroke('25 50 Q26 42 30 40 29 51 24 57',p[3]);
+  stroke('29 40 28 49 26 52',p[6]);
+  // narrow diadem
+  stroke('10 43 Q12 20 31 11 40 15 45 28',p[2],3);
+  stroke('10 42 Q12 20 31 11 40 15 45 28',p[6]);
+  for(let i=0;i<5;i++)pin(14+i*3,28-i*3.2,1,p);
+  pin(33,12,3,p);
+}
+function deathFace(p) {
+  // A cheekbone and the neighboring white teeth are all that emerge from the cowl.
+  shape('23 32 28 24 36 22 42 26 42 32 39 35 39 40 37 45 34 49 28 46 23 39',p[4],p[1]);
+  shape('26 30 31 24 39 25 42 29 38 31 39 35 37 40 33 39 28 36',p[6]);
+  shape('28 32 32 30 37 32 36 36 31 37 28 35',p[0],p[2]);
+  stroke('27 32 31 29 36 31',p[7]);
+  stroke('40 31 42 30 40 34',p[0],2);
+  stroke('38 35 36 39 38 38',p[1]);
+  stroke('32 39 29 38 27 36 26 40 29 43',p[2],2);
+  stroke('30 37 27 36 26 35',p[7]);
+  shape('35 39 38 40 36 45 34 48 30 45 31 40',p[5]);
+  line(31,42,37,44,p[1]);line(32,46,35,47,p[7]);
+  for(let i=0;i<4;i++)line(31+i*2,40+i*.6,30+i*2,43+i*.6,p[2]);
+  stroke('24 37 26 45 31 49 34 50',p[5]);pix(34,34,ruby[4]);
+  shape('18 40 Q22 18 35 16 42 21 45 31 38 25 31 25 24 32 22 48',p[1]);
+  stroke('19 38 Q25 20 36 19 42 24',p[4]);
+  for(let i=0;i<4;i++)line(25+i*2,24-i,24+i*2,29-i,p[2]);
+  stroke('22 35 27 26 32 24 38 24 44 31',p[5]);
+  // jagged reliquary crown
+  shape('10 22 8 4 14 11 17 -3 23 9 29 -7 33 9 39 1 38 13 32 10 24 11',p[2],p[4]);
+  stroke('11 18 9 6 15 13 18 1 23 10 29 -5 33 9 39 3',p[6]);
+  line(29,-3,29,10,p[4]);line(18,0,19,10,p[4]);
+  stroke('11 20 18 15 26 11 33 11 39 15',p[6]);
+  pin(30,10,3,p);pin(19,14,2,p);
+}
+function drapery(p,dark) {
+  shape('-2 43 Q17 45 24 51 33 56 38 64 45 90 42 116 45 153 -1 161',p[1],p[3]);
+  for(let i=0;i<7;i++){
+    const x=6*i-4;
+    const d=[x,156,x+2,135,x+6,112,x+4,84,x+1,62,x+7,73,x+9,98,x+9,113,x+6,136];
+    shape(d,p[i%3+1]);
+    stroke([x,147,x+2,132,x+6,111,x+4,83],p[i%3+2]);
+    line(x+2,144,x+6,125,p[1]);
+  }
+  if(dark){
+    shape('17 43 28 53 33 49 38 58 44 78 30 105 17 74',p[0]);
+    stroke('26 45 31 56 36 59 37 86',p[4],2);
+    stroke('30 51 25 58 17 60 32 64 37 60',p[6]);
+    for(let i=0;i<6;i++){
+      let y=66+i*5;
+      stroke([20,y-2,24,y-4,32,y-2,36,y,34,y+1,26,y],p[4]);
+      stroke([23,y-3,30,y-2,34,y],p[6]);
+    }
+  }else{
+    shape('21 47 30 54 33 58 39 54 39 70 31 87 14 61',p[4],p[2]);
+    for(let i=0;i<5;i++)line(20+i,52+i*4,35,63+i*4,p[2]);
+    stroke('25 54 Q34 64 39 58',p[7]);
+    stroke('17 51 Q23 69 38 78',p[5]);
+  }
+  shape('0 58 Q9 38 19 48 27 58 30 82 Q34 113 18 148 22 119 10 142 6 130 0 144',p[2],p[1]);
+  for(let i=0;i<9;i++){
+    let y=59+i*8;
+    stroke([0,y+7,9,y+2,15,y-5,17,y-10,23,y-4,25,y+5],p[i%2?3:4]);
+    stroke([1,y+8,8,y+5,17,y-2,18,y-6],p[1]);
+  }
+  shape('3 50 Q16 33 24 51 29 67 19 64 13 73 3 79',p[3],p[1]);
+  stroke('3 57 Q17 40 21 50 26 61',p[6]);
+  stroke('5 60 Q13 48 18 48 19 55',p[4]);
+  stroke('3 73 Q6 58 19 53',p[5]);
+  for(let i=0;i<5;i++)line(4+i*3,75-i*2,7+i*3,68-i*2,p[2]);
+  pin(19,56,4,p);
+  // Folded sleeves taper into hands raised in prayer.
+  shape('4 79 14 66 20 73 26 76 36 64 43 77 34 94 22 115 14 132 10 118 4 123',p[2],p[1]);
+  stroke('5 78 Q16 67 18 74 24 82 37 65',p[4]);
+  stroke('13 77 18 83 23 85 37 70',p[5]);
+  stroke('9 82 16 86 22 89 38 72',p[3]);
+  stroke('15 121 Q18 98 37 79',p[5]);
+  stroke('10 116 12 97 27 88',p[4]);
+  for(let i=0;i<6;i++)line(12,85+i*3,17,84+i*2,p[1]);
+  shape('30 70 35 64 43 69 43 77 39 81 32 77',p[1],p[4]);
+  stroke('32 70 36 66 42 71 41 76 39 77 33 74',p[6]);
+  pin(37,72,2,p);
+  if(!dark) {
+    shape('34 63 38 56 41 47 43 47 44 58 42 69 38 68',p[5],p[2]);
+    line(42,48,39,58,p[7]);line(42,53,41,61,p[4]);line(43,55,42,66,p[7]);
+    stroke('34 62 39 52 40 54 38 61',p[6]);line(35,64,38,61,p[4]);
+    // A rosary follows the wrist.
+    for(let i=0;i<12;i++){
+      const x=42+.3*i+1.1*sin(i*.5),y=74+2.5*i;
+      pix(x,y,p[6]);pix(x,y+1,p[3]);
+    }
+    line(45,103,45,112,p[5]);line(42,106,48,106,p[5]);pin(45,106,1,p);
+  } else {
+    line(42,47,42,135,p[0],4);line(42,48,42,133,p[5]);line(43,49,43,132,p[2]);
+    arc(42,46,4,5,p[5]);pin(42,40,2,p);
+    for(let i=0;i<4;i++){
+      const y=57+i*3;
+      stroke([36,y+3,39,y,43,y,45,y+1,44,y+2],p[0],3);
+      stroke([36,y+3,39,y,43,y,45,y+1,44,y+2],p[6]);
+      pix(42,y,p[3]);pix(40,y,p[7]);
+    }
+  }
+}
+function figure(dark) {
+  const p=ash;
+  aureole(27,23,26,p);
+  shrineVeil(p,dark);
+  if(dark)deathFace(p);
+  else angelFace(p);
+  drapery(p,dark);
+  if(!dark) {
+    // A few long uninterrupted highlights tie the folds together.
+    stroke('2 55 Q10 44 16 44 Q23 46 26 59',p[5]);
+    stroke('8 74 Q14 80 20 83 33 71',p[5]);
+    stroke('32 84 Q23 94 19 108',p[6]);
+    stroke('27 99 25 111 22 118',p[4]);
+    line(41,50,40,57,p[7]);pix(40,36,p[7]);pix(38,43,p[7]);
+  } else {
+    stroke('4 58 6 47 13 40 17 42 26 54',p[4]);
+    stroke('19 123 26 100 30 95',p[5]);
+    line(31,30,35,31,p[7]);pix(34,34,ruby[6]);
+    stroke('40 54 36 58 37 64',p[5]);
+  }
+  const q=rng(47);
+  for(let k=0;k<180;k++){
+    const x=q(0,35),y=q(55,141);
+    alpha(q(.1,.35),()=>line(x,y,x-1,y+3,p[1]));
+  }
+  // Four wings of the outer niche.
+  stroke('0 -7 Q19 -25 45 -2',p[3]);
+  stroke('1 -11 Q22 -28 46 -5',p[2]);
+  for(let i=0;i<6;i++){
+    const j=45+i;
+    rect(j,10,1,116,p[i%3]);
+  }
+  for(let k=0;k<4;k++)pin(47,18+k*29,2,p);
+}
+
+// The two nimbuses share a radius. Feathers on one, pinions of bone on the other.
+function feather(x,y,X,Y,w,p) {
+  const dx=X-x,dy=Y-y,len=Math.hypot(dx,dy),nx=-dy/len,ny=dx/len;
+  const f=(t,b=0)=>[x+t*dx+nx*(b*w+sin(t*PI)*2.5),y+dy*t+ny*(b*w+sin(t*PI)*2.5)];
+  const a=[...f(0),...f(.35,-.9),...f(.76,-.5),...f(1),...f(.87,.58),...f(.52,1),...f(.12,.7)];
+  shape(a,p[3],p[0]);
+  path([...f(0),...f(.48,-.1),...f(.78,-.1),...f(.99)],p[6]);
+  path([...f(.36,.8),...f(.63,.81),...f(.83,.56),...f(.95,.21)],p[5]);
+  for(let k=6;k<16;k++){
+    const t=k/18;
+    line(...f(t,.16),...f(t+.068,(1-t)*1.28),p[k%2?4:2]);
+    line(...f(t,-.22),...f(t+.064,-(1-t)*.94),p[k%3?2:5]);
+  }
+  path([...f(.5,-.76),...f(.72,-.55),...f(.86,-.36),...f(1)],p[6]);
+}
+function wing() {
+  const p=silver;
+  for(let j=7;j>=0;j--){
+    const x=80-j*2-(j>4?(j-4)*4:0),y=6+9*j;
+    feather(17,46+j*.8,x,y,4.5,p);
+  }
+  for(let j=5;j>=0;j--){
+    feather(15,44+j*1.7,60-j*3,24+j*7.6,3.8,p);
+  }
+  for(let j=3;j>=0;j--)feather(14,40+j*4,46-j*2,34+j*8,3,p);
+  stroke('24 37 Q43 27 51 26 65 20 77 8',p[5]);
+  stroke('37 30 Q60 25 75 10',p[7]);
+}
+function pinion() {
+  const p=silver;
+  shape('16 41 Q35 39 50 20 75 8 Q64 19 72 30 Q62 32 66 46 Q54 46 55 60 Q47 58 41 70 Q37 59 23 57',p[1],p[3]);
+  const fingers=[[73,9],[73,32],[67,49],[56,64],[42,71]];
+  for(let i=0;i<fingers.length;i++){
+    const [x,y]=fingers[i];
+    for(let k=1;k<=4;k++)line(39,38,round(x*.77+9)-k,round(y*.77+9)-k*2,p[k%3?2:3]);
+    const d=[31,39,46+i,30+i*3,x-5,y-2,x,y];
+    path(d,p[0],4);
+    path(d,p[4],2);
+    path(d,p[6]);
+    line(x-7,y-3,x,y,p[7]);
+    oval(46+i,30+i*3,2,2,p[3]);
+    pix(46+i,29+i*3,p[6]);
+  }
+  shape('21 42 Q38 41 45 22 48 15 53 14 55 8 61 5 58 12 66 9 80 8 Q60 12 56 23 50 30 45 38 33 50',p[3],p[0]);
+  stroke('22 42 Q38 41 45 22 48 15 53 14 55 8 61 5 58 12 66 9 80 8',p[6]);
+  stroke('25 46 Q40 43 48 25 52 17 65 12',p[5]);
+  stroke('34 44 43 39 47 32',p[7]);
+  stroke('45 25 49 17 54 15',p[8]);
+  stroke('51 19 56 16 60 17',p[2],2);
+  stroke('49 26 53 21 57 21',p[6]);
+  stroke('32 37 Q40 24 40 16 44 26',p[4]);
+  for(let i=0;i<5;i++)line(47+i*1.5,26-i*2,51+i*1.5,27-i*2,p[2]);
+  pin(48,31,2,p);
+}
+function mantle(enemy) {
+  glow(0,39,76,43,enemy?'#631527':'#633041',.28);
+  const p=ash;
+  for(let i=0;i<112;i++){
+    const a=i*TAU/112;
+    const d=35+(i%4===0?13:i%2?5:8);
+    line(23*cos(a),36+23*sin(a),d*cos(a),36+d*sin(a),p[i%4?2:4]);
+  }
+  arc(0,36,35,35,p[3]);arc(0,36,33,33,p[5]);
+  arc(0,36,31,31,p[2]);arc(0,36,29,29,p[4],0,TAU,1,3);
+  both(()=>{
+    for(let i=0;i<3;i++)pin(31-i*5,24-i*7,1,p);
+    if(enemy)pinion();else wing();
+    // ringlets link the sacred heart to its bottle
+    for(let j=0;j<8;j++){
+      let x=32+cos(j*.64),y=45+j*2.8;
+      arc(x,y,1,2,p[3]);pix(x-1,y-1,p[7]);
+    }
+    pin(31,47,3,silver);
+    shape('21 51 Q31 54 36 50 32 60 24 65 13 63',p[1],p[3]);
+    stroke('17 62 28 59 34 53',p[6]);
+    stroke('16 63 26 61 32 58',p[4]);
+    pin(24,59,2,silver);
+  });
+}
+function rosette(x,y,r,p=ash) {
+  const q=rng(x+y);
+  at(x,y,()=>{
+    oval(0,0,r,r,p[0]);
+    for(let layer=3;layer>=1;layer--){
+      for(let j=0;j<layer+3;j++){
+        const a=TAU*j/(layer+3)+layer*.8,rad=r*layer*.29,l=rad+q(-1,2);
+        const A=[0,-1.2,-.82,-.5,-.33,.14,-.36,.64,-.03,1.04,.47,1.11,.76,.72,1,.56,.75,-.08,.6,-.28,.83,-.71,.2,-1.21];
+        let arr=[];
+        for(let k=0;k<A.length;k+=2){
+          let u=rad*.64+A[k]*l*.46,v=A[k+1]*l*.56;
+          arr.push(u*cos(a)-v*sin(a),u*sin(a)+v*cos(a));
+        }
+        shape(arr,p[2],p[0]);
+        path(arr.slice(8,22),p[5]);path(arr.slice(12,18),p[7]);
+        line(rad*.65*cos(a),rad*.65*sin(a),rad*cos(a-.4),rad*sin(a-.4),p[4]);
+      }
+    }
+    arc(0,0,2,2,p[6],1,5);
+    pix(0,0,p[5]);
+  });
+}
+// An open stone rose cut at the plinth. The curling front edges catch the
+// candlelight, while every other edge disappears into the undercut.
+function rose(x,y,r,p=ash) {
+  if(r<9){rosette(x,y,r,p);return;}
+  const map=d=>contour(d).map(z=>z*r/13);
+  const leaf=(d,c=3)=>shape(map(d),p[c],p[0]);
+  const cut=(d,c=6)=>path(map(d),p[c]);
+  at(x,y,()=>{
+    leaf('-12 -6 -8 -9 -6 -8 -3 -12 1 -12 4 -10 9 -10 12 -6 11 -2 14 1 10 6 9 10 3 11 -1 13 -6 11 -10 10 -11 6 -14 2 -12 -2',2);
+    leaf('-8 -4 -7 -10 -2 -12 3 -12 7 -9 8 -4 3 2 -6 0');
+    cut('-7 -8 -4 -11 2 -11 6 -9',6);
+    leaf('-4 -7 -2 -9 2 -9 5 -7 5 -4 1 0 -3 -3',4);
+    cut('-5 -6 -3 -8 1 -9 4 -7',6);
+    leaf('-6 -4 -4 -6 1 -6 4 -3 1 1 -5 1',2);
+    cut('-2 -4 1 -4 2 -2 0 -1 -1 -2',7);
+    leaf('-13 -6 -6 -8 -4 -5 -4 -1 0 3 -9 4 -12 1',3);
+    cut('-12 -5 -9 -7 -6 -7 -5 -3 -2 1',7);
+    cut('-11 -3 -8 -1 -7 1',4);
+    leaf('0 2 5 -3 6 -7 11 -9 13 -5 11 -1 8 2 9 7 2 8',3);
+    cut('4 -1 7 -6 11 -7',7);cut('7 0 9 -5',5);
+    leaf('-8 -3 -3 0 1 -1 4 -4 5 1 1 6 -4 7 -8 3',3);
+    cut('-7 -2 -4 1 0 1 4 -3',7);
+    cut('-3 2 1 3 3 1',5);
+    leaf('-12 -1 -9 0 -6 4 0 5 -2 11 -7 11 -11 8 -14 4',2);
+    cut('-13 1 -9 2 -5 6 0 6',6);
+    cut('-10 4 -6 8 -3 8',4);
+    leaf('1 6 5 2 10 1 13 3 11 7 10 10 6 10 2 12 -3 10',3);
+    cut('0 7 5 3 10 2 12 3',6);
+    cut('3 8 8 6 10 4',4);cut('4 11 9 9',4);
+    cut('-6 10 -3 11 0 10',5);
+  });
+}
+function ivy(x,y,X,Y,p=ash) {
+  const len=Math.hypot(x-X,y-Y),nx=(y-Y)/len,ny=(X-x)/len;
+  const f=(t,u=0)=>[x+t*(X-x)+nx*u,y+t*(Y-y)+ny*u];
+  const a=[...f(0)];
+  for(let j=0;j<18;j++){
+    const t=j/17, k=(.052+(j%3===0?.12:.075))*len*sin(PI*sqrt(t));
+    a.push(...f(t,k));
+  }
+  for(let j=17;j>=0;j--){
+    const t=j/17,k=-(.052+(j%3===0?.14:.085))*len*sin(PI*sqrt(t));
+    a.push(...f(t,k));
+  }
+  shape(a,p[2],p[0]);
+  line(x,y,X,Y,p[5]);
+  for(let j=1;j<8;j++){
+    const t=j/9,k=sin(t*PI)*len*.13;
+    line(...f(t-.1),...f(t,k),p[4]);line(...f(t-.06),...f(t,-k),p[3]);
+  }
+}
+function candle(x,y,h,r=4) {
+  const p=ash;
+  rect(x-r,y,2*r+1,h,p[0]);
+  rect(x-r+1,y,2*r-1,h,p[3]);
+  rect(x-1,y,2,h,p[2]);rect(x+r-1,y,1,h,p[1]);
+  line(x-r+1,y,x-r+1,y+h-1,p[5]);
+  oval(x,y,r-1,1,p[5]);
+  oval(x,y-1,r,1,p[3]);
+  line(x-r,y,x-r+1,y+6,p[6]);line(x,y,x,y+12,p[5]);pix(x+1,y+11,p[4]);
+  line(x+2,y,x+2,y+4,p[6]);line(x,y,x-1,y-5,p[1]);
+  arc(x,y+h,r+3,2,p[4],0,PI);
+  rect(x-r-3,y+h-2,2*r+7,1,p[6]);
+}
+const tapers=[[13,238,58],[36,252,48],[25,271,36],[6,281,23]];
+function garden() {
+  const p=ash;
+  for(const a of tapers)candle(...a);
+  const q=rng(13);
+  for(let i=0;i<34;i++){
+    const x=q(0,58),y=q(306,326);
+    ivy(x,y,x+q(-16,16),y-q(10,34));
+  }
+  rose(11,304,13);
+  rose(34,293,10);
+  rose(28,315,14);
+  rose(52,315,8);
+  for(let i=0;i<24;i++){
+    let x=q(-1,63),y=q(324,334);
+    ivy(x,y,x+q(-13,15),y-q(2,9));
+  }
+}
+function flames(t,seed) {
+  for(const [x,y] of tapers){
+    const f=t*6+seed+x;
+    const a=sin(f)*.52+sin(f*2.8)*.24+sin(f*5.1)*.24;
+    const h=round(11+2*a);
+    glow(x,y-5,15+a,21+a,gold[4],.22+a*.08);
+    shape([x-2,y-4,x-2,y-7,x+a*3,y-h-3,x+2,y-7,x+2,y-4,x,y-3],gold[5],gold[4]);
+    line(x,y-4,x+a*2,y-h,gold[7],2);line(x,y-4,x,y-8,white);
+    const s=fract(f*.12);
+    pix(x+sin(f*.37)*3,y-h-5-s*11,gold[s>.5?2:4]);
+  }
+}
+
+// High, almost invisible stonework behind the two retorts.
+function tracery() {
+  const p=['#06060b','#090910','#0d0c16','#12111c','#1b1a27','#23212c'];
+  for(let x=0;x<W;x+=32){
+    for(let i=0;i<5;i++)rect(x+i*2,0,1,324,p[i%3+1]);
+    rect(x+14,0,4,330,p[1]);
+  }
+  at(MID,0,()=>both(()=>{
+    for(let i=0;i<3;i++){
+      const x=8+i*8;
+      stroke([0,2+i*8,x+23,33+i*8,x+36,58,x+40,80,x+40,301],p[3],2);
+      arc(0,126,90-i*11,134-i*11,p[4],-PI/2,0);
+      arc(0,127,86-i*11,132-i*11,p[3],-PI/2,0);
+    }
+    for(let k=0;k<5;k++){
+      stroke([0,84+k*3,16,99+k*5,21+k*2,113+k*6,21+k*2,241],p[k%3+2]);
+      arc(0,242,22+2*k,44+2*k,p[3],0,PI/2);
+    }
+    for(let k=1;k<3;k++)arc(0,287,19+k*6,32+k*8,p[4],-PI*.55,PI*.4);
+    arc(0,163,26,26,p[4],-PI*.5,PI*.5);
+    arc(0,163,22,22,p[3],-PI*.5,PI*.5);
+    stroke('0 91 Q16 107 16 122 Q16 134 0 142',p[4]);
+    stroke('0 95 Q12 108 12 122 Q12 132 0 137',p[4]);
+    for(let j=0;j<4;j++){
+      const a=j*PI/2;
+      arc(10*cos(a),163+10*sin(a),8,8,p[4]);
+    }
+    line(0,186,0,285,p[4]);
+    for(let n=0;n<12;n++){
+      const k=222+n*8;
+      line(24,k,22,k+2,p[5]);
+    }
+  }));
+  for(let x of [0,640])at(x,0,()=>{
+    for(let i=0;i<4;i++){
+      stroke([1,112-i*4,30,77-i*3,61,109-i*4],p[4]);
+      line(30,80,30,40,p[3]);
+    }
+    for(let i=0;i<80;i++){
+      let x=62+i*2;
+      const y=60+cos(i*.11)*10;
+      line(x,80,x,y,p[i%3+1]);
+    }
+  },x!==0);
+  const q=rng(1001);
+  for(let n=0;n<1144;n++)pix(q(0,W),q(0,327),p[floor(q(1,5))]);
+}
+function chain(x,y,length,p=ash) {
+  for(let j=0;j<length;j+=6){
+    rect(x-1,y+j,3,5,p[0]);box(x-1,y+j,3,5,p[3]);
+    line(x,y+j+3,x,y+j+6,p[5]);pix(x-1,y+j+1,p[5]);
+  }
+}
+function hours() {
+  const p=silver;
+  // small astronomical die around a running blood clock
+  for(let j=0;j<48;j++){
+    const a=j*PI/24,r=j%6?26:29;
+    line(22*cos(a),30+22*sin(a),r*cos(a),30+r*sin(a),ash[j%3?3:5]);
+  }
+  arc(0,30,25,25,ash[3]);arc(0,30,22,22,ash[4]);
+  arc(0,30,19,19,ash[2],0,TAU,1,4);
+  both(()=>{
+    line(0,4,47,4,ash[3]);line(0,2,54,2,ash[2]);
+    const d='0 7 Q20 32 44 9 46 0';
+    stroke(d,ash[2],2);
+    stroke('0 8 Q20 32 44 9 46 0',ash[4]);
+    for(let j=0;j<16;j++){
+      let k=j/15;
+      const x=40*k-20*k*k+24*k*k,y=8*(1-k)*(1-k)+64*k*(1-k)+9*k*k;
+      pix(x,y,ash[5]);pix(x+1,y-1,ash[1]);
+    }
+    chain(44,8,18);
+    pin(44,27,2,ash);
+    diamond(44,34,1,4,ash[5]);
+    chain(31,16,19);pin(31,36,2,ash);
+    diamond(31,42,2,4,ash[4]);
+    stroke('0 0 5 4 0 9 0 13',p[3]);
+    pin(0,6,3,gold);
+  });
+  shape('-11 14 11 14 9 22 3 30 9 38 10 46 -10 46 -9 38 -3 30 -9 22',black);
+  both(()=>{
+    stroke('0 16 11 16 10 21 Q9 25 2 30 Q10 37 10 43 10 46 0 46',glass[5]);
+    stroke('7 18 7 22 4 25',glass[7]);stroke('7 42 5 37',glass[4]);
+    line(13,16,13,45,p[4]);line(14,18,14,44,p[2]);
+    for(let y of [17,29,43])pin(13,y,1,gold);
+    for(const y of [14,46]){
+      rect(0,y-1,15,3,p[2]);rect(0,y-1,14,1,p[6]);
+      line(6,y-2,11,y-2,p[4]);pin(13,y,2,p);
+    }
+    path([0,50,8,50,16,46,18,43],ash[4]);
+    path([0,10,8,10,16,14,18,17],ash[4]);
+    line(1,55,20,55,ash[3]);pin(21,55,1,ash);
+  });
+}
+function sands(t,elapsed) {
+  const r=clamp(elapsed/30),y=17+round(10*r);
+  for(let j=y;j<=28;j++){
+    const w=min(8,29-j);
+    rect(-w,j,w*2+1,1,j===y?gold[5]:gold[j%3===0?2:3]);
+  }
+  const h=round(8*r);
+  shape([-8,45,-6,45-h*.6,0,44-h,6,45-h*.6,8,45],gold[4]);
+  for(let i=0;i<5;i++){
+    const y=28+fract(t*2+i*.197)*15;
+    pix(0,y,gold[i%2?6:4]);
+  }
+  glow(0,30,9,9,gold[3],.13);
+}
+function hanging() {
+  const p=ash;
+  both(()=>{
+    stroke('0 72 6 74 26 74 32 71',p[4]);
+    stroke('0 75 5 76 17 76',p[2]);
+    pin(25,74,2,p);
+    chain(21,76,32,p);
+    pin(21,111,2,p);
+    line(21,114,21,126,p[4]);
+    diamond(21,127,1,3,p[6]);
+    for(let j=0;j<6;j++){
+      const w=j*5;
+      stroke([0,221+w,9,214+w,15,205+w,18,192+w],p[3]);
+    }
+    stroke('0 327 10 319 13 305 20 291 18 312 22 323',p[3]);
+    stroke('0 328 8 315 9 301 13 292 10 307 14 315',p[4]);
+    for(let i=0;i<3;i++)ivy(0,320,6+7*i,285+12*i,p);
+  });
+  chain(0,76,72,p);
+  pin(0,84,4,p);pin(0,110,2,p);pin(0,131,2,p);
+  arc(0,163,20,20,p[2]);
+  arc(0,163,18,18,p[3],0,TAU,1,3);
+  for(let i=0;i<16;i++){
+    const a=TAU*i/16;
+    line(19*cos(a),163+19*sin(a),21*cos(a),163+21*sin(a),p[i%2===0?4:3]);
+  }
+  both(()=>{
+    shape('0 141 6 151 12 155 11 161 16 166 9 171 5 187 0 203',p[1],p[3]);
+    stroke('0 146 4 153 10 156 9 161 14 166 8 168 5 176 0 199',p[4]);
+    stroke('1 148 1 155 6 161 5 171 0 184',p[5]);
+    stroke('3 181 10 176 15 169',p[4]);
+    pin(12,165,2,p);
+  });
+  pin(0,144,3,p);
+  diamond(0,164,7,14,p[2],p[5]);
+  diamond(0,164,5,11,ruby[1],p[4]);
+  diamond(0,164,3,9,ruby[2]);
+  line(-2,159,-2,164,ruby[5]);pix(-1,159,p[7]);
+  chain(0,201,36,p);pin(0,239,2,p);
+  diamond(0,248,2,6,p[3]);diamond(0,246,1,4,p[6]);
+  rosette(0,316,13);
+}
+function border() {
+  const p=ash;
+  rect(0,330,W,30,'#09080d');
+  rect(0,330,W,1,p[4]); rect(0,332,W,1,p[2]);
+  rect(0,357,W,1,p[3]);rect(0,359,W,1,p[2]);
+  for(let x of [0,639])at(x,0,()=>{
+    line(2,1,2,79,p[3]);line(4,1,4,75,p[2]);
+    line(2,2,104,2,p[3]);line(2,4,73,4,p[2]);
+    path([2,32,6,27,6,15,15,6,27,6,32,2],p[4]);
+    pin(7,7,3,p);
+    path([0,353,10,353,25,340,37,340],p[3]);
+    path([0,348,7,348,18,337,49,337],p[4]);
+    path([0,345,6,345,15,336,32,336],p[2]);
+    pin(19,346,3,p);
+    line(23,346,46,346,p[3]);pin(47,346,1,p);
+    line(2,333,2,357,p[3]);
+  },x!==0);
+  pin(MID,345,5,p);pin(MID,345,2,gold);
+  for(const x of [-1,1])line(MID+6*x,345,MID+22*x,345,p[3]);
+}
+let backdrop, shell;
+function cutScene() {
+  rubies();
+  backdrop=bake(W,H,()=>{
+    rect(0,0,W,H,black);
+    tracery();
+    at(0,105,()=>figure(false));
+    at(639,105,()=>figure(true),true);
+    at(MID,0,()=>{hours();hanging();});
+    for(let x of [LEFT,RIGHT])at(x,0,()=>{mantle(x===RIGHT);bottleBack(x===RIGHT);});
+  });
+  shell=bake(W,H,()=>{
+    for(let x of [LEFT,RIGHT])at(x,0,()=>{bottleGlass(x===RIGHT);base();});
+    at(0,0,()=>garden());at(639,0,()=>garden(),true);
+    border();
+  });
+}

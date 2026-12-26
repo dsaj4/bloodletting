@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>瓶底的一格 · Bloodletting</title>
+<style>
+:root{color-scheme:dark;--ivory:#f5e5d5;--brass:#edc58d;--low:#c6b8ac;--aqua:#91dec8;--line:#e9c1963d;--fire:#ff9e8d}
+*{box-sizing:border-box}body{margin:0;background:#120f13;color:var(--ivory);font:16px/1.62 "Microsoft YaHei",sans-serif}
+body:before{content:"";position:fixed;inset:0;background:linear-gradient(#100c0ed1,#211719ce 42%,#0f0c10f7),url(../../../prototypes/first-playable/assets/atelier.png) center/cover;z-index:-1}
+main{max-width:1040px;margin:auto;padding:18px 26px 30px}
+header,nav,.line,.flex,footer{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+header,.line,footer{justify-content:space-between}
+header,footer{border-bottom:1px solid var(--line);padding:8px 0 15px;color:var(--low);font-size:14px}
+footer{border-bottom:none;border-top:1px solid var(--line);margin-top:20px;padding-top:14px}
+.logo{font:bold 16px Georgia;letter-spacing:4px;color:var(--brass)}
+button,select,textarea{max-width:100%;min-width:0;color:inherit;font:inherit;cursor:pointer;background:#261c1d;border:1px solid #92724e;border-radius:4px;padding:8px 14px}
+button:hover,button[aria-pressed=true]{color:#ffe3b0;background:#56362b;border-color:var(--brass)}
+button[aria-pressed=true]{box-shadow:inset 0 -3px var(--brass)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--aqua);outline-offset:3px}
+button.main{background:#853727;border-color:#da8b68;color:#ffeddb;font-weight:bold}
+button.main:hover{background:#a04630}
+nav button{background:none;padding:6px 10px;font-size:14px;border-color:transparent}
+h1,h2,h3{font-family:STSong,SimSun,serif;line-height:1.4;margin:0}h1{font-size:clamp(26px,4vw,38px);letter-spacing:1px}h2{font-size:22px}h3{font-size:18px}
+section{padding-top:21px}p{margin:6px 0 12px}b,summary,.label{color:var(--brass)}summary{cursor:pointer}
+.label{font-size:14px;letter-spacing:2px;margin-bottom:4px}
+small,.sub{font-size:14px;color:var(--low)}.good{color:var(--aqua)}.bad{color:var(--fire)}
+.panel{border:1px solid var(--line);border-radius:6px;background:#171418ef;padding:17px 20px;margin:14px 0}
+.grid,.options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.grid .panel{margin:0}.vial{display:block;width:100%;max-width:372px;aspect-ratio:360/228;margin:5px auto 0}
+.progress{background:#403432;border-radius:2px;margin:6px 0;height:6px}.progress i{display:block;height:100%;background:var(--brass)}
+.clock{font:26px Georgia;color:var(--brass);font-variant-numeric:tabular-nums}
+input[type=range]{display:block;accent-color:#dfaa78;width:100%;margin:14px 0;cursor:pointer}
+.note{padding:12px 15px;border-left:3px solid var(--brass);background:#362327;margin:12px 0}
+.controller button,.tag{padding:6px 11px;font-size:14px}
+.tag{background:#1c3934;color:var(--aqua);border:1px solid #3d6761}
+.options button{text-align:left;line-height:1.7;padding:12px 16px}
+.options small{display:block}textarea{width:100%;cursor:text;font-size:15px;margin:7px 0}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums;margin:11px 0}
+td,th{text-align:left;padding:8px 7px;border-bottom:1px solid var(--line)}th{font-weight:400;color:var(--low)}
+.chosen{background:#263e37}.cluster{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:16px}
+.cluster button{font-size:15px}.cluster span{display:block;color:#e1c7a2}
+.list{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:10px 0}
+.list button{padding:5px;border-color:var(--line);font-size:14px}
+.list .good{background:#172f2c}.list .bad{background:#462126}
+.list button[aria-pressed=true]{border-color:var(--brass)}
+#reason{overflow-wrap:anywhere;white-space:pre-wrap}
+[hidden]{display:none!important}
+@media(max-width:680px){
+ main{padding:9px 11px 22px}header{gap:13px}nav{gap:4px}nav button{padding:6px 8px}
+ .panel{padding:12px}.grid{gap:7px}.grid .panel{padding:9px 7px}.grid h2{font-size:18px}
+ .grid small{font-size:13px}.grid .line{gap:1px}.grid .sub{font-size:13px}
+ .clock{font-size:22px}p{font-size:15px}.tag{font-size:13px;padding:4px 6px}
+ button,select{padding:7px 10px;font-size:15px}.options{grid-template-columns:1fr;gap:8px}
+ td,th{font-size:13px;padding:7px 3px}.cluster{grid-template-columns:1fr 1fr}.list{gap:4px}
+ .list button{font-size:12px;padding:6px 1px}.note{padding:11px}
+}
+@media(max-width:480px){
+ .grid{grid-template-columns:1fr 1fr}.grid .vial{aspect-ratio:235/228}
+ .grid article .sub{line-height:1.55}.grid article .line{flex-direction:column;align-items:flex-start;gap:4px}
+ .controller .line>.flex:last-child{gap:4px}.controller [data-jump]{padding:6px 7px}
+ h1{font-size:clamp(22px,6.2vw,27px);letter-spacing:0}
+}
+</style></head>
+<body>
+<main>
+<header><span class="logo">BLOODLETTING</span><nav aria-label="三项演练"><button data-tab="lab">瓶底的一格</button><button data-tab="routes">走完一幕</button><button data-tab="shop">这 6 凝血</button></nav></header>
+<section id="lab">
+<div class="label">第一层　/　狂血客 · 左刃</div>
+<div class="line"><h1>只差一格，第二锤差多久？</h1><div class="flex controller"><button data-kit="blade">锤接血刃</button><button data-kit="shield">锤接旧盾</button></div></div>
+<p>同一颗常搏凡心，同一只 12 L 合炉。两边都在第 6 秒释放了第一锤。拖动时间，看血从哪里回来。</p>
+<div class="grid">
+<article class="panel">
+<div class="line"><h2>放在瓶底</h2><span class="tag" id="mode0"></span></div>
+<canvas class="vial" width="720" height="456" id="glass0" aria-label="放在第一排的合炉和实时水位"></canvas>
+<div class="line"><b id="fill0"></b><small id="flow0"></small></div>
+<div class="progress"><i id="bar0"></i></div><div class="sub" id="desc0"></div>
+</article>
+<article class="panel">
+<div class="line"><h2>上移一格</h2><span class="tag" id="mode1"></span></div>
+<canvas class="vial" width="720" height="456" id="glass1" aria-label="放在第二排的合炉和实时水位"></canvas>
+<div class="line"><b id="fill1"></b><small id="flow1"></small></div>
+<div class="progress"><i id="bar1"></i></div><div class="sub" id="desc1"></div>
+</article>
+</div>
+<div class="panel controller">
+<div class="line"><div class="flex"><button class="main" id="play">播放战斗</button><span class="clock" id="clock"></span></div><div class="flex"><button data-jump="0">开局</button><button data-jump="6">第一锤</button><button data-jump="9">第 9 秒</button><button data-jump="12">第 12 秒</button></div></div>
+<input type="range" aria-label="战斗时间" id="scrub" min="0" max="1440" value="900" step="1">
+<p id="explain" class="note"></p>
+<small>原型引擎逐帧计算。每 0.2 秒查看一次，蓄满就放。瓶身共 5 排，每排底水 10 L。</small>
+</div>
+<div class="line"><span class="sub">首战能看出蓄满时间。连续战斗还要看余血。</span><button data-go="routes" class="main">拿这套走完一幕　›</button></div>
+</section>
+<section id="routes" hidden>
+<div class="label">从第一层出发　/　35 条完整路线</div>
+<h1>一直沿用同一炉，能走到哪里？</h1>
+<p>合炉放在底排。奖励折现，不接契约，不花钱。保留常搏，加心血上限。休整时有缺口就静养。</p>
+<div class="panel">
+<div class="line"><label>每次蓄满再等　<select id="lag"><option value="59">59 帧 · 约 0.492 秒</option><option value="60" selected>60 帧 · 0.5 秒</option><option value="72">72 帧 · 0.6 秒</option><option value="84">84 帧 · 0.7 秒</option></select></label><small>这是额外的操作压力测试，未测真人速度。</small></div>
+<div id="arms" class="cluster"></div>
+<p id="rule" class="note"></p>
+<div class="line"><h2>选一条路重看</h2><small>✓ 通关　× 途中失败</small></div>
+<div class="list" id="routeList"></div>
+<label for="routePick" class="sub">从左至右依次是第一层到第八层</label>
+<select id="routePick"></select>
+<h3 id="pathTitle" style="margin-top:14px"></h3>
+<table><thead><tr><th>遭遇</th><th>搭档</th><th>进场 L</th><th>余血 L</th><th>秒</th></tr></thead><tbody id="battles"></tbody></table>
+<p class="sub" id="routeSummary"></p>
+<details><summary>为什么默认展示第 21 条？</summary>
+<p>这条路两遇右盾，之后连打快攻、巨坝。把 59 帧改成 60 帧，分别试“始终带刃”和“始终带盾”。再试只换一次。第 17 条经休整和工坊，可以避开这串连战。</p></details>
+</div>
+<div class="line"><button id="easy">改走第 17 条</button><button class="main" data-go="shop">看看休整和工坊　›</button></div>
+</section>
+<section id="shop" hidden>
+<div class="label">第 17 条路　/　快攻之后　·　两次选择</div>
+<h1>花 6 凝血，还是留着？</h1>
+<p>骨锤和血刃一直在瓶底。第三层已经免费精修过一次，当前每击 20。去关底前，还能再精修一次。</p>
+<div class="panel" id="question">
+<div class="line"><h2 id="turn"></h2><span id="hp" class="tag"></span></div>
+<p>手里有 34 凝血。下一站是最后一次休整，两种安排都能让每击打到 21。先选完两个局面，再看结果。</p>
+<div class="options"><button data-order="both"><b>把钱留下</b><small>在休整处免费精修。当前心血带进关底。</small></button>
+<button data-order="once"><b>现在付 6 凝血</b><small>在工坊精修。下一站静养，回到 66 L。</small></button></div>
+<label for="why" class="sub">这一次，你最想保住什么？</label>
+<textarea rows="2" id="why" placeholder="写下想到的事，也可以直接选择。"></textarea>
+<small>先写再点上面的方案。只在本页暂存。</small>
+</div>
+<div id="reveal" class="panel" hidden>
+<div class="line"><h2 id="recap"></h2><div class="flex"><button data-case="0">甲局</button><button data-case="1">乙局</button></div></div>
+<p id="reason"></p>
+<table><thead><tr><th>计划</th><th>入场 L</th><th>余血 L</th><th>余钱</th><th>释放</th></tr></thead><tbody id="cashTable"></tbody></table>
+<p id="shopNote" class="note"></p>
+<p>两局首奖都开出獠牙。若第五层先用獠牙接锤，关底再换回血刃，进工坊时就已经满血。放弃首奖可换 5 凝血，使用后熔解能得 6，也可留在仓内。</p>
+<details><summary>少放一锤，还能怎么办？</summary>
+<p>按原先计划优先静养，不精修。关底放完第二锤就停手。这两局都能等到第 14 秒，敌方心血自行耗尽。付钱静养的方案在第 12 秒就能结束。两者整幕都只放 6 次。</p></details>
+<small>最后两行沿用原先计划，每击 19。其他行每击 21，换盾、獠牙仅在快攻战上阵。释放统计整幕。精选案例不代表自然分布。</small>
+<div class="line" style="margin-top:12px"><button id="reset">清空重选</button><button id="save">下载本次选择</button></div>
+</div></section>
+<footer><span>第一幕原型　·　离线对照　/　T-054</span><span>所有样例为脚本行程。导出的文字仅存至本地。</span></footer>
+</main>
+<script src="../../../prototypes/first-playable/src/cards.js"></script>
+<script src="../../../prototypes/first-playable/src/engine.js"></script>
+<script src="../../../prototypes/first-playable/src/run.js"></script>
+<script src="habit-data.js"></script><script src="habit-lab.js"></script>
+</body></html>

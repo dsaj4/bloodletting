@@ -1,0 +1,30 @@
+{
+  "sourcePackSHA256": "c436e41712cd0f9c2f027a61cc4fc48db6905579e819062bab0e20fa28a1fb14",
+  "entries": 26,
+  "artInputSHA256": {
+    "openingVideo": "604c2ea34c003cc66d5ae69aa3ef8f7cdc8c53586d44d75a03748c34506fd06c",
+    "reel": "e256857f6156795ccb7f9d5aa236962b58b6e7f3c9b2893b528c51c1d6fa5135",
+    "sheet": "0ef5d7785a5ca24a117720742b44b78e26e461f08f36fbbc760c5dcba9be1bbf",
+    "palette": "a6bc9819523e4667c9bcb05e6a061c9c131419e4847a2fed16cac94c86a846b6",
+    "duel": "4ebf89d7be35073d75aef4642b9d638948e7a3ec90bb760ae494f22e0bdb6384",
+    "hands": "01723d72f54999eda8e367c56782e44c432dbe2511cf2995ff61056d2f237f11",
+    "depth": "01837020075ad406d365f5ec99dda8dcd772813e90efe583ea1ffff1546d6c3f",
+    "vessels": "53a263eeb21a2dd2322a3e965c47c73b0c60f46e5abe900869c63bc3536cdda8",
+    "flow": "f9c095ee89ab297745a962aa701b5d14de605750a213c576a744c7cda5c9b8aa",
+    "bone": "c890b88536da9a3db6492bb48238a323814184648f6c11ce3df78851cb9aedff",
+    "ward": "e11c08bb8cdba41c6714cc8fb29b4838c0f9343d231f4bd86abd68212ab7b222",
+    "claw": "fc27f5d23c536dbcea2466cdaa66b826057bbc9927793ac9082a9806ab1ef90a"
+  },
+  "gallery": {
+    "options": 65,
+    "uniquePictures": 39,
+    "errors": []
+  },
+  "rebuilt": [
+    "index.html",
+    "play/seventh.html",
+    "scratch/preview.html"
+  ],
+  "editableMatchesR8": true,
+  "isolatedEditVerified": true
+}

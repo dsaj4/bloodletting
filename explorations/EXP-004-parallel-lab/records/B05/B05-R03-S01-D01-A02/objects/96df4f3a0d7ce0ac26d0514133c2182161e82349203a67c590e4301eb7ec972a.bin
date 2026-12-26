@@ -1,0 +1,613 @@
+/* 银器、玻璃和版面刻饰。器物后壁与前沿分别制版，流体夹在两层之间。 */
+'use strict';
+function chain(ax,ay,bx,by,depth,steps,pal){
+  let x0=ax,y0=ay;
+  for(let i=1;i<=steps;i++){
+    const t=i/steps,x=lerp(ax,bx,t),y=lerp(ay,by,t)+4*depth*t*(1-t),d=hypot(x-x0,y-y0);
+    const vx=(y-y0)/d,vy=(x0-x)/d;
+    const p=[x0,y0,x0+vx*1.5,y0+vy*1.5,x+vx*1.5,y+vy*1.5,x,y,x-vx*1.5,y-vy*1.5,x0-vx*1.5,y0-vy*1.5];
+    if(i%2){
+      shape(p,N[0],pal[0]);
+      line(x0+vx,y0+vy,x+vx,y+vy,pal[1]);dot(x0+vx,y0+vy,pal[2]);
+    } else {
+      line(x0,y0,x,y,pal[1]);dot(x,y,pal[2]);
+    }
+    x0=x;y0=y;
+  }
+}
+function spindle(x,y,rx,ry,colors){
+  at(x,y,()=>{
+    diamond(0,0,rx,ry,N[0],colors[0]);
+    diamond(0,0,rx-2,ry-3,colors[1],colors[2]);
+    wire([-rx+1,0,0,-ry+2,rx-1,0],colors[3]);
+    line(0,-ry+3,0,ry-3,colors[2]);
+    dot(0,-ry+1,colors[4]);dot(-1,0,colors[4]);
+  });
+}
+function staticWorld(){
+  const r=rng(19476);
+  pxBuf.fill(N[0]);
+  // 暗幕上只留微弱的深色排线，中心负形给读条与弹道。
+  for(let i=0;i<7800;i++){
+    const x=ir(r()*W), y=ir(r()*466), h=r()>.68?ir(r()*16):1;
+    if(abs(x-480)<48 && r()<.54) continue;
+    line(x,y,x+ir(h/5),y-h,r()>.9?N[2]:N[1],2);
+  }
+  for(let i=0;i<290;i++){
+    const x=r()*W,y=r()*464;
+    if(i%17===0)star(x,y,1,N[6],N[4]);else dot(x,y,i%5?N[5]:S[0]);
+  }
+  at(480,0,()=>pair(sign=>{
+    const faint=[N[2],N[4],N[6]],rich=[N[4],N[6],S[1]];
+    chain(456,-25,456,197,0,30,rich);
+    chain(447,-10,382,125,39,24,faint);
+    chain(370,-18,468,155,40,30,faint);
+    chain(68,120,178,-16,60,27,faint);
+    chain(154,-19,93,148,12,24,rich);
+    chain(21,-6,84,129,34,20,faint);
+    chain(42,-5,42,116,0,15,faint);
+    chain(457,199,436,376,23,23,faint);
+    for(let i=0;i<3;i++){
+      const x=456-i*9,y=189+i*46;
+      spindle(x,y,i?3:5,i?9:14,[N[3],N[4],N[5],N[6],S[1]]);
+      line(x,y+7,x,y+28,N[4]);dot(x,y+30,S[0]);
+    }
+    // 消失在黑暗里的尖拱
+    for(let i=0;i<4;i++){
+      const x=38+i*4;
+      curve(i===1?N[3]:N[2],0,101+i*4,[22,115+i*4,x,133,x,161],[x,382]);
+      line(x,370,x,427,i<2?N[2]:N[3],2);
+    }
+  }));
+  // 被光斜掠的石台及反光碎屑。
+  for(let i=0;i<2400;i++){
+    let x=r()*W,y=445+r()*51;
+    const k=abs(abs(x-480)-252)/200;
+    if(k>1 && r()<.68)continue;
+    let col=1+floor(max(0,1-k)*r()*4*(1-(y-445)/65));
+    line(x,y,x+r()*28,y,N[col],i%4===0?3:0);
+  }
+  for(const X of CX){
+    oval(X,465,172,10,N[0]);
+    for(let i=0;i<152;i++){
+      let x=(r()-.5)*298,y=471+r()*18;
+      if(abs(x)<82 && y<477)continue;
+      line(X+x,y,X+x+r()*14,y,N[floor(2+r()*4)],r()>.7?2:0);
+    }
+  }
+  // 版画四角压花
+  for(let sy of [1,-1])at(480,sy===1?0:H-1,()=>pair(()=>{
+    const y0=sy===1?0:0;
+    const v=(a,b,c,d,k)=>line(a,sy*b,c,sy*d,k);
+    v(472,8,472,67,N[6]);v(469,11,469,43,N[4]);
+    v(472,8,413,8,N[6]);v(466,11,437,11,N[4]);
+    v(466,8,472,14,S[0]);v(446,8,472,34,N[5]);
+    v(465,9,441,33,N[6]);v(468,11,448,31,S[0]);
+    for(let i=0;i<8;i++)v(468-i*3,14,468,15+i*3,N[5]);
+    star(461,sy*20,3,S[2],N[6]);diamond(472,sy*69,2,4,N[6]);
+    diamond(416,sy*8,3,1,S[0]);
+  }));
+}
+function quill(ax,ay,bx,by,wide,bend,k){
+  const len=hypot(bx-ax,by-ay),nx=(by-ay)/len,ny=(ax-bx)/len;
+  const pt=(t,n)=>{
+    const off=4*t*(1-t)*bend + n*wide*sin(PI*pow(t,.72));
+    return [lerp(ax,bx,t)+off*nx,lerp(ay,by,t)+off*ny];
+  };
+  const p=[];
+  for(let j=0;j<=16;j++)p.push(...pt(j/16,1));
+  for(let j=15;j>=0;j--)p.push(...pt(j/16,-1));
+  shape(p,N[4],N[0]);
+  const q=[];
+  for(let j=0;j<=16;j++)q.push(...pt(j/16,-.83));
+  wire(q,S[k]);
+  for(let j=2;j<len-4;j+=2.5){
+    const t=j/len;
+    const a=pt(t,0),b=pt(min(1,t+2.7/len),.84),c=pt(min(1,t+4.3/len),-.68);
+    line(...a,...b,S[max(0,k-2)]);line(...a,...c,S[max(0,k-1)]);
+  }
+  const stem=[];
+  for(let j=0;j<=16;j++)stem.push(...pt(j/16,0));
+  wire(stem,S[min(6,k+1)]);
+}
+function halo(side){
+  const highlight=side?[V[1],S[0],V[2]]:[Y[0],Y[1],Y[2]];
+  at(CX[side],CY,()=>{
+    rays(0,0,41,25,148,[N[3],N[5],N[6],highlight[0]],501);
+    rays(0,0,43,20,52,[highlight[0],highlight[1]],931);
+    ring(0,0,46,46,highlight[1]);
+    ring(0,0,45,45,N[3]);
+    arc(0,0,49,49,-PI*.96,-.04*PI,highlight[2],5);
+    for(let j=0;j<14;j++){
+      const t=PI+j/13*PI;
+      diamond(49*cos(t),49*sin(t),1,1,highlight[2]);
+    }
+    pair(()=>{
+      // 层层覆羽的护翼，自瓶口向心室托起。
+      quill(29,41,82,-26,6,-13,2);
+      quill(31,40,84,-11,6,-9,3);
+      quill(31,42,84,4,6,-8,2);
+      quill(28,46,84,18,6,-6,3);
+      quill(26,46,79,32,6,-4,2);
+      quill(21,45,72,41,6,-2,3);
+      quill(19,48,65,50,5,0,2);
+      quill(25,43,67,-1,5,-6,4);
+      quill(21,42,67,14,5,-5,3);
+      quill(18,46,63,25,5,-3,4);
+      quill(19,46,59,36,5,-2,3);
+      quill(16,48,52,43,4,-1,4);
+      const rib=path(12,49,[31,40,40,28,47,8],[47,24,38,39,23,48]);
+      shape(rib,S[1],N[0]);
+      curve(S[5],12,49,[29,40,40,29,47,9]);
+      curve(S[3],24,47,[36,37,43,31,45,21]);
+      star(49,-17,3,highlight[2],highlight[0]);
+    });
+  });
+}
+function jarContour(d=0){
+  return path(0,114+d,[44-d,114+d],[57-d,128+d,113-d,118+d,146-d,130+d],
+    [162-d,136+d,171-d,146+d,171-d,163+d],[171-d,410-d],
+    [171-d,439-d,158-d,451-d,133-d,451-d],[0,451-d]);
+}
+function jarBack(side){
+  const X=CX[side],r=rng(19002+side*71);
+  at(X,0,()=>{
+    pair(sign=>{
+      shape(jarContour(0),G[4],N[0]);
+      shape(jarContour(1),N[3]);
+      shape(jarContour(3),G[2]);
+      shape(jarContour(5),N[1]);
+      shape(jarContour(8),G[1]);
+      shape(jarContour(10),N[1]);
+      // 背壁有成束的含银反光和磨砂网点。
+      for(let j=0;j<500;j++){
+        const x=ir(2+r()*155),y=ir(147+r()*283);
+        dot(x,y,r()>.72?N[4]:N[2]);
+      }
+      for(let i=0;i<14;i++){
+        const y=146+i*3;
+        line(28+i,y,127+i,150+i*2,i%3===1?N[2]:N[1]);
+      }
+      for(let i=0;i<132;i++){
+        let x=r()*40+118,y=r()*260+157;
+        const len=min(157-x,r()*19);
+        line(x,y,x+len,y-len*1.8,x>146?G[1]:N[2],r()<.44?2:0);
+      }
+      for(let i=0;i<5;i++){
+        const st=26+i*9;
+        line(159,142+st,159-st*.58,144,N[3],2);
+      }
+      // 五行五列，避开连续亮线。
+      for(let y=GRID;y<FLOOR;y+=CELL) {
+        line(0,y,157,y,N[3],4);
+        for(let x=32;x<161;x+=64){
+          line(x,y,x,y+CELL,N[3],4);
+          line(x-2,y,x+2,y,G[1]);
+          line(x,y-2,x,y+2,G[1]);
+          dot(x,y,G[2]);
+        }
+      }
+      // 拱窗状的暗纹，留出中央的流路。
+      for(let j=0;j<3;j++){
+        const x=145-j*4,y=193+j*2;
+        curve(j===1?N[3]:N[2],9,149+j*4,[61,149+j*4,x,y-24,x,y+15],[x,392],
+              [x,418,127,428-j*4,91,428-j*4],[35,428-j*4]);
+      }
+      for(let j=0;j<32;j++){
+        let a=(j/31)*1.4;
+        line(112+28*cos(a),385+38*sin(a),119+31*cos(a),389+46*sin(a),N[3]);
+      }
+      for(let y=172;y<409;y+=29){
+        line(153,y-3,154,y+3,G[1]);
+      }
+    });
+    for(let i=0;i<190;i++){
+      const x=ir((r()-.5)*288),y=ir(150+r()*283);
+      if(i%23===0)star(x,y,1,G[2],N[4]);else dot(x,y,N[4]);
+    }
+    // 后壁边缘的微切面
+    for(let j=0;j<29;j++){
+      const x=ir((r()-.5)*279),y=ir(148+r()*278);
+      if(abs(x)<88)continue;
+      line(x,y,x-8,y+14,N[3],3);
+    }
+  });
+}
+
+function ivory(x,y,a,b){
+  let k=(x-a)/max(1,b-a);
+  const d=(x+floor(y*.45))%4;
+  const s=k<.24?3:k<.59?4:2;
+  return S[clamp(s+(d===0?1:d===2?-2:0),0,5)];
+}
+function silverStrip(n,y,w,h){
+  at(n,y,()=>{
+    rect(0,0,w,h,N[0]);
+    rect(1,1,w-2,h-2,S[0]);
+    rect(1,1,w-2,1,S[4]);
+    rect(1,h-2,w-2,1,G[2]);
+    hatch(1,2,w-2,h-4,S[2],3,.55);
+    line(4,1,min(17,w-4),1,S[6]);
+    line(1,h-1,w-3,h-1,S[2]);
+  });
+}
+function flute(x,y,h,k){
+  // 柱状玻璃的纵向窄亮部
+  line(x,y,x,y+h,G[k]);line(x+1,y+3,x+1,y+h-3,G[k-2]);
+  line(x+2,y+1,x+2,y+floor(h*.4),G[k-1],2);
+}
+function rimMouth(side){
+  const accent=side?V:Y;
+  // 玻璃塞浮在双层铸银瓶箍中间。
+  at(0,106,()=>{
+    pair(()=>{
+      const lip=path(0,-3,[47,-3],[51,-1,48,6,46,8],[42,11,47,16,53,19],
+        [43,22,25,22,15,24],[10,25,9,30,8,34],[0,34]);
+      shape(lip,N[3],G[5]);
+      curve(G[1],11,27,[20,14,33,23,44,11]);
+      curve(G[3],12,25,[20,14,30,20,41,11]);
+      curve(G[6],20,21,[28,17,39,21,49,19]);
+      for(let x=11;x<43;x+=3){
+        line(x,0,x-1,12,S[1]);line(x+1,1,x,7,S[3]);
+      }
+      silverStrip(7,-5,45,7);
+      silverStrip(10,8,39,5);
+      rect(13,3,30,4,N[2]);
+      for(let i=0;i<5;i++) diamond(17+i*6,5,2,1,S[i%2?1:3]);
+      wire([8,-6,15,-5,16,6,12,13,10,22,9,31,6,33],G[4]);
+      line(13,-2,11,8,S[6]);
+      rect(18,-4,5,6,G[2]);
+      line(46,-3,46,0,S[6]);
+      line(10,16,8,31,G[3]);
+      line(6,16,5,30,G[5]);
+      line(5,-2,5,18,G[1]);
+      gem(44,4,4,accent);
+      curve(S[4],46,9,[52,16,58,15,62,14]);
+      curve(S[1],46,12,[51,18,63,18,65,16]);
+    });
+    rect(-4,-3,9,34,R[1]);
+    rect(-3,-3,6,35,R[3]);
+    rect(-2,-3,2,35,R[6]);
+    oval(0,33,8,3,S[1]);
+    oval(0,32,8,2,G[5]);oval(0,33,6,1,N[0]);line(-6,32,-2,32,S[7]);
+    // 头端小漏斗
+    shape([-15,-8,-5,-2,5,-2,15,-8,10,5,-10,5],G[1],G[4]);
+    shape([-11,-6,-4,1,4,1,11,-6],R[4],R[7]);
+    line(-13,-7,13,-7,G[5]);line(-9,-7,-2,-7,S[7]);
+    pair(()=>{wire([13,-6,9,4,7,8],G[5]);dot(11,-4,G[7]);});
+  });
+}
+function shoulderClasp(side){
+  // 乌鸦喙形的肩扣。喙、空眼窝和反卷的颈羽用三个明度组分开。
+  const plate=side?V:Y;
+  let horn=path(-3,-4,[15,-8,27,-21,33,-45],[36,-31,30,-7,13,4],[5,15,-2,18,-8,17]);
+  shape(horn,ivory,N[0]);
+  curve(S[4],3,-3,[23,-16,27,-19,33,-42]);
+  curve(S[1],17,-1,[23,-12,33,-21,33,-39]);
+  curve(S[5],9,-1,[17,-7,27,-16,29,-22]);
+  for(let i=0;i<3;i++){
+    const x=13+4*i,y=6-i*6;
+    quill(x-5,y+2,x+10+i*2,y-22,4,-4,2+i%2);
+  }
+  const neck=path(-7,7,[8,7,21,-3,35,-15],[29,4,24,21,22,46],
+    [18,41,18,34,17,17],[14,28,10,30,10,40],[6,36,4,20,-7,16]);
+  shape(neck,ivory,N[0]);
+  curve(S[5],21,40,[17,20,23,6,28,-4]);
+  curve(N[0],20,17,[20,10,19,7,30,-8]);
+  curve(S[3],10,35,[12,16,14,14,21,5]);
+  curve(S[5],-1,13,[7,18,11,20,10,30]);
+  // 头骨
+  shape(path(-44,6,[-39,-8,-27,-9,-15,-10],[-8,-25,4,-19,10,-11],
+       [18,-9,23,-12,27,-14],[20,-6,21,-2,16,2],[10,10,3,13,-7,12],
+       [-14,12,-17,7,-20,5],[-28,2,-39,0,-44,6]),(x,y,a,b)=>{
+    const z=y< -8?4:y<0?3:y<5?2:1;
+    let stripe=(x-floor(y*.68)+90)%4;
+    return S[clamp(z+(stripe===0?-2:stripe===2?1:0),0,5)];
+  },N[0]);
+  curve(S[6],-43,3,[-38,-8,-23,-8,-14,-9]);
+  curve(S[6],-13,-9,[-3,-23,3,-16,10,-11]);
+  curve(S[3],-16,-6,[-11,-17,2,-18,5,-12]);
+  curve(N[1],-42,3,[-32,-3,-30,-3,-21,-2]);
+  shape([-23,-5,-16,-6,-13,-4,-18,-3,-24,-3],N[0]);
+  curve(S[5],-36,0,[-24,-1,-19,0,-14,4]);
+  line(-16,5,-9,9,S[4]);line(-14,-3,-10,3,S[1]);
+  shape(path(-10,-6,[-2,-10,4,-7,8,-2],[5,2,2,6,-5,5],[-10,3,-13,-1,-10,-6]),N[0],S[3]);
+  curve(S[5],-9,-8,[-3,-11,4,-9,9,-3]);
+  curve(S[1],-7,-4,[-3,-6,0,-6,4,-3]);
+  curve(S[5],-8,5,[-5,8,1,8,4,6]);
+  dot(2,-3,plate[2]);dot(0,-2,plate[4]);
+  shape([5,5,14,-2,12,4,8,7],N[2],S[1]);
+  line(8,-7,11,-3,N[2]);line(10,-7,16,-9,S[5]);
+  wire([0,11,3,15,7,9],N[0]);
+  gem(20,4,4,plate);
+  line(20,9,20,13,S[4]);
+}
+function glassFront(side){
+  const r=rng(7294+side*22);
+  const X=CX[side];
+  at(X,0,()=>{
+    pair(sign=>{
+      const near=sign===(side?1:-1);
+      // 多道边缘形成厚度，在不同平面让反光断开。
+      wire(jarContour(0),G[3]);wire(jarContour(2),G[2]);
+      wire(jarContour(7),G[5]);wire(jarContour(8),G[2]);
+      wire(jarContour(10),G[3]);
+      for(let i=0;i<31;i++){
+        const t=r(),x=ir(53+77*t);
+        line(x,124+4*t,x-5,130+4*t,r()>.55?G[2]:G[3]);
+      }
+      curve(S[4],41,116,[60,126,99,122,124,126]);
+      curve(G[6],56,121,[69,124,82,124,88,124]);
+      curve(G[4],36,125,[56,137,91,132,111,136]);
+      curve(G[1],36,127,[57,141,82,136,100,142]);
+      curve(G[5],50,132,[64,136,82,134,92,136]);
+      curve(G[2],40,130,[71,145,94,139,122,145]);
+      line(106,127,119,128,G[4]);line(111,137,117,138,S[5]);
+      for(let j=0;j<64;j++){
+        let y=ir(163+r()*246);
+        const x=ir(164+r()*5);
+        line(x,y,x-1,y+5,r()>.6?G[1]:G[3],r()>.75?2:0);
+      }
+      for(let j=0;j<10;j++){
+        let y=ir(181+r()*196);
+        line(170,y,170,y+ir(3+r()*21),G[4]);
+      }
+      for(let j=0;j<8;j++){
+        let y=ir(167+r()*219);
+        line(164,y,164,y+ir(5+r()*31),near?G[7]:G[6]);
+      }
+      flute(166,187,42,near?7:5);
+      flute(163,338,56,near?5:7);
+      flute(166,377,16,5);
+      flute(161,244,19,6);
+      for(let j=0;j<10;j++){
+        const y=ir(205+r()*200);
+        line(161,y,166,y-6,G[4]);
+        line(163,y,167,y-5,G[3]);
+      }
+      for(let j=0;j<3;j++){
+        line(154+j,172,157+j,204,j===2?G[2]:G[1]);
+        line(150-j,377,150-j,396,j===2?G[2]:G[1]);
+      }
+      if(near){
+        curve(G[4],152,153,[119,136,100,142,87,142]);
+        line(113,145,129,147,G[2]);line(138,154,144,155,G[3]);
+        line(152,184,153,223,G[2]);line(152,226,152,232,G[2]);
+      }
+      // 瓶底多个透光面
+      curve(G[6],163,396,[164,423,159,440,133,443]);
+      curve(G[2],160,384,[161,408,162,428,148,432]);
+      line(0,444,139,444,G[3]);line(22,446,123,446,G[2]);
+      line(44,443,86,443,G[6]);
+      for(let j=0;j<40;j++){
+        const x=5+r()*132;
+        line(x,443,x+3,448,r()>.6?G[4]:G[1]);
+      }
+      at(153,140,()=>shoulderClasp(side));
+      at(165,295,()=>{
+        diamond(0,0,6,15,N[0],G[3]);
+        diamond(0,0,5,10,S[2],N[1]);
+        diamond(0,0,4,8,N[3],S[1]);
+        gem(0,0,3,side?V:Y);
+      });
+    });
+    rimMouth(side);
+  });
+}
+function waterRuler(side){
+  at(CX[side],0,()=>{
+    pair(sign=>{
+      const outside=sign===(side?1:-1);
+      for(let i=1;i<=24;i++){
+        const major=i%5===0,y=ir(FLOOR-i*CELL/5);
+        if(i===1||i===24)continue;
+        const w=major?10:i%5===2?5:3;
+        line(158-w,y,158,y,major?G[4]:G[2]);
+        if(major) {
+          dot(147,y,G[5]);dot(154,y-1,G[2]);
+          if(outside)at(136,y,()=>small(''+i*2,0,-3,G[5],0,true),-1*(sign===-1?1:-1));
+        }
+      }
+      if(outside){
+        line(119,GRID,130,GRID,G[3]);
+        at(108,GRID,()=>small('50',0,-3,G[5],0,true),sign);
+      }
+    });
+  });
+}
+
+function footing(side){
+  const accent=side?V:Y;
+  at(CX[side],448,()=>{
+    pair(()=>{
+      silverStrip(1,2,139,10);
+      silverStrip(0,0,142,4);
+      line(14,10,89,10,G[4]);
+      shape(path(66,5,[94,3,140,7,153,-12],[155,-7,154,1,149,6],[144,11,151,18,156,23],
+        [145,24,136,24,132,18],[108,20,77,14,66,5]),ivory,N[0]);
+      curve(S[5],77,6,[113,6,147,6,152,-10]);
+      curve(N[1],89,8,[104,12,139,12,148,2]);
+      wire([99,10,127,12,140,10,143,6],S[3]);
+      curve(S[4],135,14,[138,13,143,21,150,21]);
+      curve(N[1],146,6,[143,9,146,16,152,20]);
+      oval(144,23,15,2,N[0]);
+      silverStrip(130,20,26,4);
+      // 足爪与外侧的拱形花叶。
+      at(155,-12,()=>{
+        const hook=path(-40,14,[-22,11,-12,4,-8,-4],[-7,-12,1,-9,3,-17],[6,-22,0,-26,7,-33],
+          [9,-18,21,-14,20,-28],[29,-19,25,-1,15,6],[1,18,-24,18,-40,14]);
+        shape(hook,ivory,N[0]);
+        curve(S[5],-29,13,[-10,10,-9,1,-1,-6],[4,-11,8,-15,6,-24]);
+        curve(N[1],-18,12,[3,7,7,-8,9,-17]);
+        curve(S[4],7,-19,[17,-3,22,-17,21,-25]);
+        curve(S[2],24,-19,[22,-5,19,6,1,10]);
+        curve(N[2],16,-12,[18,-5,8,5,-3,8]);
+        curve(S[5],-11,14,[7,12,28,0,24,-18]);
+        at(-1,0,()=>{
+          diamond(0,0,11,10,N[1],S[1]);
+          diamond(0,0,8,8,S[2],S[4]);
+          diamond(0,0,7,7,N[0],S[0]);
+          gem(0,0,4,accent);
+        });
+      });
+      quill(34,12,89,23,4,1.5,2);
+      quill(48,9,102,17,4,1,3);
+      quill(51,6,86,9,4,2,2);
+    });
+    // 珐琅标牌
+    const p=[-65,8,-56,-3,-35,-4,-31,-6,31,-6,35,-4,56,-3,65,8,56,19,32,20,27,22,-27,22,-32,20,-56,19];
+    shape(p,N[1],S[3]);
+    pair(()=>{
+      wire([0,-3,35,-3,54,-1,62,8,53,17,32,17,28,19,0,19],G[2]);
+      line(28,-5,54,-3,S[5]);
+      gem(58,8,3,accent);dot(52,8,S[2]);
+      line(38,18,54,18,S[2]);
+    });
+    diamond(0,21,4,4,N[2],G[3]);dot(0,21,S[5]);
+  });
+}
+function polishedSides(side){
+  const mid=CX[side],r=rng(side*168+1751);
+  at(mid,0,()=>pair(sign=>{
+    const out=sign===(side?1:-1);
+    // 磨亮的斜切面。束状缺刻逐次向内淡出，中央保留黑场。
+    const band=(x0,y0,x1,y1,wide,top,taper=.6)=>{
+      for(let i=0;i<wide;i++){
+        let u=(i+.5)/wide, k=ir(top*(.52+.48*cos((u-.23)*PI*1.25)));
+        const lit=i%3===0&&i<wide*.62;
+        let a=taper*r(),b=taper*r();
+        const x=lerp(x0,x1,a*.5)-i,y=lerp(y0,y1,a*.5);
+        const ex=lerp(x0,x1,1-b*.5)-i,ey=lerp(y0,y1,1-b*.5);
+        if(i%7===5||x>160||ex>160)continue;
+        const n=clamp(k-(lit?0:2),2,6);
+        line(x,y,ex,ey,N[n],lit?0:3);
+      }
+    };
+    band(153,166,113,220,out?17:10,5);
+    band(125,154,91,200,8,4);
+    band(150,207,131,234,5,5);
+    band(153,299,145,339,7,out?4:3);
+    band(159,317,118,414,14,4);
+    band(150,366,132,406,6,5);
+    for(let i=0;i<20;i++){
+      const x=ir(95+r()*52),y=ir(157+r()*29),len=r()*(y-143);
+      line(x,y,x+len*.61,y-len,N[4],3);
+    }
+    for(let i=0;i<8;i++){
+      const y=ir(183+30*i+r()*9),h=ir(13+r()*17);
+      line(158,y,158,y+h,G[2]);
+      line(157,y+1,157,y+h-3,G[1]);
+      line(156,y+2,156,y+h-5,G[2],3);
+    }
+    wire([160,174,157,211,157,231],G[2]);
+    line(153,178,150,198,G[3]);
+    line(148,182,139,199,G[2]);
+    line(149,228,149,265,G[1]);
+    line(150,237,150,256,G[2],3);
+    line(155,292,155,338,G[2]);
+    line(151,345,151,368,G[2]);
+    line(155,370,155,391,G[3]);
+    wire([154,397,151,413,144,421,131,425],G[2]);
+    curve(G[2],64,427,[106,426,135,436,149,411]);
+    curve(G[3],115,431,[131,432,138,427,143,425]);
+    for(let k=0;k<23;k++){
+      const x=ir(18+r()*119),y=ir(430+r()*7);
+      line(x,y,x+5,y-(k%2),G[k%3?1:2]);
+    }
+    // 侧面第二道细光，模拟两次折射的边线。
+    line(169,168,169,264,G[3]);line(169,277,169,395,G[4]);
+    line(170,205,170,241,G[6]);line(170,307,170,352,out?G[6]:G[5]);
+    line(168,242,168,281,out?G[5]:G[4]);
+    line(168,347,168,378,G[6]);
+    line(167,319,167,335,G[3]);
+    line(162,361,162,394,G[6]);
+    line(162,191,162,226,G[4]);
+    line(161,177,161,197,G[6]);
+    for(let k=0;k<4;k++){
+      const y=185+k*56+ir(r()*10);
+      line(161,y,166,y-9,G[4]);
+      line(163,y,166,y-6,G[6]);
+      dot(165,y-4,G[7]);
+    }
+    const y=out?191:338;
+    line(164,y,164,y+24,G[7]);line(163,y+3,163,y+16,G[5]);
+    // 弧面上的断弦与点光
+    curve(G[3],23,126,[39,131,54,139,90,139]);
+    curve(G[4],30,124,[40,131,57,134,78,135]);
+    curve(G[6],57,133,[63,134,73,134,78,134]);
+    curve(G[3],45,134,[53,141,80,142,108,144]);
+    curve(G[2],52,138,[67,144,104,145,120,151]);
+    for(let j=0;j<5;j++) {
+      line(67+3*j,124,61+3*j,129,G[j%2?5:3]);
+      line(98+2*j,126,93+2*j,130,G[j%2?4:2]);
+    }
+    line(91,124,108,125,G[6]);
+    line(74,123,81,123,G[7]);
+    line(136,153,140,154,G[4]);
+    line(156,186,155,199,G[3]);
+  }));
+}
+function movingGlass(g,side,t,initial){
+  const mid=CX[side],src=side?g.c[3]:g.c[0];
+  const level=levelOf(g,side),red=side&&g.warning&&!g.done;
+  const ward=!side&&g.a[0].armor;
+  const echo=side&&g.lock>g.tick&&!red;
+  const q=pulse(t*1.18+.1+side*.18);
+  at(mid,0,()=>pair(sign=>{
+    const color=ward?G:red?R:echo?V:null;
+    if(color&&!g.done){
+      const x=151,y=138,u=sin(t*11+sign)*.5+.5;
+      diamond(x,y,4,2,color[1]);
+      line(x-3,y,x+3,y,color[3]);
+      line(x-1,y,x+1,y,color[5]);
+      dot(x,y,color[6]);dot(x-1,y-1,color[5]);
+      if(u>.75)star(x,y,3,color[6],color[3]);
+      if(red) {
+        curve(R[2],76,138,[112,132,122,132,141,138]);
+        curve(R[3],97,137,[112,135,120,133,129,135]);
+      }
+    }
+    const f=fract(t*.23+.032*(sign+1)+side*.13);
+    let h=ir(172+f*231);
+    for(const y of [h,h+7]){
+      if(y>182&&y<398&&abs(y-295)>13) {
+        line(162,y+4,168,y-6,G[4]);
+        line(163,y+2,166,y-3,G[6]);
+        if(f<.25||f>.59)dot(164,y,G[7]);
+      }
+    }
+    if(level<438){
+      for(let y=ir(level);y<418;y++){
+        if(abs(y-295)<13)continue;
+        let k=sin(y*.15+t*3)+cos(y*.29-t*4);
+        if(k<.36)continue;
+        dot(162,y,k>1.25?R[5]:R[2]);
+        if(k>.9)dot(165,y,R[3]);
+        if(k>1.5)dot(167,y,R[6]);
+      }
+      if(level<415&&abs(level-295)>13){
+        line(157,level+2,163,level-2,R[5]);dot(161,level-1,R[8]);
+      }
+    }
+    if(q>.17&&!g.done){
+      line(32,124,35+q*8,125,G[5]);
+      line(62,123,65+q*7,123,G[7]);
+      line(108,138,111+q*8,138,G[5]);
+    }
+    // 瓶口腹内的血液脉冲。
+    if(!initial&&!g.done){
+      const y=111+ir(fract(t*2.78+side*.09)*21);
+      line(1,y,1,y+4,R[7]);
+      if(sign<0)line(3,y+1,3,y+3,R[8]);
+      if(red||ward)dot(44,110,color[6]);
+    }
+  }));
+}
+
+const backdrop=plate(W,H,()=>{
+  staticWorld();
+  for(let i=0;i<2;i++){halo(i);jarBack(i);}
+});
+const silverwork=plate(W,H,()=>{
+  for(let i=0;i<2;i++){glassFront(i);polishedSides(i);waterRuler(i);footing(i);}
+});

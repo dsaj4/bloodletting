@@ -1,0 +1,273 @@
+(function (root) {
+  "use strict";
+
+  const G = root.RoomGL;
+  const { POSITION, GRID_BASE, CELL, ringOutline } = root.AlchemySet;
+  const { PI, M, box, bar, slab, piece, orb, transform, multiply,
+    bevelShape, lathe, tube, gem, triangle, quad, pigment } = G;
+
+  const DEFS = {
+    ward: { who: "player", col: 2, row: 1, height: .565, w: .331, d: .24,
+      glass: "dbc7b8", detail: "c0a483", metal: "8d6560", glow: "ffe2a9", hue: "c13757" },
+    blade: { who: "player", col: 1, row: 3, height: .548, w: .302, d: .233,
+      glass: "d59eae", detail: "b87a97", metal: "885264", glow: "ff977b", hue: "ce2f54" },
+    bell: { who: "player", col: 3, row: 3, height: .563, w: .299, d: .238,
+      glass: "b8a3ce", detail: "b88baa", metal: "8e5d55", glow: "e7acf8", hue: "b83360" },
+    maul: { who: "enemy", col: 2, row: 1, height: 1.267, w: .343, d: .286,
+      glass: "cca6bf", detail: "af7d93", metal: "906157", glow: "ffc090", hue: "bd2e50" }
+  };
+
+  for (const def of Object.values(DEFS)) {
+    const [x,,z] = POSITION[def.who];
+    def.x = x + (def.col-2)*CELL;
+    def.y = GRID_BASE + (5-def.row)*CELL - .099 - def.height;
+    def.top = def.y + def.height;
+    def.z = z+.10;
+  }
+
+  function localPieces(local, matrix) {
+    return local.map(p => ({ ...p, matrix: multiply(matrix,p.matrix) }));
+  }
+
+  function convexGlyph(points, cx, cy, centerDepth, rimDepth) {
+    const light = [], dark = [], bevel = [];
+    for (let i=0; i<points.length; i++) {
+      const j=(i+1)%points.length;
+      const a=points[i], b=points[j];
+      const v = [a[0],a[1],rimDepth], w = [b[0],b[1],rimDepth];
+      const p = [a[0]*1.1,a[1]*1.1,rimDepth-.026], q = [b[0]*1.1,b[1]*1.1,rimDepth-.026];
+      triangle(i<2||i>points.length-3 ? light : dark,[cx,cy,centerDepth],v,w);
+      quad(bevel,v,p,q,w);
+    }
+    return { light, dark, bevel };
+  }
+
+  function wardSymbol() {
+    const shape = convexGlyph([
+      [-.14,.152],[-.105,.102],[0,.044],[.105,.102],[.14,.152],[.126,.284],[0,.322],[-.126,.284]
+    ],.006,.193,.081,.023);
+    return [
+      slab(shape.bevel,0,0,0,"b77461",M.brass),
+      slab(shape.dark,0,0,0,"e5c1a1",M.bone),
+      slab(shape.light,0,0,0,"f7dfa8",M.bone),
+      piece(gem,transform(.007,.204,.085,.071,.099,.056,0,0,PI/6),"b48064",M.brass),
+      bar([.007,.162,.106],[.007,.252,.098],.013,.012,"fff1bf",M.bone)
+    ];
+  }
+
+  function bladeSymbol() {
+    const blade = convexGlyph([
+      [-.065,-.095],[.065,-.095],[.073,.033],[.046,.101],[.014,.195],[-.043,.107],[-.070,.014]
+    ],.008,.019,.056,.008);
+    const shape = [
+      slab(blade.bevel,0,0,0,"8e3a52",M.brass),
+      slab(blade.dark,0,0,0,"c94f63",M.bone),
+      slab(blade.light,0,0,0,"fd9f83",M.bone),
+      bar([.015,.18,.017],[.004,-.086,.062],.010,.010,"ffd7a7",M.bone),
+      bar([-.102,-.101,.033],[.090,-.101,.033],.041,.048,"d1986b",M.brass),
+      bar([0,-.105,.022],[-.004,-.179,.025],.058,.061,"5c3b57",M.brass),
+      piece(gem,transform(-.006,-.184,.027,.063,.058,.056),"b56d66",M.brass)
+    ];
+    return localPieces(shape,transform(.005,.252,.03,1,1,1,0,-.10,-.35));
+  }
+
+  function bellSymbol() {
+    const ranges = [[.122,.139],[.138,.136],[.158,.108],[.193,.078],[.257,.064],[.296,.047],[.308,.024]];
+    const bell = lathe(ranges.map(([y,w])=>[y,w,w*.81]),12,true,true);
+    const edge = lathe([[.118,.139,.112],[.127,.149,.117],[.143,.142,.112]],12,true);
+    return [
+      slab(bell,0,0,0,"b08576",M.brass),
+      slab(edge,0,0,0,"d59b7b",M.brass),
+      orb(.011,.105,.014,.078,.084,.065,"b27b91",M.brass),
+      piece(gem,transform(-.005,.315,.001,.061,.081,.067),"cfaa80",M.brass),
+      bar([.032,.280,.051],[-.023,.209,.074],.012,.01,"543653",M.bone),
+      bar([-.023,.210,.075],[.011,.220,.077],.014,.012,"543653",M.bone),
+      bar([.011,.220,.077],[-.025,.169,.096],.016,.01,"543653",M.bone),
+      bar([-.025,.169,.096],[-.023,.154,.107],.011,.014,"dc9bd2",M.ember)
+    ];
+  }
+
+  function hammerSymbol() {
+    const handle = lathe([[-.44,.037],[-.397,.059],[-.352,.053],[-.272,.038],[-.09,.036],
+      [.06,.054],[.23,.067],[.326,.068],[.378,.044]],11,true,true);
+    const head = bevelShape([[.177,.192,.077,.028],[.207,.247,.101,.040],[.326,.243,.101,.039],
+      [.379,.208,.082,.031],[.387,.164,.068,.025]],null,true);
+    const parts = [
+      slab(handle,0,0,0,"d3a49b",M.bone),
+      slab(head,0,0,.017,"ead0bc",M.bone),
+      orb(-.203,.294,.023,.129,.221,.205,"e5b5a6",M.bone,0,-.15,-.14),
+      orb(.193,.278,.018,.144,.214,.192,"e8c7b4",M.bone,0,.05,.12),
+      orb(-.230,.257,.094,.109,.128,.102,"e4aa9e",M.bone,0,0,-.10),
+      orb(.224,.293,.080,.091,.170,.132,"f1c8ae",M.bone,0,0,.23),
+      piece(gem,transform(0,.281,.131,.093,.146,.047,PI/4,0,.12),"b48181",M.brass),
+      bar([-.022,.249,.153],[-.007,.310,.150],.015,.012,"f9caac",M.bone),
+      bar([-.063,-.123,.059],[.058,-.133,.059],.040,.020,"8e594e",M.brass),
+      bar([-.035,-.155,.057],[.030,-.167,.057],.027,.018,"9f684e",M.brass)
+    ];
+    return parts;
+  }
+
+  const SYMBOLS = { ward: wardSymbol(), blade: bladeSymbol(), bell: bellSymbol(), maul: hammerSymbol() };
+
+  function vessels(solid, far, near) {
+    for(const [key,d] of Object.entries(DEFS)) {
+      const { x, y, z, height: h, w, d: depth } = d;
+      const corner = key==="maul"?.082:.074;
+      const rd = f=>depth*f;
+      const blade = key==="blade", bell = key==="bell";
+      const profile = [
+        [0,w*(blade?.63:.72),rd(.82),corner*.76],[h*.09,w*(blade?.73:.81),rd(.87),corner*.8],
+        [h*.32,w*(bell?.93:.84),rd(.90),corner*.89],
+        [h*.64,w*(bell?.88:.89),rd(.92),corner*.89],
+        [h*.85,w*(blade?.95:.91),rd(.96),corner*.89],[h*.93,w*.97,rd(.99),corner],
+        [h,w,depth,corner]
+      ];
+      far.push(slab(bevelShape(profile,[0,6,7]),x,y,z,d.glass,M.glass,.25));
+      near.push(slab(bevelShape(profile,[1,2,4,5]),x,y,z,d.glass,M.glass,key==="bell"?.58:.48));
+      near.push(slab(bevelShape(profile,[3]),x,y,z,d.glass,M.glass,key==="bell"?.13:.088));
+      const base = [
+        [-.024,w*.735,rd(.84),corner*.79],[.011,w*.84,rd(.90),corner*.84],
+        [h*.105,w*.84,rd(.92),corner*.87],[h*.147,w*.787,rd(.86),corner*.80]
+      ];
+      solid.push(slab(bevelShape(base,null,true),x,y,z,d.metal,M.brass));
+      solid.push(box(x,y-.046,z-.24,w*1.18,.054,.43,"70505d",M.brass));
+      solid.push(box(x,y-.072,z-.452,w*.93,.048,.084,"584458",M.brass));
+      ringOutline(solid,x,z,y+h*.102,w*.841,rd(.902),corner*.83,.017,d.detail,M.brass);
+      ringOutline(near,x,z,y+h-.003,w+.004,depth+.007,corner,.023,d.detail,M.glass,.87);
+      ringOutline(near,x,z,y+h-.041,w*.971,rd(.97),corner,.014,d.glass,M.glass,.47);
+      if (key==="bell") {
+        for (const [pos, dim, color] of [[.33,.025,"956556"],[.38,.041,"ba8c69"],[.43,.017,"896263"]]) {
+          ringOutline(near,x,z,y+h*pos,w*.953,rd(.95),corner,dim,color,M.brass,.87);
+        }
+        for (const side of [-1,1]) {
+          solid.push(piece(gem,transform(x+side*.273,y+h*.312,z+.03,.066,.083,.071),"a97b66",M.brass));
+        }
+      }
+      if (key==="maul") {
+        ringOutline(near,x,z,y+h*.227,w*.961,rd(.95),corner,.027,"ac7a65",M.brass,.79);
+        ringOutline(near,x,z,y+h*.785,w*.962,rd(.965),corner,.019,"aa7771",M.brass,.70);
+        for (const side of [-1,1]) {
+          const xx=x+side*(w*.835), zz=z+depth*.825;
+          solid.push(bar([xx,y+h*.09,zz],[xx,y+h*.246,zz+.007],.042,.034,"b28773",M.brass));
+          solid.push(piece(gem,transform(xx,y+h*.184,zz+.029,.064,.065,.039,0,0,PI/4),"bd876d",M.brass));
+        }
+      }
+      if (key==="blade") {
+        solid.push(box(x,y-.022,z+depth*.58,w*1.21,.049,.09,"9f5966",M.brass));
+        for (const side of [-1,1]) {
+          const xx=x+side*w*.85;
+          near.push(bar([xx,y+h*.79,z+.057],[xx+side*.065,y+h*.90,z+.044],.032,.032,"e49d97",M.glass,.69));
+        }
+      }
+      for(const sign of [-1,1]) {
+        const xx=x+sign*(w-corner);
+        near.push(bar([xx,y+h*.21,z+depth*.89],[xx+sign*.023,y+h*.45,z+depth*.945],
+          .016,.016,d.glass,M.glass,.78));
+        near.push(bar([xx+sign*.031,y+h*.63,z+depth*.94],[xx+sign*.039,y+h*.85,z+depth*.98],
+          .013,.015,d.glass,M.glass,.54));
+        if(key==="ward") {
+          const a=[x+sign*(w-.029),y+h-.037,z+.04];
+          const b=[x+sign*(w+.139),y+h-.094,z+.049];
+          const spout=tube([a,G.lerp3(a,b,.53),b],[.075,.063,.048],7);
+          near.push(slab(spout,0,0,0,"d6bbc0",M.glass,.76));
+          near.push(bar([b[0],b[1]+.024,b[2]-.039],[b[0],b[1]+.021,b[2]+.039],.024,.018,"ce9672",M.brass,.84));
+        }
+      }
+    }
+  }
+
+  const MUSCLE = lathe([
+    [-.686,.04,.042,.243,.07],[-.596,.135,.147,.208,.046],[-.458,.287,.272,.169,.025],
+    [-.271,.454,.374,.126,-.005],[-.069,.553,.427,.057,.01],[.148,.601,.430,-.026,.015],
+    [.321,.551,.400,-.071,-.012],[.486,.427,.321,-.146,-.032],
+    [.573,.24,.230,-.171,-.053],[.606,.06,.069,-.171,-.063]
+  ],22,true,true);
+  const AORTA = tube([[-.229,.389,-.031],[-.223,.573,-.055],[-.198,.733,-.057],
+    [-.084,.833,-.037],[.044,.858,-.012],[.163,.825,-.012],[.238,.751,.008],[.278,.661,.025]],
+    [.160,.159,.147,.135,.116,.108,.097,.095],10);
+  const ARTERY = tube([[.251,.302,.080],[.325,.436,.073],[.370,.556,.069],
+    [.455,.639,.047],[.519,.653,-.012]], [.096,.096,.077,.063,.057],9);
+  const VALVE = tube([[-.319,.334,-.095],[-.434,.405,-.108],[-.524,.507,-.101],[-.552,.635,-.102]],
+    [.106,.118,.113,.091],9);
+  const STEM = tube([[.237,-.602,.065],[.188,-.697,.025],[.083,-.752,.008],[.009,-.821,.023]],
+    [.087,.074,.061,.053],8);
+  const VEINS = [
+    { color:"722e52", data: tube([[-.283,.428,.246],[-.23,.282,.371],[-.14,.146,.435],
+      [-.080,-.018,.437], [.029,-.172,.400],[.101,-.286,.359],[.176,-.447,.268]],
+      [.047,.044,.041,.035,.031,.021,.008],7) },
+    { color:"e65b70", data: tube([[-.19,.161,.417],[-.255,.051,.420],[-.292,-.049,.354],[-.289,-.164,.327]],
+      [.019,.019,.013,.005],6) },
+    { color:"6a2c51", data: tube([[.31,.329,.258],[.356,.214,.334],[.345,.082,.400],
+      [.254,-.045,.431],[.220,-.184,.381]], [.034,.031,.029,.024,.008],7) },
+    { color:"d55272", data: tube([[.338,.178,.351],[.398,.104,.357],[.415,.007,.340]],
+      [.017,.012,.008],6) },
+    { color:"d65168", data: tube([[.039,-.148,.407],[.025,-.268,.376],[.059,-.385,.307]],
+      [.018,.017,.008],6) },
+    { color:"be485d", data: tube([[-.420,.279,.288],[-.467,.192,.317],[-.49,.082,.283]],
+      [.024,.018,.008],6) }
+  ];
+
+  function heart(set, x, z, health, age, hit, active) {
+    const life=Math.max(0,health/60);
+    const progress=((age*(active ? .99 : .82)*(1+.26*(1-life)))%1+1)%1;
+    const beat=active ? Math.exp(-(((progress-.10)/.088)**2))*.126 + Math.exp(-(((progress-.30)/.09)**2))*.058 : life > 0 ? .034*Math.sin(age*5.6) : 0;
+    const kick = hit * Math.sin(age*56.0);
+    const heartY = 5.714 - (life <= 0 ? .057 : 0);
+    const matrix=transform(x+kick*.057,heartY-kick*.035,z,
+      .93 + beat + life*.046, .92 - beat*.49 + life*.075, .94+beat*.65, .03,-.18 + kick*.07,-.075+kick*.13+(life<=0?.14:0));
+    const tone = G.lerp3(pigment("4a2c48"),pigment("c53a52"),Math.min(1,.35+life*.80+hit*.18));
+    const parts=[
+      slab(AORTA,0,0,0,"a34b64",M.muscle),
+      slab(VALVE,0,0,0,"6d4667",M.muscle),
+      slab(ARTERY,0,0,0,"ac4b61",M.muscle),
+      orb(-.291,.305,-.07,.72,.61,.61,"a13859",M.muscle,0,.08,-.39),
+      orb(.259,.291,.134,.55,.56,.53,"be4058",M.muscle,-.08,.07,.29),
+      slab(MUSCLE,0,0,0,tone,M.muscle),
+      slab(STEM,0,0,0,"a34465",M.muscle)
+    ];
+    for(const vein of VEINS) parts.push(slab(vein.data,0,0,0,vein.color,M.muscle));
+    parts.push(orb(-.553,.646,-.103,.147,.043,.147,"442040",M.muscle));
+    parts.push(orb(.521,.654,-.012,.093,.089,.07,"78394c",M.muscle));
+    if (life <= 0) {
+      const shade=pigment("493149");
+      for (const part of parts) part.color=G.lerp3(shade,part.color,.25);
+    }
+    set.push(...localPieces(parts,matrix));
+  }
+
+  function heartFixtures(solid, near) {
+    for(const [x,,z] of Object.values(POSITION)) {
+      const crown = lathe([[6.60,.267],[6.664,.267],[6.710,.216],[6.754,.195],[6.836,.165],[6.91,.164]],12,true);
+      solid.push(slab(crown,x,0,z-.035,"795144",M.brass));
+      solid.push(box(x,7.305,z-.034,.073,.822,.071,"8a5b51",M.brass));
+      solid.push(box(x,6.659,z+.254,.183,.073,.051,"bf8963",M.brass));
+      for(const side of [-1,1]) {
+        const bracket=tube([[x+side*.207,6.666,z],[x+side*.452,6.562,z+.018],
+          [x+side*.501,6.379,z+.033],[x+side*.442,6.301,z+.061]], [.041,.033,.028,.022],8);
+        solid.push(slab(bracket,0,0,0,"ac7957",M.brass));
+        solid.push(piece(gem,transform(x+side*.44,6.307,z+.065,.07,.099,.065),"d69f6a",M.brass));
+      }
+      const drain = lathe([[4.675,.136],[4.703,.139],[4.758,.167],[4.834,.198],[4.906,.195],
+        [4.961,.146],[5.008,.131]],12,true);
+      near.push(slab(drain,x,0,z+.035,"b6a1c5",M.glass,.60));
+      const rim = lathe([[4.887,.194],[4.914,.207],[4.941,.195]],12,true);
+      solid.push(slab(rim,x,0,z+.035,"c08e69",M.brass));
+      solid.push(bar([x-.556,5.221,z-.120],[x-.335,5.172,z-.082],.043,.055,"93665a",M.brass));
+      solid.push(bar([x+.556,5.220,z-.120],[x+.334,5.171,z-.082],.043,.055,"93665a",M.brass));
+    }
+  }
+
+  function objectSymbols(pieces, key, flick, stress) {
+    const def=DEFS[key];
+    let matrix;
+    if(key==="maul") {
+      matrix=transform(def.x+Math.sin(flick*32)*stress*.074,def.y+def.height*.46+stress*.09,
+        def.z+.112,.98,.99,.97,.033,Math.sin(flick*8)*stress*.15,-.19+Math.sin(flick*18)*stress*.09);
+    } else {
+      matrix=transform(def.x,def.y + .013 + stress*.025,def.z+.092,1.06,1.045,1,0,.034,.018);
+    }
+    pieces.push(...localPieces(SYMBOLS[key],matrix));
+  }
+
+  root.AlchemyProps = { DEFS, vessels, heartFixtures, heart, objectSymbols };
+})(globalThis);

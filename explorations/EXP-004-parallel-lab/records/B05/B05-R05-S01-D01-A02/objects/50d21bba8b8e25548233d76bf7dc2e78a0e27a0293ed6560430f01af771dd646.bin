@@ -1,0 +1,145 @@
+'use strict';
+/* 轴上每一拍 1/120 秒。1 L 分为 360 份，单口每拍 6，双劈各 3。
+   空杯三秒抽满，两种容积每拍分别 4、8。无视觉传播延迟。 */
+const HZ=120, L=360;
+const full = c => c.q >= c.max;
+const makeCup=(i,row,h=1)=>({
+  i,row,h,max:4*L*h,q:0,top:(5-row)*10*L,base:(5-row-h)*10*L,
+  wet:false, fromPool:false, immunity:0, uses:0, lastUse:-1e4
+});
+const makeSide=()=>({hp:60*L,pool:0,shield:0,expires:0,cups:[],hit:-1e4,blocked:0});
+class Battle {
+  constructor(onEvent=()=>{}){
+    this.n=0;
+    this.me=makeSide();this.enemy=makeSide();
+    this.me.cups=[makeCup(0,1),makeCup(1,3),makeCup(2,3)];
+    this.enemy.cups=[makeCup(3,1,2)];
+    this.cups=this.me.cups.concat(this.enemy.cups);
+    this.due=0;this.mode='ready';this.cause='';
+    this.damage=[0,0,0,0];this.breaks=0;this.spilled=0;
+    this.onEvent=onEvent;
+  }
+  get t(){return this.n/HZ;}
+  seconds(deadline){return Math.max(0,deadline-this.n)/HZ}
+  emit(type,values={}){this.onEvent({type,t:this.t,...values});}
+  start(){ if(this.mode==='ready'){this.mode='play';this.emit('start');} }
+  // 同一拍内的点击依次调用 press。水位每次结算都立即刷新。
+  refresh(s){
+    for(const c of s.cups){
+      if(s.pool>=c.top)c.wet=true;
+      else if(s.pool<c.base)c.wet=false;
+    }
+  }
+  // 活水先守恒分配给蓄量，余流抵达下一层。泵同时从唯一底池取水。
+  catch(c,amount){
+    if(c.wet)return amount;
+    const take=Math.min(amount,c.max-c.q);
+    c.q+=take;
+    return amount-take;
+  }
+  water(s){
+    let feed=Math.min(6,s.hp);
+    s.hp-=feed;
+    let left=this.catch(s.cups[0],feed);
+    if(s===this.me){
+      const a=s.cups[1],b=s.cups[2];
+      if(s.cups[0].wet)s.pool+=left;
+      else s.pool+=this.catch(a,left*.5)+this.catch(b,left*.5);
+    }else s.pool+=left;
+    this.refresh(s);
+    let need=0;
+    for(const c of s.cups)if(c.wet)need+=Math.min(c.max-c.q,c.max/(3*HZ));
+    if(need>0){
+      const factor=Math.min(1,s.pool/need);
+      for(const c of s.cups){
+        if(c.wet&&!full(c)){
+          const take=Math.min(c.max-c.q,c.max/(3*HZ))*factor;
+          c.fromPool ||= take>0;
+          c.q+=take;
+        }
+      }
+      s.pool=Math.max(0,s.pool-need*factor);
+      this.refresh(s);
+    }
+  }
+  empty(s,c){
+    const flood=!(c.wet||c.fromPool);
+    if(flood)s.pool+=c.q;
+    c.q=0;c.wet=false;c.fromPool=false;c.uses++;c.lastUse=this.n;
+    this.emit('drain',{cup:c.i,flood});
+    this.refresh(s);
+  }
+  hit(i,amount){
+    const s=i===3?this.me:this.enemy;
+    const guard=Math.min(s.shield,amount);
+    s.shield-=guard;s.blocked+=guard;
+    const damage=Math.min(s.hp/L,amount-guard);
+    s.hp=Math.max(0,s.hp-(amount-guard)*L);
+    this.damage[i]+=damage;
+    s.hit=this.n;
+    this.emit('hit',{cup:i,damage,guard});
+  }
+  end(cause){
+    if(this.me.hp>0&&this.enemy.hp>0)return false;
+    this.mode=this.me.hp===0?'lose':'win';
+    this.cause=cause;
+    this.due=0;
+    this.emit(this.mode,{cause});
+    return true;
+  }
+  press(i){
+    if(this.mode!=='play'||i<0||i>2)return;
+    const c=this.cups[i],hammer=this.cups[3];
+    if(!full(c)){this.emit('tap',{cup:i});return;}
+    this.empty(this.me,c);
+    switch(i){
+      case 0:
+        this.me.shield=Math.min(30,this.me.shield+7);
+        this.me.expires=this.n+3*HZ;
+        this.emit('shield');
+        break;
+      case 1:this.hit(1,5);break;
+      case 2:{
+        if(hammer.q>0&&this.n>=hammer.immunity){
+          const q=Math.min(hammer.q,3*L);
+          const cancelled=this.due!==0;
+          if(cancelled)this.breaks++;
+          this.due=0;
+          this.spilled+=q;
+          hammer.q-=q;this.enemy.pool+=q;
+          hammer.immunity=this.n+3*HZ;
+          this.refresh(this.enemy);
+          this.emit('shake',{cancelled,q});
+        }else this.emit('immune',{empty:hammer.q===0});
+        this.hit(2,2);
+      }
+    }
+    this.end(i===1?'血刃击穿敌心':'震铃击穿敌心');
+  }
+  step(){
+    if(this.mode!=='play')return;
+    this.n++;
+    if(this.me.shield&&this.n>=this.me.expires){
+      this.me.shield=0;this.emit('fade');
+    }
+    this.water(this.me);this.water(this.enemy);
+    if(this.end(this.me.hp===0?'己方心血流尽':'敌方心血流尽'))return;
+    const hammer=this.cups[3];
+    if(!this.due&&full(hammer)){
+      // 本场事件约定覆盖单锤的默认时长。
+      this.due=this.n+1.5*HZ;
+      this.emit('warning');
+    }
+    if(this.due&&this.n>=this.due){
+      this.due=0;
+      this.empty(this.enemy,hammer);
+      this.hit(3,14);
+      this.end('骨锤击穿己心');
+    }
+  }
+  advance(t){
+    const target=Math.floor(t*HZ+1e-6);
+    while(this.n<target&&this.mode==='play')this.step();
+  }
+}
+if(typeof module!=='undefined') module.exports={Battle,HZ,L};

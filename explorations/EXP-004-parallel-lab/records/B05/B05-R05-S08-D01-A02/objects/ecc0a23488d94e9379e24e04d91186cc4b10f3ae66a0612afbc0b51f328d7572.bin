@@ -1,0 +1,57 @@
+'use strict';
+const surface=document.querySelector('main');
+const mouse={x:-10,y:-10,hold:false};
+let match=new Duel(),origin=performance.now(),lastFrame=0,dirty=true;
+const chimes=new Chimes();
+setStage();
+function sync(now){
+  // Absolute clock. Never discard steps after a delayed frame, and integrate
+  // to a press timestamp before committing that press.
+  const seconds=max(0,(now-origin)/1000);
+  match.advance(seconds);
+  chimes.update(match);
+  return seconds;
+}
+function draw(now){
+  const seconds=sync(now);
+  surface.style.cursor=paint(match,mouse,seconds);
+  dirty=false;lastFrame=now;
+}
+function loop(now){
+  if(dirty||now-lastFrame>=1000/60-.5)draw(now);
+  requestAnimationFrame(loop);
+}
+function point(event){
+  const rect=surface.getBoundingClientRect();
+  mouse.x=(event.clientX-rect.left)*W/rect.width;
+  mouse.y=(event.clientY-rect.top)*H/rect.height;
+  dirty=true;
+}
+surface.addEventListener('mousemove',point);
+surface.addEventListener('mouseleave',()=>{mouse.x=mouse.y=-20;dirty=true});
+surface.addEventListener('contextmenu',e=>e.preventDefault());
+surface.addEventListener('mousedown',event=>{
+  event.preventDefault();point(event);
+  const now=event.timeStamp;
+  const liveOnEntry=match.phase==='live';
+  sync(now);
+  if(event.button===2){mouse.hold=true;return}
+  if(event.button!==0)return;
+  if(liveOnEntry&&match.phase==='live'){
+    const target=hovered(mouse,match);
+    if(target)match.press(target);
+    chimes.update(match);
+  }else if(!liveOnEntry&&mainButton(mouse)){
+    match=new Duel();
+    mouse.hold=false;
+    origin=now;
+    match.start();
+    chimes.open();
+  }
+  dirty=true;
+});
+window.addEventListener('mouseup',event=>{if(event.button===2){mouse.hold=false;dirty=true}});
+window.addEventListener('blur',()=>{mouse.hold=false;mouse.x=mouse.y=-1;dirty=true});
+document.addEventListener('visibilitychange',()=>{sync(performance.now());dirty=true});
+draw(performance.now());
+requestAnimationFrame(loop);

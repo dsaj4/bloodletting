@@ -1,0 +1,282 @@
+(() => {
+  "use strict";
+
+  const TAU = Math.PI * 2;
+  const PALETTES = {
+    muscle: ["220f15", "401520", "692124", "922723", "bd362e", "e14c3b", "f87853", "ffb17b"],
+    artery: ["281219", "4a1920", "712326", "9f3129", "cd4935", "ed6c4b", "ff9f66", "ffd297"],
+    fascia: ["241d18", "3b2922", "633a2d", "9c5b48", "c77c56", "df9c73", "f6c58f", "ffdb9f"],
+    vein: ["160f14", "251319", "3a1920", "51252c", "703134", "8b3d3e", "a8584e", "cf735b"],
+    lumen: ["160c0f", "1e0d0d", "2d1010", "431611", "691d16", "9c2e20", "c14027", "ff8b62"],
+    fluid: ["351626", "66232d", "a13434", "cd462e", "eb5b3b", "ff8354", "ffc386", "ffe6ac"],
+    cool: ["341e3b", "4d2e55", "715278", "966693", "bb86b3", "deaccb", "e6c8d2", "f8e5d9"],
+    halo: ["202821", "34372c", "545341", "79775a", "b9a978", "d4bd8b", "f4dca3", "fff0c8"],
+  };
+
+  function canvas(width, height) {
+    const image = document.createElement("canvas");
+    image.width = width;
+    image.height = height;
+    return image;
+  }
+
+  function noise(seed) {
+    const raw = Math.sin(seed * 127.1 + 311.7) * 43758.5453123;
+    return raw - Math.floor(raw);
+  }
+
+  function rgb(hex) {
+    const number = Number.parseInt(hex, 16);
+    return [number >> 16, (number >> 8) & 255, number & 255];
+  }
+
+  function makeKernels() {
+    const shapes = [[3, 3], [5, 5], [7, 5], [7, 7], [9, 7], [11, 9]];
+    const atlas = canvas(PALETTES.muscle.length * 12, Object.keys(PALETTES).length * 12 * shapes.length);
+    const pen = atlas.getContext("2d");
+    const samples = {};
+
+    Object.entries(PALETTES).forEach(([material, shades], materialIndex) => {
+      samples[material] = shapes.map(([width, height], shapeIndex) =>
+        shades.map((shade, shadeIndex) => {
+          const sx = shadeIndex * 12;
+          const sy = (materialIndex * shapes.length + shapeIndex) * 12;
+          const stamp = pen.createImageData(width, height);
+          const [red, green, blue] = rgb(shade);
+          for (let y = 0; y < height; y += 1) {
+            for (let x = 0; x < width; x += 1) {
+              const ix = 4 * (y * width + x);
+              const dx = (x - (width - 1) / 2) / (width * 0.325);
+              const dy = (y - (height - 1) / 2) / (height * 0.365);
+              const gauss = Math.exp(-(dx * dx + dy * dy) / 2);
+              stamp.data[ix] = red;
+              stamp.data[ix + 1] = green;
+              stamp.data[ix + 2] = blue;
+              stamp.data[ix + 3] = gauss >= 0.09 ? Math.round(gauss * 249) : 0;
+            }
+          }
+          pen.putImageData(stamp, sx, sy);
+          return { sx, sy, width, height };
+        })
+      );
+    });
+
+    return { atlas, samples };
+  }
+
+  const kernels = makeKernels();
+
+  function dot(pen, x, y, material, shade, shape = 0, unit = 1) {
+    const item = kernels.samples[material][shape][Math.max(0, Math.min(7, shade))];
+    const width = item.width * unit;
+    const height = item.height * unit;
+    const px = Math.round((x - width / 2) / unit) * unit;
+    const py = Math.round((y - height / 2) / unit) * unit;
+    pen.drawImage(kernels.atlas, item.sx, item.sy, item.width, item.height, px, py, width, height);
+  }
+
+  function norm([x, y, z]) {
+    const length = Math.hypot(x, y, z);
+    return [x / length, y / length, z / length];
+  }
+
+  function surface(points, x, y, z, normal, material, bias, shape = 2) {
+    const grain = noise(points.length * 0.207);
+    const diffuse = Math.max(0, normal[0] * -0.46 + normal[1] * -0.56 + normal[2] * 0.62);
+    const shade = Math.round(0.8 + diffuse * 4.8 + bias + grain * 0.95);
+    points.push({ x, y, z, shade, material, shape });
+  }
+
+  function radiusAt(t) {
+    return Math.pow(Math.sin(t * Math.PI), 0.68) * (0.99 - t * 0.43);
+  }
+
+  function foldAt(angle, t) {
+    const twist = angle + t * 2.3;
+    return Math.sin(twist * 3 + t * 5) * 0.076 + Math.cos(twist * 5 - t * 8) * 0.036;
+  }
+
+  function ventricle(points) {
+    for (let row = 1; row < 32; row += 1) {
+      const t = row / 32;
+      const radius = radiusAt(t);
+      const turn = t * 2.3;
+      for (let i = 0; i < 46; i += 1) {
+        const angle = (i + row * 0.38) / 46 * TAU;
+        const jitter = noise(i + row * 46);
+        const twist = angle + turn;
+        const ridge = foldAt(angle, t);
+        const x = -0.14 + t * t * 0.55 + Math.cos(angle) * radius * (1 + ridge);
+        const y = -0.77 + t * 1.83 + radius * 0.078 * Math.sin(angle) + (jitter - 0.5) * 0.023;
+        const z = Math.sin(angle) * radius * (0.85 + ridge);
+        const normal = norm([Math.cos(angle) * radius, (t - 0.5) * 0.94, Math.sin(angle) * radius]);
+        const stria = Math.sin(twist * 11 + t * 27) + 0.5 * Math.cos(twist * 7 - t * 16);
+        const grain = Math.cos(row * 1.23 + Math.sin(twist * 3) * 7.5) * 0.37;
+        const bias = stria * 0.81 + grain + (t - 0.4) * 0.7;
+        surface(points, x, y, z, normal, "muscle", bias, jitter > 0.82 ? 1 : 2);
+      }
+    }
+  }
+
+  function chamber(points, center, size, material, bias) {
+    for (let i = 0; i < 240; i += 1) {
+      const height = 1 - 2 * ((i + 0.5) / 240);
+      const radius = Math.sqrt(1 - height * height);
+      const azimuth = i * 2.39996323;
+      const normal = [radius * Math.cos(azimuth), height, radius * Math.sin(azimuth)];
+      surface(
+        points, center[0] + normal[0] * size[0],
+        center[1] + normal[1] * size[1], center[2] + normal[2] * size[2],
+        normal, material, bias + noise(i) * 0.45, 2
+      );
+    }
+  }
+
+  function bezier(control, t) {
+    const f = 1 - t;
+    return control[0].map((value, dim) => {
+      return f * f * f * value + 3 * f * f * t * control[1][dim] +
+        3 * f * t * t * control[2][dim] + t * t * t * control[3][dim];
+    });
+  }
+
+  function cross(a, b) {
+    return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  }
+
+  function tube(points, control, startRadius, endRadius, material, open = false) {
+    const rows = Math.max(13, Math.round(28 * Math.sqrt(startRadius * 5)));
+    const slices = Math.max(4, Math.round(66 * startRadius));
+    let tip;
+    for (let row = 0; row <= rows; row += 1) {
+      const t = row / rows;
+      const origin = bezier(control, t);
+      const next = bezier(control, t + 0.0025);
+      const tangent = norm(next.map((coordinate, dim) => coordinate - origin[dim]));
+      const a = norm(cross(tangent, [0, 0, 1]));
+      const b = norm(cross(a, tangent));
+      const radius = startRadius + (endRadius - startRadius) * t;
+      if (row === rows) tip = { origin, a, b, tangent, radius };
+      for (let column = 0; column < slices; column += 1) {
+        const angle = column / slices * TAU;
+        const n = a.map((value, dim) => value * Math.cos(angle) + b[dim] * Math.sin(angle));
+        const x = origin[0] + n[0] * radius;
+        const y = origin[1] + n[1] * radius;
+        const z = origin[2] + n[2] * radius;
+        const ridge = (Math.cos(t * rows * 0.91) + Math.sin(angle * 3)) * 0.54;
+        surface(points, x, y, z, n, material, ridge - 0.2, startRadius < 0.059 ? 0 : 1);
+      }
+    }
+
+    if (!open) return;
+    for (let ring = 0; ring <= 3; ring += 1) {
+      for (let i = 0; i < 16; i += 1) {
+        const angle = TAU * i / 16;
+        const radius = tip.radius * ring / 3;
+        const detail = tip.origin.map((value, dim) =>
+          value + radius * (tip.a[dim] * Math.cos(angle) + tip.b[dim] * Math.sin(angle)) + tip.tangent[dim] * 0.019
+        );
+        const edge = ring === 3;
+        surface(points, detail[0], detail[1], detail[2], tip.tangent, edge ? "fascia" : "lumen", edge ? 1.35 : -2, 0);
+      }
+    }
+  }
+
+  function coronary(points, from, to, bend, pigment) {
+    for (let i = 0; i <= 41; i += 1) {
+      const run = i / 41;
+      const t = from[0] + (to[0] - from[0]) * run;
+      const angle = from[1] + (to[1] - from[1]) * run + Math.sin(run * Math.PI) * bend;
+      const radius = radiusAt(t);
+      const fold = foldAt(angle, t);
+      const normal = norm([Math.cos(angle) * radius, (t - 0.5) * 0.94, Math.sin(angle) * radius]);
+      const x = -0.14 + t * t * 0.55 + Math.cos(angle) * radius * (1 + fold);
+      const y = -0.77 + t * 1.83 + radius * Math.sin(angle) * 0.078;
+      const z = Math.sin(angle) * radius * (0.85 + fold);
+      surface(points, x, y, z + 0.028, normal, pigment, -0.51 + Math.cos(i * 0.75) * 0.52, 0);
+      if (i % 4 === 0) {
+        surface(points, x - 0.022, y - 0.023, z + 0.03, normal, "artery", -0.1, 0);
+      }
+    }
+  }
+
+  function organ() {
+    const points = [];
+    tube(points, [[-0.34,-0.43,-0.21],[-0.42,-0.72,-0.21],[-0.59,-0.91,-0.12],[-0.72,-0.93,0.04]], 0.21, 0.16, "vein", true);
+    tube(points, [[0.23,-0.33,-0.17],[0.22,-0.8,-0.17],[0.35,-1.38,-0.04],[0.1,-1.43,0.19]], 0.17, 0.14, "artery", true);
+    tube(points, [[0.32,-0.58,-0.03],[0.48,-0.91,-0.04],[0.63,-0.97,0.09],[0.77,-0.94,0.13]], 0.11, 0.084, "fascia", true);
+    tube(points, [[-0.5,-0.14,-0.11],[-0.74,-0.37,-0.08],[-0.82,-0.6,0.06],[-0.82,-0.66,0.14]], 0.136, 0.108, "vein", true);
+    chamber(points, [-0.37, -0.42, -0.015], [0.41, 0.33, 0.41], "vein", 0.35);
+    chamber(points, [0.33, -0.42, -0.105], [0.4, 0.44, 0.38], "artery", 0.32);
+    ventricle(points);
+    tube(points, [[-0.13,0.52,-0.18],[-0.14,0.79,-0.10],[-0.06,1.02,-0.15],[0,1.18,0.01]], 0.14, 0.12, "artery", true);
+    coronary(points, [0.25, 1.87], [0.84, 1.41], 0.26, "vein");
+    coronary(points, [0.46, 1.94], [0.63, 2.78], -0.21, "artery");
+    coronary(points, [0.59, 1.78], [0.67, 0.79], -0.22, "vein");
+    return points;
+  }
+
+  const points = organ();
+  const PHASES = 18;
+  const bank = { player: [], enemy: [] };
+
+  function beatWave(phase) {
+    return Math.exp(-(((phase - 0.14) / 0.082) ** 2)) +
+      0.38 * Math.exp(-(((phase - 0.34) / 0.065) ** 2));
+  }
+
+  function heartFrame(side, frame) {
+    if (bank[side][frame]) return bank[side][frame];
+
+    const image = canvas(102, 104);
+    const pen = image.getContext("2d");
+    const phase = frame / PHASES;
+    const beat = beatWave(phase);
+    const yaw = (side === "player" ? -0.30 : 0.34) + beat * 0.072;
+    const cosine = Math.cos(yaw);
+    const sine = Math.sin(yaw);
+    const scale = 27;
+    const rendered = points.map(point => {
+      const x = point.x * cosine + point.z * sine;
+      const z = point.z * cosine - point.x * sine;
+      return {
+        x: 51 + x * (1 + beat * 0.082) * scale,
+        y: 51 + (point.y * (1 - beat * 0.058) - z * 0.13) * scale,
+        z,
+        shade: point.shade,
+        material: point.material,
+        shape: point.shape,
+      };
+    });
+    rendered.sort((a, b) => a.z - b.z);
+    for (const p of rendered) {
+      dot(pen, p.x, p.y, p.material, p.shade, p.shape);
+    }
+
+    bank[side][frame] = image;
+    return image;
+  }
+
+  function heart(pen, side, x, y, time, fluid, hit) {
+    const phase = fluid > 0 ? (time / 0.78 + (side === "enemy" ? 0.25 : 0)) % 1 : 0.72;
+    const frame = Math.floor(phase * PHASES);
+    const image = heartFrame(side, frame);
+    const scale = 1 - (1 - fluid) * 0.095;
+    const width = image.width * 2 * scale;
+    const height = image.height * 2 * scale;
+    pen.globalAlpha = 0.43 + fluid * 0.57;
+    pen.drawImage(image, Math.round(x - width / 2), Math.round(y - height / 2), width, height);
+    pen.globalAlpha = 1;
+    if (hit > 0) {
+      pen.globalAlpha = hit * 0.65;
+      pen.globalCompositeOperation = "screen";
+      pen.drawImage(image, Math.round(x - width / 2), Math.round(y - height / 2), width, height);
+      pen.globalCompositeOperation = "source-over";
+      pen.globalAlpha = 1;
+    }
+  }
+
+  window.SpatialInk = Object.freeze({ dot, heart, beatWave, noise, canvas });
+})();
+
+

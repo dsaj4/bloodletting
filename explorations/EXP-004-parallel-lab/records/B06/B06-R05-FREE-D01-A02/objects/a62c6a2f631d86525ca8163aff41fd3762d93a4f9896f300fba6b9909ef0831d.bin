@@ -1,0 +1,289 @@
+'use strict';
+// 演出时间与结算时间分离。这里保留最多两秒的触发记录，只用于回光、波浪和弹道。
+const Aura=(()=>{
+ let marks=[],flakes=[],rng=random(4169);
+ for(let i=0;i<339;i++)flakes.push([rng(),rng()*TAU,rng(),rng(),rng(),rng()]);
+ const RED_LINE=[[1385,482],[1334,275],[840,215],[559,156]];
+ const BELL_LINE=[[646,731],[847,870],[1206,714],[1425,587]];
+ const BLADE_LINE=[[375,707],[413,287],[1076,239],[1396,154]];
+ const WARD_LINE=[[493,501],[397,459],[354,272],[452,169]];
+ function reset(){marks=[];Plasma.reset();}
+ function notify(type,i,data,t){
+   marks.push({type,i,data,t});
+   if(type==='empty'&&!data)Plasma.kick(+(i===MAUL),CX[i]-X[+(i===MAUL)],i===MAUL?7:4.5);
+   if(type==='spill'){Plasma.kick(1,85,7);Plasma.kick(1,-85,5.5);}
+   if(type==='strike'&&i===MAUL)Plasma.kick(0,130,4.2);
+ }
+ function latest(type,i,t,maxAge=1){
+    for(let k=marks.length-1;k>=0;k--){
+      const m=marks[k];if(t-m.t>maxAge)break;
+      if(m.type===type&&(i===-1||m.i===i))return m;
+    }
+    return null;
+ }
+ function pulse(type,i,t,length=.48){
+   const m=latest(type,i,t,length);return m?pow(1-clamp((t-m.t)/length),1.55):0;
+ }
+ function bez(P,t){
+   let u=1-t,a=u*u*u,b=3*u*u*t,d=3*u*t*t,e=t*t*t;
+   return [P[0][0]*a+P[1][0]*b+P[2][0]*d+P[3][0]*e,P[0][1]*a+P[1][1]*b+P[2][1]*d+P[3][1]*e];
+ }
+ function segment(P,from,to,col,width,offset=0,wiggle=0,phase=0) {
+   if(from>=to)return;
+   c.beginPath();
+   let n=ceil(76*(to-from));
+   for(let j=0;j<=n;j++){
+     let u=from+(to-from)*j/n,[x,y]=bez(P,u);
+     let amp=sin(u*PI);y+=amp*(offset+wiggle*sin(u*64-phase));
+     if(!j)c.moveTo(x,y);else c.lineTo(x,y);
+   }
+   paint(0,0,col,width);
+ }
+ function ward(d,t){
+   if(d.shieldLeft<=0)return;
+   const p=d.shieldLeft/3;
+   local(X[0],HY,()=>{
+     add(()=>{
+       const g=rg(0,0,134,'#52d3cf00','#52d3cf00','#94fbf534','#92f3e6aa');
+       disc(0,0,132,g);
+       disc(0,0,132,0,'#a2efe5',2.2);
+       arc(0,0,137,-PI/2,-PI/2+p*TAU,'#97f8ec',5.1);
+       const a=p*TAU-PI/2;
+       sparkle(cos(a)*137,sin(a)*137,13,'#b6fff7');
+       for(let j=0;j<10;j++)local(0,0,()=>{
+         path('M-19 -124L-8 -120L0 -111L8 -120L19 -124',0,'#cbffefbb',1.4);
+         diamond(0,-119,3,'#ddfff8',0,1,5);
+       },1,t*.28+TAU*j/10);
+     });
+     Cups.icon(0,102,69,.68);
+   });
+ }
+ function tissue(k,d,t,mode){
+   let amount=k?max(pulse('strike',1,t,.52),pulse('strike',2,t,.43)):pulse('strike',3,t,.62);
+   const p=mode==='end'&&d.hp[k]<=0?0:beat(t+k*.065);
+   let f=d.hp[k]/(60*L);
+   let x=X[k],y=HY;
+   if(mode==='end'&&d.hp[k]===0){
+     Tissue.still(x,y,k,t-d.time);return;
+   }
+   if(mode==='end')f=max(.72,f);
+   add(()=>glow(x,y+12,132,122,'#e62b22',.14+.13*p+amount*.32));
+   // 围绕心体运动的粒子具有各自的三维深度和散焦半径
+   for(let back=0;back<=1;back++){
+     if(back) {
+       local(x,y,()=>{
+          Tissue.paintHeart(p,0,0,k,f);
+          if(f<.3){
+            const fade=1-f/.3;
+            opacity(fade*.61,()=>glow(0,0,122,147,'#020916',1));
+          }
+       },1+amount*.053,(k?1:-1)*amount*.108,1-amount*.12);
+     }
+     add(()=>{
+       for(let i=0;i<136;i++){
+         let [u,a,r,b,h,w]=flakes[i];
+         let z=sin(a+t*.483)*r;
+         if((z>0)!==!!back)continue;
+         const theta=a+(k?-1:1)*t*(.094+.29*h);
+         let width=(76+31*u+4*p)*(1+z*.08),height=(86+27*b+5*p);
+         const xx=x+cos(theta)*width,yy=y+height*sin(theta)+sin(t*2.1+u*TAU)*4.4;
+         let size=(1.9+3.5*w**3)*(1+.32*z);
+         Dust.point(xx,yy,size,i%5?'ruby':'ember',(.49+.42*sin(t*2+a))*max(.25,sqrt(f)));
+       }
+     });
+   }
+   if(k===0&&mode!=='end')ward(d,t);
+ }
+ function telegraph(d,t){
+   if(!d.warning||d.result)return;
+   let p=clamp(1-d.warning/1.5),wave=sin(t*14);
+   const reach=.05+.94*ease(p);
+   let [xx,yy]=bez(RED_LINE,reach);
+   A(()=>{
+     c.setLineDash([3.1,9]);c.lineDashOffset=t*51;
+     segment(RED_LINE,reach,1,'#ff6e548c',2.1);
+   });
+   segment(RED_LINE,0,reach,'#760b1ba8',7);
+   add(()=>{
+     segment(RED_LINE,0,reach,'#f3251c2e',16);
+     segment(RED_LINE,0,reach,'#ff3a2dbb',3.6);
+     segment(RED_LINE,0,reach,'#ffbd75',1.27);
+     for(let s of [-1,1])segment(RED_LINE,0,reach,'#e338277e',1.5,s*4,s*2,t*9);
+     glow(xx,yy,42,38,'#f32e1e',.84);
+     sparkle(xx,yy,13,'#ffac79',1.5);
+     for(let i=0;i<100;i++){
+        let [u,a,r,h,l]=flakes[i],q=wrap(u+t*.77,1)*reach;
+        let [x,y]=bez(RED_LINE,q);y+=sin(a+t*5.3)*r*17;
+        Dust.point(x,y,1+h*h*4.4,i%6?'ruby':'ember',.79);
+     }
+     // 被瞄准的心座。预警越接近尾声，收束越紧。
+     const rad=136+14*(1-p);
+     for(let i=0;i<3;i++){
+       let a=TAU*i/3+.53*t;
+       arc(X[0],HY,rad,a,a+.86,'#ff49267a',2.6);
+       local(X[0],HY,()=>poly([rad+8,-5,rad-3,0,rad+8,5],'#fa6838'),1,a+.43);
+     }
+     if(!d.ward)glow(X[0],HY,139,121,'#f6322b',.08+.06*wave);
+   });
+ }
+ function attack(P,p,kind,weight){
+   let violet=kind==='violet',mist=kind==='mist',clr=mist?'#8de8e2':violet?'#b05cff':'#ee2837';
+   const a=P===RED_LINE?clamp(p*1.7-.15):clamp((p-.33)*1.67),b=P===RED_LINE?1:clamp(.23+p*4.4);
+   const life=1-p;
+   if(a>=b)return;
+   const crest=violet?18:0;
+   let [xx,yy]=bez(P,b);
+   opacity(clamp(life*1.85),()=>{
+     segment(P,a,b,violet?'#421656ca':mist?'#194b54':'#8e061fd1',8*weight,0,crest,p*22);
+     add(()=>{
+       segment(P,a,b,clr+'49',18*weight,0,crest,p*22);
+       segment(P,a,b,clr+'cc',5.6*weight,0,crest,p*22);
+       segment(P,a,b,'#ffe9e1dd',1.6*weight,0,crest,p*22);
+       for(let s of [-1,1])segment(P,a,b,clr+'ad',1.6*weight,10*s,crest*s*.72,p*27);
+       glow(xx,yy,68*weight,68*weight,clr,.85);
+       sparkle(xx,yy,23*weight,'#ffebc9',1.7);
+       for(let i=0;i<93;i++){
+         let [u,aa,r,h,s,l]=flakes[i],q=lerp(a,b,wrap(u+p*.86,1)),[x,y]=bez(P,q);
+         y+=sin(q*PI)*crest*sin(q*64-p*22)+sin(aa+p*5)*r*23*weight;
+         Dust.point(x,y,1+h*h*6.3,kind,.9);
+       }
+     });
+   });
+ }
+ function radialBurst(x,y,p,kind,n=48,reach=132) {
+    const color=kind==='mist'?'#d3fff3':kind==='violet'?'#efc5ff':'#ffad79';
+    add(()=>opacity(1-p,()=>{
+      for(let i=0;i<n;i++){
+       const [u,a,r,h,l,z]=flakes[i+74];
+       let t=clamp(p*(.84+h*.4)),angle=a+.12*p;
+       const w=cos(angle),v=sin(angle),k=(1-(1-t)**2)*reach*(.4+r),d=1+l*23*(1-p);
+       let x1=x+w*k,y1=y+v*k+35*t*t;
+       line(x1,y1,x1-d*w,y1-d*v,color,1.4*u+.2);
+       Dust.point(x1,y1,2+z*5,kind,.85);
+      }
+      disc(x,y,19+p*reach,0,color,1.5);
+    }));
+ }
+ function emptyFlash(i,p,data,d){
+    const x=CX[i],y=CY[i]+SIZE[i]*.42,k=+(i===3),dest=GB-d.pool[k]/L*CELL/10;
+    if(data||dest<=y+3){
+       radialBurst(x,CY[i],p,['mist','ruby','violet','ember'][i],28,72);return;
+    }
+    for(let j=0;j<128;j++){
+      const [u,a,r,h,s,l]=flakes[j];
+      let q=(p-.19*r)*1.87;
+      if(q<0||q>1)continue;
+      let depth=cos(a)*r;
+      let xx=x+sin(a)*r*(23+p*15)*(1-q*.39);
+      let yy=lerp(y,dest,q*q)+depth*10;
+      let radius=(3.2+l*6.6)*(.94-depth*.29);
+      Plasma.dot(xx,yy,radius,l>.85?3:h>.53?2:1,.87,1.6);
+    }
+    if(p>.48)Plasma.fountain(x,dest,p*.9,1.73*min(1,(1-p)*3.1),48,42);
+ }
+ function update(d,t){marks=marks.filter(m=>t-m.t<2.4);Plasma.step(t);}
+ function front(d,t){
+   for(let m of marks){
+     let elapsed=t-m.t,i=m.i;
+     if(elapsed<0)continue;
+     if(m.type==='empty'&&elapsed<.6)emptyFlash(i,elapsed/.6,m.data,d);
+     else if(m.type==='spill'&&elapsed<.77){
+       let a=elapsed/.77,dest=GB-d.pool[1]/L*CELL/10;
+       for(let j=0;j<106;j++){
+          let [q,angle,r,w,u,s]=flakes[j],z=sin(angle);
+          const p=clamp(a*(.96+r*.43)),side=j%2?-1:1;
+          if(p>=1)continue;
+          let x=CX[3]+side*(34+(32+167*u)*(1-(1-p)**3));
+          let y=lerp(459,dest,p*p)-244*p*(1-p)*r+z*19;
+          Plasma.dot(x,y,(3.6+5*w)*(1+.3*z),w>.86?3:2,.7,1+p);
+       }
+     }else if(m.type==='ward'&&elapsed<.48)attack(WARD_LINE,elapsed/.48,'mist',.82);
+     else if(m.type==='strike'&&elapsed<.76){
+       const isMaul=i===MAUL;
+       let p=elapsed/.76;
+       let target=isMaul?0:1;
+       const x=X[target],y=HY;
+       if(i===BELL)attack(BELL_LINE,p,'violet',1.15);
+       attack(isMaul?RED_LINE:BLADE_LINE,p,'ruby',isMaul?1.25:i===BELL?.42:.79);
+       if(elapsed<.61){
+         add(()=>glow(x,y,166,138,'#ed492c',(.61-elapsed)*(isMaul?1.1:.6)));
+         radialBurst(x,y,elapsed/.61,isMaul&&d.ward?'mist':'ruby',isMaul?72:43,isMaul?150:119);
+       }
+     }else if(m.type==='break'&&elapsed<.75){
+       let p=elapsed/.75;
+       radialBurst(CX[3],CY[3],p,'violet',76,167);
+       opacity(1-p,()=>{
+         for(let j=0;j<33;j++){
+           const [q,a,r,h]=flakes[j+34];
+           const x=CX[3]+cos(a)*(65+r*107*p),y=CY[3]+sin(a)*(109+51*p)+p*p*217;
+           local(x,y,()=>poly([0,-11,-5,1,4,9,4,-6],j%2?'#e9572d':'#b676f7','#ffebcf',1.2),.36+q,a+h*p*7);
+         }
+       });
+     }else if(m.type==='block'&&elapsed<.48)radialBurst(X[0]+76,HY,elapsed/.48,'mist',49,103);
+   }
+ }
+ function calls(d,t){
+   let levels=[0,0],slots=[0,0];
+   for(let m of marks){
+     const elapsed=t-m.t;
+     if(elapsed<0||elapsed>1.14)continue;
+     const k=+(m.type==='strike'&&m.i!==3||m.type==='spill'||m.type==='break');
+     const x=k?X[1]-222:X[0]+222;
+     let y=84+slots[k]*40;
+     let str='',col='#ffc094',size=28;
+     if(m.type==='ward'){str='护盾 +'+m.data;col=HUE[0];size=22;}
+     if(m.type==='block'){str='抵挡 '+m.data;col=HUE[0];size=23;}
+     if(m.type==='strike'&&m.data){str='−'+m.data;col='#ffc299';size=43;}
+     if(m.type==='spill'){str='震洒 '+Number(m.data.toFixed(1))+' L';col=HUE[2];size=21;}
+     if(m.type==='break'){str='打断';col='#feccff';size=29;}
+     if(!str)continue;
+     slots[k]++;
+     y-=elapsed*23;
+     const alpha=clamp((1.14-elapsed)*3.2);
+     opacity(alpha,()=>{
+        glow(x,y,75,31,'#100510',.86);
+        label(str,x,y,size,col,ZH,650);
+     });
+   }
+ }
+ function atmosphere(d,t,mode) {
+    if(mode==='play'&&d.hp[0]<16*L){
+      let pressure=clamp((16-d.hp[0]/L)/13),pulse=beat(t);
+      const a=.18+pressure*(.48+.32*pulse);
+      opacity(a,()=>{
+        rect(0,0,1920,1080,hg(0,1920,'#ac0b1b93',[.13,'#5e061200'],[.86,'#45001400'],'#65071d60'));
+        rect(0,0,1920,1080,vg(0,1080,'#8705194f',[.19,'#5e061200'],[.89,'#45001400'],'#87051b82'));
+      });
+      add(()=>glow(X[0],HY,175,158,'#ec1b1f',pressure*pulse*.31));
+    }
+    if(mode!=='end')return;
+    const k=d.result===1?0:1;
+    const age=t-d.time;
+    const winner=d.result===1;
+    const warm=winner?'#ffca73':'#ee4d31';
+    let q=clamp(age/.53);
+    const xx=X[k];
+    const veil=rg(xx,HY,724,'#03091300','#02081363','#03091381');
+    opacity(q,()=>rect(0,0,W,H,veil));
+    add(()=>{
+      glow(xx,HY,162,176,warm,.16+.045*sin(age*3));
+      for(let j=0;j<74;j++){
+        const [u,a,r,l,b,s]=flakes[j+106];
+        let theta=a+age*.14,rad=111+(32+31*u)*q;
+        let x=xx+rad*cos(theta),y=HY+rad*sin(theta);
+        Dust.point(x,y,1.9+4.6*r,winner?'brass':'ember',(.46+.41*cos(3.11*age+a))*q);
+      }
+      for(let z=0;z<6;z++){
+        let a=z*TAU/6+t*.31;
+        arc(xx,HY,120+11*q,a,a+.53,warm+'96',1.47);
+      }
+      if(age<1.21)glow(960,507,236,284,warm,.38*(1-age/1.21));
+    });
+ }
+ function camera(t){
+    const brutal=pulse('strike',3,t,.33),quake=pulse('spill',3,t,.29);
+    let power=brutal*5.5+quake*4.8;
+    if(power>0){c.translate(960+power*sin(t*112),540+power*cos(t*97));c.scale(1+power*.0021,1+power*.0021);c.translate(-960,-540);}
+ }
+ return {reset,notify,pulse,latest,update,camera,tissue,telegraph,front,calls,atmosphere};
+})();

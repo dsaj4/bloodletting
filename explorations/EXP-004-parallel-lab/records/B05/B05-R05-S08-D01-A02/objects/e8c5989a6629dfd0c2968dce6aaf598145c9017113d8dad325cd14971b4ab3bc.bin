@@ -1,0 +1,122 @@
+'use strict';
+// Original synthesized sound. A wet bass doublet, short struck glass, and
+// inharmonic bell partials share a single bus. No samples or network access.
+class Chimes {
+  constructor(){this.ctx=null}
+  open(){
+    if(!window.AudioContext)return;
+    try{
+      this.ctx??=new AudioContext({latencyHint:'interactive'});
+      const ctx=this.ctx;
+      if(ctx.state==='suspended')ctx.resume().catch(()=>{});
+      this.bus?.disconnect();
+      this.bus=ctx.createGain();
+      this.bus.gain.value=.24;
+      this.bus.connect(ctx.destination);
+      if(!this.noise){
+        this.noise=ctx.createBuffer(1,round(ctx.sampleRate*.6),ctx.sampleRate);
+        const a=this.noise.getChannelData(0);
+        for(let k=0;k<a.length;k++)a[k]=Math.random()*2-1;
+      }
+      this.beat=-1;this.event=0;this.lastAlarm=-1;
+      this.bell(293.66,.36,0,.53);
+      this.bell(440,.24,.1,.74);
+      this.tone(132,48,.18,.41,.05);
+    }catch{this.ctx=null}
+  }
+  tone(from,to,level,length,delay=0,kind='sine',attack=.006){
+    if(!this.ctx)return;
+    const ctx=this.ctx,at=ctx.currentTime+delay;
+    const gain=ctx.createGain();
+    let node;
+    if(kind==='noise'){
+      node=ctx.createBufferSource();
+      node.buffer=this.noise;
+      const filter=ctx.createBiquadFilter();
+      filter.frequency.setValueAtTime(from,at);
+      filter.frequency.exponentialRampToValueAtTime(to,at+length);
+      filter.type='lowpass';
+      node.connect(filter);filter.connect(gain);
+    }else{
+      node=ctx.createOscillator();
+      node.type=kind;
+      node.frequency.setValueAtTime(from,at);
+      node.frequency.exponentialRampToValueAtTime(to,at+length);
+      node.connect(gain);
+    }
+    gain.gain.setValueAtTime(.00001,at);
+    gain.gain.exponentialRampToValueAtTime(level,at+attack);
+    gain.gain.exponentialRampToValueAtTime(.00005,at+length);
+    gain.connect(this.bus);
+    node.start(at);node.stop(at+length+.025);
+  }
+  bell(note,gain,delay=0,decay=.61){
+    this.tone(note,note*.997,gain,decay,delay);
+    this.tone(note*2.014,note*2,.39*gain,decay*.79,delay);
+    this.tone(note*2.727,note*2.712,.19*gain,decay*.64,delay);
+    this.tone(note*4.02,note*3.96,.1*gain,decay*.54,delay);
+  }
+  sound(e){
+    switch(e.kind){
+      case 'full':
+        this.bell(e.id==='shield'?587.33:e.id==='bell'?880:698.46,.18,0,.56);
+        break;
+      case 'empty':
+        this.tone(510,392,.2,.099,0,'triangle');
+        this.tone(1200,480,.24,.072,0,'noise');
+        break;
+      case 'shield':
+        this.tone(160,480,.3,.44,0,'triangle');
+        this.bell(587.33,.3,.01,.9);this.bell(880,.27,.07,1.24);
+        this.tone(1850,310,.25,.24,0,'noise');
+        break;
+      case 'blade':
+        this.tone(680,103,.42,.19,0,'triangle');
+        this.tone(7600,620,.45,.21,0,'noise');
+        this.tone(154,74,.51,.28,.09);
+        break;
+      case 'bell':
+        this.bell(466.16,.52,0,1.29);this.bell(622.25,.35,.018,1.12);
+        this.tone(208,48,.69,.64,.04);
+        if(e.interrupted)this.bell(932.3,.26,.13,1.26);
+        break;
+      case 'impact':
+        this.tone(95,22,.95,.81,.015);
+        this.tone(241,48,.54,.4,.01,'triangle');
+        this.tone(3500,110,.63,.46,0,'noise');
+        if(e.block)this.bell(1174,.25,.082,.81);
+        break;
+      case 'win':
+        for(const [i,note] of [293.66,369.99,440,587.33].entries())this.bell(note,.45,.12*i+.13,1.75);
+        break;
+      case 'loss':
+        this.tone(147,73,.44,1.69,.05,'triangle',.078);
+        this.bell(220,.3,.1,1.11);this.bell(146.8,.33,.41,2.2);
+        break;
+    }
+  }
+  update(g){
+    if(!this.ctx||g.phase==='ready')return;
+    while(this.event<g.events.length){
+      const e=g.events[this.event++];
+      if(g.t-e.t<.25)this.sound(e);
+    }
+    if(g.phase!=='live')return;
+    if(floor(g.t)>this.beat){
+      this.beat=floor(g.t);
+      const urgent=g.ours.hp<15*L;
+      this.tone(104,51,urgent?.37:.21,.196,.047);
+      this.tone(91,46,urgent?.32:.17,.226,.241);
+    }
+    if(g.deadline){
+      const phase=floor((1.5-g.untilHit)*2+1e-6),key=g.deadline+phase;
+      if(key!==this.lastAlarm){
+        this.lastAlarm=key;
+        const n=[146.83,164.81,174.61][phase]||174.61;
+        this.tone(n,n*.89,.45,.51,0,'triangle');
+        this.tone(n*2.015,n*1.91,.21,.37);
+        this.tone(560,90,.29,.32,0,'noise');
+      }
+    }
+  }
+}

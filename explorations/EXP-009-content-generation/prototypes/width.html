@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>宽瓶的第一锤 · Bloodletting</title>
+<style>
+:root{color-scheme:dark;--text:#f6ead3;--pale:#cdbeb0;--gold:#f6cc87;--red:#ffa290;--green:#91e2cc;--line:#ebbe8540;--pane:#20191cf5}
+*{box-sizing:border-box}
+body{margin:0;background:#110e12;color:var(--text);font:15px/1.65 "Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+body:before{content:"";position:fixed;inset:0;background:linear-gradient(#170e15bc,#140e13df 48%,#100c11fa),url(../../../prototypes/first-playable/assets/atelier.png) center top/cover;z-index:-1}
+main{max-width:1080px;margin:auto;padding:17px 24px 30px}
+header,footer,.bar,.group,.dial{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+header,footer,.bar,.dial{justify-content:space-between}
+header,footer{padding:7px 0 14px;border-bottom:1px solid var(--line);font-size:14px;color:var(--pale)}
+footer{border-top:1px solid var(--line);border-bottom:0;margin-top:16px;padding-top:15px}
+header b{font:bold 16px Georgia;letter-spacing:4px;color:var(--gold)}
+h1,h2,h3,p{margin:0}h1{font:600 clamp(28px,3vw,38px)/1.4 SimSun,serif;letter-spacing:.045em;text-wrap:balance}
+h2{font-size:18px;color:var(--gold)}h3{font-size:17px}.intro{margin:20px 0 15px}.intro p{margin-top:5px}
+small,.sub,label{color:var(--pale);font-size:14px}
+a,summary{color:var(--gold)}summary{cursor:pointer}
+button,select,input{font:inherit;max-width:100%;min-width:0;cursor:pointer}
+button,select{border:1px solid #89684f;border-radius:5px;padding:7px 11px;background:#342328;color:var(--text);font-size:14px}
+button:hover,button[aria-pressed=true]{background:#5b3828;border-color:var(--gold);color:var(--gold)}
+button[aria-pressed=true]{box-shadow:inset 0 -3px var(--gold)}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--green);outline-offset:3px}
+section,details{background:var(--pane);border:1px solid var(--line);border-radius:8px;margin:13px 0;padding:16px 18px;min-width:0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.grid section{margin:0}
+label select{margin-left:5px}.dial{margin:11px 0}.dial .group{flex:1 1 auto}.dial output{font:26px Georgia;color:var(--gold);min-width:115px}
+input[type=range]{width:100%;margin:4px 0;accent-color:#e1aa6a;height:20px}
+.track{position:relative;margin:3px 6px 21px;height:6px}.track span{position:absolute;top:-4px;transform:translateX(-50%);font-size:13px;color:var(--pale);white-space:nowrap}.track span:first-child{left:0;transform:none}.track span:last-child{right:0;transform:none}
+svg{display:block;margin:4px auto;max-width:100%;width:410px}
+.label{font-size:13px;color:var(--pale)}.result{margin-top:5px;background:#120f13c9;padding:9px 12px;border-radius:5px}
+.good{color:var(--green)}.bad{color:var(--red)}
+.big{font-size:20px;font-weight:600}.compare{border-left:4px solid var(--gold);background:linear-gradient(105deg,#412827f5,#21191cfa)}
+.compare p{margin-top:3px}.summary{display:grid;grid-template-columns:1fr auto;gap:3px 8px;font-size:14px;margin-top:8px}
+.summary span:nth-child(odd){color:var(--pale)}.summary span:nth-child(even){text-align:right}
+table{border-collapse:collapse;font-size:14px;width:100%;margin:9px 0}td,th{text-align:right;border-bottom:1px solid var(--line);padding:8px 5px}th{color:var(--pale);font-weight:500}td:first-child,th:first-child{text-align:left}
+td button{border:0;padding:4px 8px}tr.sel{background:#402621}.note{font-size:14px;color:var(--pale);margin-top:8px}details p{margin-top:10px}
+@media(max-width:850px){.grid{gap:10px}section,details{padding:12px}.grid h3{font-size:15px}.summary{font-size:13px;grid-template-columns:auto 1fr}}
+@media(max-width:720px){main{padding:12px}.grid{grid-template-columns:1fr}
+header b{font-size:14px}label select{margin-left:0}.group{gap:6px}button,select{padding:6px 8px}.dial .group{flex-basis:100%}
+table,tbody,td,tr{display:block}thead{display:none}tr{display:grid;grid-template-columns:1fr 1fr 1fr;padding:8px 0;gap:4px;border-bottom:1px solid var(--line)}
+td{border:0;padding:1px;text-align:left;font-size:13px}td:first-child{grid-column:1/-1}
+td:not(:first-child):before{display:block;content:attr(data-label);color:var(--pale);font-size:12px}.group label{width:100%;display:grid;grid-template-columns:1fr 1.8fr;align-items:center;gap:7px}
+.track span{font-size:11px}.summary{font-size:14px}}
+</style>
+</head>
+<body>
+<main>
+<header><b>BLOODLETTING</b><span>首幕实战　/　T-057</span></header>
+<div class="intro"><h1>第一锤蓄满了，要不要等一秒？</h1>
+<p>首奖拿到第二把骨锤，圣所换了宽瓶。把一锤一刃放在中间，另一把锤放到最右边，中间留一列。试着让两炉都赶在巨潮兽第 11.375 秒的双爪之前出手。</p></div>
+<section>
+<div class="bar"><h2>主炉 12 L　·　副炉 8 L</h2><div class="group">
+<label>首幕记录 <select id="seed"></select></label>
+<label>出手机会 <select id="mode"><option value="replay">原记录的节奏</option><option value="24">定时 · 0.2 秒</option><option value="48">定时 · 0.4 秒</option><option value="72">定时 · 0.6 秒</option></select></label></div></div>
+<div class="dial"><output id="sec" for="delay"></output><div class="group" id="buttons">
+<button data-t="now">满就打</button><button data-t="before">水位差一步</button><button data-t="rim">刚好淹过底排</button><button data-t="late">等到 8 秒</button><button id="swap">对照两种行容量</button></div></div>
+<input type="range" min="720" max="1020" step="1" id="delay" aria-label="最早允许打出第一锤的时刻，单位为每秒 120 步">
+<div class="track"><span>6 秒 · 满炉</span><span id="mark"></span><span>8.5 秒</span></div>
+<small id="help"></small>
+</section>
+<div class="grid"><section id="mine"></section><section id="other"></section></div>
+<section class="compare" id="conclusion" aria-live="polite"></section>
+<section>
+<div class="bar"><h2>把前一战和工坊也算上</h2><button id="reset">恢复初始对照</button></div>
+<p class="note">下表用原记录的节奏，点击打法名替换第二块战报。整幕只计三场战斗时间。余血取关底结算瞬间。</p>
+<table aria-label="从真实首奖开始的原图战报"><thead><tr><th>关底打法</th><th>上一战</th><th>关底</th><th>整幕</th><th>余血</th><th>凝血</th><th>出手</th></tr></thead><tbody id="paths"></tbody></table>
+<small>标准瓶在圣所加 6 心血上限。换宽瓶回收 8 凝血。除精修、熔解或放弃首奖的标注外，均保留首奖，不买东西。两次休整精修会用掉原本能加上限或静养的机会。圣所选择在工坊之前。</small>
+</section>
+<details><summary>这两个炉子是怎样一起蓄满的？</summary>
+<p>常搏每秒注入 2 L。主炉到第 6 秒装满，继续注入的血从两侧溢到底池。首锤释放时，原有 12 L 也落到底池。两炉都贴底时，水位刚好够一行就一起开始抽水。两炉合计要抽 20 L。铺满一行至少有 14 L，常搏接下来的三秒再供 6 L，恰好够用。如果一满就打，主炉会接走接下来的血，副炉才要靠巨潮兽第 9.5 秒灌入的 10 L 启动。</p>
+<p>主炉和副炉同时蓄满时先点击主炉，下一次再检查副炉。图显示第一击结算后的瞬间，水位按当时实际升数绘制。两只相邻的器物自动合炉，空列保留两次独立出手。标准瓶把副锤立起来，顶部就在第二行。想看合炉快过分炉，选编号 1752，再点击表里的「宽瓶 · 双锤合炉」。</p>
+<p>五个编号特意挑来展示不同节奏。“对照两种行容量”让同一批操作机会分别等到 14 或 15 L，只在关底改动行容量，非同场圣所的两种报价。原记录使用预设操作表，定时间隔只改变关底的检查时点。右侧战报保持原时点作参考。页面离线使用现有第一幕战斗代码，不代表真人成功率或正式平衡结论。</p>
+</details>
+<footer><span>EXP–009　·　宽瓶的第一锤</span><span><a href="../width.md">设计判断</a>　<a href="../research/width-results.md">实验记录</a>　<a href="milestone.html">上一轮</a></span></footer>
+</main>
+<script src="../../../prototypes/first-playable/src/cards.js"></script>
+<script src="../../../prototypes/first-playable/src/engine.js"></script>
+<script src="width-data.js"></script>
+<script src="width-ui.js"></script>
+</body></html>

@@ -1,0 +1,461 @@
+"""Dark-ground drypoint and optical plate. No resource files are read."""
+from copper import *
+from scipy.interpolate import PchipInterpolator
+W,H=960,540
+C=[246,714]
+A=480
+top,base=149,469
+def ornament(p,x,y,s=1,h=1,q=INK,b=0):
+    # A curled acanthus leaf, with one illuminated edge.
+    for i in range(3):
+        x0=x+i*s*8
+        path=[(x0,y),(x0+14*s,y+h*2),(x0+24*s,y+h*11),(x0+33*s,y+h*9),(x0+37*s,y+h*4),
+              (x0+34*s,y+h*2),(x0+31*s,y+h*6)]
+        p.bez(path,q[1],4)
+        p.bez(path,q[4+b],2)
+        p.bez([(u,v-h) for u,v in path[:-1]],q[6+b if i<1 else 3+b])
+        for j in range(3):
+            p.bez([(x0+s*(20-3*j),y+h*(9-2*j)),(x0+s*(23-3*j),y+h*(7-2*j)),
+                   (x0+s*(27-3*j),y+h*(6-2*j))],q[4+b])
+def starburst(p,x,y,rx,ry,n,f=.2,col=INK,start=0,limit=2):
+    r=random.Random(n)
+    for i in range(n):
+        a=math.tau*i/n
+        if not (start*pi<=a<=limit*pi):continue
+        rr=.80+r.random()*.22
+        shade=3+r.randrange(3) if i%8==0 else 1+r.randrange(3)
+        if i%8==0:rr=1.14
+        p.line([(x+rx*f*cos(a),y+ry*f*sin(a)),(x+rx*rr*cos(a),y+ry*rr*sin(a))],col[shade])
+        if i%8==0:
+            p.dot(x+rx*1.18*cos(a),y+ry*1.18*sin(a),col[4])
+def chain(p,a,b,tone=0):
+    x0,y0=a; x1,y1=b
+    n=round(hypot(x1-x0,y1-y0)/5)
+    for j in range(n):
+        vx=(x1-x0)/n; vy=(y1-y0)/n
+        x=x0+vx*(j+.5); y=y0+vy*(j+.5)
+        p.oval(x,y,1.2,3,INK[0],INK[2+tone])
+        p.line([(x-1,y-2),(x-1,y+1)],INK[4+tone])
+        p.dot(x,y-3,INK[6+tone])
+        if j%2:p.line([(x,y-2),(x,y+2)],INK[1+tone])
+def drop(p,x,y,k=1,pal=INK):
+    p.diamond(x,y+7*k,4*k,INK[0],pal[4],8*k)
+    p.line([(x,y+4*k),(x,y+9*k)],pal[5])
+    p.dot(x,y+16*k,pal[6])
+    p.diamond(x,y+21*k,1.4*k,pal[5],pal[3],3.4*k)
+def feather(p,path,rad,brt=1,bend=.07):
+    # Long quill, tapered asymmetrical vanes, notches and converging barbs.
+    points=cubic(path,49)
+    t0=np.gradient(points,axis=0); lengths=np.linalg.norm(t0,axis=1)
+    L=np.sum(lengths)
+    T=t0/lengths[:,None]; N=np.array([-T[:,1],T[:,0]]).T
+    u=np.linspace(0,1,len(points))
+    width=rad*np.power(np.sin(np.pi*u),.8)*np.maximum(.6,1.1-.55*u)
+    slit=random.Random(round(L*87)).sample(range(16,45),3)
+    width[slit]*=.62
+    lo=points+N*width[:,None]
+    hi=points-N*width[:,None]*.81
+    p.poly(list(lo)+list(reversed(hi)),INK[1],INK[0])
+    for i in range(2,46):
+        if i in slit:continue
+        v=i/46
+        off=max(1,int(width[i]*31/L))
+        a=max(0,i-off-2)
+        u1=(4 if i%3 else 6)+(1 if i>=18 else 0)+brt
+        col=INK[min(u1,8)]
+        if i%4!=2:p.line([points[a],hi[i]],col)
+        if i%3!=1:p.line([points[a],lo[i]],INK[max(1,u1-2)])
+        if i%5==0:
+            p.dot(*lo[i],INK[0])
+    p.line(hi[5:],INK[5+brt])
+    p.line(lo[5:],INK[4+brt])
+    p.line(points[3:46],INK[0])
+    p.line((points-N)[9:44],INK[6+brt])
+    if brt>0:p.line((points-N)[16:24],INK[8])
+def plume():
+    a=canvas(186,145); p=Pen(a)
+    for i,(x,y,b) in enumerate([(81,133,12),(104,132,12),(126,130,11),(147,123,11),(165,115,11),(177,105,11),(181,91,11),(167,79,10)]):
+        root=26+i*6; y0=102-i*5.5
+        feather(p,[(root,y0),(root+20,y0+4),(x-20,y-3),(x,y)],b,max(0,(i-3)//2))
+    for i in range(7):
+        x=43+i*8; y=95-i*6.8
+        tip=(80+13*i,117-i*7.6)
+        feather(p,[(x-12,y+4),(x,y),(x+16,y+13),tip],8.5,1)
+    # Top wing bone and the metacarpal coverts
+    for i in range(6):
+        x=37+i*6; y=94-i*6.1
+        feather(p,[(x-11,y+3),(x,y-1),(x+14,y+6),(x+35+i*3,y+9)],6.7,1)
+    for j in range(4):
+        p.bez([(19,109-j),(43,78-j),(64,57-j),(78,48-j),(97,47-j),(110,55-j)],
+            [INK[3],INK[6],INK[7],INK[3]][j])
+    p.bez([(46,78),(60,62),(77,50),(91,46),(102,51),(102,56),(96,56)],INK[8])
+    p.bez([(43,87),(64,65),(76,55),(86,53),(91,56),(86,60)],INK[4],2)
+    for x,y in [(77,47),(90,44),(62,59)]:
+        p.dot(x,y,INK[9])
+    b=np.array(a); b[:,:,:3]=np.uint8(np.clip(b[:,:,:3]*1.18,0,255)); return Image.fromarray(b)
+def back():
+    r=random.Random(731)
+    Y,X=np.mgrid[0:H,0:W]
+    # Charcoal field with a restrained ground grain
+    plate=(np.array([7,7,12])+np.random.default_rng(13).normal(0,1,(H,W,1))
+           +np.cos(X[...,None]*.3)*.32+np.cos((Y+X)[...,None]*.231)*.45)
+    im=Image.fromarray(np.uint8(np.clip(plate,0,255))).convert('RGBA')
+    p=Pen(im)
+    spot(im,A,117,122,236,(10,9,12),1.7)
+    for x in C:
+        spot(im,x,94,248,218,(10,11,17),1.3)
+        for s in [-1,1]:
+            for j in range(5):
+                u=x+s*(75+j*31)
+                a=52+j*14
+                p.line([(u,0),(u,a)],INK[2])
+                p.dot(u,a+3,INK[4])
+            # Geometric arcs in the dark field
+            for j in (0,2,7):
+                p.arc(x,262,202-j,247-j,pi,math.tau,INK[3 if j==2 else 2])
+        for rr,shade in [(52,6),(55,4),(59,3),(61,3),(75,3)]:
+            p.oval(x,65,rr,rr,None,INK[shade])
+        starburst(p,x,65,84,77,170,.52,col=INK)
+        for rr,shade in [(51,6),(54,4),(56,3)]:
+            p.oval(x,65,rr,rr,None,GOLD[shade])
+        for i in range(48):
+            a=math.tau*i/48
+            p.dot(x+57*cos(a),65+57*sin(a),GOLD[5 if i%4==0 else 3])
+        spot(im,x,64,75,80,(42,7,6),1.8)
+        wing=plume()
+        im.alpha_composite(wing,(x,0))
+        im.alpha_composite(ImageOps.mirror(wing),(x-wing.width+1,0))
+        # Deckled outer halo and hanging pendants 
+    for s in [-1,1]:
+        ox=0 if s==1 else W-1
+        for j in range(3):
+            x=ox+s*(23+13*j); y=125+j*57
+            chain(p,(x,1),(x,y),-1 if j!=1 else 0)
+            drop(p,x,y,1.05 if j==1 else .82)
+        x=ox+s*28
+        chain(p,(x,202),(x,386),-1)
+        p.jewel(x,201,4,INK)
+        drop(p,x,384,1.3)
+        for j in range(4):
+            y=222+j*65
+            p.line([(ox+s*10,y),(ox+s*20,y+6),(ox+s*19,y+48),(ox+s*10,y+54)],INK[2])
+            p.diamond(ox+s*16,y+27,1.7,INK[3],None,4)
+    # Fine outer border with engraved corner stars
+    for j,c in [(4,INK[4]),(7,INK[2])]:
+        p.box(j,j,W-2*j,H-2*j,None,c,4)
+    for s in [-1,1]:
+        ox=0 if s==1 else W-1
+        for t in [-1,1]:
+            oy=0 if t==1 else H-1
+            x=ox+15*s; y=oy+15*t
+            p.line([(x-6*s,y+33*t),(x-3*s,y+10*t),(x+13*s,y-6*t),(x+55*s,y-6*t)],INK[4])
+            p.diamond(x,y,7,INK[0],INK[6])
+            p.star(x,y,6,IVORY[8])
+            p.star(ox+13*s,oy+64*t,3,INK[5])
+            ornament(p,ox+25*s,oy+8*t,s,t,INK,-2)
+        ornament(p,ox+s*10,515,s,-1,INK,-1)
+    # Stars hand sprinkled only on bare paper
+    for j in range(275):
+        x=r.randint(7,W-7); y=r.randint(9,H-9)
+        if im.getpixel((x,y))[0]<23 and (x<75 or x>885 or abs(x-A)<61 or y<129):
+            if j%13==0:p.star(x,y,r.randint(2,4),INK[r.randint(3,6)])
+            else:p.dot(x,y,INK[r.randint(2,4)])
+    return im
+ 
+def vessel():
+    # Orthographic projection of a decanter with optical thickness.
+    # A changing superelliptic section, cylindrical neck and broad bevelled corners.
+    w,h=400,500
+    c=200
+    ys=np.array([116,121,125,129,133,136,141,149,157,166,177,245,370,440,450,460,469,475,479,482])
+    ws=np.array([40,42,47,74,110,133,150,163,169,172,173,173,173,173,172,169,163,154,138,110])
+    ds=np.array([27,27,28,39,48,56,61,64,67,69,70,70,70,70,68,65,59,48,36,15])
+    width=PchipInterpolator(ys,ws)
+    depth=PchipInterpolator(ys,ds)
+    Y,X=np.mgrid[0:h,0:w]
+    u=X-c; R=width(np.clip(Y,ys[0],ys[-1])); D=depth(np.clip(Y,ys[0],ys[-1]))
+    exponent=np.clip((Y-124)/14+2,2,5)
+    def surface(r,d):
+        ratio=np.abs(u)/np.maximum(.01,r)
+        return d*np.maximum(0,1-ratio**exponent)**(1/exponent)
+    Z=surface(R,D); Zi=surface(R-11,D-10)
+    inside=(Z>0)&(Y>=ys[0])&(Y<=ys[-1])
+    # Incidence on both shell surfaces and the reflected darkroom strips
+    dy,dx=np.gradient(Z)
+    norm=(1+dx*dx+dy*dy)**.5; nx=-dx/norm;ny=-dy/norm
+    tx=nx*2/norm; ty=ny*2/norm
+    edge=(R-abs(u))
+    dist=np.maximum(.03,(Z-Zi)/np.maximum(1,D))
+    q=np.random.default_rng(713)
+    silk=q.normal(0,1,X.shape)
+    expH=np.clip((1-1/norm)**1.5,0,1)
+    streak=np.exp(-((tx+.57+ty*.23+.036*np.sin(Y/51))/.041)**2)
+    reflection=(np.exp(-((np.abs(tx)+.34*ty-.6)/.025)**2)+np.exp(-((tx-.78-.02*np.sin(Y/34))/.065)**2))*.58
+    luster=.04+.38*expH+.24*dist+streak*.73+reflection*.45
+    # rear plate, softly silvered interior
+    im=canvas(w,h)
+    array=np.asarray(im).copy()
+    a=((X-c)*.7+Y*.87)
+    shadow=6+(1-np.minimum(1,np.abs(u/178)))**2*3+np.exp(-((Y-246)/134)**2)*2
+    shadow+=3.5*np.cos(a/45)+silk*.53+np.minimum(1,luster)*39
+    shadow+=np.clip((np.sin(a*.031)*.33+.2)*((a%4.2)<1),0,.3)*4
+    shadow-=9*np.exp(-((Y-286)/140)**2-((X-c)/120)**2)
+    shadow=np.clip(shadow,6,97)
+    array[:,:,:3]=np.clip(shadow[:,:,None]*np.array([1,1,1.17])+np.array([0,1,5]),0,255)
+    array[:,:,3]=np.where(inside,255,0)
+    im=Image.fromarray(array); p=Pen(im)
+    # Drypoint radiating around a nearly invisible rose window
+    for r,l in [(75,1),(79,1),(116,2),(122,2),(138,1)]:
+        p.oval(c,311,r,r,None,INK[l])
+    for i in range(16):
+        a=i*pi/8
+        p.line([(c+100*cos(a),311+100*sin(a)),(c+139*cos(a),311+139*sin(a))],INK[2])
+        p.diamond(c+133*cos(a),311+133*sin(a),2,INK[2])
+        p.arc(c+88*cos(a),311+88*sin(a),33,33,a-1.78,a+1.78,INK[2])
+        p.line([(c+42*cos(a),311+42*sin(a)),(c+116*cos(a+.12),311+116*sin(a+.12))],INK[1])
+    # five equal divisions. The lattice almost disappears in black paper.
+    for i in range(-2,3):
+        for j in range(5):
+            x=c+i*64; y=181+j*64
+            for s in [-1,1]:
+                p.dot(x+32*s,y+32,INK[3])
+                if abs(i)<2:
+                    for d in range(-29,31,7):
+                        p.dot(x+32*s,y+d,INK[2])
+                if j<4:
+                    for d in range(-29,31,7):
+                        p.dot(x+d,y+32,INK[2])
+            if j<4 and i<2:
+                p.star(x+32,y+32,2,INK[3])
+    # reflective skin. Bright patches are broken into a fine-burin pattern.
+    layer=np.zeros_like(array)
+    hand=((u*.8+Y+np.sin(Y/13))%3.45<1.15)
+    fleck=np.clip(.55+.32*np.sin(Y/29)+np.cos((Y+X*.1)/14)*.28,.12,1.0)
+    power=(luster-.19)*fleck
+    power=np.maximum(power,(edge<11)*(.18+.08*np.sin(Y/8)))
+    power=np.maximum(power,(edge<1.1)*(.55+.26*np.cos(Y/25)))
+    power=np.where(hand&(power>.15),power*.47,power)
+    layer[:,:,:3]=np.array([209,224,229])
+    layer[:,:,3]=np.uint8(inside*np.clip(power,0,.96)*255)
+    front=Image.fromarray(layer)
+    p=Pen(front)
+    # Two rims with intermittent bright bevels
+    for s in [-1,1]:
+        for d in (0,2,4,8,11,13):
+            for y in range(130,479):
+                x=c+s*(width(y)-d)
+                if d==0:
+                    col=6+round(2*sin(y/15)) if s<0 else 5+round(2*cos(y/28))
+                elif d==2:
+                    col=1
+                elif d==4:
+                    col=7 if sin(y*.034+s)>.4 else 4
+                elif d==8:
+                    col=5 if sin(y*.026+s)>.5 else 1
+                elif d==11:
+                    col=5 if sin(y*.08+s)>.3 else 4
+                else:
+                    col=2
+                p.line([(x,y),(c+s*(width(y+1)-d),y+1)],GLASS[col])
+        # Blade-like short highlights, long breaks in between.
+        rows=[(165,198,0),(170,185,1),(194,226,4),(249,289,1),(293,297,1),(335,349,4),(414,433,3)] if s<0 else [(158,175,0),(194,203,4),(275,291,1),(293,355,1),(385,408,0),(412,445,5)]
+        for lo,hi,d in rows:
+            path=[(c+s*(width(y)-1-d),y) for y in range(lo,hi+1,2)]
+            p.line(path,GLASS[9 if d<4 else 7])
+        for lo,hi,d in [(176,260,19),(182,213,22),(197,216,25),(350,410,19),(378,423,22)]:
+            if s==1:lo+=47;hi=min(438,hi+48)
+            if hi<=lo:continue
+            a=63 if d<22 else 40
+            p.line([(c+s*(172-d),lo),(c+s*(174-d),hi)],(*GLASS[9],a))
+        for y in range(170,453,3):
+            if sin(y*.086)>.07:
+                p.line([(c+s*(width(y)-7),y+2),(c+s*(width(y)-5),y)],GLASS[5 if y%2 else 3])
+        # Shoulders carved in parallel strokes
+        for d,col in [(0,7),(2,3),(4,5),(6,2),(9,6),(11,2)]:
+            path=[(c+s*(width(y)-d*.76),y+d*.72) for y in range(125,169)]
+            p.line(path,GLASS[col])
+        for j in range(12):
+            x=c+s*(66+5*j);y=129+j*.6
+            p.line([(x,y+2),(x-5*s,y+4)],GLASS[5 if j%3 else 7])
+        p.bez([(c+s*109,134),(c+s*140,139),(c+s*155,144),(c+s*167,154)],GLASS[9 if s<0 else 7])
+        p.bez([(c+s*111,142),(c+s*134,145),(c+s*143,149),(c+s*149,153)],(*GLASS[10],125))
+        p.bez([(c+s*94,145),(c+s*132,149),(c+s*147,156),(c+s*152,163)],(*GLASS[10],38))
+        for j in range(7):
+            x=c+s*(116+j*4)
+            p.line([(x,158+j),(x-s*7,164+j)],(*GLASS[7],23))
+        p.star(c+s*168,158,3 if s<0 else 2,GLASS[10])
+        # Bench and its nested facets, behind the embossed foot
+        for j in range(3):
+            p.bez([(c+s*45,470+j*3),(c+s*121,469+j*3),(c+s*(151+j*4),464),(c+s*(161+j*4),446)],GLASS[[4,6,3][j]])
+    # Graduations on the left and right walls
+    for s in [-1,1]:
+        for j in range(1,51):
+            x=c+s*161; y=base-j*6.4
+            if j<3 or j>47:continue
+            major=j%10==0; minor=j%5==0
+            l=12 if major else 8 if minor else 4
+            p.line([(x,y),(x-s*l,y)],(*GLASS[7 if major else 6],205 if minor else 115))
+            if major:p.dot(x-s*l,y,GLASS[8])
+        p.bez([(c+s*151,450),(c+s*154,439),(c+s*154,431)],(*GLASS[7],84))
+    return im,front
+def mountings():
+    m=Model(400,158,ss=2)
+    # Glass mouth, layered turned collar, ribbed central feeder
+    m.loft(200,0,[(112,40,14),(115,43,18),(123,41,16),(127,53,20),(130,56,22),(133,39,18)],6,20,.15)
+    for y,r,q,mat in [(112,45,2.3,4),(116,44,1.2,6),(123,44,2,4),(127,52,1.35,5),(130,56,1.9,6)]:
+        m.rim(200,y,0,r,23,3,q,mat)
+    m.loft(200,26,[(111,19,6),(119,26,9),(125,26,10),(136,14,7),(143,10,5),(149,7,4)],6,10,.13)
+    for y,r,mat in [(121,23,5),(126,25,4),(134,16,6),(141,10,4),(148,7,6)]:
+        m.rim(200,y,26,r,9,2,1.65,mat)
+    for s in [-1,1]:
+        for i in range(3):
+            m.sweep([(200+s*(6+13*i),132,19,1.4),(200+s*(29+15*i),133,19,2.7),
+                     (200+s*(55+16*i),128,15,1.7),(200+s*(69+16*i),119,10,.15)],4)
+        m.sweep([(200+s*4,130,26,2),(200+s*12,115,25,2.5),(200+s*20,110,24,1.6),(200+s*23,99,23,.12)],5)
+    a=m.engrave(light=1.14,hatch=.94)
+    p=Pen(a)
+    for s in [-1,1]:
+        p.bez([(200+s*21,127),(200+s*13,133),(200+s*8,141),(200+s*5,149)],IVORY[9])
+        p.line([(200+s*5,144),(200+s*4,150)],GLASS[6])
+    p.oval(200,150,6,1.4,INK[0],GLASS[9])
+    p.jewel(200,126,4.2,RUBY,1.52)
+    return a
+def foot():
+    # Stylized claw feet and chased metal base
+    m=Model(400,102,ss=2)
+    m.loft(200,0,[(72,149,14),(82,157,25),(89,145,23),(93,130,19)],6,40,.05)
+    for y,w,r,mat in [(75,149,1.4,4),(78,151,1.25,6),(86,154,2,4),(90,146,1,6)]:
+        m.rim(200,y,1,w,25,3,r,mat)
+    for s in [-1,1]:
+        def branch(pts,mat=4):
+            m.sweep([(200+s*x,y,z,r) for x,y,z,r in pts],mat)
+        branch([(100,85,15,3),(143,79,17,6),(165,62,14,7),(175,37,14,3),(174,11,7,.1)])
+        branch([(117,82,8,1.4),(149,74,11,2),(169,50,11,2),(165,34,8,.4)],6)
+        branch([(156,76,11,2),(175,63,11,6.4),(182,41,8,2),(179,26,6,.24)],6)
+        branch([(105,78,21,.5),(132,78,22,2),(148,70,22,3),(159,53,19,.2)],4)
+        branch([(86,85,22,.1),(117,86,21,3),(151,81,21,5),(163,89,22,5),(170,94,22,2.6)],5)
+        branch([(34,87,23,2),(72,85,22,2),(108,80,22,2),(123,73,22,.3)],4)
+        branch([(28,90,25,2.5),(42,78,25,2.2),(63,74,25,2.1),(90,77,24,.35)],4)
+        for j in range(3):
+            branch([(138+j*10,81-j*5,21,2.4),(153+j*7,80-j*5,21,3),(162+j*5,88-j*4,22,1.5),(166+j*6,96-j*4,22,.48)])
+    a=m.engrave(hatch=.89,light=1)
+    p=Pen(a)
+    for s in [-1,1]:
+        ornament(p,200+s*80,83,s,-1,INK,0)
+        p.jewel(200+s*166,62,4.5,IVORY,1.38)
+        p.jewel(200+s*145,77,3.5,INK)
+        p.jewel(200+s*56,82,2.5,GOLD)
+        for x in range(60,120,6):
+            p.dot(200+s*x,86,INK[6])
+        for j in range(7):
+            p.line([(200+s*(170+j),53-j*2),(200+s*(173+j),50-j*2)],INK[6])
+    # Inset scale readout at the foot
+    k=[(144,83),(154,74),(246,74),(256,83),(246,93),(154,93)]
+    p.poly(k,INK[0],INK[5])
+    p.line([(150,82),(156,76),(244,76),(251,82)],INK[3])
+    p.line([(147,85),(154,92),(246,92),(254,85)],INK[6])
+    for s in [-1,1]:
+        p.diamond(200+49*s,83,2,GOLD[6])
+    return a
+
+def medallion():
+    a=canvas(124,396)
+    x=62; y=155
+    p=Pen(a)
+    for s in [-1,1]:
+        chain(p,(x+19*s,0),(x+16*s,77),-1)
+        chain(p,(x+39*s,76),(x+39*s,109),-1)
+        for i in range(2):
+            p.bez([(x+60*s,12+i*3),(x+s*49,48+i*3),(x+s*34,74+i*3),(x+s*15,104+i*3)],INK[3 if i==0 else 2])
+        p.jewel(x+39*s,72,2,INK)
+        p.line([(x+s*39,72),(x+s*39,53)],INK[3])
+        p.star(x+s*39,49,3,INK[5])
+        p.bez([(x+s*60,99),(x+s*39,112),(x+s*36,129),(x+s*48,144),(x+55*s,155)],INK[5])
+        p.bez([(x+s*53,102),(x+s*36,118),(x+s*35,132),(x+s*47,144)],INK[3])
+        p.bez([(x+s*55,103),(x+s*34,117),(x+s*28,106),(x+s*26,93),(x+s*20,100)],INK[5])
+        for j in range(2):
+            p.bez([(x+s*(60-j*3),335),(x+s*(42-j*3),307),(x+s*(42-j*3),259),
+                   (x+s*(47-j*3),200),(x+s*(43-j*3),184)],INK[3-j])
+        chain(p,(x+s*46,187),(x+s*46,254),-1)
+        drop(p,x+s*46,254,.8)
+    # top pointed arch
+    for j,col in [(0,INK[5]),(3,INK[3]),(8,INK[2])]:
+        for s in [-1,1]:
+            p.bez([(x+s*40,124+j),(x+27*s,85+j),(x+10*s,76+j),(x,42+j)],col)
+    p.line([(x,4),(x,115)],INK[5])
+    p.diamond(x,59,6,INK[2],INK[5],31)
+    p.jewel(x,59,3,GOLD)
+    p.diamond(x,89,12,INK[0],INK[5],26)
+    p.diamond(x,89,7,INK[1],INK[3],17)
+    p.star(x,89,8,INK[6])
+    # Compass, recessed silver rims
+    starburst(p,x,y,51,61,158,.61)
+    for r,col in [(43,INK[2]),(41,INK[4]),(38,INK[6]),(37,INK[2]),(35,INK[4]),(30,INK[3]),(26,INK[5])]:
+        p.oval(x,y,r,r,INK[0],col)
+    for i in range(64):
+        a0=i*pi/32; m=i%8==0
+        r1=34 if m else 35; r2=41 if m else 38
+        p.line([(x+r1*cos(a0),y+r1*sin(a0)),(x+r2*cos(a0),y+r2*sin(a0))],GOLD[6] if m else INK[5 if i%2==0 else 3])
+    for s in [-1,1]:
+        for h in [-1,1]:
+            p.bez([(x+s*42,y),(x+s*35,y+12*h),(x+s*25,y+22*h),(x+s*14,y+25*h),(x+s*6,y+36*h)],INK[4])
+            p.diamond(x+s*29,y+h*29,2,GOLD[3],GOLD[6],3)
+        p.jewel(x+s*43,y,3,INK)
+    for h in [-1,1]:
+        p.diamond(x,y+h*42,5,INK[0],INK[6],12)
+        p.jewel(x,y+h*43,2.8,GOLD)
+    # Almond cavity and its two eyebrows
+    for h in [-1,1]:
+        for i in range(3):
+            p.bez([(x-33,y),(x-22,y+h*(7+i*2)),(x-9,y+h*(11+i*3)),(x+8,y+h*(11+i*3)),(x+24,y+h*(6+i*2)),(x+33,y)],
+              [IVORY[8],INK[4],INK[6]][i])
+    p.oval(x,y,12,12,INK[0])
+    # suspended pointer and star
+    for s in [-1,1]:
+        p.bez([(x+s*31,284),(x+s*25,301),(x+s*9,319),(x,356)],INK[4])
+        p.bez([(x+s*22,302),(x+s*13,319),(x+s*9,331),(x,356)],INK[3])
+        p.line([(x+s*30,274),(x+s*30,308)],INK[4])
+        drop(p,x+s*30,308,.9)
+        p.diamond(x+s*30,277,3,INK[1],INK[4],8)
+    p.diamond(x,324,13,INK[0],INK[5],34)
+    p.diamond(x,326,8,INK[0],INK[4],23)
+    p.line([(x,283),(x,378)],INK[5])
+    p.jewel(x,325,5,INK)
+    p.star(x,367,5,GOLD[7])
+    return a
+def health_rim():
+    a=canvas(142,20)
+    p=Pen(a)
+    for top,bot,y in [(10,132,10),(15,127,11)]:
+        p.box(top,y-4,bot-top+1,9,INK[0],INK[5 if y==10 else 3],4)
+    for s in [-1,1]:
+        x=71-60*s
+        p.poly([(x,10),(x+8*s,4),(x+8*s,16)],INK[1],INK[6])
+        p.line([(x-5*s,10),(x+3*s,10)],INK[7])
+        p.jewel(x+4*s,10,2.2,INK)
+        p.line([(x+9*s,6),(x+s*28,6),(x+s*33,4)],INK[5])
+    return a
+def bake():
+    bg=back()
+    v,f=vessel()
+    fore=canvas(W,H)
+    footplate=foot(); neck=mountings(); rim=health_rim()
+    for i,x in enumerate(C):
+        bg.alpha_composite(v,(x-200,0))
+        fore.alpha_composite(f,(x-200,0))
+        fore.alpha_composite(footplate,(x-200,398))
+        fore.alpha_composite(neck,(x-200,0))
+        bg.alpha_composite(rim,([41,777][i],47))
+    bg.alpha_composite(medallion(),(A-62,87))
+    p=Pen(bg)
+    for s in [-1,1]:
+        p.line([(A+61*s,23),(A+110*s,23)],INK[4])
+        p.diamond(A+s*56,23,3,INK[6],None,5)
+        p.line([(A+38*s,66),(A+65*s,66)],INK[4])
+        p.diamond(A+s*71,66,2,INK[5])
+    for x in [A-210,A+210]:
+        p.line([(x-152,501),(x+152,501)],INK[3])
+        p.line([(x-97,502),(x+97,502)],INK[2])
+    bg.convert('RGB').save(OUT/'ground.png')
+    fore.save(OUT/'crystal.png')
+if __name__=='__main__':bake()

@@ -1,0 +1,180 @@
+"use strict";
+/*
+ * Thick moulded glass. Cache the normal-dependent sampling offsets in the
+ * two prismatic sidewalls and foot. Every frame those offsets pull colour
+ * from the live scene, including the moving meniscus, not a painted map.
+ */
+const Optics=(()=>{
+  const {pix,zbuf,ctx:g,S,W,H,C,clamp,lerp,mix,rng,TAU}=F;
+  const {abs,sin,cos,max,min,round,floor,sqrt,pow,PI}=Math;
+  const {X,path,ellipse,glow}=Chapel;
+  const a=new Int32Array(W*H);
+  const at=(x,y)=>floor(y*S)*W+floor(x*S);
+  const glint=C('bcf5ec'),coating=C('416e7d'),night=C('061824'),sun=C('ff9e85'),garnet=C('82122c');
+  const wall=[],foot=[],prisms=[];
+  const R=rng(1881);
+  function prepare(){
+    for(let cx of X){
+      for(let yy=142;yy<=457;yy++){
+        let y=(yy+.5)/S;
+        for(let k=-171;k<=171;k++){
+          let xx=round(cx*S)+k,x=(xx+.5)/S;
+          let u=abs(x-cx),s=Math.sign(x-cx),i=yy*W+xx;
+          if(zbuf[i]>17.4)continue;
+          // A broad base with three interior reflections and a cut bevel.
+          if(y>584.5&&y<611&&u<190){
+            const frac=clamp((y-585)/25);
+            const d=sin(frac*9.7)+.16*sin(u*.065+frac*.75);
+            let v=abs(sin(u*.041+frac*6.1)),k=sin((u+35*frac)*.027);
+            let spec=pow(max(0,sin(frac*12.4-1.13+.42*k)),9);
+            const q=pow(max(0,sin(.057*u+1.5*frac+.51*sin(u*.18))),7);
+            const p=pow(max(0,cos(u*.025-.1*frac)),2);
+            const w=.085+.32*spec+.12*q+.17*frac+.092*p;
+            let target=at(cx+(x-cx)*(.96+.04*sin(frac*4.2))+s*d*4.1,573-76*frac+14*d);
+            let m=lerp(lerp(night,coating,.32+.28*v+.21*k),glint,clamp(w));
+            foot.push([i,target,m,frac,clamp(.07+.57*spec+.18*q+.066*k),u]);
+          }
+          if(u<178||u>225||y<202||y>587)continue;
+          let t=clamp((u-178)/32),l=clamp((u-208)/17);
+          let p=clamp(min(y-202,587-y)/26);
+          const d=sin((u-196)*.55+sin(y*.036)*.26);
+          const d2=cos(y*.022+.42*sin(y*.053)+s*.84);
+          const v=pow(max(0,d2),3);
+          const spec=pow(max(0,cos((u+sin(y*.019)*.8)*.66)),8);
+          const shift=t*t*(u>208?26+13*d:9.5+4*d);
+          const j=at(x-shift*s,y+t*t*(2+d2*5.45));
+          const reflection=at(cx+s*(151+31*d),y*.98+1.3);
+          let m=lerp(night,coating,clamp(.19+.23*d+.11*d2+.25*l));
+          m=lerp(m,glint,clamp(.19*spec+.12*v+.13*l));
+          let w=(u<208?.71*t*t:.43+.22*d)*p;
+          wall.push([i,j,reflection,m,w,clamp((.07+.33*v+.26*spec)*w),y,u]);
+        }
+      }
+      // Inlaid streaks along the rolled-over lower edge.
+      for(let j=0;j<132;j++){
+        let x=cx+(R()-.5)*346,y=587+R()*21;
+        let l=R()*16+1,h=R()-.48;
+        prisms.push([x,y,l,h,R()]);
+      }
+    }
+  }
+  function refract(b,t){
+    a.set(pix);
+    for(let j=0;j<wall.length;j++){
+      const p=wall[j],i=p[0];
+      if(zbuf[i]>17.4)continue;
+      const ref=lerp(a[p[1]],a[p[2]],.3);
+      const r=lerp(ref,p[3],.48);
+      const spec=(.63+.36*sin(p[6]*.033-t*.83+p[7]*.068))*p[5];
+      pix[i]=lerp(lerp(a[i],r,p[4]),glint,spec);
+    }
+    for(let j=0;j<foot.length;j++){
+      const p=foot[j],i=p[0],d=zbuf[i],side=i%W<480?0:1;
+      if(d>17.4)continue;
+      const pool=side?b.e.level:b.p.level;
+      const flooded=pool>.08&&floor(i/W)/S>=max(584,604-pool*8.4-5);
+      const ref=lerp(p[2],a[p[1]],.45);
+      const water=clamp(pool*.41);
+      let c=flooded?lerp(a[i],lerp(ref,garnet,.78),water*.52):lerp(a[i],ref,.81);
+      let w=(.72+.24*cos(t*1.23+p[5]*.11))*p[4];
+      pix[i]=lerp(c,flooded?sun:glint,w*(flooded?.44:1-.48*water));
+    }
+  }
+  function shine(x,y,w,h,c){
+    path([[x-w,y],[x-1,y-.75],[x,y-h],[x+1.2,y-.65],[x+w,y],[x+.96,y+.75],[x,y+h],[x-.87,y+.94]],c,1,true);
+  }
+  function finish(b,t,phase){
+    g.save();g.globalCompositeOperation='lighter';
+    for(let [x,y,w,v,q] of prisms){
+      const water=x<640?b.p.level:b.e.level;
+      g.globalAlpha=(.2+.074*sin(t*2+x))*(water>.1?.33:1);
+      path([[x,y],[x+w*.62,y+v*.51],[x+w,y+v*3.1]],q>.6?'#d3fbf6':'#5ac4d7',q+.35);
+    }
+    g.globalAlpha=1;
+    for(let side=0;side<2;side++){
+      const x=X[side];
+      for(let s of [-1,1]){
+        const R=rng(9934+side+s*18);
+        // Small stress lines and displaced highlights in the convex corners.
+        for(let i=0;i<12;i++){
+          const u=x+s*(180+24*R()),v=245+310*R();
+          g.globalAlpha=.09+.19*R();
+          g.fillStyle=R()>.4?'#7ff3e5':'#ffe2a9';
+          g.fillRect(u,v,.9,R()*23+.7);
+        }
+        const beam=sin(t*.749+s*4+side);
+        g.globalAlpha=.63+.21*beam;
+        path([[x+s*186,232],[x+s*191,208],[x+s*183,193],[x+s*142,177],
+          [x+s*115,174]],'#78ced25e',1.26);
+        path([[x+s*213,230],[x+s*214,331],[x+s*213,428]],'#b7fcf855',1.52);
+        for(let k=0;k<5;k++){
+          const z=(k*.2+t*.048+side*.36+s*.63+1)%1;
+          let u=x+s*(209+4*cos(k*182+z)),v=231+z*309;
+          const alpha=sin(z*PI)*(.48+.45*sin(t*.96+k*12.7+side));
+          g.globalAlpha=alpha*.88;
+          path([[u,v-17],[u-.8,v],[u,v+27]],'#82dfdd',1.52);
+          glow(u,v,23,'#65acb8',.37,.42,2.2);
+          if(k%2===1)shine(u,v,5,11,'#d3fff6');
+        }
+        g.globalAlpha=.58+.2*beam;
+        const c=side?'#ff552d':'#42eee6';
+        glow(x+212*s,191,19,c,.35);
+        glow(x+210*s,629,17,c,.37);
+        glow(x+211*s,582,17,c,.3);
+        g.globalAlpha=.71+.17*cos(t*1.21);
+        for(let d of [-1,1]){
+          let y=d<0?202:577;
+          let q=-d;
+          path([[x+152*s,y-17*q],[x+171*s,y-14*q],[x+189*s,y+6*q],[x+194*s,y+27*q]],'#83b9ba42',1.32);
+          path([[x+156*s,y-11*q],[x+169*s,y-10*q],[x+187*s,y+10*q],[x+193*s,y+29*q]],'#5da6b639',1);
+        }
+      }
+      g.globalAlpha=1;
+      const k=.5+.5*sin(t*6.14+side*.4);
+      glow(x,147,22,side?'#fd5c33':'#55ffee',.42+.15*k);
+      if(phase==='live'){
+        glow(x,186,34,'#f83321',.21+.1*k);
+        for(let s of [-1,1])glow(x+s*10,176,8,'#f5a356',.27);
+      }
+    }
+    g.restore();
+  }
+  function shadow(x,y,rx,ry,a){
+    const x0=max(0,floor((x-rx)*S)),x1=min(W,floor((x+rx)*S));
+    const y0=max(0,floor((y-ry)*S)),y1=min(H,floor((y+ry)*S));
+    const u=x*S,v=y*S,du=1/(rx*S)**2,dv=1/(ry*S)**2;
+    for(let j=y0;j<y1;j++){
+      const q=(j-v)*(j-v)*dv;
+      for(let i=x0;i<x1;i++){
+        const f=1-q-(i-u)*(i-u)*du,k=j*W+i;
+        if(f<=0||zbuf[k]>-36)continue;
+        pix[k]=lerp(pix[k],nightShade,a*f*f);
+      }
+    }
+  }
+  const nightShade=C('01030c');
+  // A depth discontinuity is inked on its far side. The light edge lives
+  // on the nearer mesh. Both move with the actual geometry and its pose.
+  function engrave(){
+    const umber=C('1d0718'),rim=C('ffd999');
+    for(const [x,y,w,h,z] of [[324,79,62,72,1],[956,79,62,72,1],
+      [324,311,53,49,6],[240,479,53,49,5],[408,479,53,49,5],[956,353,66,92,4]]){
+      const r=floor((x+w)*S),b=floor((y+h)*S),u=floor((x-w)*S);
+      for(let j=floor((y-h)*S);j<b;j++){
+        for(let i=j*W+u,end=j*W+r;i<end;i++){
+          const d=zbuf[i],top=zbuf[i-W],left=zbuf[i-1],bottom=zbuf[i+W],right=zbuf[i+1];
+          const center=max(top,left,bottom,right);
+          if(center<z)continue;
+          if(center>d+12){
+            const q=clamp((center-d-11)/18);
+            let w=max(left,top)>d+11?.71:.44;
+            pix[i]=lerp(pix[i],umber,q*w);
+          }else if(d>=z&&d-min(top,left)>17){
+            pix[i]=lerp(pix[i],rim,y<100?.16:.11);
+          }
+        }
+      }
+    }
+  }
+  return {prepare,refract,finish,shadow,engrave};
+})();

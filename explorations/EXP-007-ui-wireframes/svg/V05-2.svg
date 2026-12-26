@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" stroke-linecap="round" stroke-linejoin="round" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" role="img" aria-label="桌面上每个方向都有用途 · 转向天平">
+<title>桌面上每个方向都有用途 · 转向天平</title>
+<rect x="0" y="0" width="960" height="540" rx="0" fill="#191919" />
+<path d="M436 279H960V540H247Z" fill="#262626" />
+<g id="牌列-远" >
+<path d="M558 289H659.5L629.5 332H503Z" fill="#343434" stroke="#737373" stroke-width="1.5" />
+<path d="M587.5 297.6L587.5 314.8" fill="none" stroke="#989898" stroke-width="2" />
+<path d="M580.19 310.5l7.3100000000000005 9.03 7.3100000000000005 -9.03" fill="none" stroke="#989898" stroke-width="2" />
+<path d="M665.5 289H767L762 332H635.5Z" fill="#343434" stroke="#737373" stroke-width="1.5" />
+<path d="M707.5 297.6L707.5 314.8" fill="none" stroke="#989898" stroke-width="2" />
+<path d="M700.19 310.5l7.3100000000000005 9.03 7.3100000000000005 -9.03" fill="none" stroke="#989898" stroke-width="2" />
+<path d="M773 289H874.5L894.5 332H768Z" fill="#343434" stroke="#737373" stroke-width="1.5" />
+<path d="M827.5 297.6L827.5 314.8" fill="none" stroke="#989898" stroke-width="2" />
+<path d="M820.19 310.5l7.3100000000000005 9.03 7.3100000000000005 -9.03" fill="none" stroke="#989898" stroke-width="2" />
+<path d="M880.5 289H982L1027 332H900.5Z" fill="#343434" stroke="#737373" stroke-width="1.5" />
+<path d="M947.5 297.6L947.5 314.8" fill="none" stroke="#989898" stroke-width="2" />
+<path d="M940.19 310.5l7.3100000000000005 9.03 7.3100000000000005 -9.03" fill="none" stroke="#989898" stroke-width="2" />
+</g>
+<g id="牌列-中" >
+<path d="M504 340H630.25L597 405H442Z" fill="#343434" stroke="#737373" stroke-width="1.5" />
+<path d="M543.3125 360.8l11.7 11.7 -11.7 11.7 -11.7 -11.7Z" fill="#525252" />
+<path d="M636.25 340H762.5L758 405H603Z" fill="#343434" stroke="#737373" stroke-width="1.5" />
+<path d="M689.9375 360.8l11.7 11.7 -11.7 11.7 -11.7 -11.7Z" fill="#525252" />
+<path d="M768.5 340H894.75L919 405H764Z" fill="#343434" stroke="#737373" stroke-width="1.5" />
+<path d="M836.5625 360.8l11.7 11.7 -11.7 11.7 -11.7 -11.7Z" fill="#525252" />
+<path d="M900.75 340H1027L1080 405H925Z" fill="#343434" stroke="#737373" stroke-width="1.5" />
+<path d="M983.1875 360.8l11.7 11.7 -11.7 11.7 -11.7 -11.7Z" fill="#525252" />
+</g>
+<g id="牌列-近" >
+<path d="M438 419H593.75L536.75 552H337Z" fill="#343434" stroke="#737373" stroke-width="1.5" />
+<path d="M476.375 461.56l23.939999999999998 23.939999999999998 -23.939999999999998 23.939999999999998 -23.939999999999998 -23.939999999999998Z" fill="#525252" />
+<path d="M599.75 419H755.5L742.5 552H542.75Z" fill="#dedede" stroke="#fafafa" stroke-width="1.5" />
+<path d="M660.125 450.92l23.939999999999998 23.939999999999998 -23.939999999999998 23.939999999999998 -23.939999999999998 -23.939999999999998Z" fill="#525252" />
+<text x="660.125" y="520.08" font-size="20" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="#151515" >出手牌</text>
+<path d="M761.5 419H917.25L948.25 552H748.5Z" fill="#343434" stroke="#737373" stroke-width="1.5" />
+<path d="M843.875 461.56l23.939999999999998 23.939999999999998 -23.939999999999998 23.939999999999998 -23.939999999999998 -23.939999999999998Z" fill="#525252" />
+<path d="M923.25 419H1079L1154 552H954.25Z" fill="#343434" stroke="#737373" stroke-width="1.5" />
+<path d="M1027.625 461.56l23.939999999999998 23.939999999999998 -23.939999999999998 23.939999999999998 -23.939999999999998 -23.939999999999998Z" fill="#525252" />
+</g>
+<g id="秤与铃" transform="translate(315 78) scale(1.15)">
+<path d="M0 20L0 248" fill="none" stroke="#525252" stroke-width="12" />
+<path d="M-129 67L124 20" fill="none" stroke="#bdbdbd" stroke-width="6" />
+<ellipse cx="0" cy="252" rx="48" ry="10" fill="#525252" stroke="#737373" stroke-width="1" />
+<path d="M0 29l14 14 -14 14 -14 -14Z" fill="#dedede" />
+<path d="M-129 67L-172 198" fill="none" stroke="#989898" stroke-width="2" />
+<path d="M-129 67L-86 198" fill="none" stroke="#989898" stroke-width="2" />
+<ellipse cx="-129" cy="199" rx="47" ry="11" fill="#737373" stroke="#bdbdbd" stroke-width="2" />
+<path d="M124 20L81 151" fill="none" stroke="#989898" stroke-width="2" />
+<path d="M124 20L167 151" fill="none" stroke="#989898" stroke-width="2" />
+<ellipse cx="124" cy="152" rx="47" ry="11" fill="#737373" stroke="#bdbdbd" stroke-width="2" />
+<ellipse cx="-35" cy="246" rx="23" ry="23" fill="#989898" />
+<text x="0" y="280" font-size="17" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#bdbdbd" >天平</text>
+</g>
+<text x="480" y="39" font-size="20" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#fafafa" >伤害结算提示</text>
+</svg>

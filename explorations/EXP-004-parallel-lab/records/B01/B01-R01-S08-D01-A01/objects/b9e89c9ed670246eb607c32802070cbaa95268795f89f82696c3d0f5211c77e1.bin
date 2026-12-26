@@ -1,0 +1,115 @@
+#pragma once
+// Small original additive / FM score. The live player and the deterministic
+// recording both run this mixer. No samples, media files or audio capture.
+namespace score {
+constexpr int hz=48000,block=512,blocks=5;
+struct Note{
+    int start,duration;
+    float freq,gain,decay,pan,bend,color,noise;
+};
+struct Mixer{
+    int sample,cursor;
+    unsigned seed;
+    float filtered;
+    Note notes[80];
+    void note(float f,float gain,float dur,float pan=0,float wait=0,float hue=.02f,float bend=0,float grit=0){
+        notes[cursor++%80]={sample+int(hz*wait),int(hz*dur),f,gain,5.6f/dur,pan,bend,hue,grit};
+    }
+    void bell(float f,float volume,float pan,float len,float wait=0){
+        note(f,volume,len,pan,wait,.21f);
+        note(2.04f*f,volume*.35f,len*.67f,pan,wait,.03f);
+        note(3.17f*f,volume*.18f,len*.42f,pan,wait,.03f);
+    }
+    void event(int tick,int id){
+        switch(id){
+            case START:bell(220,.115f,-.2f,.86f);bell(329.63f,.067f,.25f,.88f,.12f);break;
+            case FILL:bell(659,.045f,-.4f,.47f);bell(988,.037f,-.38f,.54f,.068f);break;
+            case WARN:note(72,.11f,1.28f,.36f,0,.32f,-.14f);bell(220,.091f,.53f,.77f);bell(207,.04f,.21f,.79f,.47f);break;
+            case TAP:note(481,.04f,.067f,-.47f,0,.34f,-.06f,.18f);break;
+            case PARRY:bell(523.25f,.083f,-.4f,.77f);bell(783.99f,.058f,-.26f,.82f,.06f);note(101,.08f,.37f,-.42f,0,.11f,.17f,.07f);break;
+            case BLOCK:bell(523.25f,.083f,-.4f,.75f);bell(783.99f,.087f,-.4f,.64f,.01f);break;
+            case CUT: note(308,.09f,.33f,.35f,0,.81f,-.42f,.46f);note(106,.13f,.33f,.44f,.095f,.16f,-.28f,.21f);break;
+            case RING:bell(440,.12f,-.27f,.93f);bell(932,.06f,.3f,.85f,.032f);break;
+            case SPILL:note(89,.12f,.58f,.42f,.07f,.34f,-.22f,.33f);break;
+            case CRACK:bell(554.36f,.08f,.4f,.79f,.075f);bell(659,.051f,.46f,.83f,.18f);break;
+            case SLAM:note(94,.204f,.98f,-.35f,0,.49f,-.43f,.18f);note(151,.16f,.32f,-.29f,0,.41f,-.32f,.41f);break;
+            case VICTORY: bell(329.63f,.096f,0,1.21f);bell(440,.104f,0,1.24f,.13f);bell(659.25f,.081f,.06f,1.68f,.28f);break;
+            case DEFEAT:bell(196,.081f,-.24f,1.13f);bell(146.83f,.1f,0,1.35f,.27f);note(73.42f,.16f,1.76f,.1f,.5f,.12f);break;
+        }
+    }
+    void mixdown(short* dest,int n){
+        float l[block],r[block];
+        for(int j=0;j<n;++j){
+            int i=sample+j;
+            float t=i/float(hz);
+            seed=seed*1664525u+1013904223u;
+            float s=float(int(seed>>16)-32768)/32768.f;
+            filtered=mix(filtered,s,.062f);
+            // Distant drone and irregular double heartbeat.
+            float v=frac(t*1.19f);
+            float pulse=sq(sat(1-absf(v-.17f)*14))+.54f*sq(sat(1-absf(v-.43f)*17));
+            float b=.015f*filtered+.008f*sinf(t*TAU*55.f)+.004f*sinf(t*TAU*82.435f);
+            l[j]=r[j]=b+.04f*pulse*sinf(TAU*t*67.f);
+        }
+        for(auto &a:notes){
+            if(a.start>=sample+n||a.start+a.duration<=sample)continue;
+            float base=TAU*a.freq;
+            for(int j=bigger(0,a.start-sample);j<n;++j){
+                int u=j+sample-a.start;if(u>=a.duration)break;
+                float t=u/float(hz),f=base*t*(1.f+a.bend*t*hz/a.duration);
+                float envelope=sat(410*t)*expf(-a.decay*t);
+                float wave=sinf(f+a.color*sinf(f*2.62f));
+                if(a.noise>0){seed=seed*1664525u+1013904223u;wave+=a.noise*(int(seed>>16)-32768)/32768.f;}
+                float q=wave*a.gain*envelope;
+                l[j]+=q*(1-a.pan);r[j]+=q*(1+a.pan);
+            }
+        }
+        for(int j=0;j<n;++j){
+            dest[2*j]=short(clamp(l[j],-.98f,.98f)*32767.f);
+            dest[2*j+1]=short(clamp(r[j],-.98f,.98f)*32767.f);
+        }
+        sample+=n;
+    }
+};
+Mixer bus={};HWAVEOUT player=nullptr;
+WAVEHDR buffers[blocks]={};
+short pcm[blocks][block*2];
+int head=0;
+void signal(int tick,int event){bus.event(tick,event);}
+void begin(){
+    WAVEFORMATEX fmt={WAVE_FORMAT_PCM,2,hz,hz*4,4,16,0};
+    if(waveOutOpen(&player,WAVE_MAPPER,&fmt,0,0,CALLBACK_NULL)!=MMSYSERR_NOERROR){player=nullptr;return;}
+    for(int i=0;i<blocks;i++){
+        auto& b=buffers[i];b.lpData=(char*)pcm[i];b.dwBufferLength=block*4;
+        waveOutPrepareHeader(player,&b,sizeof(b));
+    }
+}
+void pump(){
+    if(!player)return;
+    for(int i=0;i<blocks;i++){
+        auto &b=buffers[head];
+        if(b.dwFlags&WHDR_INQUEUE)break;
+        bus.mixdown(pcm[head],block);waveOutWrite(player,&b,sizeof(b));head=(head+1)%blocks;
+    }
+}
+void stop(){
+    if(!player)return;
+    waveOutReset(player);
+    for(auto &b:buffers)waveOutUnprepareHeader(player,&b,sizeof(b));
+    waveOutClose(player);player=nullptr;
+}
+bool render(const char* path,int end,const char* inputs){
+    bus={};
+    Replay r;if(!r.start(inputs,signal))return false;
+    FILE* f=fopen(path,"wb");if(!f)return false;
+    uint32_t bytes=end*(hz/rate)*4,header[]={0x46464952,bytes+36,0x45564157,0x20746d66,16,0x00020001,
+                                            hz,hz*4,0x00100004,0x61746164,bytes};
+    fwrite(header,1,sizeof(header),f);
+    short pair[2*hz/rate];
+    for(int i=0;i<end;++i){
+        r.runTo(i);bus.mixdown(pair,hz/rate);
+        fwrite(pair,1,sizeof(pair),f);
+    }
+    return fclose(f)==0;
+}
+}

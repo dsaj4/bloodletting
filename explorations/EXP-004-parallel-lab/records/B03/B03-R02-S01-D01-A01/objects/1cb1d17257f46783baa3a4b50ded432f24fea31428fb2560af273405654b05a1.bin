@@ -1,0 +1,269 @@
+"""Mesh construction and orthographic, palette-quantised software rasterisation."""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+import math
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
+
+TAU = math.tau
+BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16
+LIGHT = np.array([-0.49, 0.60, 0.63])
+RIM = np.array([0.74, 0.48, -0.48])
+
+
+def palette(*hexes):
+    return np.array([tuple(bytes.fromhex(color)) for color in hexes], dtype=np.uint8)
+
+
+MATERIALS = {
+    "silver": palette("25272e", "41454e", "656872", "94939a", "bdbac0", "dfdbd7", "f5ecdd"),
+    "iron": palette("14141b", "252731", "3b3d47", "55555d", "777680", "a6a1a0", "c4bfaf"),
+    "gold": palette("251c22", "44312c", "685040", "8e6b4e", "b98f62", "deba83", "f7dca0"),
+    "bone": palette("302128", "5d4647", "816a5d", "ad9076", "cfb397", "e8cfaa", "fff0c8"),
+    "red": palette("230916", "490e24", "70172f", "a12640", "c9374d", "ef5c66", "ff9c91"),
+    "artery": palette("250b1d", "531129", "7a1c38", "a8314a", "cc485a", "ed6775", "ffa899"),
+    "garnet": palette("271221", "462337", "712a45", "9c374f", "c45969", "e6797f", "f7aba4"),
+    "purple": palette("1a112a", "312044", "4b2d60", "6e4a85", "996faf", "c998d5", "ead1ec"),
+}
+
+
+def unit(value):
+    vec = np.asarray(value, dtype=float)
+    size = np.linalg.norm(vec)
+    return vec / max(size, 1e-9)
+
+
+@dataclass
+class Mesh:
+    vertices: list = field(default_factory=list)
+    normals: list = field(default_factory=list)
+    faces: list = field(default_factory=list)
+
+    def vertex(self, point, normal=None):
+        self.vertices.append(tuple(point))
+        self.normals.append(None if normal is None else tuple(normal))
+        return len(self.vertices) - 1
+
+    def triangle(self, a, b, c, material):
+        self.faces.append((a, b, c, material))
+
+    def quad(self, a, b, c, d, material):
+        self.triangle(a, b, c, material)
+        self.triangle(a, c, d, material)
+
+    def surface(self, sample, rows, slices, material, smooth=True, flip=False):
+        index = []
+        for row in range(rows + 1):
+            u = row / rows
+            index.append([])
+            for col in range(slices):
+                v = col * TAU / slices
+                at = sample(u, v)
+                normal = None
+                if smooth:
+                    du = np.asarray(sample(min(1, u + .001), v)) - sample(max(0, u - .001), v)
+                    dv = np.asarray(sample(u, v + .001)) - sample(u, v - .001)
+                    normal = unit(np.cross(du, dv))
+                    if flip:
+                        normal = -normal
+                index[-1].append(self.vertex(at, normal))
+        for row in range(rows):
+            for col in range(slices):
+                after = (col + 1) % slices
+                quad = (index[row][col], index[row + 1][col], index[row + 1][after], index[row][after])
+                self.quad(*(quad[::-1] if flip else quad), material)
+
+    def ellipsoid(self, center, radii, material, *, tilt=0, rows=15, slices=28):
+        cx, cy, cz = center
+        rx, ry, rz = radii
+        cos, sin = math.cos(tilt), math.sin(tilt)
+
+        def sample(u, v):
+            theta = math.pi * (u - .5)
+            x = rx * math.cos(theta) * math.cos(v)
+            y = ry * math.sin(theta)
+            z = rz * math.cos(theta) * math.sin(v)
+            return (cx + x * cos - y * sin, cy + x * sin + y * cos, cz + z)
+
+        self.surface(sample, rows, slices, material)
+
+    def tube(self, points, radii, material, *, slices=12, smooth=True):
+        line = np.asarray(points, dtype=float)
+        rings = []
+        for i, (point, size) in enumerate(zip(line, radii)):
+            tangent = unit(line[min(i + 1, len(line) - 1)] - line[max(0, i - 1)])
+            guide = np.array([0, 0, 1]) if abs(tangent[2]) < .9 else np.array([0, 1, 0])
+            right = unit(np.cross(tangent, guide))
+            near = unit(np.cross(right, tangent))
+            ring = []
+            for j in range(slices):
+                angle = j * TAU / slices
+                outward = right * math.cos(angle) + near * math.sin(angle)
+                ring.append(self.vertex(point + outward * size, outward if smooth else None))
+            rings.append(ring)
+        for a, b in zip(rings, rings[1:]):
+            for j in range(slices):
+                k = (j + 1) % slices
+                self.quad(a[j], b[j], b[k], a[k], material)
+        for ring, point, reverse in [(rings[0], line[0], False), (rings[-1], line[-1], True)]:
+            center = self.vertex(point)
+            for j in range(slices):
+                ends = (ring[j], ring[(j + 1) % slices])
+                self.triangle(center, *(ends[::-1] if reverse else ends), material)
+
+    def solid(self, outline, height, rear, material, edge_material=None):
+        """Extrude an XY polygon toward the viewer, with a raised central face."""
+        if isinstance(height, (int, float)):
+            height = [height] * len(outline)
+        front = [self.vertex((x, y, z)) for (x, y), z in zip(outline, height)]
+        back = [self.vertex((x, y, rear)) for x, y in outline]
+        x = sum(p[0] for p in outline) / len(outline)
+        y = sum(p[1] for p in outline) / len(outline)
+        peak = self.vertex((x, y, max(height) + 1.3))
+        foot = self.vertex((x, y, rear))
+        for i in range(len(outline)):
+            j = (i + 1) % len(outline)
+            self.triangle(peak, front[i], front[j], material)
+            self.triangle(foot, back[j], back[i], material)
+            self.quad(front[j], front[i], back[i], back[j], edge_material or material)
+
+    def extend(self, other):
+        start = len(self.vertices)
+        self.vertices.extend(other.vertices)
+        self.normals.extend(other.normals)
+        self.faces.extend((a + start, b + start, c + start, mat) for a, b, c, mat in other.faces)
+
+    def obj(self, path: Path, name):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        header = ["# Original geometry generated by src/bake.py", f"o {name}"]
+        vertices = [f"v {x:.4f} {y:.4f} {z:.4f}" for x, y, z in self.vertices]
+        faces = [f"f {a+1} {b+1} {c+1}" for a, b, c, _ in self.faces]
+        path.write_text("\n".join(header + vertices + faces) + "\n", encoding="utf-8")
+
+
+def spline(controls, pieces=6):
+    """Catmull–Rom centre line for moulded conduits and anatomical vessels."""
+    points = np.array(controls, dtype=float)
+    output = []
+    for i in range(len(points) - 1):
+        p0, p1, p2, p3 = points[max(0, i - 1)], points[i], points[i + 1], points[min(i + 2, len(points) - 1)]
+        for u in np.arange(pieces) / pieces:
+            output.append(.5 * (2*p1 + (-p0+p2)*u + (2*p0-5*p1+4*p2-p3)*u*u + (-p0+3*p1-3*p2+p3)*u*u*u))
+    return np.vstack((output, points[-1]))
+
+
+def lathe(profile, z=0, x=0):
+    heights = np.array([point[0] for point in profile])
+    widths = np.array([point[1] for point in profile])
+
+    def sample(u, v):
+        y = heights[0] + (heights[-1] - heights[0]) * u
+        r = np.interp(y, heights, widths)
+        return (x + r * math.cos(v), y, z + r * math.sin(v))
+
+    return sample
+
+
+@dataclass
+class Camera:
+    size: tuple[int, int]
+    origin: tuple[float, float]
+    azimuth: float = -.13
+    rise: float = .15
+
+    @property
+    def eye(self):
+        return unit((math.sin(self.azimuth), self.rise, math.cos(self.azimuth)))
+
+    def transform(self, points):
+        points = np.asarray(points)
+        ca, sa = math.cos(self.azimuth), math.sin(self.azimuth)
+        x, y, z = points[..., 0], points[..., 1], points[..., 2]
+        across = ca * x - sa * z
+        toward = sa * x + ca * z
+        return np.stack((self.origin[0] + across, self.origin[1] - y + self.rise * toward,
+                         toward + self.rise * y), axis=-1)
+
+    def xy(self, point):
+        p = self.transform(point)
+        return (round(float(p[0])), round(float(p[1])))
+
+
+class Raster:
+    def __init__(self, camera: Camera):
+        self.camera = camera
+        width, height = camera.size
+        self.pixels = np.zeros((height, width, 4), dtype=np.uint8)
+        self.depth = np.full((height, width), -1e10, dtype=float)
+
+    def draw(self, mesh):
+        world = np.array(mesh.vertices)
+        projected = self.camera.transform(world)
+        height, width = self.depth.shape
+        for a, b, c, material in mesh.faces:
+            one, two, three = projected[[a, b, c]]
+            left = max(0, math.floor(min(one[0], two[0], three[0])))
+            right = min(width - 1, math.ceil(max(one[0], two[0], three[0])))
+            top = max(0, math.floor(min(one[1], two[1], three[1])))
+            bottom = min(height - 1, math.ceil(max(one[1], two[1], three[1])))
+            if right < left or bottom < top:
+                continue
+            area = (two[1]-three[1])*(one[0]-three[0]) + (three[0]-two[0])*(one[1]-three[1])
+            if abs(area) < 1e-5:
+                continue
+            ys, xs = np.ogrid[top:bottom + 1, left:right + 1]
+            wx, wy = xs + .5, ys + .5
+            alpha = ((two[1]-three[1])*(wx-three[0]) + (three[0]-two[0])*(wy-three[1])) / area
+            beta = ((three[1]-one[1])*(wx-three[0]) + (one[0]-three[0])*(wy-three[1])) / area
+            gamma = 1 - alpha - beta
+            face_depth = alpha * one[2] + beta * two[2] + gamma * three[2]
+            depth = self.depth[top:bottom + 1, left:right + 1]
+            mask = (alpha >= -1e-6) & (beta >= -1e-6) & (gamma >= -1e-6) & (face_depth >= depth)
+            if not mask.any():
+                continue
+            normal = unit(np.cross(world[b] - world[a], world[c] - world[a]))
+            if normal @ self.camera.eye < 0:
+                normal = -normal
+            lambert, rim = normal @ LIGHT, normal @ RIM
+            if all(mesh.normals[n] is not None for n in (a, b, c)):
+                n = np.asarray([mesh.normals[a], mesh.normals[b], mesh.normals[c]])
+                facing = np.where(n @ self.camera.eye < -.25, -1, 1)
+                n = n * facing[:, None]
+                shade = n @ LIGHT
+                glint = n @ RIM
+                lambert = alpha * shade[0] + beta * shade[1] + gamma * shade[2]
+                rim = alpha * glint[0] + beta * glint[1] + gamma * glint[2]
+            level = .17 + .73 * np.maximum(0, lambert) + .12 * np.maximum(0, rim)
+            pitch = 3 if material in {"red", "artery", "bone"} else 4
+            hatch = ((xs - ((ys + (face_depth * .22).astype(int)) // 2)) % pitch == 0)
+            level = level - hatch * np.where(level < .66, .125, .055)
+            tone = np.clip((level * 6 + BAYER[ys % 4, xs % 4]).astype(int), 0, 6)
+            buffer = self.pixels[top:bottom + 1, left:right + 1]
+            buffer[mask, :3] = MATERIALS[material][tone[mask]]
+            buffer[mask, 3] = 255
+            depth[mask] = face_depth[mask]
+
+    def etch(self, points, ink, depth_bias=.8):
+        """Put a cut line on visible model faces only."""
+        for start, end in zip(self.camera.transform(points)[:-1], self.camera.transform(points)[1:]):
+            steps = max(1, int(np.linalg.norm((end - start)[:2]) * 2))
+            for t in np.linspace(0, 1, steps + 1):
+                x, y, depth = start + (end - start) * t
+                px, py = round(float(x)), round(float(y))
+                if 0 <= px < self.pixels.shape[1] and 0 <= py < self.pixels.shape[0]:
+                    if self.pixels[py, px, 3] and depth >= self.depth[py, px] - depth_bias:
+                        self.pixels[py, px] = (*ink, 255)
+
+    def image(self, outline=True):
+        image = Image.fromarray(self.pixels)
+        if not outline:
+            return image
+        clipped = image.getchannel("A")
+        edge = clipped.filter(ImageFilter.MaxFilter(3))
+        behind = Image.new("RGBA", image.size, (19, 13, 20, 0))
+        behind.putalpha(edge)
+        behind.alpha_composite(image)
+        return behind

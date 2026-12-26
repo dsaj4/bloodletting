@@ -1,0 +1,84 @@
+{
+  "receipt": {
+    "id": "B05-R03-S01-D01-A02",
+    "commonId": "e25f378a49b9bbe3e24362d3b073995b0eae2f4a84920727d4cd02556d14e0b3",
+    "inputId": "d5268b93c5802e3846e870cdfdc445ce2ae787cd287c36316c7b491a77b30e00",
+    "mode": "interactive",
+    "status": "submitted",
+    "owner": "B05-R03-S01-D01-A02",
+    "actualInputs": "BRIEF.txt 与 input/ 内的 events.json、GDD、rule-01 至 07、HRT-0001、BTL-0001、VSL-0001、0002、0004、0005 和 S01 文字。",
+    "commands": "双击 src/index.html，点「开始放血」。左键触发满杯，按住右键查阅，结算后可再战。",
+    "environment": "Windows 本机离线。原生 Canvas 2D 像素绘制、手绘数字、系统宋体及 Web Audio 实时合成。使用本机 Node.js 24.13.1、Python 3.14、Playwright 1.60 和 Edge 159 预览，无外部美术或运行依赖。",
+    "minutes": 49,
+    "observations": [],
+    "limitations": "规则 05 未给漫顶增速与额外失血系数。极端连盾后两次晚震可短暂漫顶，已限制 50 L、记录溢量并显示漫顶，未擅设过载倍率。",
+    "entry": "src/index.html",
+    "files": [
+      "src/anatomy.js",
+      "src/battle.js",
+      "src/engine.js",
+      "src/index.html",
+      "src/ink.js",
+      "src/interface.js",
+      "src/liquid.js",
+      "src/reliquary.js",
+      "src/score.js",
+      "evidence/preview.png"
+    ],
+    "preview": "evidence/preview.png",
+    "failure": ""
+  },
+  "files": [
+    {
+      "name": "src/anatomy.js",
+      "digest": "20df413e6043ee6bdc15ee6c864ab050a7ec4443966637427f873a4ed9b07112",
+      "size": 10299
+    },
+    {
+      "name": "src/battle.js",
+      "digest": "f5e349ea734601c93ba4e076c2d1f1e3c727a09d884ec6cbc054c974a8b822d0",
+      "size": 9779
+    },
+    {
+      "name": "src/engine.js",
+      "digest": "da77586a43a9e37715cfe0222e4127e36dddf25f247f549dff60cfb998da8072",
+      "size": 5159
+    },
+    {
+      "name": "src/index.html",
+      "digest": "643c8ff38b28bca6552d7f66d7127cb6765688238707a1a980ef3d7e0b301629",
+      "size": 930
+    },
+    {
+      "name": "src/ink.js",
+      "digest": "591bc780a83a480b51b7de836118a4a97b896e24e8693354bdefda7c7eaaf1d1",
+      "size": 11218
+    },
+    {
+      "name": "src/interface.js",
+      "digest": "a82167faef3d5d8e4da62557539a89bbd274001853187f8592b761ff2e3fef72",
+      "size": 23224
+    },
+    {
+      "name": "src/liquid.js",
+      "digest": "fdfcb037c3ed5fc342cddf3d948c4788dfa569670bd2c984d1a7b3e6a4564048",
+      "size": 21128
+    },
+    {
+      "name": "src/reliquary.js",
+      "digest": "96df4f3a0d7ce0ac26d0514133c2182161e82349203a67c590e4301eb7ec972a",
+      "size": 20990
+    },
+    {
+      "name": "src/score.js",
+      "digest": "192b762c48194c0b63e88ba8450a5530e9d91269bfeaf2d99d943b063a98ef6f",
+      "size": 4826
+    },
+    {
+      "name": "evidence/preview.png",
+      "digest": "16f9abb6b9179afb3f305f5f3d8c13761489a9743c3be561714a0647f5845aff",
+      "size": 205577
+    }
+  ],
+  "collectedAt": "2026-12-12T17:23:28.403Z"
+}

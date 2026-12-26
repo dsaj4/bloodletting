@@ -1,0 +1,123 @@
+'use strict';
+// 以 1920×1080 为构图坐标。静物在本机由下列几何与笔触生成。
+const W=1920,H=1080,screen=document.querySelector('#glass');
+const main=screen.getContext('2d',{alpha:false});
+let c=main;
+const TAU=Math.PI*2,PI=Math.PI,{sin,cos,abs,sqrt,floor,ceil,min,max,pow,exp,round,atan2}=Math;
+const clamp=(x,a=0,b=1)=>min(b,max(a,x));
+const lerp=(a,b,p)=>a+(b-a)*p;
+const wrap=(x,n)=>((x%n)+n)%n;
+const ease=x=>x*x*(3-2*x);
+function random(seed) {
+  return ()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);
+    t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};
+}
+let rand=random(56991);
+const between=(a,b)=>lerp(a,b,rand());
+const pick=a=>a[floor(rand()*a.length)];
+function layer(w,h,paint,scale=1) {
+  let target=document.createElement('canvas'); target.width=ceil(w*scale); target.height=ceil(h*scale);
+  const prev=c;c=target.getContext('2d'); c.scale(scale,scale);
+  setupBrush();
+  if(paint) paint(target);
+  c=prev; return target;
+}
+function setupBrush(){c.lineJoin='round';c.lineCap='round';c.textAlign='center';c.textBaseline='middle';}
+setupBrush();
+const CLEAR='#00000000',CREAM='#ffeec7',GOLD='#dcb477',PALE='#d2f3e8',MINT='#82dfd4',INK='#061016',RED='#ff5547',PLUM='#dbabfa';
+const ZH='"Microsoft YaHei UI","Microsoft YaHei","SimHei",sans-serif',SONG='"STZhongsong","SimSun",serif',ROM='"Palatino Linotype","Georgia","Times New Roman",serif',FIG='"Cambria","Times New Roman",serif';
+const X=[493,1427],CELL=118,HALF=295,GT=327,GB=917,HY=146,NECK=269;
+const CX=[X[0],X[0]-CELL,X[0]+CELL,X[1]],CY=[504,740,740,563],SIZE=[118,118,118,236];
+const HUE=['#9cf9eb','#ff5b59','#e9a0fc','#ff7044'];
+function stops(g,items) {
+ for(let k=0;k<items.length;k++){
+  const a=items[k];if(typeof a==='string')g.addColorStop(k/(items.length-1),a);
+  else g.addColorStop(a[0],a[1]);
+ }return g;
+}
+function grad(x1,y1,x2,y2,...items){return stops(c.createLinearGradient(x1,y1,x2,y2),items);}
+function vg(y1,y2,...items){return grad(0,y1,0,y2,...items);}
+function hg(x1,x2,...items){return grad(x1,0,x2,0,...items);}
+function rg(x,y,r,...items){return stops(c.createRadialGradient(x,y,0,x,y,r),items);}
+const A=(fn)=>{c.save();fn();c.restore();};
+function local(x,y,draw,scale=1,angle=0,sy=scale) {c.save();c.translate(x,y);if(angle)c.rotate(angle);c.scale(scale,sy);draw();c.restore();}
+function opacity(o,draw){if(o<=0)return;c.save();c.globalAlpha*=clamp(o); draw();c.restore();}
+function add(draw){c.save();c.globalCompositeOperation='lighter';draw();c.restore();}
+function paint(p,fill,stroke,w=1) {
+ if(fill){c.fillStyle=fill;if(p)c.fill(p);else c.fill();}
+ if(stroke&&w>0){c.lineWidth=w;c.strokeStyle=stroke;if(p)c.stroke(p);else c.stroke();}
+}
+function path(d,f,s,w=1){paint(typeof d==='string'?new Path2D(d):d,f,s,w);}
+function line(x1,y1,x2,y2,s,w=1){c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);paint(0,0,s,w);}
+function poly(pts,f,s,w=1,close=true){
+ c.beginPath();c.moveTo(pts[0],pts[1]);
+ for(let i=2;i<pts.length;i+=2)c.lineTo(pts[i],pts[i+1]);
+ if(close)c.closePath();paint(0,f,s,w);
+}
+function ellipse(x,y,rx,ry,f,s,w=1,angle=0){
+ if(rx<=0||ry<=0)return;c.beginPath();c.ellipse(x,y,rx,ry,angle,0,TAU);paint(0,f,s,w);
+}
+function disc(x,y,r,f,s,w=1){ellipse(x,y,r,r,f,s,w);}
+function arc(x,y,r,a,b,s,w=1){if(r<=0||a===b)return;c.beginPath();c.arc(x,y,r,a,b,b<a);paint(0,0,s,w);}
+function rect(x,y,w,h,f,s,sw=1,r=0){c.beginPath();if(r>0)c.roundRect(x,y,w,h,r);else c.rect(x,y,w,h);paint(0,f,s,sw);}
+function diamond(x,y,r,f,s,w=1,ry=r){poly([x-r,y,x,y-ry,x+r,y,x,y+ry],f,s,w);}
+function glow(x,y,rx,ry,clr,p=1){
+ if(rx<=0||ry<=0||p<=0)return;
+ c.save(); c.translate(x,y);c.scale(rx,ry);c.globalAlpha*=clamp(p);
+ c.fillStyle=rg(0,0,1,clr,[.38,clr+'6c'],clr+'00');c.fillRect(-1,-1,2,2);c.restore();
+}
+function title(text,x,y,size,fill,font=ZH,weight=400,align='center',stroke=null,sw=4,spacing=0){
+ c.save();c.font=weight+' '+size+'px '+font;
+ c.textAlign=align;if(spacing)c.letterSpacing=spacing+'px';
+ if(stroke){c.lineWidth=sw;c.strokeStyle=stroke;c.strokeText(text,x,y);}
+ c.fillStyle=fill;c.fillText(text,x,y);c.restore();
+}
+function label(text,x,y,size,fill=CREAM,font=ZH,weight=500,spacing=0){
+ title(text,x,y,size,fill,font,weight,'center','#040c10db',4,spacing);
+}
+function goldH(a,b){return hg(a,b,'#3c2015','#ae7741','#f8dc95','#8e572e','#402119','#825532','#eac681','#825433','#371d18');}
+function goldV(a,b){return vg(a,b,'#3d2519','#f1cf8c','#ac7945','#684128','#33201b','#b87e4b','#e2bb78','#412317');}
+function brass(x,y,r){
+ return rg(x-r*.3,y-r*.46,r*1.4,'#fff5c5','#e6b566','#895229','#39201a','#bf874b');
+}
+function metalStroke(d,w,s=GOLD) {
+ const p=typeof d==='string'?new Path2D(d):d;
+ path(p,0,'#060a0c',w+3);path(p,0,'#563320',w);
+ c.save();c.translate(-w*.08,-w*.16);path(p,0,s,w*.53);c.translate(0,-w*.17);path(p,0,'#ffe9ae9e',max(.65,w*.09));c.restore();
+}
+function rivet(x,y,r=4){
+ disc(x,y,r+1,'#100f10','#9e7746',.85);disc(x,y,r*.8,brass(x,y,r*.9));disc(x-r*.22,y-r*.38,r*.13,'#ffffd8');
+}
+function jewel(x,y,r,tint='red'){
+ let col=tint==='red'?['#ffdbac','#ff6348','#ae1721','#30091b','#ff6645']:['#ffffd8','#90f5df','#167f83','#0d2632','#92edd2'];
+ disc(x,y,r+2,brass(x,y,r+4),'#281814',1.5);
+ disc(x,y,r,rg(x-r*.36,y-r*.36,r*1.4,...col),'#220f19',1.4);
+ arc(x,y,r*.77,-2.6,-1.3,'#fffbe5a0',r*.12);
+}
+function sparkle(x,y,r,col='#ffe8a7',stretch=1){
+ glow(x,y,r*.8,r*.8,col,.22);
+ poly([x-r,y,x-r*.13,y-r*.09,x,y-r*stretch,x+r*.13,y-r*.09,x+r,y,x+r*.13,y+r*.09,x,y+r*stretch,x-r*.13,y+r*.09],col);
+}
+function trace(points,stroke,width=1,fill=false){
+ let p=new Path2D();p.moveTo(...points[0]);
+ for(let i=1;i<points.length-1;i++){
+  let [x,y]=points[i],[a,b]=points[i+1];
+  p.quadraticCurveTo(x,y,(x+a)/2,(y+b)/2);
+ }
+ p.lineTo(...points[points.length-1]);path(p,fill,stroke,width);return p;
+}
+function smooth(t,values){
+ let n=values.length-1,i=clamp(floor(t*n),0,n-1),u=t*n-i;
+ return cat(values[max(0,i-1)],values[i],values[i+1],values[min(n,i+2)],u);
+}
+function cat(a,b,d,e,t){return .5*(2*b+(d-a)*t+(2*a-5*b+4*d-e)*t*t+(3*b-a-3*d+e)*t*t*t);}
+function ornamentLine(x,y,w,color=GOLD){
+ for(let sign of [-1,1]){line(x+sign*8,y,x+sign*w*.5,y,hg(x,x+sign*w*.5,color,color+'00'),1);diamond(x+sign*w*.4,y,2,color);}
+ diamond(x,y,4,color,0,1,6);
+}
+function ringTicks(x,y,r,n,color,major=5,len=8,thin=3,rot=0){
+ for(let i=0;i<n;i++){
+  let t=i*TAU/n+rot,a=cos(t),b=sin(t),l=i%major?thin:len;
+  line(x+a*(r-l),y+b*(r-l),x+a*r,y+b*r,color,i%major?1:1.9);
+ }
+}

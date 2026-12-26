@@ -1,0 +1,331 @@
+"use strict";
+// The contour is specified in half widths. Reflections follow this surface;
+// the actual volumetric scale remains the 210 by 210 square inside.
+const JAR=[[69,20],[74,23],[76,30],[77,43],[78,61],[79,84],[81,96],[84,104],[88,110],[92,114],[99,117],[107,118],[280,118],[288,117],[294,115],[300,111],[305,105],[309,95],[310,83]];
+function widthAt(y){
+  let n=1;
+  while(n<JAR.length-1&&JAR[n][0]<y)n++;
+  const [a,b]=JAR[n-1],[c,d]=JAR[n];
+  return round(b+(d-b)*clamp((y-a)/(c-a)));
+}
+function glass(x,side){
+  const old=px.slice(), outer=side?1:-1;
+  // Thick smooth side walls cut from indigo crystal.
+  for(let y=69;y<=310;y++){
+    const r=widthAt(y);
+    hz(x-r-2,x+r+2,y,K);
+    for(let k=-r;k<=r;k++){
+      const d=r-abs(k),pos=qi(x+k,y),left=k<0;
+      const surf=clamp(1-abs(y-189)/130);
+      const edge=clamp((abs(k)-56)/54);
+      const shine=(left?.6:.37)+.12*cos(y*.04);
+      let v=mix(0x211b37,0x100e21,surf*.74);
+      v=mix(v,old[pos+(left?1:-1)*round(4+8*edge)],.23);
+      v=mix(v,0x372953,edge*edge*.62);
+      if(y>263)v=mix(v,0x312038,.53);
+      if(y>291)v=mix(v,0x4b3554,(y-292)*.056);
+      if(y<=92)v=mix(v,0x605888,clamp((92-y)/20)*.67);
+      if(d<12){
+        const tones=[2,3,2,1,1,1,2,2,1,0,0,0];
+        let t=mix(GL[tones[d]],GL[tones[d]+1],.33+.3*cos(y*.055+k*.02));
+        if(y>159)t=mix(t,G[3],clamp((y-159)/76)*(.18+.23*sin(y*.05-2)));
+        v=mix(v,t,[.8,.84,.77,.85,.34,.46,.45,.52,.67,.61,.72,.61][d]);
+      }
+      if(d>=10&&d<22)v=mix(v,GL[4],max(0,1-(d-10)/10)*.045);
+      if(y>301)v=mix(v,GL[[0,1,3,2,1,1,3,4,2][y-302]],.75);
+      px[pos]=v;
+    }
+  }
+  // Bring a little of the low amber shelf through the crystal.
+  for(let s of [-1,1]){
+    grainLight(x+s*96,251,30,82,0xa85230,.17,.08);
+    grainLight(x+s*85,110,43,44,0x8f7faf,.14,.1);
+  }
+  etching(x);
+  for(let s of [-1,1]){
+    glassEdge(x,s,s===outer);
+    stand(x,s);
+  }
+  chimney(x);glassHints(x,outer);
+  stopper(x);
+}
+function etching(x){
+  let temp=px.slice(),y=196;
+  for(let r of [67,69,82,85,92])ring(x,y,r,GL[3]);
+  for(let i=0;i<48;i++){
+    const a=i*TAU/48,r=i%6===0?74:i%3===0?78:80;
+    line(x+cos(a)*r,y+sin(a)*r,x+cos(a)*83,y+sin(a)*83,GL[3]);
+    if(i%6===0){
+      const u=x+cos(a)*86,v=y+sin(a)*86;
+      jewel(u,v,4,GL[3]);jewel(u,v,3,GL[0]);pt(u,v,GL[4]);
+    }
+  }
+  for(let i=0;i<6;i++){
+    const a=i*TAU/6-TAU/4,b=a+TAU/3;
+    line(x+cos(a)*67,y+sin(a)*67,x+cos(b)*67,y+sin(b)*67,GL[3]);
+    ring(x+cos(a)*76,y+sin(a)*76,4,GL[3]);
+  }
+  for(let j=97;j<=292;j++)for(let i=x-98;i<=x+98;i++){
+    const a=i+j*W;
+    if(px[a]!==temp[a])px[a]=mix(temp[a],px[a],.15);
+  }
+  for(let v=-2;v<=2;v++){
+    if(!v)continue;
+    const a=x+v*42;
+    hz(a-1,a+1,94,GL[2]);vt(a,94,97,GL[2]);
+    vt(a,296,299,GL[2]);
+  }
+  // A restrained grid, visible in the negative space of the vial.
+  for(let j=1;j<5;j++){
+    const b=Y0+j*42;
+    for(let c=-2.5;c<2.5;c++){
+      const a=x+c*42;
+      for(let d=5;d<42;d+=5)veil(a+d,b,GL[3],.21);
+      if(c===-2.5)continue;
+      for(let d=5;d<42;d+=5)veil(a,b+d,GL[3],.21);
+      hz(a-2,a+2,b,0x413853);vt(a,b-2,b+2,0x413853);pt(a,b,GL[2]);
+    }
+  }
+  for(let i=0;i<112;i++){
+    const a=x+pick([-1,1])*rand(51,104),v=rand(104,290);
+    veil(a,v,GL[4],.11*random()+.08);
+  }
+  for(let s of [-1,1]){
+    const a=local(x,0,s);
+    a.p(0x42395a,27,84,76,85,93,87,100,91,77,89,35,90);
+    a.l(GL[2],28,86,83,86,92,88);
+    a.l(0x594975,16,87,29,88,72,88);
+    a.l(0x7a6388,54,87,84,87);
+  }
+}
+function glassEdge(x,s,outside){
+  const f=local(x,0,s);
+  const cold=outside?[0xc4bcdf,0xf9f3ff,0xa3a2d1]:[0xaaa0ce,0xe0dfff,0x9380b1];
+  const warm=outside?[0xffad5c,0xffdc93,0xb8624b]:[0xffad68,0xffe3a4,0xb06a62];
+  function edge(y1,y2,offset,w,c){
+    for(let j=y1;j<=y2;j++){
+      const i=widthAt(j)-offset;
+      f.b(c,i-w+1,j,w);
+    }
+  }
+  // Stepped shoulder ridge and paired hot glints, separated by dark gaps.
+  edge(77,87,0,1,cold[0]);edge(88,107,0,1,cold[2]);edge(108,144,0,1,GL[3]);
+  edge(84,94,2,2,GL[3]);edge(95,106,2,1,GL[4]);edge(106,130,2,1,GL[3]);
+  f.l(GL[4],25,76,32,77,60,78,88,80,95,82,101,84,109,90);
+  f.l(cold[1],40,78,59,78,77,79,84,79);
+  f.l(GL[3],30,80,54,81,75,82,86,83,95,85);
+  f.l(GL[5],34,80,53,80);f.l(GL[5],64,81,78,81);
+  f.p(cold[0],89,82,96,83,105,87,110,92,113,98,110,96,103,89,99,87,91,85);
+  f.p(cold[1],95,83,101,85,106,88,107,90,101,87,93,84);
+  f.b(GL[7],108,91,2,2);
+  f.l(0x181833,28,83,69,84,92,87,100,90,106,95,109,103,109,127);
+  f.l(GL[3],35,83,77,84,91,86,100,89,105,93);
+  f.p(GL[3],100,92,104,95,108,105,107,117,105,110,104,102);
+  f.l(GL[5],98,91,102,94,105,99,106,103);
+  f.l(GL[4],114,100,114,141,113,148);
+  f.p(GL[4],113,103,114,116,113,131,112,129,112,106);
+  f.b(cold[1],113,104,1,15);
+  f.b(GL[6],113,123,1,3);
+  f.b(cold[2],111,102,1,8);f.b(cold[0],111,112,1,3);
+  f.b(GL[3],112,135,1,8);
+  f.b(GL[2],108,117,1,37);f.b(GL[3],108,163,1,14);
+  f.b(GL[4],117,132,1,22);f.b(GL[5],117,139,1,7);
+  f.b(GL[3],117,162,1,13);
+  // Long warm reflections are broken up at the meniscus and the foot.
+  const light=outside?198:243;
+  for(let i=0;i<15;i++){
+    const v=light+rand(-31,31),u=rand(108,116);
+    f.b(mix(GL[2],warm[2],random()*.66),u,v,1,rand(2,16));
+  }
+  f.b(warm[2],117,light-22,1,46);
+  f.b(warm[0],117,light-10,1,18);f.b(warm[1],117,light-6,1,5);
+  f.b(warm[2],112,light-21,2,30);f.b(warm[0],112,light-8,1,10);
+  f.b(warm[1],112,light-4,1,4);f.b(warm[2],112,light+14,1,7);
+  f.b(warm[0],113,light+13,1,3);f.b(GL[2],109,200,1,65);
+  if(outside){
+    f.b(warm[2],114,227,1,29);f.b(warm[0],114,234,1,17);f.b(warm[1],114,236,1,7);
+    f.b(warm[0],116,250,1,22);
+  }
+  edge(274,293,0,1,warm[0]);edge(284,298,1,1,warm[2]);
+  edge(279,300,3,1,GL[3]);edge(290,300,4,1,GL[4]);
+  edge(291,298,7,2,GL[3]);edge(293,301,7,1,warm[0]);
+  f.l(GL[4],106,279,106,288,104,294,101,297,96,299);
+  f.l(GL[3],100,300,90,301,69,302,56,302);
+  f.l(0x8e7799,12,303,69,303,84,302,100,302);
+  f.l(GL[5],53,305,69,305,76,304,87,304);
+  f.l(0xffcf89,84,305,94,304,98,303);
+  f.b(GL[3],25,306,26);f.b(GL[5],38,304,8);
+  f.b(GL[2],23,309,53);f.b(warm[2],56,310,15);
+  f.b(GL[4],53,309,15);f.b(GL[6],57,309,5);
+  f.l(warm[1],88,307,95,306,99,304);
+  for(let i=0;i<13;i++){
+    const a=rand(21,82);
+    f.b(pick([GL[1],GL[2],GL[3]]),a,rand(304,308),rand(1,4));
+  }
+}
+function stand(x,s){
+  const f=local(x,0,s);
+  f.b(K,0,311,83,5);
+  f.b(G[3],0,311,82);f.b(G[1],0,312,79);f.b(G[2],0,313,79);
+  f.b(G[4],0,314,79);
+  f.p(K,57,311,78,309,91,305,102,301,112,289,116,272,120,276,119,300,113,310,105,315,106,319,102,322,84,322,80,317,58,316);
+  f.p(G[2],63,311,84,308,98,304,108,298,115,287,116,281,118,279,118,298,113,306,101,314,83,315,70,314);
+  f.p(G[4],73,311,95,305,105,301,113,291,117,283,115,294,111,301,100,308,86,312);
+  f.l(G[6],75,311,89,308,102,303,109,298,114,290);
+  f.l(G[1],84,313,98,310,113,301,117,293);
+  f.l(G[5],106,307,114,301,117,296);
+  f.l(G[4],83,317,103,315,104,320,84,320);
+  f.b(G[1],84,317,19,3);f.b(G[3],88,318,8,2);f.b(G[6],87,318,2,2);
+  f.p(G[0],109,308,101,313,89,316,80,314,74,311,78,307,84,309,93,312,104,306);
+  f.l(G[4],103,308,97,312,87,311,82,308,78,308,76,310,79,313,83,313,84,311);
+  f.l(G[6],97,311,88,310,83,307,79,307);
+  f.l(G[3],83,315,94,315,100,313);
+  f.p(K,112,286,116,266,119,258,122,275,120,292,117,298,114,295);
+  f.p(G[3],115,284,119,264,120,276,118,290,116,292);
+  f.l(G[6],115,283,117,272,119,267);
+  f.l(G[1],119,273,118,286,116,289);
+  nail(x+s*116,293,G,2);nail(x+s*105,306,G,2);
+  jewel(x+s*106,305,1,G[6]);
+  for(let i=0;i<4;i++){
+    const a=x+s*(39+7*i);
+    jewel(a,313,2,G[1]);pt(a,312,G[5]);
+  }
+}
+function stopper(x){
+  let f=local(x,0);
+  oct(x-22,57,45,19,5,K);
+  oct(x-20,59,41,15,4,G[2]);
+  for(let i=-18;i<19;i++){
+    const n=abs(i);
+    box(x+i,63,1,10,[G[4],G[2],G[2],G[3],G[1]][n%5]);
+  }
+  for(let y of [63,72,77]){
+    const r=y===77?29:y===72?25:22;
+    oct(x-r-1,y-2,r*2+3,6,2,K);
+    oct(x-r,y-1,r*2+1,4,1,G[2]);
+    hz(x-r+1,x+r-1,y-1,G[5]);hz(x-r+3,x-r+12,y-1,IV);
+    hz(x-r+6,x-2,y,G[4]);hz(x+7,x+16,y+1,G[1]);
+    hz(x+10,x+15,y-1,G[6]);pt(x-r+3,y+1,G[6]);
+  }
+  for(let s of [-1,1]){
+    const a=local(x,0,s);
+    a.p(K,12,55,27,57,32,52,30,65,24,74,16,75);
+    a.p(G[2],15,57,26,59,30,55,28,65,23,71,18,70);
+    a.l(G[5],19,59,26,59,29,57,28,62,23,69);
+    a.l(G[4],16,64,23,65,26,62,24,67);
+    nail(x+20*s,68,G,2);
+    a.p(K,22,81,35,78,41,81,35,87,24,84);
+    a.l(G[5],24,81,36,79,39,81,36,84,33,83);
+    a.l(G[3],36,81,32,81,30,83,23,84);
+  }
+  // Clear single outlet.
+  oct(x-10,66,21,14,3,K);
+  oct(x-8,65,17,19,3,GL[3]);box(x-6,66,13,17,K);box(x-5,66,11,17,R[2]);
+  box(x-3,66,7,17,R[4]);vt(x-2,66,83,R[6]);vt(x+4,67,82,R[3]);
+  box(x-8,78,17,5,GL[2]);box(x-7,79,15,3,GL[5]);
+  box(x-4,78,9,5,R[3]);box(x-2,78,6,5,R[5]);vt(x-6,69,77,GL[6]);
+  vt(x+6,68,77,GL[4]);hz(x-7,x-5,79,IV);
+  hz(x-5,x+5,83,R[1]);
+}
+function scales(x,side){
+  const s=side?1:-1;
+  for(let i=1;i<=25;i++){
+    const y=round(FLOOR-i*8.4),d=i===25?94:103;
+    const x0=x+s*d,x1=x0-s*(i%5===0?6:2);
+    hz(x0,x1,y,i%5===0?0xb29cbb:0x695a80);
+    if(i%5===0)tiny(String(i*2),x1-s*7,y-2,0xc3acc4);
+    if(i<25)hz(x-s*104,x-s*(i%5===0?99:103),y,i%5===0?0x9482a8:0x5e5274);
+  }
+}
+function poolPlate(x,amount){
+  frame(x-33,304,67,16,5,G,0x1a1022);
+  for(let s of [-1,1]){
+    const v=x+s*33;
+    jewel(v,311,6,K);jewel(v,311,5,G[3]);jewel(v,310,4,G[5]);jewel(v,311,3,G[1]);pt(v,310,G[6]);
+  }
+  const str=(amount/L).toFixed(1)+' L';
+  number(str,x+5,308,amount?0xffc69f:GL[5]);
+  const u=x-17;
+  poly(R[4],[u,307,u-3,312,u-2,314,u,315,u+2,314,u+3,312]);
+  vt(u-1,310,312,R[6]);pt(u-1,311,IV);
+}
+// Sloping shoulder and the thick lip at the neck of the vessel.
+function chimney(x){
+  for(const s of [-1,1]){
+    const a=local(x,0,s);
+    a.p(K,19,63,33,63,36,68,41,69,58,72,72,73,90,77,100,81,104,84,78,85,24,83);
+    a.p(GL[1],22,65,33,65,35,69,43,71,63,73,75,75,88,78,99,82,102,85,72,83,46,82,25,83);
+    a.p(0x57446a,26,70,31,68,42,71,58,74,79,77,91,79,98,83,76,80,60,80,42,77,32,77);
+    a.p(0x362b4d,30,72,43,73,56,75,66,77,60,78,46,77,36,75);
+    a.l(GL[4],33,67,34,69,41,71,49,72,62,73,78,76,95,80,101,83);
+    a.l(GL[5],39,70,46,71,63,74,74,75);
+    a.l(GL[7],51,72,59,73,64,74);
+    a.l(GL[4],29,72,36,74,52,76);
+    a.l(GL[2],38,75,55,79,74,80,84,82);
+    a.l(GL[5],32,70,36,72,45,73);
+    a.l(GL[3],27,77,42,79,59,82,87,84);
+    a.l(GL[4],50,80,68,82,76,82);
+    a.l(GL[6],49,80,60,81);
+    a.l(GL[5],81,78,93,80,99,83);
+    a.b(GL[7],83,78,4,1);
+    a.b(K,24,62,12,6);a.b(G[2],25,63,10,4);
+    a.b(G[5],25,63,10);a.b(G[4],25,66,10);
+    a.b(G[6],30,63,3,1);a.b(G[1],28,64,6,2);
+    a.b(G[4],31,64,1,2);
+  }
+}
+function glassHints(x,dir){
+  // Broken reflections facing the flames, and a few seed bubbles trapped
+  // inside the glass wall itself.
+  for(const s of [-1,1]){
+    const side=s===dir;
+    for(let j=0;j<24;j++){
+      const v=rand(100,290),a=x+s*rand(94,111),r=pick([1,1,1,2]);
+      const c=v>186?G[5]:GL[4];
+      veil(a,v-r,c,.35);
+      veil(a-s,v,c,.17);
+      veil(a+s,v,K,.44);
+      veil(a,v+r,GL[3],.22);
+      if(r===2)veil(a-s,v-1,c,.49);
+    }
+    for(let j=0;j<61;j++){
+      const a=x+s*(39+j),l=min(55,12+j*.45);
+      for(let k=0;k<l;k++){
+        let v=round(90+(j*.05)+k);
+        const slope=j+k*.33;
+        if(slope>62)continue;
+        const coeff=(1-k/l)*clamp(j/20);
+        const thin=(slope<37&&slope>35)||(slope>48&&slope<52);
+        veil(a,v,0xafa6f9,(thin?.14:slope<34||slope>46?.062:.01)*coeff);
+      }
+    }
+    for(let z=0;z<28;z++){
+      let v=round(106+z*.68),u=round(101-z*.26);
+      for(let k=0;k<12;k++)veil(x+s*(u-k),v,GL[4],(1-z/28)*.10*(1-k/12));
+    }
+    for(let j=0;j<46;j++){
+      const v=round(270+j*.6),u=round(105-j*.47);
+      for(let k=0;k<8;k++)veil(x+s*(u-k),v,0xf7ab79,clamp(j/24)*.14*(1-k/8));
+    }
+    for(let j=0;j<12;j++){
+      const y=rand(121,277),a=x+s*rand(108,114);
+      veil(a,y,GL[5],.37);veil(a,y+1,GL[5],.22);
+    }
+  }
+}
+function catchlight(x,t,side){
+  for(let s of [-1,1]){
+    const u=x+s*115;
+    const outer=(s>0)===!!side,y=outer?200:246;
+    const p=.47+.15*sin(t*5.7+x+s*4)+.13*sin(t*9.4+u);
+    lit(u,y,10,38,0xff983d,p*.57);
+    lit(u-4*s,y+12,7,35,0xe3522a,p*.22);
+    const moment=mod(t+x*.052+s*.43,6.8);
+    if(moment<.82){
+      let v=round(moment*24);
+      const a=x+s*(87+v);
+      const b=round(80+v*.38+v*v*.004);
+      star(a,b,max(1,round(3.6*sin(moment*3.8))),GL[7],GL[5]);
+    }
+  }
+}

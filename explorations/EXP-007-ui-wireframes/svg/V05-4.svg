@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" stroke-linecap="round" stroke-linejoin="round" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" role="img" aria-label="桌面上每个方向都有用途 · 翻书查阅">
+<title>桌面上每个方向都有用途 · 翻书查阅</title>
+<rect x="0" y="0" width="960" height="540" rx="0" fill="#191919" />
+<g id="牌列-远" >
+<path d="M287 -13H378.5L351.75 98H228Z" fill="#343434" stroke="#737373" stroke-width="1.5" />
+<path d="M311.3125 15.05L311.3125 51.65" fill="none" stroke="#989898" stroke-width="2" />
+<path d="M295.7575 42.5l15.555000000000001 19.215 15.555000000000001 -19.215" fill="none" stroke="#989898" stroke-width="2" />
+<path d="M384.5 -13H476L481.5 98H357.75Z" fill="#dedede" stroke="#fafafa" stroke-width="1.5" />
+<path d="M424.9375 18.71l16.47 16.47 -16.47 16.47 -16.47 -16.47Z" fill="#525252" />
+<text x="424.9375" y="66.28999999999999" font-size="19.215" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="#151515" >预告</text>
+<path d="M482 -13H573.5L611.25 98H487.5Z" fill="#343434" stroke="#737373" stroke-width="1.5" />
+<path d="M538.5625 15.05L538.5625 51.65" fill="none" stroke="#989898" stroke-width="2" />
+<path d="M523.0075 42.5l15.555000000000001 19.215 15.555000000000001 -19.215" fill="none" stroke="#989898" stroke-width="2" />
+<path d="M579.5 -13H671L741 98H617.25Z" fill="#343434" stroke="#737373" stroke-width="1.5" />
+<path d="M652.1875 15.05L652.1875 51.65" fill="none" stroke="#989898" stroke-width="2" />
+<path d="M636.6325 42.5l15.555000000000001 19.215 15.555000000000001 -19.215" fill="none" stroke="#989898" stroke-width="2" />
+</g>
+<g id="牌列-中" >
+<path d="M226 106H351.25L299.5 296H123Z" fill="#dedede" stroke="#fafafa" stroke-width="1.5" />
+<path d="M249.9375 168.435l22.544999999999998 22.544999999999998 -22.544999999999998 22.544999999999998 -22.544999999999998 -22.544999999999998Z" fill="#525252" />
+<text x="249.9375" y="233.565" font-size="20" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="#151515" >占位</text>
+<path d="M357.25 106H482.5L482 296H305.5Z" fill="#343434" stroke="#737373" stroke-width="1.5" />
+<path d="M406.8125 178.455l22.544999999999998 22.544999999999998 -22.544999999999998 22.544999999999998 -22.544999999999998 -22.544999999999998Z" fill="#525252" />
+<path d="M488.5 106H613.75L664.5 296H488Z" fill="#dedede" stroke="#fafafa" stroke-width="1.5" />
+<path d="M563.6875 168.435l22.544999999999998 22.544999999999998 -22.544999999999998 22.544999999999998 -22.544999999999998 -22.544999999999998Z" fill="#525252" />
+<text x="563.6875" y="233.565" font-size="20" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="#151515" >占位</text>
+<path d="M619.75 106H745L847 296H670.5Z" fill="#343434" stroke="#737373" stroke-width="1.5" />
+<path d="M720.5625 178.455l22.544999999999998 22.544999999999998 -22.544999999999998 22.544999999999998 -22.544999999999998 -22.544999999999998Z" fill="#525252" />
+</g>
+<g id="牌列-近" >
+<path d="M120 310H300.25L235.75 518H-7Z" fill="#343434" stroke="#737373" stroke-width="1.5" />
+<path d="M162.25 381.555l32.445 32.445 -32.445 32.445 -32.445 -32.445Z" fill="#525252" />
+<path d="M306.25 310H486.5L484.5 518H241.75Z" fill="#dedede" stroke="#fafafa" stroke-width="1.5" />
+<path d="M379.75 367.135l32.445 32.445 -32.445 32.445 -32.445 -32.445Z" fill="#525252" />
+<text x="379.75" y="460.865" font-size="20" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="#151515" >出手牌</text>
+<path d="M492.5 310H672.75L733.25 518H490.5Z" fill="#343434" stroke="#737373" stroke-width="1.5" />
+<path d="M597.25 381.555l32.445 32.445 -32.445 32.445 -32.445 -32.445Z" fill="#525252" />
+<path d="M678.75 310H859L982 518H739.25Z" fill="#343434" stroke="#737373" stroke-width="1.5" />
+<path d="M814.75 381.555l32.445 32.445 -32.445 32.445 -32.445 -32.445Z" fill="#525252" />
+</g>
+<g id="说明书" >
+<rect x="0" y="358" width="960" height="189" rx="3" fill="#525252" stroke="#bdbdbd" stroke-width="1" />
+<rect x="9" y="376" width="942" height="180" rx="8" fill="#dedede" stroke="#fafafa" stroke-width="1" />
+<path d="M228 430l30 30 -30 30 -30 -30Z" fill="#343434" />
+<text x="293" y="427" font-size="23" font-weight="700" text-anchor="start" dominant-baseline="central" fill="#343434" >印记说明</text>
+<rect x="294" y="460" width="512.05" height="6" rx="1" fill="#737373" />
+<rect x="294" y="483" width="420.42" height="6" rx="1" fill="#737373" />
+<rect x="294" y="506" width="474.32" height="6" rx="1" fill="#737373" />
+<text x="479" y="392" font-size="13" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#525252" >附录</text>
+</g>
+</svg>

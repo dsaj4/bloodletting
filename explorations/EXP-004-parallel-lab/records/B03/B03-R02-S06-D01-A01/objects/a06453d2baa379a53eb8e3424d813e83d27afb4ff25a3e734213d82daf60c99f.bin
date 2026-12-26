@@ -1,0 +1,251 @@
+"use strict";
+
+const TICKS_PER_SECOND = 120;
+const FRAME_SECONDS = 1 / TICKS_PER_SECOND;
+const START_BLOOD = 60;
+const HEART_FLOW = 2;
+const ROW_LITRES = 10;
+const BOTTLE_ROWS = 5;
+const MAX_POOL = ROW_LITRES * BOTTLE_ROWS;
+const EPSILON = 1e-7;
+
+const CUP_SPECS = {
+    shield: { key: "shield", column: 2, row: 1, rows: 1, capacity: 4, name: "凝血护盾杯" },
+    blade: { key: "blade", column: 1, row: 3, rows: 1, capacity: 4, name: "分流血刃杯" },
+    quake: { key: "quake", column: 3, row: 3, rows: 1, capacity: 4, name: "震响碎铃杯" },
+    hammer: { key: "hammer", column: 2, row: 1, rows: 2, capacity: 8, name: "重击骨锤" },
+};
+
+function makeCup(key) {
+    return { ...CUP_SPECS[key], liquid: 0, submerged: false, fromBottom: false };
+}
+
+function makeBottle(keys) {
+    return {
+        blood: START_BLOOD,
+        pool: 0,
+        spilled: 0,
+        shield: 0,
+        shieldUntil: 0,
+        cups: keys.map(makeCup),
+    };
+}
+
+function isReady(cup) {
+    return cup.liquid >= cup.capacity - EPSILON;
+}
+
+function addToPool(bottle, volume) {
+    const target = bottle.pool + volume;
+    bottle.pool = Math.min(MAX_POOL, target);
+    bottle.spilled += Math.max(0, target - MAX_POOL);
+}
+
+function updateImmersion(bottle) {
+    for (const cup of bottle.cups) {
+        const rim = (BOTTLE_ROWS - cup.row) * ROW_LITRES;
+        const floor = rim - cup.rows * ROW_LITRES;
+        if (cup.submerged) {
+            cup.submerged = bottle.pool >= floor - EPSILON && bottle.pool > EPSILON;
+        } else {
+            cup.submerged = bottle.pool >= rim - EPSILON;
+        }
+    }
+}
+
+function cupOnRoute(bottle, column, fromRow) {
+    return bottle.cups.find(cup =>
+        cup.column === column && cup.row > fromRow && !cup.submerged
+    );
+}
+
+function collect(cup, volume) {
+    const accepted = Math.min(cup.capacity - cup.liquid, volume);
+    cup.liquid += accepted;
+    if (isReady(cup)) cup.liquid = cup.capacity;
+    return volume - accepted;
+}
+
+function addLiveWater(bottle, column, fromRow, volume) {
+    if (volume <= EPSILON) return;
+    const cup = cupOnRoute(bottle, column, fromRow);
+    if (!cup) {
+        addToPool(bottle, volume);
+        return;
+    }
+    const diverted = collect(cup, volume) / 2;
+    addLiveWater(bottle, column - 1, cup.row, diverted);
+    addLiveWater(bottle, column + 1, cup.row, diverted);
+}
+
+function pumpBottomWater(bottle) {
+    const pumps = bottle.cups.filter(cup => cup.submerged && !isReady(cup));
+    const demands = pumps.map(cup =>
+        Math.min(cup.capacity - cup.liquid, cup.capacity / 3 * FRAME_SECONDS)
+    );
+    const demand = demands.reduce((total, amount) => total + amount, 0);
+    if (demand <= EPSILON) return;
+    const portion = Math.min(1, bottle.pool / demand);
+    for (let i = 0; i < pumps.length; i += 1) {
+        const amount = demands[i] * portion;
+        collect(pumps[i], amount);
+        if (isReady(pumps[i])) pumps[i].fromBottom = true;
+        bottle.pool = Math.max(0, bottle.pool - amount);
+    }
+    updateImmersion(bottle);
+}
+
+class Battle {
+    constructor() {
+        this.player = makeBottle(["shield", "blade", "quake"]);
+        this.enemy = makeBottle(["hammer"]);
+        this.warningUntil = null;
+        this.protectionUntil = 0;
+        this.tick = 0;
+        this.outcome = null;
+        this.cause = null;
+        this.events = [];
+        this.contributions = { shield: 0, blade: 0, quake: 0, stopped: 0 };
+    }
+
+    get seconds() {
+        return this.tick / TICKS_PER_SECOND;
+    }
+
+    get hammer() {
+        return this.enemy.cups[0];
+    }
+
+    get warningSeconds() {
+        return this.warningUntil === null ? 0 : (this.warningUntil - this.tick) / TICKS_PER_SECOND;
+    }
+
+    get protectionSeconds() {
+        return Math.max(0, this.protectionUntil - this.tick) / TICKS_PER_SECOND;
+    }
+
+    get shieldSeconds() {
+        return Math.max(0, this.player.shieldUntil - this.tick) / TICKS_PER_SECOND;
+    }
+
+    note(kind, detail = {}) {
+        this.events.push({ kind, tick: this.tick, ...detail });
+    }
+
+    strike(bottle, amount) {
+        const absorbed = Math.min(bottle.shield, amount);
+        const injury = amount - absorbed;
+        bottle.shield -= absorbed;
+        bottle.blood = Math.max(0, bottle.blood - injury);
+        return { absorbed, injury };
+    }
+
+    checkEnd(cause) {
+        if (this.player.blood <= EPSILON) {
+            this.player.blood = 0;
+            this.outcome = "lost";
+        } else if (this.enemy.blood <= EPSILON) {
+            this.enemy.blood = 0;
+            this.outcome = "won";
+        }
+        if (this.outcome) {
+            this.cause = cause;
+            this.note("end", { outcome: this.outcome });
+        }
+    }
+
+    release(bottle, cup, side) {
+        const drained = cup.liquid;
+        const goesToPool = !cup.submerged && !cup.fromBottom;
+        cup.liquid = 0;
+        cup.fromBottom = false;
+        if (goesToPool) addToPool(bottle, drained);
+        this.note("release", { key: cup.key, side, litres: goesToPool ? drained : 0 });
+    }
+
+    act(key) {
+        if (this.outcome) return false;
+        const cup = this.player.cups.find(item => item.key === key);
+        if (!cup) return false;
+        if (!isReady(cup)) {
+            this.note("empty-click", { key });
+            return false;
+        }
+
+        this.release(this.player, cup, "player");
+        if (key === "shield") {
+            this.player.shield = Math.min(30, this.player.shield + 7);
+            this.player.shieldUntil = this.tick + 3 * TICKS_PER_SECOND;
+            this.note("guard", { amount: this.player.shield });
+        } else {
+            const damage = key === "blade" ? 5 : 2;
+            this.strike(this.enemy, damage);
+            this.contributions[key] += damage;
+            this.note("counter", { key, injury: damage });
+            if (key === "quake") this.shakeHammer();
+        }
+        updateImmersion(this.player);
+        updateImmersion(this.enemy);
+        this.checkEnd("counter");
+        return true;
+    }
+
+    shakeHammer() {
+        if (this.protectionSeconds > 0 || this.hammer.liquid <= EPSILON) {
+            this.note("quake", { litres: 0, interrupted: false });
+            return;
+        }
+        const litres = Math.min(3, this.hammer.liquid);
+        const interrupted = this.warningUntil !== null;
+        this.hammer.liquid -= litres;
+        this.hammer.fromBottom = false;
+        addToPool(this.enemy, litres);
+        this.warningUntil = null;
+        this.protectionUntil = this.tick + 3 * TICKS_PER_SECOND;
+        if (interrupted) this.contributions.stopped += 1;
+        this.note("quake", { litres, interrupted });
+    }
+
+    step() {
+        if (this.outcome) return;
+        this.tick += 1;
+        if (this.tick >= this.player.shieldUntil) this.player.shield = 0;
+        for (const bottle of [this.player, this.enemy]) {
+            const volume = Math.min(bottle.blood, HEART_FLOW * FRAME_SECONDS);
+            bottle.blood -= volume;
+            addLiveWater(bottle, 2, -1, volume);
+            updateImmersion(bottle);
+            pumpBottomWater(bottle);
+        }
+
+        // Both hearts lose this instant of blood before either death is judged.
+        this.checkEnd("drain");
+        if (this.outcome) return;
+        if (this.warningUntil !== null && this.tick >= this.warningUntil) {
+            this.release(this.enemy, this.hammer, "enemy");
+            const result = this.strike(this.player, 14);
+            this.contributions.shield += result.absorbed;
+            this.note("hit", result);
+            this.warningUntil = null;
+            updateImmersion(this.enemy);
+            this.checkEnd("hammer");
+        } else if (this.warningUntil === null && isReady(this.hammer)) {
+            this.warningUntil = this.tick + 1.5 * TICKS_PER_SECOND;
+            this.note("warning");
+        }
+    }
+}
+
+function traceBottle(bottle) {
+    const streams = [];
+    function trace(column, source, fromRow, rate) {
+        const target = cupOnRoute(bottle, column, fromRow);
+        streams.push({ column, source, target, rate });
+        if (target && isReady(target)) {
+            trace(column - 1, target, target.row, rate / 2);
+            trace(column + 1, target, target.row, rate / 2);
+        }
+    }
+    trace(2, null, -1, HEART_FLOW);
+    return streams;
+}

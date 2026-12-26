@@ -1,0 +1,340 @@
+"use strict";
+const Relics=(()=>{
+  const {Mesh,M,TAU,material,clamp,mix,curve}=F,
+    {sin,cos,sqrt,abs,pow,exp,PI}=Math;
+  const {rosette,drop,stud,leaf}=Chapel;
+  const valve=material('0b0716 260825 4e0b22 610d26 8d1324 b72336','wet',1,-.14);
+  const muscle=material('170820 37081e 630e24 99162a d62b33 f33e38 ff644a ff8257 fff5bf','wet');
+  const tendon=material('2a0715 5c1624 9e3233 c2513d ee7b4e f4b570 ffda90','wet',1,.12);
+  const lumen=material('180716 370820 4e081f 3c0818 210716','wet',1,-.2);
+  function bloodVessel(m,p,r,mat,closed=false){
+    m.pipe(p,r,mat,12,4);
+    if(closed)return;
+    let [x,y,z,q=1]=p.at(-1),[x0,y0,z0]=p.at(-2);
+    const a=F.V.norm([x-x0,y-y0,z-z0]);
+    const rim=[[-3,.94,mat],[-1,1.09,mat],[.7,1.12,mat],[1.7,.9,tendon],[1.4,.67,M.artery],[-1,.56,lumen],[-4,.01,lumen]];
+    for(let i=1;i<rim.length;i++){
+      const O=([u,v])=>[x+a[0]*u,y+a[1]*u,z+a[2]*u,v*q];
+      m.pipe([O(rim[i-1]),O(rim[i])],r,rim[i][2],12);
+    }
+  }
+  function heart(){
+    const m=new Mesh();
+    // Venae cavae, ascending aorta, brachiocephalic trunks, pulmonary fork.
+    bloodVessel(m,[[-28,10,-7,1.28],[-39,-17,-7,1],[-38,-39,-9,.86],[-44,-54,-3,.82]],10,M.vein);
+    bloodVessel(m,[[9,8,-10,1.22],[8,-24,-10,1.21],[18,-42,-9,.96],[36,-46,-9,.73],[47,-51,-2,.63]],12,M.atrium);
+    bloodVessel(m,[[-7,3,-7,1.26],[-9,-24,2,1.1],[-14,-39,7,1.07],[-8,-47,8,1],[7,-48,7,1],[18,-41,5,.88],[17,-22,-7,.74]],13.8,M.artery,true);
+    for(let i=0;i<3;i++){
+      let x=-12+i*13,y=-64-5*sin(i*1.44);
+      bloodVessel(m,[[x,-43,6,1.24],[x-1,-53,9,1],[x-3,y+3,13,.77],[x-5,y-1,18,.81]],5.7,M.artery);
+    }
+    bloodVessel(m,[[-13,-15,-6,1.14],[-18,-36,-12,.81],[-32,-41,-12,.66],[-53,-39,-7,.68]],12,M.atrium);
+    bloodVessel(m,[[14,-12,-10,1.03],[27,-29,-8,1],[41,-32,-3,.83],[54,-32,7,.74]],10,M.vein);
+    bloodVessel(m,[[11,0,4,1.13],[-2,-9,14,1.06],[0,-23,17,1],[11,-33,18,.96],[26,-38,20,.83],[37,-42,26,.74]],11.3,M.atrium);
+    m.orb(-31,-10,3,21,22,23,M.atrium,14,10,-.02);
+    m.orb(24,-8,9,20,22,18,M.artery,14,10);
+    // An asymmetrical twisting ventricular wall, tucked into the apical point.
+    const ring=[
+      [-24,3,5,-1,-1],[-20,22,17,-1,-1],[-15,36,23,1,0],
+      [-8,43,26,-1,1],[-1,47,29,-2,1],[7,48,31,-1,2],[16,46,30,2,2],
+      [24,43,29,6,1],[32,39,27,10,0],[40,33,24,14,0],
+      [47,27,20,18,0],[53,21,16,21,0],[58,14,12,24,0],[61,8,6,24,1],[62,2,1,25,1],[62,0,0,25,1]
+    ];
+    const seam=y=>-3+.33*y+sin(y*.07)*3;
+    const skin=(x,y)=>{
+      let i=1;while(i<ring.length-1&&y>ring[i][0])i++;
+      const a=ring[i-1],b=ring[i],t=clamp((y-a[0])/(b[0]-a[0]));
+      const [_,r,d,u,z]=a.map((q,j)=>mix(q,b[j],t));
+      const w=clamp((x-u)/r,-1,1);
+      return z+d*sqrt(1-w*w)+2.8*abs(sin(w*3.2+y*.023))-2*exp(-pow((x-seam(y))/4,2));
+    };
+    const grid=[];
+    for(let i=0;i<ring.length;i++){
+      let [y,r,d,u,z]=ring[i],row=[];
+      for(let j=0;j<28;j++){
+        const a=TAU*j/28,x=u+cos(a)*r;
+        const k=sin(a)>0?skin(x,y):z+sin(a)*d;
+        let wave=.62*sin(2*a+y*.16)+.72*sin(4*a-y*.09);
+        row.push(m.add([x+wave,y,k+wave*.8]));
+      }
+      if(i) {
+        for(let j=0;j<28;j++){
+          const a=(j+.5)*TAU/28,x=u+cos(a)*r;
+          const light=(x<seam(y)?.038:-.03)-.16*exp(-pow((x-seam(y))/5,2))-.08*clamp((-y+4)/15)+.035*sin(j*7+i*2);
+          m.quad(grid[i-1][j],grid[i-1][(j+1)%28],row[(j+1)%28],row[j],x<seam(y)?muscle:M.heart,light);
+        }
+      }
+      grid.push(row);
+    }
+    // Atrial appendages overlap the base of the ventricles.
+    m.orb(-32,-14,13,18,15,14,M.atrium,14,9,-.005,(p,a,i)=>[p[0]-sin(a*2)*1.4,p[1]+sin(a*3)*1.6,p[2]+3*cos(a*2+i*.56)]);
+    m.orb(30,-15,15,16,13,11,M.atrium,14,9,.01,(p,a,i)=>[p[0],p[1]-4*cos(a)+1.9*sin(a*2),p[2]+2.7*cos(a*3+i*.16)]);
+    m.pipe([[-44,-13,12,.1],[-39,-22,20,.9],[-26,-22,27,1],[-22,-16,29,.12]],2.8,M.artery,6,3);
+    function vein(p,r,mat,bias=0,lift=1.6){
+      const q=curve(p,4).map(([x,y,k])=>[x,y,skin(x,y)+lift,k]);
+      m.pipe(q.map(([x,y,z,k])=>[x+.8,y+.9,z-r*.86,k*1.36]),r,valve,5);
+      m.pipe(q,r,mat,6,0,bias-.04);
+    }
+    vein([[-42,4,.38],[-33,-1,.82],[-21,-4,1],[-10,-6,1],[-1,-5,.8],
+      [6,1,.71],[11,9,.65],[10,16,.57],[13,24,.48],[12,33,.37],[17,40,.31],[21,53,.06]],3.15,M.artery,.16,2.8);
+    vein([[1,-4,.86],[13,-2,.85],[24,-5,.7],[32,-3,.52],[44,-2,.18]],2.23,tendon,-.07);
+    vein([[6,1,.93],[2,9,.88],[2,14,.8],[7,23,.68],[7,34,.47],[15,47,.15]],2,M.vein,.03,1.9);
+    vein([[1,12,1],[-9,20,.66],[-10,26,.53],[-7,35,.09]],1.42,M.artery,.1);
+    vein([[-24,-3,1],[-22,4,.88],[-27,13,.5],[-24,24,.15]],1.88,tendon,-.01);
+    vein([[-25,8,.88],[-32,8,.79],[-38,16,.13]],1,M.artery,.19);
+    vein([[10,15,.95],[19,20,.76],[21,26,.51],[30,30,.18]],1.9,tendon,.02);
+    vein([[13,24,.88],[17,32,.77],[25,36,.48],[27,42,.04]],1.25,M.artery,.23);
+    vein([[24,-4,.94],[25,4,.78],[32,10,.57],[43,12,.27]],1.6,M.artery,.11);
+    vein([[7,24,.75],[1,29,.58],[1,36,.09]],1.34,M.vein,.06);
+    vein([[-6,-5,.84],[-3,2,.6],[-8,8,.2]],1.63,M.artery,.17);
+    vein([[-10,18,.77],[-16,17,.53],[-20,20,.11]],1.2,tendon,.01);
+    vein([[19,22,.72],[23,18,.54],[31,20,.18]],1.26,M.artery,.22);
+    vein([[26,4,.83],[32,3,.49],[38,-1,.03]],1.01,tendon,.09);
+    vein([[-27,10,.91],[-19,25,.62],[-9,31,.16]],1.15,M.artery,.14);
+    vein([[11,7,.77],[16,5,.49],[20,9,.04]],1.47,tendon,.18);
+    m.pipe([[-11,-32,23,.12],[-10,-22,27,.9],[0,-26,30,.52],[10,-31,31,.05]],1.5,tendon,6,3);
+    m.pipe([[-32,-15,25,.08],[-30,-12,28,.84],[-24,-11,26,.12]],1.39,tendon,6,3);
+    for(let [x,y,r] of [[-29,3,1],[-32,5,1.54],[-17,3,1.55],[-12,4,.82],[-14,9,1],[21,2,1],[28,26,1.3],[36,11,.64],[-10,30,.8]]){
+      m.gem(x,y,skin(x,y)+2.5,r,r*.67,1.2,tendon,5,.22);
+    }
+    return m.compile();
+  }
+  const H=heart();
+  function heartAt(x,y,t,health,side,harm=0,glow=0){
+    // Two phases of contraction with a small torsion travelling down the wall.
+    let b=(t*.985+.038*side)%1;
+    let p=exp(-pow((b-.16)/.063,2))+.56*exp(-pow((b-.36)/.051,2));
+    const alive=health>0?1:0;
+    let a=sin(TAU*b),size=.884+.078*health+.034*alive,stub=(1-health)*.08;
+    const t0=1-.132*p*alive;
+    F.draw(H,x+harm*8*(side?1:-1),y+2+p*alive*2+harm*3,14,{
+      sx:size,sy:size,sz:size,turn:(side?-.19:.1)+.068*a*alive,roll:.087+.017*a*alive+harm*.14,
+      light:t*2,gain:glow-stub-.26*(1-alive)+.109+.042*p*alive-.091*clamp((.25-health)*4),
+      warp:(_,i,u,X,Y,Z)=>{
+        let v=clamp((Y+49)/96);
+        let u0=1-(1-t0)*(.35+.65*v);
+        u[i]=X*u0-v*2.6*p*alive+1.4;
+        u[i+1]=Y*(.973+.055*v*p*alive) + v*(1-alive)*6;
+        u[i+2]=Z*(2.1-u0);
+      }
+    });
+  }
+  return {heartAt};
+})();
+
+/* The four seals sit on the front face of their own glass chamber. */
+const Seal=(()=>{
+  const {M,Mesh,TAU,material,mix,clamp,curve}=F;
+  const {sin,cos,pow,max,min,exp,PI,abs}=Math;
+  const {leaf,stud,drop,rosette}=Chapel;
+  const outlines={
+    ward: M.pearl,blade:M.scarlet,bell:M.amethyst,mallet:M.scarlet
+  };
+  const enamel=material('070d1b 102336 13445d 237e94 36a2ae 7adddf cefbf6','metal',1,.07);
+  const ore=material('1c1219 46303b 806659 c79867 f1dfad fffacf fffff2','ivory',1,.13);
+  const sharp=material('140e1f 361524 882432 c53840 f67f64 ffd5a4 fffbdd','metal',1,.13);
+  const horn=material('281321 74434a 945c4f c99768 e7c38f f8df9f fff7d3','metal',1,.1);
+  const dull=material('070d1a 131724 202933 2a384a 415568 7e918f','metal');
+  const softGlass=material('12222d 1b4259 427490 8cd4ce deeedd f8ffee','glass',.45);
+  const meniscus=material('381023 6a0218 cb1127 f32738 ff725d ffab84 fff6be','wet',1,.17);
+  const redGlass=material('290e1c 76051e b91129 e42335 ff5a41 ff9b6d ffe9a6','metal',1,.05);
+  const shadow=material('060713 070a14 120a13 1d121c','metal',1,-.02);
+  const coords={
+    ward:[324,311],blade:[240,479],bell:[408,479],mallet:[956,353]
+  };
+  const emissive={ward:[58,224,240],blade:[252,43,33],bell:[185,77,250],mallet:[254,61,13]};
+  function shield(){
+    const m=new Mesh();
+    const crest=(w,h,z,r,col,bias=0)=>{
+      const edge=[[0,-1],[.48,-.79],[.99,-.7],[.92,-.02],[.67,.49],[0,1.06],[-.67,.49],[-.92,-.02],[-.99,-.7],[-.48,-.79]];
+      let outer=edge.map(([x,y])=>m.add([w*x,h*y,z-abs(x)*3]));
+      let inner=edge.map(([x,y])=>m.add([w*x*.82,h*y*.84,z+r-abs(x)*3]));
+      let block=edge.map(([x,y])=>m.add([w*x*.96,h*y*.97,z-abs(x)*3-4]));
+      let peak=m.add([0,0,z+r+3]);
+      m.join(outer,inner,col,bias);
+      m.join(block,outer,col,bias-.15);
+      for(let j=0;j<edge.length;j++)m.tri(inner[j],inner[(j+1)%edge.length],peak,col,bias+.14*(j>5)-.04);
+    };
+    crest(25,27,2,2,M.black);crest(24,26,3,2,M.brass,.1);
+    crest(22.2,24.4,5,2,M.pearl,.025);crest(17.3,18.9,8,2,enamel,.015);
+    for(let s of [-1,1]){
+      m.pipe([[s*2,-19,10,.43],[s*8,-14,10,.86],[s*17,-13,8,.1]],1.7,M.ivory,6);
+      m.pipe([[s*3,16,12,.23],[s*12,6,10,1],[s*16,-7,9,.2]],1.6,M.silver,5);
+      stud(m,s*16,-12,10,2.2,M.ivory);
+    }
+    for(let j=0;j<4;j++)leaf(m,0,-1.25,15,j*PI*.5,j%2?3.2:4.6,j%2?14:18,M.ivory);
+    m.gem(0,-2,18,4,5.4,4,M.gold,6);
+    return m.compile();
+  }
+  function blade(){
+    const m=new Mesh();
+    const body=[[-1,-32],[9,-16],[8,-9],[5,8],[-5,8],[-9,-15]];
+    m.plate(body,1,5,M.black,1);
+    m.facet([[0,-31,3],[8,-15,3],[5,9,3],[0,8,9]],M.bone,.14);
+    m.facet([[0,-31,3],[0,8,9],[-5,8,3],[-7,-14,3]],M.ivory,.29);
+    m.facet([[0,-21,6],[4,-9,6],[0,8,11],[-2,5,11]],redGlass,.16);
+    for(let s of [-1,1]){
+      m.pipe([[s*8,-15,4,.64],[s*6,-5,4,1],[s*4,8,6,.7]],1.33,M.ivory,5,1,.3);
+      m.pipe([[0,9,6,1.4],[s*11,9,4,1],[s*15,6,6,.9],[s*17,1,5,.34]],4,M.brass,7,2);
+      leaf(m,12*s,8,6,.53*s,3.8,13,M.gold);
+    }
+    m.lathe(0,0,4,[[8,6],[13,4],[26,3,M.bronze],[27,5,M.gold],[31,2,M.brass],[33,0]],M.iron,9);
+    for(let i=0;i<3;i++)m.pipe([[-3,13+4*i,4],[0,16+4*i,8],[3,17+4*i,4]],1.5,M.old,5);
+    drop(m,0,8,8,4,6,M.scarlet);
+    return m.compile();
+  }
+  function bell(){
+    const m=new Mesh();
+    m.arc(0,-20,-1,6,7.6,2.8,M.gold,0,TAU,14);
+    m.orb(2,20,1,5,6,5,M.gold,10,6);
+    m.lathe(0,0,0,[[-19,2],[-16.5,9],[-13,12.5],[-10,14.2],[-8,14.6,M.brass],
+      [3,16.2,M.gold],[6,18,M.old],[9,21,M.gold],[10,23.5,M.gold],
+      [14,23.5,M.brass],[15,21,M.gold],[13,18,M.bronze],[13,0,M.black]],M.gold,16);
+    m.lathe(0,0,0,[[-11,14],[-9,15.8],[-7.5,15.3],[4,16.4,M.old],[5.4,18,M.violet],[6,19,M.gold]],M.brass,14);
+    for(let s of [-1,1]){
+      m.pipe([[s*19,-14,1,.07],[s*24,-10,1,1],[s*26,-2,1,.33]],2.2,M.amethyst,5,3,.14);
+      m.pipe([[s*24,-18,-1,.18],[s*29,-13,-1,1],[s*32,-3,-1,.09]],2.2,M.amethyst,5,3,.2);
+    }
+    m.pipe([[2,15,24],[5,9,23],[2,5,21],[6,0,19],[5,-8,17]],1.82,M.black,5);
+    m.pipe([[6,0,21],[11,-1,19],[13,-6,19]],1.24,M.black,5);
+    drop(m,-5,-2,17,4.5,6.5,M.violet);
+    return m.compile();
+  }
+  function skull(m,x,y,z,w=1){
+    const p=(a,b,c)=>[x+w*a,y+w*b,z+w*c];
+    m.orb(...p(0,-3,0),15*w,14*w,9*w,ore,11,7,.06);
+    m.plate([[-11,0],[11,0],[8,13],[-8,13]].map(([a,b])=>p(a,b,0)),z+6*w,6*w,ore,1.5*w);
+    for(let s of [-1,1]){
+      m.orb(...p(6.7*s,-.3,8.6),5.1*w,4.7*w,3.7*w,M.black,10,6);
+      m.pipe([p(0,-3,13),p(s*6,-6,11),p(s*12,-8,7)],2.4*w,ore,7);
+      m.gem(...p(6*s,.3,12),2.6*w,1.6*w,2,M.scarlet,5,.2);
+      m.gem(...p(10*s,5,9),2.8*w,3.6*w,1.9*w,M.ivory,6,.1);
+    }
+    m.facet([p(0,2,11),p(-3,8,11),p(3,8,11)],M.black);
+    for(let i=-2;i<=2;i++)m.rod(p(i*3.4,9,9),p(i*3.4,14-(i%2)*1.2,9),1.45*w,M.bone,5,.15);
+  }
+  function hammer(){
+    const m=new Mesh();
+    m.lathe(0,0,0,[[-29,7],[-10,9,M.gold],[-3,9,M.bronze],[0,6,M.ivory],[47,6,M.bone],[49,8,M.old],
+      [54,9,M.brass],[60,7,M.old],[64,0,M.gold]],M.bone,9);
+    for(let i=0;i<7;i++){
+      const y=4+i*6;
+      m.pipe([[-6,y,0],[-4,y+1,6],[3,y+4,7],[6,y+5,0]],2.34,i%3?M.bronze:M.gold,5,2);
+    }
+    drop(m,0,52,6,5,7,M.red);
+    m.box(0,-26,-2,61,28,27,M.bronze,4);
+    m.box(0,-26,2,68,22,27,M.ivory,3,.08);
+    for(let s of [-1,1]){
+      m.box(s*23,-26,2,6,30,28,M.old,1.3);
+      m.box(s*31.6,-26,2,12,37,31,ore,3,.072);
+      m.box(s*37,-26,2,4,32,29,M.ivory,1.2,.08);
+      m.pipe([[s*5,-34,15,.98],[s*15,-43,10,.99],[s*22,-45,7,.85],[s*21,-51,3,.7],[s*12,-55,3,.07]],4.2,horn,7,4);
+      m.pipe([[s*4,-17,12,.8],[s*13,-7,10,.87],[s*20,-5,6,.24]],3.75,ore,7,3);
+      for(let a=0;a<3;a++)stud(m,s*22,-36+a*10,18,2,M.gold);
+    }
+    skull(m,0,-26,19,1.16);
+    return m.compile();
+  }
+  const icons={ward:shield(),bell:bell(),blade:blade(),mallet:hammer()};
+  function ico(key,x,y,z,s=1,turn=0,roll=0,gain=0,t=0){
+    F.draw(icons[key],x,y,z,{sx:s,sy:s,sz:s,turn,roll,gain,light:t*.9});
+  }
+  function chamber(key,ready,wet){
+    const m=new Mesh(),heavy=key==='mallet',h=heavy?78:37;
+    const r=heavy?40:38;
+    const metal=ready?(heavy?M.gold:M.brass):M.old;
+    const edge=ready?outlines[key]:key==='bell'?M.violet:M.glass;
+    const bright=ready?outlines[key]:M.steel;
+    const dark=heavy?M.bronze:M.iron;
+    const long=heavy?3.7:2.3;
+    // Deep occluded backing sits behind the moving liquid volume.
+    m.lathe(0,0,-8,[[-h+3,.01,.01],[-h+4,r-1,8],[h-13,r-6,10],[h-6,16,7],[h-4,0,0]],dull,12,.1,.51);
+    // Two lips separated by a dark seam, with a prismatic foot.
+    m.lathe(0,0,0,[[-h+4,r-3,23],[-h-2,r,26,edge],[-h,r+3,26,bright],
+      [-h+4,r+2,26,metal],[-h+6,r+.5,26,M.iron],[-h+8,r-1,24,edge]],M.glass,18,0,.58);
+    m.lathe(0,0,0,[[h-13,r-6,21],[h-10,r-4,23,edge],[h-6,r-5,23,metal],
+      [h-3,r-10,21,dark],[h+1,r-16,17,metal],[h+3,r-25,13,bright],[h+4,.01,.01,M.bronze]],M.brass,16,0,.66);
+    // Facets of the moulded glass. Keep the central pane colourless.
+    for(let s of [-1,1]){
+      const pipe=(seq,w,mat,b=0,n=2)=>{
+        let p=seq.map(([x,y,z,u=1])=>[s*x,y,z,u]);
+        m.pipe(p,w,mat,7,n,b);
+      };
+      pipe([[r-2,-h+6,7],[r-3,-h+14,7],[r-5,h-17,6],[r-9,h-7,8]],4.5,M.clear,.08);
+      pipe([[r-1,-h+6,14],[r-3,-h+19,14],[r-6,h-16,13],[r-11,h-7,16]],2,edge,.08);
+      pipe([[r-7,-h+8,21,.6],[r-7,-h+22,22,.99],[r-10,h-14,20,.52]],1.48,softGlass,.22);
+      pipe([[r+2,-h+5,6,1],[r+4,-h+12,9,.89],[r+1,-h+23,8,.64],[r-3,h-14,10,.18]],long,metal);
+      pipe([[r-11,h-5,13,.65],[r-1,h-13,8,1],[r+3,h-24,7,.17]],3.4,metal);
+      // Paired notches in every cup are the mouths of the two spillways.
+      pipe([[r-1,-h+3,2,1.1],[r+7,-h+6,2,.8],[r+14,-h+2,3,.25]],3,metal);
+      stud(m,s*(r-1),-h+5,20,3.9,bright);
+      stud(m,s*(r-6),h-10,17,3,metal);
+      if(heavy){
+        pipe([[r+1,-h+15,-8],[r+11,-h+29,-12],[r+10,14,-12],[r+8,h-23,-12],[r-8,h-4,-8]],4,M.bronze);
+        for(let i=0;i<5;i++){
+          let q=h-42-14*i;
+          leaf(m,(r+4)*s,q,5,s*(.73+i*.06),6,23+i*2,ready?M.scarlet:M.old,.65*s);
+        }
+        for(let i=0;i<3;i++){
+          pipe([[r+11,-h+25+i*41,9,1],[r+4,-h+22+i*41,14,.9],[r-5,-h+23+i*41,17,.51]],3.36,metal);
+        }
+        pipe([[r+5,h-16,8,.75],[r+18,h-33,6,.78],[r+18,h-49,5,.55],[r+11,h-44,5,.12]],3.5,horn);
+        stud(m,(r+4)*s,h-17,15,6,metal);
+        stud(m,(r+4)*s,h-17,18,3,edge);
+      }
+      if(wet)pipe([[r-3,h-14,19],[r,-h+9,21]],2.1,M.scarlet,.2,0);
+    }
+    if(heavy){
+      drop(m,0,h-3,21,7,11,ready?M.gold:M.red);
+      for(let s of [-1,1]){
+        m.pipe([[0,h+3,19],[s*22,h+7,9],[s*41,h-6,7]],3,horn,5,3);
+        leaf(m,s*8,h+1,27,PI-s*.49,5,17,metal);
+      }
+    } else drop(m,0,h-2,21,4,6,edge);
+    return m.compile();
+  }
+  const cases={};
+  for(let key in icons)cases[key]=[0,1,2,3].map(t=>chamber(key,t&1,t&2));
+  function fluid(key,h,v,t){
+    let r=key==='mallet'?40:38;
+    const m=new Mesh(),cap=h*2-13,A=h-8-v*cap,b=h-8;
+    if(v<=0)return null;
+    const r1=r-7+5*v;
+    let rings=[[A+1,0,0],[A-.8,r1-6,18,meniscus],[A-1.4,r1-1,22,meniscus],[A+1,r1+1,24,M.pulse],
+      [mix(A,b,.3),mix(r1,r-6,.27),24,redGlass,-.02],[mix(A,b,.65),mix(r1,r-6,.6),23,M.red,-.04],[b,r-6,21,M.red,-.115],[b+1,.1,.1,M.wine]];
+    m.lathe(0,0,0,rings,redGlass,18,0,.6,(p,a,j)=>{
+      const q=j<4?1:j<5?.46:0;
+      p[1]+=q*(.75*sin(a*4+t*8)+1.1*cos(a*2+t*5)+.76*sin(a*3+t*10));
+      return p;
+    });
+    return m;
+  }
+  function draw(cup,t,o){
+    const {key,full,ratio,wet}=cup,heavy=key==='mallet';
+    const {flash=0,hover=false,pressed=0,deny=0,warn=0,hurt=0,shake=0,lit=false,scale=1}=o;
+    let [x,y]=coords[key];
+    const beat=sin(t*5.7+x*.1),amp=full?1:0;
+    const jitter=full && key==='bell'?sin(t*42)*.86:sin(t*2+x)*.35;
+    const shakeX=shake*(heavy?13:4);
+    const k=scale*(1-pressed*.07+.023*flash+(hover?.033:0));
+    x+=shakeX+deny*3+jitter;y+=pressed*6+sin(t*3+x)*.62-flash*1.3;
+    const h=heavy?78:37;
+    const z=-14;
+    const roll=.018*sin(t*2+x)+.18*shake;
+    const B=full?.013+.033*beat:-.03;
+    const opt={sx:k,sy:k,sz:k,roll,light:t*.63,gain:B+(hover?.1:0)+.15*flash+.09*hurt};
+    // Glass interior, liquid and open case are tested against the same depth.
+    if(full||lit||hover||wet)F.blend(x,y,heavy?145:89,emissive[key],.14+.16*flash+.052*beat+(hover?.12:0)+(heavy?.11:0),z);
+    const fill=fluid(key,h,ratio,t);
+    F.draw(cases[key][Number(full)+Number(wet)*2],x,y,z,opt);
+    if(fill)F.draw(fill,x,y,z,{...opt,light:t*2,gain:opt.gain*.65});
+    const turn=.125*sin(t*1.7 + x*.23)+.17*(key==='mallet'&&warn?sin(t*6):0);
+    let lift=heavy?(-3-14*warn+19*pressed):-.9;
+    let rot=key==='blade'?.38:key==='bell'?.27*sin(t*(full?14:2.2)):heavy?-.145-.167*warn+.49*pressed:0;
+    ico(key,x+roll*2,y+lift,13,k*(heavy?.99:key==='ward'?1.02:.92),turn,roll+rot,
+      B+(hover?.14:0)+.074*flash+(.04*amp),t);
+    if(full)F.blend(x,y-h+2,heavy?64:51,emissive[key],.15+.049*beat);
+    if(key==='mallet'&&warn)F.blend(x,y+12,86,[255,38,10],.079+.062*beat);
+  }
+  return {coords,icons,emissive,ico,draw};
+})();

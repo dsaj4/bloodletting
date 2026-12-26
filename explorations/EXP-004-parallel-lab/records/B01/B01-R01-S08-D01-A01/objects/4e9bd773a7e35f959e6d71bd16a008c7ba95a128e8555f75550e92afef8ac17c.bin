@@ -1,0 +1,73 @@
+#define NOMINMAX
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <mmsystem.h>
+#include <math.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <stdio.h>
+#include <wchar.h>
+#include <string.h>
+#include "battle.h"
+#include "raster.h"
+#include "output.h"
+#include "chamber.h"
+#include "vessels.h"
+#include "water.h"
+#include "liquid.h"
+#include "hud.h"
+#include "effects.h"
+#include "check.h"
+#include "sound.h"
+#include "ornament.h"
+
+void actionPointer(const Replay&,int);
+void frame(const Game& g,float time,int selection,bool details,bool over,const Replay* inputs=nullptr,int tick=0){
+    tm=time;captions=0;
+    room();
+    for(int mid:CX)backBottle(mid);
+    hydraulics(g);
+    for(int i=0;i<4;++i)cup(g,i,selection);
+    capture();
+    for(int k=0;k<2;++k){frontBottle(CX[k]);heart(g,k);}
+    reflectedPanes();rippleDetail(g);foam(g);
+    dial(g);
+    impacts(g);
+    for(int i=0;i<2;++i){hpBar(g,i);scaleMarks(i,g);}
+    labels(g,selection);endSeal(g,selection);
+    benchText(g,selection,details,over);
+    if(inputs)actionPointer(*inputs,tick);
+    composite();
+}
+#include "window.h"
+
+int main(int argc,char** argv){
+    const char* action=argc>1?argv[1]:"";
+    auto option=[&](const char* s){return strcmp(action,s)==0;};
+    if(option("--test"))return selfTest();
+    if(option("--audio")&&argc>=4){
+        int end=ticks(atof(argv[2]));
+        return end>0&&end<=ticks(35)&&score::render(argv[3],end,argc>4?argv[4]:nullptr)?0:1;
+    }
+    outputInit();initRoom();foreground();memcpy(back,pix,sizeof(pix));
+    if(option("--benchmark"))return benchmark();
+    if(option("--movie")&&argc>=3){
+        int end=ticks(atof(argv[2]));
+        return end>0&&end<=ticks(35)?renderMovie(end,argc>3?argv[3]:nullptr):1;
+    }
+    if(option("--frame")&&argc>=4){
+        Replay r;
+        double seconds=atof(argv[2]);
+        if(!r.start(argc>4?argv[4]:nullptr))return 3;
+        if(seconds>=0)r.runTo(ticks(seconds));else r.g.init();
+        int selected=argc>5?atoi(argv[5]):-1;
+        if(selected>3||selected<0)selected=-1;
+        frame(r.g,r.g.elapsed(),selected,selected!=-1,false);
+        FILE* log=fopen("logs/frames.txt","at");
+        if(log){record(log,argv[3],r.g);fclose(log);}
+        return png(argv[3])?0:2;
+    }
+    if(argc==1||option("--probe")||option("--mute")||option("--log"))
+        return interactive(option("--probe"),option("--mute"),option("--log"));
+    return 1;
+}

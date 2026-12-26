@@ -1,0 +1,280 @@
+#pragma once
+using namespace duel;
+static const float FAR_PAST=1000.f;
+struct Motion {
+    float time,drained[4],poured[4],tap[4],ready[4],poolKick[2],hit[2],pulse[4];
+    float shock,bellHit,alert,shieldFlash;
+    int selected,blocked,recent,shakeQty;
+    bool flow,halted,interrupt;
+    float ago(const Game& g,const Event& e)const{return float(g.t-e.tick)/Hz;}
+    void update(const Game& g,float t,int selectedIndex,bool active){
+        time=t;selected=selectedIndex;
+        flow=active&&!g.result;halted=!!g.result;
+        for(int i=0;i<4;i++){
+            drained[i]=poured[i]=tap[i]=ready[i]=FAR_PAST;
+            pulse[i]=g.full(i)?.77f+.23f*sinf(t*(i==3?15.f:6.f)):0;
+        }
+        poolKick[0]=poolKick[1]=shock=bellHit=alert=shieldFlash=FAR_PAST;
+        hit[0]=hit[1]=0;blocked=0;interrupt=false;recent=-1;shakeQty=0;
+        if(g.result){for(int i=0;i<4;i++)pulse[i]=.17f;return;}
+        for(int i=0;i<g.n;i++){
+            auto& e=g.history[i];float s=ago(g,e);int slot=e.which;
+            if(s>4)continue;
+            if(e.kind==GUARD||e.kind==WOUND||e.kind==CRUSH){
+                drained[slot]=s;
+                if(e.extra){poured[slot]=s; poolKick[slot==MAUL]=s;}
+            }
+            switch(e.kind){
+                case TAP:tap[slot]=s;break;
+                case WARN:alert=ready[slot]=s;break;
+                case PRIME:ready[slot]=s;break;
+                case CRUSH:blocked=e.value;hit[0]=expf(-s*4.9f);recent=i;break;
+                case GUARD:shieldFlash=s;recent=i;break;
+                case WOUND:hit[1]=expf(-s*6);recent=i;break;
+                case BREAK_CAST:case SHAKE:shock=s;shakeQty=e.value;poolKick[1]=s;bellHit=s;interrupt=e.kind==BREAK_CAST;recent=i;break;
+                case RESIST:bellHit=s;recent=i;break;
+                default:break;
+            }
+        }
+    }
+    float kick(int cup)const{
+        float v=cup==MAUL?shock:tap[cup];
+        return (cup==MAUL?11:3)*expf(-v*7)*sinf(v*74);
+    }
+} motion;
+static float halfH(int i){return i==MAUL?99.f:47.f;}
+static float heightAt(const Game& g,int cup){
+    float frac=float(g.liquid[cup])/capacity[cup];
+    float h=halfH(cup);
+    return CUPY[cup]+h-9-(2*h-17)*frac;
+}
+static void splash(V p,float t,float width,float energy,int seed,int count,float high,V tint=ruby){
+    if(energy<=.001f)return;
+    for(int i=0;i<count;i++){
+        int s=seed+i*13;
+        float u=fract(t*(1.9f+ran(s)*2.31f)+ran(s+3));
+        float sign=i%2?1:-1;
+        float h=high*(.31f+ran(s+1)*.87f);
+        float q=width*(.35f+ran(s+2)*.72f);
+        V pos=p+V{sign*(q*u+width*.14f),-h*4*u*(1-u),6+ran(s+4)*10};
+        float r=(.8f+ran(s+5)*1.32f)*energy*(1-.38f*u);
+        if(r<.18f)continue;
+        pearl({tint*V{.7f,.17f,.28f},LIQUID,.12f},pos,{r,r*(1+.52f*fabsf(1-2*u)),r},7,5,sign*(.64f-u*.93f));
+        if(i%3==0)flare(pos+Z*2,bone,r*2.25f,r*2.25f,.34f);
+    }
+}
+// A continuous stream narrows as it accelerates. Bright filament and beads
+// move down the same curve; drawing a stream never advances the simulation.
+static void jet(float x,float y,float dest,float radius,int seed,float depth=9,float energy=1){
+    float dist=dest-y,t=motion.time;
+    if(dist<1||energy<.02f)return;
+    auto point=[=](float u){
+        float phase=u*dist*.051f-t*11+seed;
+        return V{x+(1.07f*sinf(phase)+.81f*cosf(u*dist*.11f-t*27+seed))*u,y+u*dist,depth+.44f*sinf(phase)};
+    };
+    auto rad=[=](float u){
+        float r=radius*(1-.41f*sqrtf(u)+.35f*powf(u,18.f))*(1+.117f*sinf(u*dist*.078f-t*18.5f+seed)+.063f*sinf(u*dist*.12f-t*29.5f+seed));
+        return r*energy;
+    };
+    int k=8+int(dist*.19f);
+    sweep({rgb(0xbc0019),STREAM,.08f},point,rad,k,12);
+    sweep({rgb(0xff3b24),LIQUID,.27f},[=](float u){
+        return point(u)+V{-.54f*rad(u),0,.81f*rad(u)};},[=](float u){return .103f*rad(u);},k,5);
+    beam({x,y,depth-13},{x,dest,depth-13},ruby,radius*4.5f,.128f*energy);
+    int n=int(dist*.052f);
+    for(int i=0;i<n;i++){
+        float u=fract(t*(1.23f+ran(i+seed)*.75f)*204.f/dist+ran(i+seed*21));
+        u=u*.36f+.64f*u*u;
+        V p=point(u);float w=rad(u);
+        float f=ran(i+44)*1.6f-.8f;
+        if(i%3==0){
+            float r=w*(.1f+.13f*ran(i+seed+54));
+            if(r>.16f)pearl({rgb(0x9c0c21),LIQUID,.13f},p+X*w*(i%2?-1.41f:1.46f)+Z*2,{r,r*1.84f,r},6,4);
+        }else beam(p+Z*(w+1)+X*w*f,p+Z*(w+1)+X*w*f-Y*(3+u*7),rgb(0xffb597),.6f+w*.18f,.46f*energy);
+    }
+}
+static void forkflow(float sx,float sy,float ex,float land,float radius,int seed,bool running,float cutoff){
+    float phase=motion.time*14+seed;
+    float depth=12;
+    if(running){
+        auto path=[=](float u){
+            return bezier({sx,sy,depth},{(sx+ex)*.5f,sy-12,depth},{ex,sy-19,depth},{ex,sy+36,depth},u)
+                +Y*(1.34f*sinf(u*10-phase)*sinf(u*pi));
+        };
+        sweep({rgb(0xc70a1d),STREAM,.12f},path,[=](float u){return radius*(1.24f-.25f*u+.091f*sinf(u*18-phase));},22,11);
+        sweep({rgb(0xea2521),LIQUID,.32f},[=](float u){return path(u)+Y*(-radius*.6f)+Z*radius*.74f;},
+              [=](float u){return radius*(.12f+.04f*sinf(u*21-phase));},20,5);
+        for(int i=0;i<7;i++){
+            float u=fract(motion.time*2.3f+ran(seed+i));
+            V p=path(u)+Z*(radius+1);
+            flare(p,rgb(0xff8056),radius*1.36f,1.3f,.58f,SOFT,u*u*1.25f*(ex>sx?1:-1));
+        }
+        jet(ex,sy+35,land,radius,seed,depth);
+        splash({ex,land,depth+2},motion.time,radius*4.9f,1.1f,seed,13,radius*3.5f);
+    }else if(cutoff<.28f && land>sy+36.f){
+        float u=sat(cutoff/.28f);
+        for(int i=0;i<12;i++){
+            float v=ran(seed*199+i)+u*.55f+.96f*u*u;
+            if(v>1.f)continue;
+            float r=(.45f+.42f*ran(i+838))*radius*(1-u);
+            V p={ex+u*(ran(i)*20-10),lerp(sy+40,land,v),depth};
+            pearl({rgb(0xb00e19),LIQUID},p,{r,r*(2.8f-1.5f*u),r},8,5);
+        }
+    }
+}
+static float poolY(const Game& g,int side){return BOT-g.pool[side]*M/(10*L);}
+static float wave(const Game& g,int side,float u){
+    float t=motion.time;
+    float f=minf(1,g.pool[side]/(2.f*L));
+    float k=expf(-motion.poolKick[side]*2.7f);
+    float noise=sinf(16*u-t*4.7f)*1.26f+cosf(35*u+t*3)*.89f+.53f*sinf(u*67-t*6.8f);
+    float swell=k*(sin(13*u+t*11)*4.f+cosf(u*20-t*13)*3.68f+cosf(u*4.1f+t*9.7f)*3.5f);
+    return (noise+swell-1.6f*powf(fabsf(2*u-1),10))*f;
+}
+static void reservoir(const Game& g,int side){
+    if(g.pool[side]<=0)return;
+    const float x=side?X1:X0,y=poolY(g,side),t=motion.time;
+    float kick=expf(-motion.poolKick[side]*2.8f);
+    float z=53;
+    auto surf=[&](float u){return V{x+(u-.5f)*515,y+wave(g,side,u)-z*.08f,z};};
+    Vertex prev[3];
+    Mat fog={rgb(0x751026),POOL,kick};
+    for(int i=0;i<=132;i++){
+        float u=float(i)/132;
+        V top=surf(u),bottom={top.x,BOT-z*.08f,z};
+        bottom.x-=copysignf(20,top.x-x)*powf(fabsf(2*u-1),15);
+        Vertex q[]={fog.at(top,Z,u,0),fog.at(mix(top,bottom,.18f),Z,u,.18f),fog.at(bottom,Z,u,1)};
+        for(int j=0;j<2 && i;j++)out->glass.quad(prev[j],q[j],q[j+1],prev[j+1]);
+        for(int j=0;j<3;j++)prev[j]=q[j];
+    }
+    float s=sat(g.pool[side]/float(L));
+    sweep({rgb(0xc5182e),LIQUID,.25f},surf,[=](float u){return s*(1.3f+.39f*cosf(u*31+t*4));},132,8);
+    for(int j=0;j<3;j++)sweep({rgb(0x572032),LIQUID,.029f},
+        [&](float u){return surf(u)+Z*(-14.f-13*j)+Y*(.92f*sinf(u*56+t*3.4f+j));},
+        [=](float){return s*.66f;},90,6);
+    for(int i=0;i<38;i++){
+        float u=ran(i*19+232);
+        V a=surf(u)+Z*3;
+        flare(a,rgb(0xff653a),1+18*ran(i+414),1.3f,s*(.21f+.14f*sinf(t*3+i)),SOFT);
+        if(i%6==1)flare(a,rgb(0xffac69),17,5,s*.21f,STAR);
+    }
+    int count=(int)((BOT-y)*.61f);
+    for(int i=0;i<count;i++){
+        float u=ran(i*97+108);float f=fract(t*(.21f+ran(i+39)*.28f)+ran(i+123));
+        float r=.73f+1.57f*ran(i+4);
+        V p=surf(u);p.y=lerp(BOT-4,p.y+1,f);
+        p.x+=sinf(f*7+i)*2;
+        flare(p+Z*3,rgb(0xff8053),r*1.4f,r*1.6f,.31f*f);
+    }
+}
+static void vial(const Game& g,int i){
+    float frac=float(g.liquid[i])/capacity[i];
+    if(frac<=.0001f)return;
+    float t=motion.time,x=CUPX[i]+motion.kick(i),h=halfH(i),floor=CUPY[i]+h-8;
+    float ymin=heightAt(g,i),w=40.6f;
+    float tilt=i==MAUL?expf(-motion.shock*4.1f)*sinf(motion.shock*26)*13:0;
+    float amplitude=smooth(.0f,.11f,frac)*(g.full(i)?.63f:1.f);
+    auto edge=[&](float u){
+        return ymin+amplitude*(1.53f*sinf(u*9+t*7)+.7f*sinf(u*21-t*14)-2.15f*powf(fabsf(u*2-1),6))+tilt*(u-.5f);
+    };
+    int n=40;
+    Vertex row[2][45];
+    for(int j=0;j<=6;j++){
+        float v=j/6.f;
+        auto cur=row[j&1],last=row[!(j&1)];
+        for(int k=0;k<=n;k++){
+            float u=float(k)/n,z=u*2-1;
+            float y=lerp(edge(u),floor,v);
+            V p={x+z*(w-3*powf(v,6)),y-2,21+10*(1-z*z)-4*powf(v,7)};
+            V normal=norm({z*.79f,v*.61f-.23f,1});
+            V c=mix(rgb(0xf40024),rgb(0x57041c),v*.79f+z*z*.14f);
+            cur[k]=Mat(c,LIQUID,motion.pulse[i]*.16f).at(p,normal,u,v);
+            if(k&&j)out->solid.quad(cur[k-1],cur[k],last[k],last[k-1]);
+        }
+    }
+    for(int k=0;k<n;k++){
+        float u=k/float(n),v=(k+1)/float(n);
+        auto a=[&](float f,float depth){return V{x+(2*f-1)*w,edge(f)-2,depth};};
+        slab({rgb(0xfd2831),LIQUID,.25f},a(u,-17),a(v,-17),a(v,22),a(u,22));
+    }
+    sweep({rgb(0xff7870),LIQUID,.35f},[=](float u){return V{x+(u*2-1)*w,edge(u)-2,21+40*u*(1-u)};},
+          [=](float u){return .87f+.35f*sinf(u*17-t*9);},40,6);
+    for(int j=0;j<21;j++){
+        float f=fract(ran(j+i*83)+t*(.24f+.47f*ran(121+j)));
+        float u=ran(52+j+i*13)*.89f+.055f;
+        float y=lerp(floor,ymin,f);
+        flare({x+2*(u-.5f)*w+sinf(j*47+f*8),y-2,34},rgb(0xff936c),2,2,.43f*f);
+    }
+    flare({x,ymin-2,37},rgb(0xff2109),62,18,.38f);
+}
+
+static void ejection(V start,float age,float land,float width,int seed,bool disrupt=false){
+    if(age<0 || age>.74f)return;
+    float t=age/.74f;
+    int n=disrupt?48:36;
+    if(!disrupt && land>start.y+28 && age<.48f){
+        float front=smooth(0,.26f,age),tail=smooth(.14f,.47f,age);
+        for(int i=-1;i<=1;i++){
+            float dx=width*.32f*i;
+            auto path=[&](float u){
+                float a=lerp(tail,front,u)*((i==0?1.f:i<0?.86f:.73f)+tail*(i==0?0.f:i<0?.14f:.27f));
+                V p=mix(start,{start.x+dx,land-3,49},a*a);
+                p.x+=sinf(a*pi)*dx*(.19f+.24f*i)+1.42f*sinf((17+3*i)*u+seed+age*31);
+                return p;
+            };
+            auto r=[&](float u){
+                return (.41f+7.71f*powf(maxf(.01f,sinf(pi*u)),.53f))*(i?.41f:1.f)*(1-.65f*tail);
+            };
+            if(front>tail+.02f)sweep({rgb(0xc8182b),STREAM,.09f},path,r,24,9);
+        }
+    }
+    for(int k=0;k<n;k++){
+        int h=k*123+seed;
+        float u=(age-ran(h)*.21f)/(.25f+.16f*ran(h+1));
+        if(u<0)continue;
+        float sign=k%2?-1:1;
+        float side=ran(h+2)*width*sign;
+        float targetX=start.x+side;
+        if(u>1){
+            if(u>1.56f)continue;
+            float a=(u-1)/.56f;
+            float r=2*(1-a);
+            pearl({rgb(0xdd1024),LIQUID},{targetX+side*.6f*a,land-46*a*(1-a),61},{r,1.4f*r,r},6,4);
+            continue;
+        }
+        V p=mix(start,{targetX,land-4,59},u*u);
+        p.x+=side*(.55f+u*.31f)*(1-u);
+        if(disrupt){p.x+=sign*62*sinf(pi*u);p.y-=57*4*u*(1-u);}
+        float r=(2.31f+3.11f*ran(h+7))*(1-u*.47f);
+        pearl({rgb(0xc00420),LIQUID,.19f},p,{r,r*(1.47f+2.3f*u),r},7,5,-side*.0014f);
+        if(k%3==0)flare(p+Z*5,ruby,r*4,r*4,.31f);
+    }
+}
+static void hydraulics(const Game& g){
+    for(int i=0;i<2;i++)reservoir(g,i);
+    for(int i=0;i<4;i++)vial(g,i);
+    if(!motion.flow)return;
+    for(int side=0;side<2;side++){
+        int c=side?MAUL:AEGIS;
+        float land=g.under[c]?poolY(g,side):heightAt(g,c);
+        float x=side?X1:X0;
+        jet(x,211,land,10.8f,side+235,6);
+        splash({x,land,8},motion.time,35,1.4f,side*91+43,20,31);
+        flare({x,213,18},rgb(0xff4933),38,29,.31f);
+        for(int j=0;j<2;j++){
+            int k=j?CHIME:EDGE;
+            float end=side||g.under[k]?poolY(g,side):heightAt(g,k);
+            float age=side?minf(motion.drained[c],motion.shock):motion.drained[c];
+            forkflow(x+(j?39:-39),TOP+M+5,x+(j?M:-M),end,6.8f,40*side+7*j+21,g.full(c)&&!g.under[c],age);
+        }
+    }
+    for(int i=1;i<=2;i++){
+        for(int j=0;j<=1;j++){
+            float s=j?1:-1;
+            forkflow(CUPX[i]+38*s,TOP+3*M+7,CUPX[i]+M*s,poolY(g,0),3.95f,31*i+9*j,
+                     g.full(0)&&!g.under[0]&&g.full(i)&&!g.under[i],minf(motion.drained[0],motion.drained[i]));
+        }
+    }
+    for(int i=0;i<=3;i++)ejection({CUPX[i],CUPY[i]+halfH(i)-10,31},motion.poured[i],poolY(g,i==MAUL),i==MAUL?71:38,i*39);
+    ejection({X1,CUPY[3]-76,36},motion.shock,poolY(g,1),98,312,true);
+}

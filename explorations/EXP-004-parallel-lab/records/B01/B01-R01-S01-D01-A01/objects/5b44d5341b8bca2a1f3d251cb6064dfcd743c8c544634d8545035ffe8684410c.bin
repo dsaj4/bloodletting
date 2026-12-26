@@ -1,0 +1,136 @@
+#pragma once
+#include "reliquary.hpp"
+namespace stage {
+constexpr float cy[4]={398,598,598,448},cx[4]={px,px-100,px+100,ex};
+inline float heightOf(int id){return id==hammer?100.f:50.f;}
+inline float surface(const Battle& g,int side){return base-10*g.pool[side]/float(L);}
+inline void bead(P p,float size,float fall){
+    sphere(p,{size,size*fall,size},0xe21531,ruby,1,0,9,4);
+    dot(p+P(-size*.35f,-size*.62f,size),1.9f,0xff9966);
+}
+inline void splash(P p,float r,float t,int seed,float intensity){
+    if(intensity<=0)return;
+    for(int i=0;i<17;i++){
+        float phase=t*(1.8f+noise(i*7)*2.1f)+noise(i+seed);
+        float f=phase-floorf(phase), u=(i%2?1:-1)*(5+r*noise(i*13+seed));
+        P at=p+P((u*f+u*.19f)*intensity,-4*f*(1-f)*(4+noise(i*5)*r*.56f)*intensity,5+noise(i)*6);
+        float s=(1.3f+noise(i*69)*1.5f)*(1.15f-f*.8f);
+        if(i%2==0)bead(at,s,1.2f);else dot(at,s*1.55f,i%3?0xec2a37:0xff8364);
+    }
+}
+inline float pulse(float x,float t);
+inline void jet(P a,P b,P c,P d,float w,float t,int seed,bool impact=true){
+    auto path=[&](float f){
+        P p=bez(a,b,c,d,f);
+        float wave=(.85f*sinf(f*28+seed-t*11)+.49f*sinf(f*18-t*5))*sinf(f*PI);
+        p.x+=wave;p.z+=sinf(f*19+t*5)*.88f;return p;
+    };
+    auto radius=[&](float f){
+        float hot=powf(.5f+.5f*cosf(f*33-t*20),6.f);
+        return w*(1-.33f*f+.16f*hot+.39f*sq(f)*sq(f)+.16f*pulse(f,t));
+    };
+    tube(path,radius,0xeb1029,ruby,46,12);
+    P prev;
+    for(int i=0;i<=41;i++){
+        float f=i/41.f; P p=path(f)+P(-radius(f)*.42f,0,radius(f)+1);
+        if(i&&sinf(f*33-t*24)<.18f)line(prev,p,1.8f,0xff9a73,.83f);
+        prev=p;
+    }
+    for(int i=0;i<9;i++){
+        float f=fmodf(t*(.69f+.4f*noise(i))+noise(i+seed),1.f);
+        float d=i%2?1:-1;
+        P p=path(f)+P(d*(radius(f)+noise(i*41)*3.9f),0,radius(f)*.7f);
+        if(f>.20f&&f<.96f)line(p,p+P(0,3+noise(17*i)*10),1.9f,i%3?0xfb3143:0x861127,.78f);
+    }
+    if(impact){
+        glow(d+Z*15,w*5,w*3,0xff2537,.47f);
+        splash(d+Z*17,20,t,seed,.9f);
+    }
+}
+inline void vertical(float x,float y0,float y1,float w,float t,int seed,float z){
+    if(y1<=y0)return;
+    jet({x,y0,z},{x+1,lerp(y0,y1,.33f),z},{x-1,lerp(y0,y1,.60f),z},{x,y1,z},w,t,seed);
+}
+inline void spill(float x,float y,float d,float target,float w,float t,int seed,float z){
+    if(target<=y+4)return;
+    P a={x+32*d,y,z},b={x+56*d,y-19,z},c={x+100*d,y-6,z},e={x+100*d,min(y+62,target),z};
+    jet(a,b,c,e,w,t,seed,false);
+    if(target>e.y)vertical(e.x,e.y-3,target,w*.84f,t,seed+14,z);
+}
+inline float pulse(float x,float t){return .5f+.5f*cosf(x*11-t*10);}
+inline void routes(const Battle& g,float t){
+    float left=surface(g,0),right=surface(g,1);
+    for(int side=0;side<2;side++){
+        float x=side?ex:px,level=side?right:left;
+        int i=side?hammer:shield;
+        float rim=348;
+        if(g.hp[side]>0){
+            vertical(x,235,min(rim+6,level),9.8f+beat(t)*1.2f,t,side+2,-5);
+            if(g.split(i)){
+                for(float d:{-1.f,1.f})
+                    spill(x,rim+6,d,min(level,side?base:554),7.1f,t,int(10+side*23+d*3),-15);
+            }
+        }
+    }
+    for(int i:{blade,bell})if(g.split(shield)&&g.split(i)&&g.hp[0]>0){
+        for(float d:{-1.f,1.f}){
+            float xx=cx[i]; if((i==blade&&d>0)||(i==bell&&d<0))xx-=d*4;
+            spill(xx,554,d,left,4.35f,t,int(i*13+d*5),-12);
+        }
+    }
+}
+inline void wavePool(float x,float level,float t,float elapsed,float power){
+    if(level>=base)return;
+    float depth=base-level;
+    auto f=[&](float u){
+        float ripple=2.1f*sinf(u*.053f+t*5.4f)+1.3f*sinf(u*.094f-t*3.3f)+.82f*cosf(u*.24f-t*4);
+        float surge=power*expf(-elapsed*2.9f)*(13*sinf(fabsf(u)*.055f-elapsed*19)+6*sinf(u*.11f+elapsed*15));
+        return level-std::min(depth*.48f,ripple+surge+7*powf(fabsf(u)/250,18));
+    };
+    for(int j=0;j<125;j++){
+        float u=-250+j*4,v=u+4;float y=f(u),b=f(v);
+        Vertex a=vertex({x+u,y,-95},{0,-.61f,.76f},Color(0x7c1229,.84f),shade);
+        Vertex aa=vertex({x+v,b,-95},{0,-.61f,.76f},Color(0x7c1229,.84f),shade);
+        Vertex bb=vertex({x+v,base,-95},Z,Color(0x330e24,.80f),shade);
+        Vertex cc=vertex({x+u,base,-95},Z,Color(0x330e24,.80f),shade);
+        quad(a,aa,bb,cc);
+        P edge={x+u,y,-77},end={x+v,b,-77};
+        line(edge,end,5.8f,0x9c1f39,.76f);
+        line(edge+Z,end+Z,2.4f,0xe63b4b,.92f);
+        if(sinf(.19f*u+t*3)>.2f)line(edge+Z*2,end+Z*2,1.9f,0xff8d79,.9f);
+        if(noise(j)>.57f)line(edge+P{0,4,4},end+P{0,6,4},1.3f,0xad2b3c,.68f);
+        if(j%3==0)line(edge+P{0,6,3},edge+P{0,min(depth,4+noise(19*j)*34),4},1.6f,0xe23949,.27f);
+    }
+    for(int i=0;i<147;i++){
+        float u=(noise(i*71)-.5f)*462;
+        float y=lerp(f(u)+4,base-3,noise(13+i));
+        if(y>base-3||depth<5)continue;
+        line({x+u-6,y,-83},{x+u+noise(i)*17,y,-83},1.35f,i%5?0x751223:0xc83441,.17f+.25f*noise(i*19));
+    }
+    for(int i=0;i<22&&depth>16;i++){
+        float u=(noise(i+14)-.5f)*469;
+        float y=base-(depth-7)*fmodf(noise(i)+t*(.07f+noise(i*12)*.1f),1.f);
+        float r=1.7f+noise(i+17)*3.4f;
+        ring({x+u,y,-78},r,r*.86f,1.2f,0xbe4b5c,.46f,-PI,.8f,10);
+    }
+}
+inline void pool(const Battle& g,float t){
+    float lhs=min({g.age(g.c[0].last),g.age(g.c[1].last),g.age(g.c[2].last)});
+    float rhs=min(g.age(g.c[3].last),g.age(g.stagger));
+    wavePool(px,surface(g,0),t,lhs,.87f);
+    wavePool(ex,surface(g,1),t,rhs,1.4f);
+}
+inline void discharge(P a,float end,float t,bool siphon=false){
+    if(t<0||t>.69f||end<a.y)return;
+    for(int i=0;i<60;i++){
+        float s=sat((t-noise(i)*.17f)*2.74f);
+        if(s<=0||s>=1)continue;
+        float x=(noise(i*14)-.5f)*72*(1+s*.5f);
+        float v=s*s*.6f+s*.4f,h=siphon?1-v:v;
+        P p={a.x+x,lerp(a.y,end,h),90};
+        if(i%3)line(p,p+P{x*.035f,12+14*s},2.4f+noise(i)*4,0xdd1d37,.77f);
+        else bead(p,3.7f+noise(i)*3,1.6f);
+    }
+    if(t>.18f)splash({a.x,end,110},56,t,58,sat((.67f-t)*3));
+}
+}

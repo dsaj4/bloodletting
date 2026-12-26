@@ -1,0 +1,249 @@
+'use strict';
+const fillY=b=>baseY-190*clamp(b.pool/(50*U));
+function wave(s,x,t){
+  const p=s?min(age('open',3),age('spill',3)):min(age('open',0),age('open',1),age('open',2));
+  const q=clamp(1-p/1.45)**2;
+  return .58*sin(x*.153+t*5.2)+.43*cos(x*.073-t*3.4)+.28*sin(x*.421-t*9)
+       +q*(3.4*sin(abs(x)*.099-p*22)+1.7*cos(x*.26+p*31));
+}
+function surface(x,s,yy) {
+  const depth=baseY-yy;
+  if(depth<.02)return;
+  const y=round(yy);
+  const sp=s?min(age('open',3),age('spill',3)):min(age('open',0),age('open',1),age('open',2));
+  const kick=clamp(1-sp*1.8);
+  const grad=ctx.createLinearGradient(0,y-1,0,baseY+1);
+  grad.addColorStop(0,'#a32330d5');
+  grad.addColorStop(.17,'#761526bd');
+  grad.addColorStop(.7,'#591326b3');
+  grad.addColorStop(1,'#330d1bc7');
+  for(let i=-95;i<95;i++){
+    const v=min(baseY-1,round(yy+wave(s,i,now)*clamp(depth/3)));
+    const u=x+i;
+    rect(u,v,1,baseY+1-v,grad);
+    const sparkle=sin(i*.24+now*3)+sin(i*.51+now*-7);
+    dot(u,v,sparkle>1.25?'#ffc087':sparkle>.5?'#ff765e':'#ce3643');
+    if(v+1<baseY)dot(u,v+1,'#f32438ac');
+    if(v+2<baseY&&sparkle>1)dot(u,v+2,'#fd5141ab');
+    if(depth>8&&i%4===1&&sin(now*4+i*.5)>.3)rect(u,v+4,2,1,'#f05b5244');
+    if(depth>14&&sin(now*2.1+i*.19)>.1)dot(u,v+6+round(sin(i*.29-now*2)),'#ff796021');
+    if(depth>9) {
+      const level=round(2+3*(1+cos(i*.17+now*2))*abs(sin(i*.22-now)));
+      rect(u,baseY-level,1,level,'#e61a2114');
+    }
+  }
+  bloom(x,y,112,11,'#dd1025',.085+.17*kick);
+  for(let i=0;i<min(180,depth*2.5);i++) {
+    const f=fract(hash(i+18)-now*(.07+hash(11*i)*.1));
+    const u=x-89+hash(i*17)*178+sin(now*5+i)*1.3,v=yy+3+f*(depth-3);
+    if(v>baseY-2)continue;
+    if(i%7===1&&depth>7){
+      loop(u,v,1,'#bd2c3755');
+      dot(u,v-1,'#ea6b516a');
+    }else dot(u,v,i%2?'#c03a3a47':'#46122589');
+  }
+  for(const k of [-1,1]){
+    for(let i=0;i<min(9,depth);i++)rect(x+k*(91-i*.6),baseY-i,1,1,'#ff755c');
+    ln(x+k*94,y,x+k*89,y,'#ffd18c');
+  }
+}
+function beads(x,y,w,rate,seed,amp=1) {
+  // Each drop follows its own ballistic arc, clipped to the impact surface.
+  for(let j=0;j<rate;j++){
+    const f=hash(j+seed),k=hash(seed+j*31);
+    const u=fract(now*(1.8+f*1.3)+k);
+    const v=4*u*(1-u),sg=j%2?1:-1;
+    const d=sg*(w*.66+(4+f*11)*u*amp);
+    const h=(2.1+hash(j*21+seed)*7)*amp*v;
+    const a=round(x+d),b=round(y-h);
+    if(j%4===0){
+      dot(a,b,'#d91225',2);
+      dot(a,b,'#ff7650');
+    }else dot(a,b,j%3?'#ff3331':'#ffb477');
+    if(u<.23&&j%2===0)ln(a,b,x+sg*w,y,'#c51928');
+  }
+  const a=2+round((2+sin(now*31))*amp);
+  rect(x-w-a,y,2*(w+a)+1,1,'#ff322c');
+  rect(x-a,y,2*a+1,1,'#ff9661');
+  for(const k of [-1,1]){
+    const n=round(1+(sin(now*22+k)+1)*1.3*amp);
+    ln(x+k*w,y,x+k*(w+2),y-n,'#eb1427');
+    dot(x+k*(w+2),y-n,'#ffbd83');
+  }
+}
+function jet(x,y,end,volume,seed,sg=0,edge=0){
+  const height=round(end-y);
+  if(height<=0)return;
+  const f=volume===2?3:volume===1?2:1;
+  const k=seed*.423;
+  const bend=sg?min(height,12):0;
+  if(sg){
+    // A broad sheet rolls over the lip and pulls into a filament.
+    const dx=abs(x-edge);
+    for(let i=0;i<=dx;i++){
+      const t=i/dx,u=edge+sg*i;
+      const rise=1.6*sin(t*PI);
+      const h=bend*(1-sqrt(1-t*t))-rise;
+      const next=t<1?(bend*(1-sqrt(max(0,1-((i+1)/dx)**2)))-rise):h;
+      const z=y+round(h),d=max(0,round(next-h));
+      rect(u,z-f,1,2*f+d+1,'#921023');
+      rect(u,z-f+1,1,2*f+d-1,'#fa1b28');
+      dot(u,z-f+1,sin(i*.64-now*12+k)>.22?'#ff9d64':'#ff443b');
+      if(i%5===2)dot(u,z+f,'#df0f1e');
+    }
+    const pos=fract(now*2.33+k);
+    dot(edge+sg*(dx*pos),y-2-3.8*sin(pos*PI),'#ff664b');
+    bloom(edge+sg*11,y+2,18,9,'#e60c22',.17);
+  }
+  if(sg&&height<=bend)return;
+  const v0=sg?85:128,g=560;
+  const lastRow=height-bend;
+  let last=x;
+  for(let j=0;j<=lastRow;j++){
+    // Invert y=v0*t+gt²/2 so the bright patches stretch during the fall.
+    const t=now-(sqrt(v0*v0+2*g*j)-v0)/g,phi=t*18+k;
+    const neck=sin(phi*1.24)+.56*sin(phi*2.67+k);
+    const wind=.48*sin(phi*.75)+.31*sin(phi*1.54+k);
+    const center=round(x+wind*clamp(j/12));
+    const yy=y+bend+j;
+    const foot=lastRow-j<2?2:lastRow-j<5?1:0;
+    const w=max(1,f+floor(.5+.53*neck)+(j<4&&f>1?1:0))+foot;
+    const left=center-w-(cos(phi)>0&&w>1?1:0),right=center+w;
+    const shine=cos(phi*1.82+k)+.45*sin(phi*3.36);
+    rect(left,yy,right-left+1,1,'#86091a');
+    rect(left+1,yy,right-left-1,1,'#de0d20');
+    rect(left+1,yy,max(1,w),1,neck>.14?'#ff2d2b':'#fc1829');
+    if(shine>-.61)dot(left+1,yy,shine>1.24?'#fff0ae':shine>.41?'#ffab63':'#ff5945');
+    if(w>=3)dot(right-1,yy,sin(phi*2.3)<0?'#a3091b':'#ef2031');
+    if(w>=2&&cos(phi*2.89)>.9)dot(center+1,yy,'#ff7351');
+    if(abs(last-center)>1)dot(last,yy,'#f5262b');
+    last=center;
+  }
+  bloom(x,(end+y)/2,6+f*2,height*.72,'#d10c21',.17);
+  for(let i=0;i<max(2,height/13);i++){
+    const u=fract(seed*.32+i*.261+now*(1.4+.56*hash(i+seed)));
+    const yy=y+bend+u*(.65+.35*u)*lastRow;
+    if(yy<y+bend+3||yy>end-4)continue;
+    const xx=x+(i%2?-1:1)*(f+1.5+round(hash(seed+i)*4*sin(u*PI)));
+    const len=i%2?1:3;
+    rect(xx,yy,1,len,i%2?'#b51328':'#ed2b33');
+    if(i%3===2){
+      rect(xx-1,yy+len-1,2,2,'#d01724');
+      dot(xx-1,yy+len-1,'#ff7354');
+    }else dot(xx,yy,'#ff664b');
+  }
+  beads(x,end,f,6+f,seed,.92);
+}
+function phantom(x,y,end,sg=0,edge=0) {
+  for(let j=0;j<end-y;j++){
+    if((j-floor(now*15)+128)%8>3)continue;
+    const u=j/16;
+    const z=sg&&u<1?mix(edge,x,sqrt(u*(2-u))):x;
+    dot(z,y+j,sg?'#94514b':'#bc6554');
+  }
+  for(let i=1;i<=3;i++){
+    dot(x-i,end-5-i,'#c96a4c');
+    dot(x+i,end-5-i,'#c96a4c');
+  }
+}
+function plumbing(side,x,yy) {
+  const start=topY-1,id=side?3:0,c=sim.cups[id];
+  const draw=mode==='wait'?(x,y,e,v,n,s,a)=>phantom(x,y,e,s,a):jet;
+  if(mode==='end')return;
+  draw(x,start,c.wet?yy:lipY[id]+3,2,11+side);
+  if(mode==='wait'||Fluid.split(c)){
+    const join=!side&&mode==='live'&&Fluid.split(sim.cups[1])&&Fluid.split(sim.cups[2]);
+    for(const sg of [-1,1]){
+      const k=sg<0?1:2,cup=sim.cups[k],u=x+sg*CELL;
+      const z=side||cup.wet?yy:lipY[k]+3;
+      draw(u,lipY[id]+3,z,1,15+sg+side*7,sg,x+sg*14);
+      if(!side&&!cup.wet&&(mode==='wait'||Fluid.split(cup))){
+        for(const q of [-1,1]){
+          const bottom=join&&q===-sg?lipY[k]+15:yy;
+          draw(u+q*CELL,lipY[k]+3,bottom,.5,21+sg*3+q,q,u+q*14);
+        }
+      }
+    }
+    if(join)draw(x,lipY[1]+15,yy,1,28);
+  }
+}
+function charge(id,x,top,c,draining) {
+  if(!c.blood||draining>=0&&draining<.042)return;
+  const level=c.blood/c.cap,h=c.height*38-11;
+  const full=Fluid.full(c),wet=c.wet;
+  const bottom=top+6+h;
+  const y=bottom-level*h;
+  const flow=mode==='live'&&!full&&(wet||id===0||id===3||Fluid.split(sim.cups[0]));
+  const fall=id===3?clamp(1-age('spill',3)*1.7):0;
+  const z=wet?'#ffd362':'#ff8051';
+  for(let i=-13;i<=13;i++){
+    const slosh=flow?.74*sin(i*.54-now*18)+.27*sin(i*1.6-now*27):.45*sin(i*.31+now*5);
+    const v=min(bottom-1,max(top+6,round(y+slosh+fall*i*.44*cos(now*29))));
+    const d=bottom-v;
+    const col=abs(i)>10?'#8a0b22':abs(i)>7?'#b30823':i<0?'#f21729':'#ec1526';
+    rect(x+i,v,1,d+1,col);
+    if(d>6)rect(x+i,bottom-round(d*.42),1,round(d*.42)+1,'#54031666');
+    if(d>3)rect(x+i,bottom-1,1,2,'#54111a77');
+    if(!full){
+      dot(x+i,v,cos(i*.64+now*5)>.35?'#fff3b8':z);
+      if(d>=2)dot(x+i,v+1,wet?'#ff9b33':'#ff3639');
+    }
+    if(d>6&&i===-10)rect(x+i,v+3,1,d-5,'#ff625582');
+    if(d>4&&abs(i)%7===0)dot(x+i,bottom-round(fract(now*.6+i*.34)*(d-4))-1,'#ffc77a7e');
+  }
+  if(full) {
+    rect(x-12,top+5,25,2,'#fc1e2c');
+    rect(x-11,top+5,23,1,'#ffa058');
+  }
+  if(flow&&!wet){
+    const towards=min(ceil(y),bottom-1);
+    if(towards>top+7){
+      for(let j=top+7;j<towards;j++){
+        const e=round(sin(j*.52-now*17)*.4);
+        rect(x-2+e,j,4,1,'#a40920d5');
+        rect(x-1+e,j,2,1,'#f3232dc9');
+      }
+      beads(x,y,1,3,id+34,.45);
+    }
+  }
+}
+function drains(side){
+  const end=fillY(side?sim.foe:sim.hero);
+  for(const f of events){
+    if((f.id===3)!==!!side)continue;
+    const tick=now-f.at;
+    if(tick>.78)continue;
+    const spill=f.kind==='spill';
+    if(f.kind!=='open'&&!spill)continue;
+    const id=f.id,x=X[id];
+    if(f.consumed){
+      const q=clamp(tick*3.6);
+      alpha(1-q,()=>loop(x,Y[id],(1-q)*27+2,'#ffce69',1,-.25,2));
+      continue;
+    }
+    const start=lipY[id]+sim.cups[id].height*38-2;
+    if(!spill){
+      const head=clamp(tick*5),tail=clamp((tick-.14)*4.6);
+      if(head>tail){
+        const y1=mix(start,end,tail),y2=mix(start,end,head);
+        if(y2>y1+1){
+          rect(x-4,y1,9,y2-y1,'#940818');
+          rect(x-2,y1,5,y2-y1,'#fa1b2e');
+          rect(x-2,y1+1,1,(y2-y1)*.75,'#ff9261');
+        }
+      }
+    }
+    for(let i=0;i<27;i++){
+      const seed=hash(i*37),u=clamp((tick-seed*.10)*2.14);
+      const base=spill?lipY[id]+12:start;
+      const off=spill?((i%2?1:-1)*(11+seed*14+u*30)):0;
+      const xx=x+off+(hash(i*7)-.5)*u*(spill?44:25);
+      const yy=mix(base,end,u*u)-sin(u*PI)*(spill?17:6);
+      if(u>0&&u<1){
+        rect(xx,yy,1+floor(seed*3),2+round(4*u),i%3?'#e6162b':'#ff684d');
+        dot(xx,yy,'#ff9569');
+      }
+    }
+    if(tick>.13)alpha(clamp(1-(tick-.13)*1.7),()=>beads(x,end,4,14,44,1.7));
+  }
+}

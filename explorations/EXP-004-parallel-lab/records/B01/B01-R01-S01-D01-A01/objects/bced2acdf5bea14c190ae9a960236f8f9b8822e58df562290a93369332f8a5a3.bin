@@ -1,0 +1,225 @@
+#pragma once
+#include "flow.hpp"
+namespace stage {
+constexpr U accent[4]={0xc9efff,0xff594e,0xc98aff,0xff422f};
+inline void shieldMark(P p,float k=1){
+    // A convex heater shield, dark inner field, raised cross and chasing.
+    P edge[9]={{0,-30,6},{27,-21,1},{24,1,1},{16,18,3},{0,32,5},{-16,18,3},{-24,1,1},{-27,-21,1},{0,-30,6}};
+    for(int i=0;i<8;i++){
+        P a=edge[i]*k,b=edge[i+1]*k;
+        auto ea=vertex(p+a,unit(P{a.x*.02f,a.y*.012f,.7f}),Color(0xb8c8d2),metal);
+        auto eb=vertex(p+b,unit(P{b.x*.02f,b.y*.012f,.7f}),Color(0xd3d6d0),metal);
+        tri(ea,eb,vertex(p+Z*13,Z,WHITE,metal));
+        line(p+a+Z*8,p+b+Z*8,7*k,0x281e20);
+        line(p+a+Z*9,p+b+Z*9,4.5f*k,i<4?GOLD:WHITE);
+        line(p+a*.8f+Z*10,p+b*.8f+Z*10,2*k,i<4?BONE:0x7d5c41);
+    }
+    for(float d:{-1.f,1.f}){
+        auto q=[&](float u,float v){return p+P(u*d*k,v*k,16);};
+        face(q(1,-20),q(18,-14),q(1,19),d<0?0xfbfdff:0x8699b1);
+        face(q(15,5),q(18,-14),q(1,19),d<0?0xb2bccc:0x586172);
+        for(int j=0;j<5;j++)line(q(5,-16+j*6),q(15-j, -10+j*6),1.8f,0x5d6375,.84f);
+    }
+    kite(p+P(0,-3,18),6*k,25*k,0x422c27);
+    kite(p+P(0,-6,18),18*k,5*k,0x422c27);
+    star(p+P(0,-6,19),13*k,20*k,WHITE);
+    kite(p+P(0,-6,20),3.8f*k,6*k,GOLD);
+}
+inline void bladeMark(P p){
+    // Forked red enamel and a white central leading edge.
+    auto q=[&](float u,float v,float z){return p+P{u,v,z};};
+    for(float d:{-1.f,1.f}){
+        face(q(0,-36,3),q(14*d,9,3),q(0,18,3),BLACK);
+        face(q(0,-33,6),q(11*d,8,6),q(0,15,6),d<0?WHITE:0xe65c53);
+        face(q(0,-23,8),q(6*d,9,8),q(0,11,8),d<0?0xec273b:0x7d0e21);
+        horn(q(0,17,10),q(14*d,8,10),q(19*d,21,10),q(25*d,1,10),4,.5f,BONE,ivory);
+        line(q(0,-34,13),q(d*8,6,13),1.8f,d<0?WHITE:GOLD);
+    }
+    line(q(0,-33,15),q(0,9,15),2,WHITE);
+    line(q(-11,7,16),q(0,-33,16),2,WHITE);
+    line(q(11,7,16),q(0,-33,16),2,BONE);
+    wire(q(0,13,7),q(0,30,7),4,BONE,metal);
+    stud(q(0,16,15),4,GOLD);kite(q(0,30,16),5,6,WHITE);
+}
+inline void bellMark(P p){
+    turn(p,{{-20,3,4},{-16,9,8},{-10,14,12},{4,16,15},{10,23,17},{15,23,18},{17,19,16}},0xdeb274,metal,1,36,.028f,.2f);
+    ring(p+P(0,-21,19),5,7,3,GOLD);
+    ring(p+P(0,13,20),22,6,3.5f,0xebe1ab);
+    for(float d:{-1.f,1.f}){
+        streak(p+P(4*d,-16,19),p+P(18*d,-11,19),p+P(10*d,5,19),p+P(22*d,12,19),2.1f,2.3f,0x160f25);
+        streak(p+P(5*d,-18,20),p+P(21*d,-12,20),p+P(12*d,6,20),p+P(24*d,12,20),1.8f,2.1f,0xfce5b2);
+    }
+    sphere(p+P{0,22,16},{6,6,6},GOLD,ivory);
+    line(p+P{-1,-11,19},p+P{7,-3,19},4,BLACK);
+    line(p+P{7,-3,19},p+P{-2,4,19},4,BLACK);
+    line(p+P{-2,4,19},p+P{6,14,19},4,BLACK);
+    for(float d:{-1.f,1.f}){
+        for(int j=0;j<2;j++){
+            float r=24+j*6;
+            ring(p+Z*26,r,r,1.9f,VIOLET,.91f,d<0?2.74f:-.4f,d<0?3.55f:.4f,10);
+        }
+    }
+}
+inline void hammerMark(P p){
+    // Carved beast mask on a crossbar. Shaped eye sockets, fangs and spiral horns.
+    auto q=[&](float x,float y,float z=0){return p+P{x,y,z};};
+    turn(p,{{-18,10,7},{0,12,11},{13,8,8},{47,6,5},{60,10,9},{72,7,7},{77,2,3}},0xc8b393,ivory,1,16,.06f);
+    for(int i=0;i<5;i++){
+        float y=13+i*7;
+        line(q(-6,y,10),q(6,y+4,10),4.3f,0x4b2627);
+        line(q(-5,y+2,11),q(5,y+6,11),1.4f,GOLD);
+    }
+    for(float y:{5.f,50.f,60.f})wire(q(-11,y,14),q(11,y,14),4,BONE,metal,10);
+    wire(q(-33,-30,4),q(33,-30,4),17,BONE,ivory,12);
+    for(float d:{-1.f,1.f}){
+        wire(q(32*d,-52,6),q(32*d,-7,6),9,BONE,metal,10);
+        horn(q(12*d,-44,24),q(26*d,-57,29),q(28*d,-65,18),q(19*d,-72,18),7,.5f,BONE,ivory,16,10);
+        horn(q(13*d,-23,20),q(21*d,-15,25),q(21*d,-6,29),q(17*d,1,29),6,.2f,BONE,ivory);
+        for(int i=0;i<4;i++)line(q(22*d,-41+i*8,22),q(34*d,-38+i*8,22),2,0x423633);
+    }
+    sphere(q(0,-35,24),{21,22,13},0xe7d6b6,ivory,1,0,22,11);
+    turn(q(0,-30,36),{{-16,9,4},{-2,14,8},{9,9,8},{19,10,5},{23,6,3}},BONE,ivory);
+    for(float d:{-1.f,1.f}){
+        sphere(q(10*d,-30,46),{8,6,4},0x291720,ivory,1,d*-.41f,12,7);
+        line(q(6*d,-29,52),q(14*d,-32,52),3.7f,0xf93126);
+        dot(q(8*d,-30,53),2,0xfddd9f);
+        horn(q(0,-35,49),q(8*d,-33,49),q(14*d,-43,46),q(23*d,-41,43),4,.4f,WHITE,ivory);
+        face(q(1*d,-26,47),q(5*d,-17,48),q(1*d,-19,48),0x362326);
+        for(int i=0;i<3;i++)line(q((2+i*3)*d,-14,48),q((2+i*3)*d,-9,48),1.4f,0x4b3130);
+    }
+    kite(q(0,-45,49),3,6,GOLD);stud(q(0,62,17),6,GOLD);
+}
+inline void beaker(float x,float y,int i,float charge,float t,float since){
+    bool isBoss=i==hammer;
+    float w=isBoss?46:44,h=heightOf(i)-7;
+    float level=(h-6)-(2*h-11)*charge;
+    auto p=[&](float u,float a,float b){return P{x+u,y+a,b};};
+    // Open faceted glass back and angled rim.
+    U glassHue=i==bell?0xc098ef:0xc8d7e9;
+    panel(p(-w,-h,6),p(w,-h,6),p(w-7,h-1,6),p(-w+7,h-1,6),0x0c0a15,.94f);
+    panel(p(-w+4,-h,7),p(w-4,-h,7),p(w-8,h-8,7),p(-w+8,h-8,7),i==bell?0x30203e:0x20212f,.91f,etch);
+    // Track real volume with a deforming free-surface mesh. Flow and gravity are cosmetic.
+    if(charge>.00001f){
+        auto waterline=[&](float u){
+            float a=2.3f*sinf(u*.14f+t*6)+.9f*sinf(u*.23f-t*9);
+            return level+a*sat(charge*6)*(1-.52f*charge)-sq(u/36.f)*2;
+        };
+        float extent=w-8-(1-charge)*4;
+        for(int j=0;j<32;j++){
+            float u=2.f*j/32-1,v=u+2.f/32;
+            auto surfacePoint=[&](float f){return p(f*extent,waterline(f*extent),14.f);};
+            auto topV=[&](float f){return vertex(surfacePoint(f),unit(P(f*.62f,-.41f,1)),Color(0xdd1832),ruby);};
+            auto botV=[&](float f){return vertex(p((w-12)*f,h-5,14),unit(P(f*.62f,.28f,1)),Color(0x580b20),ruby);};
+            quad(topV(u),topV(v),botV(v),botV(u));
+            line(surfacePoint(u)+Z,surfacePoint(v)+Z,3,0xf65a51);
+            if((j+int(t*8))%9<4)line(surfacePoint(u)+Z*2,surfacePoint(v)+Z*2,1.8f,0xffbb85);
+        }
+        for(int k=0;k<12;k++){
+            float u=(noise(k*63)-.5f)*56;
+            float j=fmodf(t*(.28f+.22f*noise(84*k))+noise(k*68),1.f);
+            dot(p(u,lerp(h-6,level,j),20),2.2f,0xff715d,.66f);
+        }
+    }
+    if(charge>=1.f){
+        // The high meniscus bridges the lip into both overflow notches.
+        for(float d:{-1.f,1.f}){
+            horn(p(0,-h-2,20),p(10*d,-h+1,20),p(17*d,-h-6,19),p(42*d,-h-6,19),5.1f,3.6f,0xdb122b,ruby,12,8);
+            streak(p(1,-h-4,27),p(13*d,-h-2,27),p(22*d,-h-9,26),p(41*d,-h-9,26),1.8f,.6f,0xff9a6d,.92f);
+        }
+        splash(p(0,-h-4,36),26,t,i*4+37,.95f);
+    }
+    // Transparent bevels and double cut lines.
+    for(float d:{-1.f,1.f}){
+        P a=p(w*d,-h+1,33),b=p((w-8)*d,h-5,33);
+        wire(a,b,5.2f,glassHue,glass,12,.93f);
+        line(a+Z*6,b+Z*6,2.3f,glassHue,.96f);
+        line(a+P(-7*d,3,6),b+P(-7*d,-3,6),1.55f,glassHue,.72f);
+        panel(a+P(-9*d,4,2),a+P(-14*d,4,2),b+P(-8*d,-20,2),b+P(-13*d,-20,2),glassHue,.10f);
+        for(int j=0;j<6;j++){
+            P c=a+(b-a)*(j*.14f+.04f)+P{-3*d,2,6};
+            line(c,c+P{-5*d,4,0},1.5f,glassHue,.72f);
+        }
+        horn(p((w-10)*d,h*.62f,40),p((w-5)*d,h+7,42),p(13*d,h,43),p(0,h,42),3.5f,5.4f,BONE,metal,12);
+        horn(p(23*d,-h+6,25),p(42*d,-h,24),p(43*d,-h+3,28),p(57*d,-h-7,29),6,.38f,BONE,ivory);
+        stud(p(34*d,-h+3,41),3.4f,i==bell?VIOLET:GOLD);
+        if(i==hammer)for(float y0:{-60.f,45.f}){
+            horn(p(38*d,y0,38),p(55*d,y0+12,43),p(56*d,y0+44,40),p(31*d,y0+32,41),3.5f,2.f,BONE,ivory);
+            stud(p(39*d,y0,47),4.5f,GOLD);
+        }
+    }
+    ring(p(0,-h,27),w-2,7,4.3f,glassHue,.78f,0,TAU,40);
+    ring(p(0,-h,28),w-2,5.3f,2.3f,isBoss?0xf2c5a1:WHITE,.9f,0,PI,25);
+    ring(p(0,h-5,30),w-10,6,3,BONE,.87f,0,PI,24);
+    for(float d:{-1.f,1.f}){
+        float u=d*(w-5);
+        float spec=sinf(t*2.3f+i);
+        line(p(u,-h+10,44),p(u-d*1.4f,-h+25,44),2.5f,ICE,.87f);
+        line(p(u-d*5,h-20,44),p(u-d*6,h-11,44),2.4f,ICE,.88f);
+        if(spec>.3f)star(p(d*33,-h+5,44),6,8,WHITE,spec);
+    }
+    if(i==shield)shieldMark(p(0,2,52));
+    if(i==blade)bladeMark(p(0,1,52));
+    if(i==bell)bellMark(p(0,0,51));
+    if(i==hammer)hammerMark(p(0,-1+(since<.35f?11*sinf(since*PI/.35f):0),52));
+}
+inline void signal(P p,float w,float h,U col,float opacity,float pulse){
+    glow(p,w*1.57f,h*1.52f,col,.28f*opacity);
+    ring(p+Z,w,h,1.8f,col,.62f*opacity);
+    for(int j=0;j<8;j++){
+        float a=j*TAU/8;
+        ring(p+Z*2,w+5+2*pulse,h+5+3*pulse,2.9f,col,opacity,a-.155f,a+.155f,10);
+        if(j%2==1)star(p+offset(a,w+5,h+5)+Z*3,6,10,WHITE,opacity);
+    }
+}
+inline void chamber(const Battle& g,int i,float t,int hover,bool play){
+    bool boss=i==hammer,ready=g.full(i)&&!g.result;
+    float intensity=.58f+.42f*cosf(t*(boss?15:6)+i);
+    float age=g.age(g.c[i].last),shake=expf(-g.age(g.stagger)*5)*sinf(t*66);
+    float knock=g.age(g.c[i].tap);
+    float x=cx[i]+(boss?shake*12:i==bell&&ready?1.5f*sinf(t*33):0);
+    if(knock<.24f&&age!=knock)x+=4*sinf(knock*65)*expf(-knock*9);
+    float y=cy[i],h=heightOf(i);
+    P p={x,y,-48}; U hue=accent[i];
+    float charge=g.c[i].v/float(cap(i));
+    glow(p,92,h*1.7f,0x05040c,.78f);
+    if(ready){
+        signal(p+Z,59,h+10,hue,.67f+.33f*intensity,intensity);
+        glow(p+Z,113,h*2.2f,hue,.24f+.22f*intensity);
+        if(boss){
+            float remaining=g.remains()/180.f;
+            for(int j=0;j<44;j++){
+                float a=j*TAU/44;
+                float len=j%4?12+noise(j+8)*8:34;
+                P a0=p+offset(a,64,h+17)+Z*8;
+                P a1=p+offset(a,64+len,h+17+len)+Z*8;
+                line(a0,a1,1.8f,0xe3293e,.54f+.4f*intensity);
+                if(j%4==0)star(a1,4,8,LIGHT,.78f);
+            }
+            ring(p+Z*7,69,h+22,5.6f,0xff3a28,.95f,-PI*.5f,TAU*remaining-PI*.5f,108);
+            glow(p+Z*6,126,188,RED,.68f);
+        }
+    }
+    if(g.c[i].siphon&&!g.result){
+        ring(p+Z*9,58,h+10,4,0x704821,.82f);
+        ring(p+Z*10,58,h+10,5,GOLD,.99f,-PI*.5f,TAU*charge-PI*.5f,88);
+        for(int j=0;j<7;j++){
+            float f=fmodf(t*.7f+noise(77*j),1.f);
+            star({x+(j%2?1:-1)*(43+noise(j)*10),y+h-f*h*2,100},3,6,GOLD,1-f);
+        }
+    }
+    beaker(x,y,i,charge,t,age);
+    if(hover==i&&(!play||!boss)){
+        for(float d:{-1.f,1.f})for(float q:{-1.f,1.f}){
+            P r={x+54*d,y+q*(h+4),115};
+            U c=ready||!play?WHITE:GRAY;
+            line(r,r-P(15*d,0),3,c);line(r,r-P(0,15*q),3,c);
+        }
+    }
+    if(age<.47f){
+        float s=age/.47f;
+        ring({x,y,113},43+52*s,h+55*s,4,hue,1-s);
+        glow({x,y,118},88,h+42,hue,(1-s)*(1-s)*.95f);
+    }
+    if(knock<.22f&&knock!=age)ring({x,y,117},26+knock*130,h*.5f+knock*100,2.3f,BONE,1-knock/.22f);
+}
+}

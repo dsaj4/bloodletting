@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file: data: blob:; connect-src 'none'; style-src 'self' file: 'unsafe-inline'; object-src 'none'">
+<base href="../../../prototypes/first-playable/">
+<title>仓里那一件 · Bloodletting</title>
+<link rel="stylesheet" href="../../explorations/EXP-009-content-generation/prototypes/first-hit.css">
+<style>
+main{max-width:1100px}canvas[data-art]{mix-blend-mode:screen}h1{text-wrap:balance}header{margin-bottom:22px}
+select{background:#281d20;color:var(--ink);border:1px solid #987353;border-radius:5px;padding:6px 10px;font:inherit;max-width:100%}
+#state{color:#eed8bd;margin:8px 0 16px}
+#loot{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+article{border:1px solid var(--edge);border-radius:8px;background:linear-gradient(135deg,#3c2728d9,#201719f7);padding:14px;display:flex;align-items:center;gap:12px}
+article canvas{width:78px;height:78px;flex:none}
+article h3{color:var(--gold);font-size:17px}
+.hold{display:flex;align-items:center;gap:9px;margin-bottom:12px}
+.hold canvas{width:54px;height:54px}
+#picks{margin:14px 0}.choices label{padding:7px 11px}.choices{gap:7px}
+#out{margin-top:16px}#out tr.selected{background:#533630}#out td:last-child,#out th:last-child{text-align:right}
+#out p{margin:9px 0 12px}#out details{margin-top:10px}
+#out .block{min-width:0}#out .block table{margin-top:8px}
+#out td,#out th{font-size:14px;padding:7px 4px}
+#out td span{font-size:12px}#out .detail{font-size:14px;color:var(--muted)}
+#beats{width:100%;height:26px;margin:8px 0}
+#decision{padding:16px 0 4px}
+#decision p{max-width:100%}
+#meter .bar{background:#160f11;border-radius:2px;overflow:hidden;margin:4px 0 12px}
+#meter .bar i{display:block;height:5px;background:#c08768}
+#meter .bar i.top{background:var(--mint)}.tag{font-size:13px}
+@media(max-width:930px){article{display:block}article canvas{display:block;margin:auto}#out td,#out th{font-size:13px}}
+@media(max-width:720px){#loot{grid-template-columns:1fr;gap:7px}article{display:flex;padding:9px}article canvas{width:58px;height:58px;margin:0}article h3{font-size:15px}#picks{gap:10px}}
+@media(max-width:420px){#out td,#out th{font-size:12px;padding:6px 2px}#out .block{padding:11px}#out td:first-child{max-width:63px}#out td span{display:block}#out .stat{font-size:17px}}
+</style>
+</head>
+<body>
+<canvas id="scene" width="1600" height="900" hidden></canvas>
+<main>
+<header><span class="brand"><i></i>BLOODLETTING</span><label>5B　战利品　<select id="example" aria-label="选取局面"></select></label></header>
+<h1>仓里那一件，会让你改选吗？</h1>
+<p id="state"></p>
+<div id="loot"></div>
+<section id="decision">
+<div class="row"><h2>同一份奖励，选两次</h2><small>放弃可获得 5 凝血</small></div>
+<p>初始的刃、锤、盾都在。先按工坊路线选，卸下刃、熔解盾，把锤精修六次，与新旧两件奖励合炉。营地优先静养。放弃时保留初始器物作搭档。</p>
+<p class="note">首领 9.500 秒打出 17 点，11.375 秒连打两次各 6 点。你的心每秒流失 2 点。只要能出手就点，先争通关，再比回充前的余血。</p>
+<div id="picks" class="grid"></div>
+<div class="row"><span id="hint" role="status"></span><button id="show" class="primary" disabled>揭晓两局</button></div>
+</section>
+<section id="out" hidden>
+<div class="row"><h2>同一条路线下的四种选择</h2><select id="route" aria-label="后续打法"></select></div>
+<p id="explain" class="note"></p>
+<div id="tables" class="grid"></div>
+<div class="pane">
+<div class="row"><h2>只换首领战的出手节奏</h2><span class="tag">仓里已有獠牙</span></div>
+<p>比较三种固定搭配。拖动滑杆，留意第一种搭配的第二击能否赶在 11.375 秒前。</p>
+<label for="beats" id="beatLabel" class="note"></label>
+<input type="range" id="beats" min="0" max="7" step="1">
+<div id="meter" aria-live="polite"></div>
+<small>每秒 120 步。八组输入各带轻微抖动，间隔更短也可能错过关键一击。这里重放已算好的输入，未记录你的反应时间。</small>
+</div>
+</section>
+<footer><span>EXP–009　/　第一幕离线复盘　·　四个特选局面</span><button class="minor" id="reset">重选这一局</button></footer>
+</main>
+<script src="src/cards.js"></script><script src="src/engine.js"></script><script src="src/art.js"></script>
+<script src="../../explorations/EXP-009-content-generation/prototypes/amber-data.js"></script>
+<script src="../../explorations/EXP-009-content-generation/prototypes/amber-ui.js"></script>
+</body>
+</html>

@@ -1,0 +1,213 @@
+'use strict'
+function hearts(side){
+   const x=PX[side],y=104,s=side?-1:1,alive=game.blood[side]>0
+   const p=alive?pulse(clock+side*.118):0
+   const shielded=!side&&game.guard
+   const frame=Math.min(8,Math.floor(8*p+.5)),t=clock
+   let recoil=age(side?'slash':'hammer')
+   let j=recoil<.46?exp(-recoil*10.6):0
+   let scale=alive?.937:.878
+   glow(x,y,111,'#c10220',.16+.23*p)
+   if(j)glow(x,y,153,'#ec0927',.86*j)
+   if(!alive){
+      g.save();g.filter='grayscale(.88) brightness(.64)'
+   }
+   center('heart'+frame,x-s*(6*j),y-2*p,scale,.25+.028*p+sin(28*recoil)*.08*j)
+   if(!alive)g.restore()
+   if(shielded){
+       const frac=game.guarding/3
+       g.save();g.globalCompositeOperation='lighter'
+       const lens=g.createRadialGradient(x,y,35,x,y,93)
+       lens.addColorStop(0,'#68faff00');lens.addColorStop(.71,'#80eaff1a')
+       lens.addColorStop(.91,'#8bfbff4b');lens.addColorStop(1,'#bcfcffaa')
+       oval(x,y,94,94,lens,ICE,2.1)
+       arc(x,y,99,-HALF,TAU*frac-HALF,'#87f5ff',6)
+       for(let k=0;k<5;k++){
+           const a=t*.73+k*TAU/5
+           let xx=x+sin(a)*81,yy=y+cos(a)*81
+           glint(xx,yy,4+sin(k+t),ICE)
+       }
+       g.restore()
+   }
+   for(let dir of [-1,1]){
+      const u=x+dir*285,v=216
+      let hue=side?'#ff4535':'#63ecff'
+      pointLight(u,v,hue,.23+p*.65,11)
+      pointLight(u,789,hue,.19+p*.47,11)
+   }
+   pointLight(x,206,side?'#fa332d':ICE,.45+p*.49,13)
+   if(alive&&game.mode==='play')glow(x,252,19,'#ff4422',.27+.51*p)
+}
+function trajectory(e,u){
+   const id=e.type==='shield'?0:e.type==='hammer'?3:e.id||2
+   const shake=e.type==='quake'
+   const x0=X[id],y0=Y[id],x1=e.type==='shield'||id===3?365:1235,y1=shake?452:101
+   const hue=id===0?ICE:shake?'#d172ff':id===3?'#ff332a':'#ff835e'
+   const speed=shake?.23:.215
+   const at=v=>{
+     const p=clamp(v), z=p*(1-p)
+     if(shake)return [mix(x0,x1,p),mix(y0,y1,p)+211*z+20*sin(12*PI*p+clock*22)*sin(PI*p)]
+     return [mix(x0,x1,p)+(id===0?183*z:id===3?450*z:-443*z),mix(y0,y1,p)-(id===0?112:id===3?718:961)*z]
+   }
+   if(u<speed+.17) {
+     let start=clamp((u-.15)/speed),end=clamp(u/speed)
+     const points=[]
+     for(let j=0;j<=70;j++)points.push(at(mix(start,end,j/70)))
+     if(id===3)rail(points,'#640621',17)
+     rail(points,col(hue,.19),23)
+     rail(points,col(hue,.77),9)
+     rail(points,id===3?'#ffd089':'#fff9cf',2.36)
+     for(let j=0;j<12;j++){
+        const [xx,yy]=points[j*6]
+        oval(xx,yy,1+j*.44,1+j*.4,col(hue,j/13))
+     }
+     let [xx,yy]=at(end);glint(xx,yy,22,hue);glow(xx,yy,52,hue,.86)
+   }
+   let a=(u-speed)/.42
+   if(a>=0&&a<1){
+      oval(x1,y1,26+94*a,26+94*a,null,col(hue,1-a),6-a*5)
+      glow(x1,y1,161,hue,(1-a)*.8)
+      for(let j=0;j<24;j++){
+         const angle=noise(j+.4)*TAU,dist=(21+a*148)*(.52+.55*noise(j))
+         line(x1+dist*cos(angle),y1+dist*sin(angle),x1+(dist+17)*cos(angle),y1+(dist+17)*sin(angle),col(hue,1-a),1.61)
+      }
+   }
+}
+function flashes(){
+   for(const e of fx){
+      const u=game.time-e.t
+      if(u>=1.5)continue
+      if(['hammer','slash','quake','shield'].includes(e.type))trajectory(e,u)
+      if(e.type==='quake'&&e.cancelled&&u<.68){
+         for(let j=0;j<29;j++){
+           let angle=TAU/29*j
+           let r=136+(120+117*noise(j))*u
+           let x=1235+r*cos(angle),y=455+r*sin(angle)+334*u*u
+           g.save();g.translate(x,y);g.rotate(20*u*.5+angle)
+           gem(0,0,8,3,col('#ff6261',1-u/.68));g.restore()
+         }
+      }
+      if(e.type==='empty'&&u<.94){
+          const id=e.id, x=X[id],y=Y[id]-(id===3?124:72)-u*26
+          g.save();g.globalAlpha=clamp((.98-u)*3.3)
+          label(e.spent?'消耗蓄血':id===3?'入池 +8 L':'入池 +4 L',x,y,17,e.spent?'#ffd16e':'#ffae85',600)
+          g.restore()
+      }
+   }
+}
+function embers(){
+  for(let i=0;i<96;i++){
+     const x=1600*noise(i+82.472)+sin(clock*.56+4*i)*15
+     const y=900-((clock*(10+13*noise(i+.1))+900*noise(i+542.26))%900)
+     const r=.33+noise(i+.47)*1.16
+     const a=.22+.17*cos(clock*.8+i)
+     oval(x,y,r,r,col('#ffe4b3',a))
+  }
+  for(const [xx,yy,k] of [[29,844,1.14],[800,852,1],[1572,862,1.32]]){
+     let j=0
+     for(const [x,y] of [[-40,-78],[-20,-119],[1,-89],[25,-100],[35,-55],[11,-42],[-14,-52],[-32,-42]]){
+        const ax=xx+k*x,ay=yy+k*(y-14)
+        const d=.8+.12*sin(14*clock+x)+.13*sin(8*clock+3.5*x)
+        glow(ax,ay,23*k,'#ff832b',d*.63,34*k)
+        oval(ax,ay,2.36*k,(6+d*2)*k,'#ffbd53',null,1,.17*sin(14*clock+j))
+        oval(ax,ay+2,1.6*k,5*k,'#fff6be')
+        let u=(clock*.47+noise(j+.21))%1
+        oval(ax+u*13*sin(u*6+j),ay-u*118,1.2,1.4,col('#ff9650',(1-u)*.7))
+        j++
+     }
+  }
+}
+
+
+let startAt=0
+function signal(e){
+   fx.push(e)
+   organ.cue(e)
+}
+function sync(now){
+   if(game.mode==='play'){
+      game.advance((now-startAt)/1000)
+      organ.update()
+   }
+   clock=game.mode==='ready'?now/1000:game.time
+   fx=fx.filter(e=>game.time-e.t<1.81)
+}
+function paint(){
+   const live=game.mode==='play'
+   const still=game.mode==='ready'
+   const hit=live?age('hammer'):4,quake=live?age('quake'):4
+   let shake=hit<.36?exp(-hit*8)*6:0
+   let disturb=quake<.53?exp(-quake*6.7)*7:0
+   g.save()
+   if(shake){
+     g.translate(shake*sin(hit*81),shake*cos(hit*66))
+     g.translate(-8,-4.5);g.scale(1.01,1.01)
+   }
+   g.drawImage(fixedBack,0,0,W,H)
+   embers()
+   liquid(0)
+   g.save()
+   if(disturb)g.translate(disturb*sin(82*quake),disturb*.57*cos(64*quake))
+   liquid(1)
+   g.restore()
+   if(!disturb)g.drawImage(fixedFront,0,0,W,H)
+   else{
+     g.drawImage(fixedFront,0,0,900*scale,H*scale,0,0,900,H)
+     g.drawImage(fixedFront,900*scale,0,700*scale,H*scale,900+disturb*sin(82*quake),disturb*.57*cos(64*quake),700,H)
+   }
+   for(let i=0;i<=1;i++)hearts(i)
+   if(live)flashes()
+   for(let i=0;i<=1;i++)meter(i)
+   paintTime()
+   if(still||live)inscriptions()
+   if(still)opening()
+   else if(live){
+      if(pointer.rmb)details()
+   }else results()
+   g.restore()
+   screenCanvas.style.cursor=onButton()||(live&&pointer.cup>=0&&pointer.cup<3&&game.cups[pointer.cup].full)?'pointer':'default'
+}
+let displayed=''
+function refresh(now){
+   sync(now)
+   // A resolved duel is a still frame. Replay only the hover changes.
+   let key=game.mode==='play'||game.mode==='ready'?'':[
+      game.mode,screenCanvas.width,screenCanvas.height,indexOfRow(pointer.y),onButton()
+   ].join('/')
+   if(!key||key!==displayed)paint()
+   displayed=key
+   requestAnimationFrame(refresh)
+}
+function updatePointer(e) {
+   const r=screenCanvas.getBoundingClientRect()
+   pointer.x=(e.clientX-r.left)*W/r.width
+   pointer.y=(e.clientY-r.top)*H/r.height
+   pointer.cup=X.findIndex((x,i)=>abs(x-pointer.x)<=64&&pointer.y>=Y[i]-(i===3?112:56)&&pointer.y<=Y[i]+(i===3?120:64))
+}
+function input(e) {
+   e.preventDefault();updatePointer(e)
+   const now=e.timeStamp
+   const inCombat=game.mode==='play'
+   sync(now)
+   if(e.button===2)pointer.rmb=true
+   if(e.button!==0)return
+   if(onButton()){
+      if(inCombat)return
+      organ.wake();fx=[]
+      game=new Duel(signal)
+      startAt=now;game.begin()
+   }else if(game.mode==='play')game.click(pointer.cup)
+}
+async function main(){
+   game=new Duel(signal)
+   await prepare()
+   window.addEventListener('contextmenu',e=>e.preventDefault())
+   screenCanvas.addEventListener('pointermove',updatePointer)
+   screenCanvas.addEventListener('pointerleave',()=>{pointer.x=pointer.y=-999;pointer.cup=-1;pointer.rmb=false})
+   screenCanvas.addEventListener('mousedown',input)
+   window.addEventListener('mouseup',e=>{if(e.button===2)pointer.rmb=false})
+   window.addEventListener('blur',()=>{pointer.rmb=false})
+   window.addEventListener('resize',()=>{displayed=''})
+   requestAnimationFrame(refresh)
+}
+main()

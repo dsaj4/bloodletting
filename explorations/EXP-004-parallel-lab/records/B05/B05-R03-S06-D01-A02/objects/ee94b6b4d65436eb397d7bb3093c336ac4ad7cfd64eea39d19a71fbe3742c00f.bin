@@ -1,0 +1,134 @@
+'use strict';
+// Procedural foley. Only a user gesture opens an audio context.
+const sound=(()=>{
+  let audio,master,dust,beat=-1,siren=-1,low=false;
+  function unlock(){
+    try{
+      if(!audio){
+        const AC=window.AudioContext||window.webkitAudioContext;
+        if(!AC)return;
+        audio=new AC();
+        const limiter=audio.createDynamicsCompressor();
+        limiter.threshold.value=-14;limiter.knee.value=12;limiter.ratio.value=5;
+        master=audio.createGain();master.gain.value=.42;
+        master.connect(limiter);limiter.connect(audio.destination);
+        const n=ceil(audio.sampleRate*.6);
+        dust=audio.createBuffer(1,n,audio.sampleRate);
+        const data=dust.getChannelData(0);
+        for(let i=0;i<n;i++)data[i]=hash(i,19)*2-1;
+      }
+      audio.resume().catch(()=>{});
+    }catch{audio=null}
+  }
+  function play(src,duration,level,delay,pan,fx,attack=.006){
+    const t=audio.currentTime+delay;
+    const gain=audio.createGain();
+    gain.gain.setValueAtTime(.00001,t);
+    gain.gain.exponentialRampToValueAtTime(level,t+attack);
+    gain.gain.exponentialRampToValueAtTime(.00001,t+duration);
+    if(fx){src.connect(fx);fx.connect(gain)}else src.connect(gain);
+    if(audio.createStereoPanner&&pan){
+      const p=audio.createStereoPanner();
+      p.pan.value=pan;gain.connect(p);p.connect(master);
+    }else gain.connect(master);
+    src.start(t);src.stop(t+duration+.01);
+  }
+  function tone(freq,end,len,amp,delay=0,type='sine',pan=0,attack=.005){
+    const oc=audio.createOscillator(),t=audio.currentTime+delay;
+    oc.type=type;
+    oc.frequency.setValueAtTime(freq,t);
+    oc.frequency.exponentialRampToValueAtTime(end,t+len);
+    play(oc,len,amp,delay,pan,null,attack);
+  }
+  function noise(freq,end,len,amp,delay=0,pan=0){
+    const n=audio.createBufferSource(),b=audio.createBiquadFilter();
+    n.buffer=dust;n.loop=true;
+    b.type='bandpass';b.Q.value=1.3;
+    b.frequency.setValueAtTime(freq,audio.currentTime+delay);
+    b.frequency.exponentialRampToValueAtTime(end,audio.currentTime+delay+len);
+    play(n,len,amp,delay,pan,b,.003);
+  }
+  function cue(kind,i,a,b){
+    if(!audio||audio.state==='closed')return;
+    const pan=i===3?.53:-.47;
+    if(kind==='begin'){
+      beat=siren=-1;
+      noise(1600,110,.45,.27);
+      tone(211,83,.2,.16,0,'triangle');
+      tone(720,530,.22,.08,.035);tone(1020,1010,.18,.07,.09);
+    }else if(kind==='tap'){
+      tone(320,280,.12,.1,0,'triangle',pan);
+      noise(1000,680,.06,.08,0,pan);
+    }else if(kind==='full'&&i<3){
+      const n=[660,880,1108][i];
+      tone(n,n*1.01,.4,.10,i*.031,'sine',pan);
+      tone(n*2.12,n*2.08,.19,.04,i*.031,'sine',pan);
+      if(i===0)noise(400,1040,.26,.09,0,pan);
+    }else if(kind==='ward'){
+      tone(720,486,.38,.18,0,'triangle',-.4);
+      tone(990,980,.53,.075,.032,'sine',-.4);
+      tone(1470,1460,.29,.06,.042,'sine',-.4);
+      noise(2400,320,.22,.16,0,-.46);
+    }else if(kind==='fire'){
+      if(!a)noise(270,590,.36,.13,.05,pan);
+      if(i===1){
+        tone(850,82,.21,.22,0,'triangle',-.32);
+        noise(4700,640,.19,.29);
+      }else if(i===2){
+        for(let k=0;k<4;k++)tone([522,796,1281,1620][k],[508,775,1250,1580][k],.73-k*.11,.14-k*.024,.005*k,'sine',-.26);
+      }else if(i===3)noise(160,920,.27,.37,.015,.28);
+    }else if(kind==='quake'){
+      tone(300,42,.54,.23,.02,'triangle',.43);noise(1500,60,.53,.23,.06,.45);
+      tone(1024,180,.33,.16,.08,'sine',.4);
+    }else if(kind==='warn'){
+      siren=-1;
+      tone(152,182,.63,.12,0,'triangle',.22);
+      noise(910,338,.11,.11,0,.22);
+    }else if(kind==='hit'){
+      if(i===3){
+        if(b>0){
+          tone(860,460,.28,.13,.07,'triangle',-.5);
+          tone(1560,1490,.36,.09,.1,'sine',-.5);
+          noise(4500,2200,.19,.2,.08,-.5);
+        }
+        tone(135,38,.55,.51,.08,'sine',-.3);
+        tone(340,48,.31,.17,.08,'triangle',-.2);
+        noise(940,80,.46,.36,.08,-.28);
+      }else{
+        tone(160,49,.26,i===1?.33:.16,.085,'triangle',.4);
+        noise(810,220,.18,.17,.1,.48);
+      }
+    }else if(kind==='level'&&a&&i!==2){
+      tone(148,531,.26,.09,.03);
+      tone(264,583,.19,.057,.13);
+    }else if(kind==='finish'){
+      if(i){
+        [330,440,554,660].forEach((n,k)=>tone(n,n,.55,.13,.11*k+.1,'triangle'));
+      }else{
+        tone(420,410,1.2,.11,.1,'sine',0,.04);
+        tone(110,42,1.3,.19,.08,'triangle');
+      }
+    }
+  }
+  function clock(f){
+    if(!audio||audio.state!=='running'||f.end||document.hidden)return;
+    const at=floor(f.time*1.23);
+    low=f.sides[0].hp<14*L;
+    if(at!==beat){
+      beat=at;
+      tone(116,52,.19,low?.32:.185,.04);
+      tone(91,58,.13,low?.24:.126,.195);
+      noise(135,62,.13,.12,.045);
+    }
+    if(f.due){
+      const n=floor((1.5-f.remaining(f.due))/.5);
+      if(n!==siren){
+        siren=n;
+        tone(692+n*48,692+n*48,.165,.12,0,'triangle',.20,.014);
+        tone(1384+n*96,1384+n*96,.095,.025,0,'sine',.23,.012);
+      }
+    }
+  }
+  return {unlock,cue,clock};
+})();
+

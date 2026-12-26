@@ -1,0 +1,223 @@
+/* Water moves on a fixed 120 Hz clock. Visual motion does not enter this model. */
+(function (root) {
+  "use strict";
+
+  const HZ = 120;
+  const EPSILON = 1e-8;
+  const MAX_HEART = 60;
+  const HEART_FLOW = 2;
+  const BOTTLE_LIMIT = 50;
+  const THREE_SECONDS = 3 * HZ;
+  const WINDUP = 1.5 * HZ;
+
+  const definitions = Object.freeze({
+    shield: { name: "凝血护盾杯", column: 2, row: 1, rows: 1, capacity: 4, guard: 7 },
+    blade:  { name: "分流血刃杯", column: 1, row: 3, rows: 1, capacity: 4, damage: 5 },
+    bell:   { name: "震响碎铃杯", column: 3, row: 3, rows: 1, capacity: 4, damage: 2, quake: 3 },
+    maul:   { name: "重击骨锤",   column: 2, row: 1, rows: 2, capacity: 8, damage: 14 }
+  });
+
+  function makeBottle(id, types) {
+    const cups = types.map((type) => ({
+      ...definitions[type], type, volume: 0, submerged: false,
+      chargedUnderwater: false, immuneUntil: 0, warningUntil: null
+    }));
+    return { id, hp: MAX_HEART, flow: HEART_FLOW, pool: 0, overtop: false, guard: 0, guardUntil: 0, cups };
+  }
+
+  function create() {
+    return {
+      tick: 0, result: "", cause: "", events: [],
+      player: makeBottle("player", ["shield", "blade", "bell"]),
+      rival: makeBottle("rival", ["maul"]),
+      totals: { split: 0, shield: 0, blade: 0, bell: 0, interruptions: 0, blocked: 0 }
+    };
+  }
+
+  function emit(match, type, data = {}) {
+    match.events.push({ tick: match.tick, type, ...data });
+    if (match.events.length > 72) match.events.shift();
+  }
+
+  function finish(match, cause) {
+    if (match.player.hp > EPSILON && match.rival.hp > EPSILON) return;
+    match.result = match.player.hp <= EPSILON ? "lost" : "won";
+    match.cause = cause;
+    if (match.player.hp <= EPSILON && match.rival.hp <= EPSILON) match.cause = "tie";
+    emit(match, "end", { result: match.result, cause: match.cause });
+  }
+
+  function setWet(bottle) {
+    for (const cup of bottle.cups) {
+      const top = (5 - cup.row) * 10;
+      const bottom = (5 - cup.row - cup.rows) * 10;
+      cup.submerged = bottle.pool > EPSILON &&
+        (bottle.pool + EPSILON >= top || (cup.submerged && bottle.pool + EPSILON >= bottom));
+    }
+  }
+
+  function settlePool(match, bottle) {
+    const overtop = bottle.pool + EPSILON >= BOTTLE_LIMIT;
+    if (overtop && !bottle.overtop) emit(match, "overtop", { team: bottle.id });
+    bottle.overtop = overtop;
+    // This encounter gives a 2 L/s source and a 50 L bottle. No overload
+    // multiplier or excess-loss coefficient is specified in its inputs.
+    bottle.pool = Math.max(0, Math.min(BOTTLE_LIMIT, bottle.pool));
+    setWet(bottle);
+  }
+
+  function isFull(cup) {
+    return cup.volume + EPSILON >= cup.capacity;
+  }
+
+  function intercept(bottle, column, row) {
+    return bottle.cups.find((cup) => cup.column === column && cup.row >= row);
+  }
+
+  function route(match, bottle, column, row, amount) {
+    if (amount <= EPSILON) return;
+    const cup = intercept(bottle, column, row);
+    if (!cup || cup.submerged) {
+      bottle.pool += amount;
+      return;
+    }
+
+    const kept = Math.min(cup.capacity - cup.volume, amount);
+    cup.volume += kept;
+    if (isFull(cup)) cup.volume = cup.capacity;
+    const onward = amount - kept;
+    if (onward <= EPSILON) return;
+    if (cup.type === "shield") match.totals.split += onward;
+    route(match, bottle, column - 1, cup.row + cup.rows, onward * 0.5);
+    route(match, bottle, column + 1, cup.row + cup.rows, onward * 0.5);
+  }
+
+  function drawFromPool(bottle) {
+    setWet(bottle);
+    const demands = bottle.cups.map((cup) => cup.submerged
+      ? Math.min(cup.capacity - cup.volume, cup.capacity / THREE_SECONDS) : 0);
+    const total = demands.reduce((sum, value) => sum + value, 0);
+    if (total <= EPSILON) return;
+    const share = Math.min(1, bottle.pool / total);
+    for (let i = 0; i < bottle.cups.length; i += 1) {
+      const cup = bottle.cups[i];
+      const delivered = demands[i] * share;
+      if (delivered <= EPSILON) continue;
+      cup.volume += delivered;
+      bottle.pool -= delivered;
+      if (isFull(cup)) {
+        cup.volume = cup.capacity;
+        cup.chargedUnderwater = true;
+      }
+    }
+  }
+
+  function strike(match, target, source, damage) {
+    const blocked = Math.min(damage, target.guard);
+    target.guard -= blocked;
+    target.hp = Math.max(0, target.hp - damage + blocked);
+    if (target.id === "player") match.totals.blocked += blocked;
+    emit(match, "strike", { target: target.id, source, damage: damage - blocked, blocked });
+  }
+
+  function shake(match) {
+    const bottle = match.rival;
+    const target = bottle.cups.find((cup) => cup.warningUntil !== null) ||
+      bottle.cups.filter((cup) => cup.volume > EPSILON)
+        .sort((a, b) => b.volume / b.capacity - a.volume / a.capacity)[0];
+    if (!target || target.immuneUntil > match.tick) {
+      emit(match, "protected");
+      return;
+    }
+    const spilled = Math.min(definitions.bell.quake, target.volume);
+    target.volume -= spilled;
+    target.chargedUnderwater = false;
+    bottle.pool += spilled;
+    const interrupted = target.warningUntil !== null;
+    target.warningUntil = null;
+    target.immuneUntil = match.tick + THREE_SECONDS;
+    if (interrupted) match.totals.interruptions += 1;
+    emit(match, "quake", { cup: target.type, amount: spilled, interrupted });
+  }
+
+  function release(match, bottle, cup) {
+    const amount = cup.volume;
+    const submerged = cup.submerged || cup.chargedUnderwater;
+    cup.volume = 0;
+    cup.submerged = false;
+    cup.chargedUnderwater = false;
+    cup.warningUntil = null;
+
+    if (!submerged) bottle.pool += amount;
+    emit(match, "release", { team: bottle.id, cup: cup.type, amount, submerged });
+    if (bottle.id === "player") match.totals[cup.type] += 1;
+    if (cup.guard) {
+      const added = Math.min(30 - bottle.guard, cup.guard);
+      bottle.guard += added;
+      bottle.guardUntil = match.tick + THREE_SECONDS;
+      emit(match, "shield", { added, submerged });
+    }
+    const target = bottle.id === "player" ? match.rival : match.player;
+    if (cup.damage) strike(match, target, cup.type, cup.damage);
+    if (cup.quake) shake(match);
+    settlePool(match, bottle);
+    settlePool(match, target);
+    finish(match, "strike");
+  }
+
+  function step(match) {
+    if (match.result) return;
+    match.tick += 1;
+    for (const bottle of [match.player, match.rival]) {
+      if (bottle.guardUntil <= match.tick) bottle.guard = 0;
+      const drawn = Math.min(bottle.hp, bottle.flow / HZ);
+      bottle.hp -= drawn;
+      if (bottle.hp <= EPSILON) bottle.hp = 0;
+      route(match, bottle, 2, 0, drawn);
+      drawFromPool(bottle);
+      settlePool(match, bottle);
+    }
+    finish(match, "blood");
+    if (match.result) return;
+
+    const maul = match.rival.cups[0];
+    if (maul.warningUntil !== null && maul.warningUntil <= match.tick) {
+      release(match, match.rival, maul);
+    } else if (maul.warningUntil === null && isFull(maul)) {
+      maul.warningUntil = match.tick + WINDUP;
+      emit(match, "warning", { cup: "maul" });
+    }
+  }
+
+  function click(match, type) {
+    if (match.result) return false;
+    const cup = match.player.cups.find((item) => item.type === type);
+    if (!cup) return false;
+    if (!isFull(cup)) {
+      emit(match, "tap", { cup: type });
+      return false;
+    }
+    release(match, match.player, cup);
+    return true;
+  }
+
+  /* The renderer asks the same interception rules for the current flow topology. */
+  function paths(bottle) {
+    const stream = [];
+    function visit(column, row, rate, from) {
+      const cup = intercept(bottle, column, row);
+      const target = !cup || cup.submerged ? null : cup.type;
+      stream.push({ column, from, target, rate });
+      if (cup && !cup.submerged && isFull(cup)) {
+        visit(column - 1, cup.row + cup.rows, rate * 0.5, cup.type);
+        visit(column + 1, cup.row + cup.rows, rate * 0.5, cup.type);
+      }
+    }
+    if (bottle.hp > EPSILON) visit(2, 0, bottle.flow, null);
+    return stream;
+  }
+
+  const api = Object.freeze({ HZ, MAX_HEART, BOTTLE_LIMIT, WINDUP, definitions, create, step, click, paths, isFull });
+  if (typeof module === "object" && module.exports) module.exports = api;
+  else root.Match = api;
+})(globalThis);

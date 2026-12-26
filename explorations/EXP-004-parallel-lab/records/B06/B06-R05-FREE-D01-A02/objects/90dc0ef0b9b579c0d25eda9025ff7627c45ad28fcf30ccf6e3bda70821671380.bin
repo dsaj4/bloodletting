@@ -1,0 +1,339 @@
+'use strict';
+// 大瓶、心座和器皿的本地几何。瓶身坐标 x=0 对齐第三列，y=327..917 为五行。
+const Reliquary=(()=>{
+ const vessel=new Path2D('M-114 238 C-114 272 -136 275 -231 283 C-298 289 -323 308 -323 381 V864 C-323 921 -302 948 -241 948 H241 C302 948 323 921 323 864 V381 C323 308 298 289 231 283 C136 275 114 272 114 238 Z');
+ const inner=new Path2D('M-92 254 C-92 294 -137 296 -229 304 C-280 309 -296 325 -296 380 V860 Q-296 918 -239 918 H239 Q296 918 296 860 V380 C296 325 280 309 229 304 C137 296 92 294 92 254 Z');
+ let shell,interior=[],trim=[];
+ // 以轮廓的屏幕空间距离场恢复圆角玻璃的表面法线；
+ // 用法线投影长窗、灯火及底座，模拟内外壁的两道反光。
+ function glass(target) {
+   let w=target.width,h=target.height;
+   local(w/2,0,()=>path(vessel,'#ffffff'));
+   const image=c.getImageData(0,0,w,h),pixels=image.data;
+   const d=new Float32Array(w*h),tmp=new Float32Array(w*h),N=w*h;
+   for(let i=0;i<N;i++)d[i]=pixels[4*i+3]?1e4:0;
+   const diag=1.414213562;
+   for(let i=w+1;i<N-w-1;i++)if(d[i])d[i]=min(d[i-1]+1,d[i-w]+1,d[i-w-1]+diag,d[i-w+1]+diag);
+   for(let i=N-w-2;i>=w+1;i--)if(d[i])d[i]=min(d[i],d[i+1]+1,d[i+w]+1,d[i+w+1]+diag,d[i+w-1]+diag);
+   tmp.set(d);
+   for(let pass=0;pass<4;pass++){
+     for(let y=221;y<h-10;y++)for(let x=10;x<w-10;x++){
+       let i=x+y*w;
+       tmp[i]=(tmp[i]*4+tmp[i-4]+tmp[i+4]+tmp[i-w*4]+tmp[i+w*4])/8;
+     }
+   }
+   const bell=(n,w)=>exp(-n*n/(w*w));
+   for(let y=234;y<h-6;y++)for(let xx=0;xx<w;xx++){
+     let i=y*w+xx,o=i*4,k=d[i];if(!k)continue;
+     const x=xx-w/2;
+     let dx=tmp[i-4]-tmp[i+4],dy=tmp[i-w*4]-tmp[i+w*4],q=1/(sqrt(dx*dx+dy*dy)+.01);
+     dx*=q;dy*=q;
+     const f=clamp(1-k/71),u=clamp(1-abs(k-23)/21);
+     let nx=dx*f*.836+x*.00054,ny=dy*f*.82+(y-615)*.00054;
+     let ripple=.014*sin(y*.021+x*.007)+.007*sin(x*.041+y*.054);
+     let uv=nx+.084*ny+sin(5*ny)*.055+ripple,b=abs(uv);
+     let top=clamp((-ny+.1)*1.85),edge=clamp(abs(dx)+abs(dy)),side=abs(dx);
+     let flare=bell(b-.51,.061)*(.6+.37*sin(y*.023+1.9*x*.002))*side;
+     let sky=bell(b-.44,.017)*(.5+.4*cos(y*.016+.5))+bell(b-.61,.018)*.38;
+     let sa=bell(ny+.55,.167)*(.62+.31*cos(x*.035)+.19*sin(x*.069));
+     let innerLight=bell(k-25+1.8*sin(y*.02+x*.04),1.2);
+     let s=.73*bell(k-2.6,1.7)+.24*bell(k-7.1,1.8)+.27*innerLight+.28*bell(k-29,2.2)+.17*bell(k-38,6.6);
+     s*=.33+.31*side+.32*top+.094*cos((y+x)*.028);
+     s+=flare*.74+sky*.56+sa*.62;
+     s+=bell(b-.885,.027)*(.47+.43*sin(y*.03))+bell(ny-.652,.052)*(.58+.26*cos(x*.079));
+     const heat=bell(b-.74,.072)*bell(y-822,132)+.26*bell(ny-.66,.12);
+     let cool=.12*top+.14*u+.28*f+.052;
+     const ledge=.35*bell(k-15,3.8)+.38*bell(k-30,3.3)+.14*bell(k-46,7.4);
+     const strength=clamp(cool+s*.89+heat*.5+ledge,.03,.98);
+     let base=1/strength;
+     pixels[o]=(s*212+cool*32+heat*256)*base;
+     pixels[o+1]=(s*250+cool*100+heat*129)*base;
+     pixels[o+2]=(s*247+cool*117+heat*31)*base;
+     pixels[o+3]=255*strength;
+   }
+   c.putImageData(image,0,0);
+ }
+ function leaf(x,y,rot,s=1,col='#c79755'){
+   local(x,y,()=>{
+     path('M0 1Q-12 -17 -1 -33Q12 -20 0 1Z',hg(-9,7,'#271b17',col,'#614125','#1b1516'),'#211719',1.4);
+     path('M-1 -31 Q-5 -11 0 0 Q2 -21 -1 -31Z','#fad58e');
+     path('M0 -1Q-10 -17 -2 -30',0,'#ffe09b',.88);
+     path('M0 -4Q4 -13 4 -20',0,'#312018',1);
+   },s,rot);
+ }
+ function filigree(x,y,s=1,sy=1){
+   local(x,y,()=>{
+     const curl='M0 0 C27 11 58 -8 60 -33 C61 -56 26 -55 34 -32 C40 -23 54 -34 46 -39';
+     metalStroke(curl,4.7,vg(-48,8,'#f8ca7f','#8c5d36','#d39a54'));
+     metalStroke('M13 2 C43 6 92 -22 76 -74',3.2,'#bd8548');
+     path('M19 4Q41 4 67 -21Q60 -4 47 -2Q39 3 19 4Z',vg(-19,0,'#f3d186','#704324'));
+     leaf(66,-21,.16,.76);leaf(74,-44,.33,.93);leaf(76,-73,-.21,.84);
+     leaf(65,-18,1.12,.79);leaf(53,-7,1.33,.77);
+     rivet(44,-37,3.4);
+   },s,0,sy);
+ }
+ function nimbus(k) {
+   const enamel=k?'red':'aqua',color=k?'#db592b':'#44cdd1';
+   glow(0,143,191,168,'#02060b',1);glow(0,143,161,151,color,.36);
+   local(0,HY,()=>{
+     for(let i=0;i<64;i++){
+       const t=i*TAU/64;
+       local(0,0,()=>{
+         const r=124+(i%8===0?24:i%4===0?14:i%2===0?7:0);
+         poly([-3,-91,0,-r,3,-91],vg(-r,-91,i%4===0?'#f7ce74':'#b78d50','#66421a00'));
+       },1,t);
+     }
+     const gild=vg(-125,116,'#ad773e','#ffdeb1','#78522e','#e8bc6b','#6d452d');
+     disc(0,0,115,'#061119b8','#151111',7);disc(0,0,115,0,gild,3.5);
+     disc(0,0,110,0,'#aa905e',1.4);disc(0,0,105,0,'#34271e',2);
+     ringTicks(0,0,111,80,'#bc945e',5,7.3,3);
+     for(let i=0;i<12;i++){
+       const t=i*TAU/12;
+       local(0,0,()=>{
+        path('M-55 -88 Q-25 -81 0 -104 Q25 -81 55 -88',0,'#b99357',1.4);
+        path('M-53 -82 Q-8 -67 0 -91 Q8 -67 53 -82',0,'#876137',1);
+        if(i%3===0){
+         diamond(0,-116,9,goldH(-9,9),'#321d14',1.4,21);
+         jewel(0,-116,4.8,enamel);
+        } else rivet(0,-115,3.2);
+       },1,t);
+     }
+     for(let sign of [-1,1])local(0,0,()=>{
+       path('M116 0 C144 -5 158 -25 178 -19 Q142 -9 152 0 Q142 9 178 19 C158 25 144 5 116 0Z',vg(-20,20,'#bb9357','#523726','#c59252'),'#392116',1.2);
+       leaf(112,0,PI*.5,1.55);
+       jewel(121,0,5.5,enamel);
+       for(let i=0;i<7;i++){
+          local(0,0,()=>{leaf(107,8,PI*.5+(i-3)*.016,.76-i*.034);},1,.11*(i+1));
+       }
+     },sign,0,1);
+     glow(0,0,113,109,'#e9361c',.24);
+   });
+ }
+ function bodyBack(k) {
+   nimbus(k);
+   glow(0,617,389,382,'#041016',.81);
+   ellipse(0,999,374,37,'#03080cb5');
+   ellipse(0,991,340,29,'#03060bde');
+   path(vessel,hg(-324,324,'#02090e','#0c2634a3','#0a1f28a6','#0b2531aa','#030b12'),'#040a0e',14);
+   path(vessel,vg(250,958,'#2243508e','#07212c42','#0310168d','#0a1f29d6','#163744'));
+   path(inner,hg(-290,290,'#061219a4','#142f38a3','#091d26a3','#06161da1','#0a2029a1','#0c1f278f','#06131da4'),'#040f13',12.5);
+   A(()=>{
+     c.clip(inner);
+     glow(0,394,242,184,'#305665',.28);
+     glow(0,795,243,198,'#113944',.32);
+     for(let sign of [-1,1]) {
+       glow(sign*292,788,98,282,'#e77932',.088);
+       glow(sign*259,377,120,262,'#4db1b4',.11);
+       for(let i=0;i<3;i++){
+         let x=sign*(185+i*38);
+         poly([x,300,x+sign*45,320,x+sign*8,899,x-sign*62,789],vg(321,842,'#61b5c312','#2d828709','#31627200'));
+       }
+     }
+     for(let i=0;i<43;i++){
+       let x=between(-286,286),y=between(330,910),r=between(.64,2.64);
+       disc(x,y,r,0,'#82e3da30',.8);arc(x,y,r,-2.5,-.8,'#cff5ed52',.75);
+     }
+     // 玻璃后壁蚀刻的五行五列。列线在注水口下方让出空间。
+     for(let i=1;i<5;i++){
+       let x=-HALF+i*CELL,y=GT+i*CELL;
+       line(x,GT+5,x,GB-3,'#6098a222',1);
+       line(-HALF+7,y,HALF-7,y,'#65a4a829',1);
+       for(let j=1;j<5;j++){
+         let b=GT+j*CELL;
+         line(x-6,b,x+6,b,'#aad0c13c',1.3);line(x,b-6,x,b+6,'#aad0c13c',1.3);
+         diamond(x,b,2,'#b0cbc382');
+       }
+     }
+     for(let sign of [-1,1]){
+       local(0,0,()=>{
+         path('M186 332C231 347 255 369 255 461V772C255 847 226 876 161 896',0,'#84c0c130',1);
+         path('M204 339Q260 376 260 439M260 780Q260 865 190 887',0,'#62979d50',1);
+         arc(151,779,103,.01,1.08,'#b9dfd827',1);
+       },sign,0,1);
+     }
+   });
+   path(inner,0,vg(307,918,'#93d7d1','#39686f','#0b2c37','#78acac'),4.2);
+   path(vessel,0,vg(280,912,'#9cbeba','#2b6572','#4a7175','#b68e65'),2);
+ }
+ function collar(k){
+   // 卷口、联接鼻和单一玻璃喷口
+   ellipse(0,266,127,21,'#071519',goldV(241,286),6);
+   ellipse(0,262,116,14,'#421920','#b99053',2);
+   const bell='M-118 250 Q0 274 118 250 L115 280 Q0 308 -115 280Z';
+   path(bell,goldH(-119,119),'#191110',4);
+   A(()=>{
+     c.clip(new Path2D(bell));
+     for(let i=-20;i<=20;i++){
+       let x=i*6;
+       line(x,251,x*.96,291,'#351f1894',2.6);line(x+1,255,x*.96+1,291,'#f5d48096',.94);
+     }
+   });
+   for(let y of [249,256,277,283]){
+     let p=new Path2D();p.moveTo(-119,y);p.quadraticCurveTo(0,y+23,119,y);
+     metalStroke(p,y===249||y===283?7:3,goldH(-120,120));
+   }
+   for(let s of [-1,1])local(0,0,()=>{
+     filigree(81,289,.74,.76);
+     leaf(73,280,1.09,1.4);
+     rivet(113,265,7.8);
+     leaf(109,262,.16,1.15);
+     Chapel.chain(115,274,274,308,24,.54);
+     for(let i=1;i<=6;i++){
+       const x=24+i*11;
+       diamond(x,275-(x/83)**2*6,3.6,brass(x,275,5),0,1,6);
+     }
+   },s,0,1);
+   path('M-29 280Q-26 304 -16 314V330Q0 337 16 330V314Q26 304 29 280Z',hg(-28,28,'#060f1e','#90c6c6','#193645','#a81e23','#351723','#5c93aa','#e5f5ea','#0c2532'),'#071018',2.8);
+   line(-14,306,-13,328,'#f8ffed',2.3);line(10,311,10,329,'#86dcee',1.9);
+   ellipse(0,330,20,5,'#450d18',goldV(325,335),3);
+   ellipse(0,332,9.2,2.7,'#fd402a');
+   local(0,274,()=>{
+     diamond(0,0,38,goldH(-38,38),'#1f1310',2,29);
+     diamond(0,0,30,'#111b20','#ffdea1',1.3,22);
+     jewel(0,0,12,k?'red':'aqua');
+     for(let sign of [-1,1])rivet(sign*22,0,3.2);
+   });
+ }
+ function corner(side,k){
+   // 外壁四角的磨花铜爪
+   local(0,0,()=>{
+     const edge='M224 286 Q320 278 329 374 L327 419 Q307 356 295 344 Q287 311 224 286Z';
+     path(edge,goldH(228,338),'#171413',3.8);
+     metalStroke('M168 291 Q287 277 313 331 Q329 354 324 435',4.9,goldH(191,332));
+     path('M246 292 Q296 309 314 355 Q314 304 246 292Z','#14232a','#f4cd8d',1.2);
+     for(let i=0;i<5;i++)leaf(311-i*11,343-i*9,(i*-1.6-34)*PI/180,.88-i*.06);
+     leaf(309,339,2.73,1.98);
+     leaf(307,343,3.02,1.16);
+     rivet(320,386,4);jewel(299,317,8,k?'red':'aqua');
+     metalStroke('M170 290 Q219 269 255 287 Q273 299 252 309 C237 318 229 292 244 297',3.7,'#c88d4d');
+     for(let i=0;i<4;i++)leaf(183+i*16,287-i,1.01-i*.19,.92);
+     rivet(241,301,4.4);
+     // 底角深铜护片
+     path('M213 949Q288 922 299 866 Q311 849 326 801 C322 916 327 953 286 964Z',goldH(255,331),'#1d1411',4);
+     metalStroke('M319 798Q326 888 275 914C240 934 200 929 161 929',6.4,goldH(171,326));
+     filigree(234,941,.91,1.03);
+     leaf(306,883,-.03,1.96);leaf(288,891,.21,1.32);leaf(301,890,-.44,1.59);
+     jewel(301,909,8,k?'red':'aqua');
+   },side,0,1);
+ }
+ function stand(k){
+   for(let s of [-1,1]) local(0,0,()=>{
+     path('M178 949 Q215 977 229 986 L239 1003 Q292 1014 318 992 Q285 984 283 961 L270 916Z',goldH(200,313),'#100e0d',4);
+     path('M224 972Q265 997 299 985Q269 1005 232 994Z','#132027','#cb9f58',1.6);
+     for(let i=0;i<7;i++)line(235+i*8,981,236+i*8,992,'#59321e',1.5);
+     metalStroke('M232 995Q265 1002 305 993',5.3,goldH(231,308));
+     metalStroke('M299 964Q316 995 327 985 Q344 963 324 963 Q316 966 328 974',5.1,'#a67544');
+   },s,0,1);
+   const plate='M-301 925 Q0 954 301 925 L294 964 Q0 994 -294 964 Z';
+   path(plate,goldH(-306,306),'#190f0e',4.5);
+   path('M-288 937 Q0 967 288 937 L280 955 Q0 984 -280 955 Z',vg(940,970,'#071a1f','#0c252a','#17171a','#05090d'),'#ffdb82',1.4);
+   for(let i=-26;i<=26;i++){
+     if(abs(i)<12)continue;
+     let x=i*10.5,y=962-x*x/5520;
+     diamond(x,y,3.6,brass(x,y,5),'#55341a',1,6.9);
+   }
+   for(let y of [923,932,960,966]){
+     let p=new Path2D();p.moveTo(-291,y);p.quadraticCurveTo(0,y+29,291,y);
+     metalStroke(p,y===966?7:4,goldH(-301,316));
+   }
+   for(let s of [-1,1])local(0,0,()=>{
+     jewel(238,950,7.8,k?'red':'aqua');
+     metalStroke('M185 964Q174 984 151 977C135 967 148 952 157 963',4,'#b88a50');
+     leaf(167,974,1.24,1.5);leaf(173,971,.82,1.25);
+     leaf(189,968,1.26,1.25);
+   },s,0,1);
+   path('M-145 959 L-114 935 Q0 929 114 935 L145 959 L114 982 Q0 991 -114 982Z',goldH(-149,149),'#190f10',3);
+   path('M-132 959 L-109 939 Q0 933 109 939 L132 959 L109 977 Q0 986 -109 977Z',vg(935,985,'#1b3436','#040e13','#0a2023','#051016'),'#ffda90',1.7);
+   for(let s of [-1,1])rivet(s*111,959,4);
+ }
+ function hatch(k){
+   local(0,0,()=>{
+    for(let j=0;j<=50;j++){
+      let y=GB-j*11.8;
+      let size=j%10===0?24:j%5===0?15:7;
+      if(j<2||j>49)continue;
+      line(-281,y,-281+size,y,j%10?'#bdede28a':'#d6ecd6e1',j%5?1.1:1.8);
+    }
+   },k?-1:1,0,1);
+   for(let i=1;i<=5;i++){
+     let x=(k?1:-1)*(i===5?215:237),y=GB-118*i;
+     label(''+(i*10),x,y+(i===5?11:0),20,'#a5cfc5',FIG,400);
+     if(i===5)line(x+(k?19:-19),y+10,x+(k?36:-36),y+10,'#e5e7c3',1.4);
+   }
+ }
+ function trimLayer(k){
+   // 内壁反光条、磨砂切面和气泡
+   c.drawImage(shell,0,250,700,710,-350,250,700,710);
+   A(()=>{
+     c.clip(vessel);
+     for(let sign of [-1,1])local(0,0,()=>{
+       path('M-300 448 C-299 305 -276 328 -162 306 Q-258 332 -265 368 Q-293 447 -276 724 Q-300 667 -300 448Z',vg(310,732,'#e9fff743','#b0ffff13','#5badb300'));
+       path('M-271 333 Q-239 311 -146 308 C-227 321 -232 325 -261 352Z','#d9fff851');
+       path('M-91 301 Q-151 314 -143 349 Q-148 446 -219 477 L-181 353Z',vg(290,495,'#e0fff71e','#90e3ec00'));
+       path('M-255 373 Q-255 537 -263 691 L-269 564 L-271 422Z',vg(370,692,'#f1ffec16','#cdf4fb05','#a7e3ed00'));
+       path('M-288 832 Q-275 910 -193 919 Q-283 923 -288 832Z','#d1fff770');
+       path('M-304 373 Q-307 496 -301 532M-301 748Q-302 808 -300 845',0,'#e2f9edb5',2);
+       path('M-314 391 Q-315 423 -313 455M-314 651Q-314 685 -314 704',0,'#ffffffd3',2.1);
+       for(let i=0;i<91;i++){
+         let x=between(-316,-274),y=between(323,918),r=between(.3,2.6);
+         opacity(between(.22,.72),()=>{
+           ellipse(x,y,r,r*1.25,'#0518216b','#94ccc84e',.9);arc(x,y,r,-2.4,-.61,'#d7f8df',.96);
+         });
+       }
+       sparkle(-292,351,9.5,'#dffff7',1.4);
+       sparkle(-312,723,6,'#d7fff3',1.55);
+     },sign,0,1);
+     for(let i=0;i<34;i++){
+        const x=between(-252,252),y=between(912,934);
+        ellipse(x,y,between(3,31),between(.6,2.8),pick(['#a9dedb3a','#172b30a6','#c6d8bb70']));
+     }
+   });
+   stand(k);corner(-1,k);corner(1,k);
+   collar(k);hatch(k);
+ }
+ // 斜射光在侧壁折成窄而独立的亮面，随邻近的充能和震波变色。
+ function glints(k,d,t){
+    const id=k?3:0;
+    const level=d.v[id]/CAP[id];
+    const hot=k&&d.warning>0;
+    const spill=k?Aura.pulse('spill',3,t,.89):0;
+    const active=k?hot?1:.17*level:.78*level;
+    const color=spill>.09?'#bb86ef':k?'#f13918':'#79e9dd';
+    const flash=k?max(spill,Aura.pulse('strike',1,t,.5)):max(Aura.pulse('block',0,t,.7),Aura.pulse('strike',3,t,.34));
+    const amount=clamp(active+.29*flash);
+    local(X[k],0,()=>{
+       add(()=>{
+         for(let s of [-1,1])local(0,0,()=>{
+           const y=k?524:450;
+           const offset=sin(2.8*t+s)*19;
+           const wave=.5+.45*sin((k?9.8:4.1)*t+1.7*s);
+           glow(282,y+offset,72,207,color,.11*amount);
+           glow(310,y+17,26,160,color,amount*.24);
+           glow(278,332,74,53,color,amount*.12);
+           if(flash>.05)glow(286,592,47,384,color,flash*.56);
+           opacity(.12+amount*.35,()=>{
+             line(312,y-80+offset,312,y+94,vg(y-80+offset,y+94,color+'00',color,color+'00'),2.1);
+             line(298,y+33+offset,298,y+250,vg(y+33+offset,y+250,color+'00',color,color+'00'),1.8);
+           });
+           let x=304+3*cos(t+s*1.1),v=492+s*118+sin(t*.86+s)*62;
+           opacity(.4+.32*wave,()=>sparkle(x,v,3.8+wave*4.9,'#cef5ee',1.86));
+           const ember=.38+.23*sin(3*t+s*4.7);
+           glow(293,837+offset,43,102,'#ff9434',ember*.27);
+           glow(239,949,32,15,'#ffb548',ember*.16);
+           glow(247,1000,116,15,'#d2833d',.11+ember*.12);
+           glow(179,1016,167,10,color,.064*amount);
+         },s,0,1);
+         glow(0,277,55,44,k?'#ff4522':'#54e4d8',.13+.22*amount);
+       });
+    });
+ }
+ function init(){
+   shell=layer(700,960,glass);
+   for(let k=0;k<2;k++){
+    interior[k]=layer(776,1040,()=>local(388,0,()=>bodyBack(k)));
+    trim[k]=layer(710,1015,()=>local(355,0,()=>trimLayer(k)));
+   }
+ }
+ function inside(k,fn){local(X[k],0,()=>{c.clip(inner);fn();});}
+ return {init,inside,leaf,filigree,glints,back:k=>c.drawImage(interior[k],X[k]-388,0),front:k=>c.drawImage(trim[k],X[k]-355,0)};
+})();

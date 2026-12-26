@@ -1,0 +1,209 @@
+#pragma once
+struct Viewport{
+    int x=0,y=0,w=PW,h=PHYS;
+    void size(int a,int b){
+        w=mx(1,mn(a,b*16/9));h=mx(1,mn(b,a*9/16));
+        x=(a-w)/2;y=(b-h)/2;
+    }
+    int offset(int p,int a,int width,int count)const{
+        if(p<a||p>=a+width)return -1;
+        return (p-a)*count/width;
+    }
+    LPARAM at(int i,int j)const{return MAKELPARAM(x+(i*2+1)*w/PW,y+(j*2+1)*h/PHYS);}
+};
+struct GameWindow{
+    HWND win=nullptr;
+    Viewport port;
+    Fight game{};
+    UI ui{};
+    double started=0,manualTime=-1;
+    bool active=true,timed=false;
+    HCURSOR arrow=nullptr,hand=nullptr;
+    double now()const{return manualTime>=0?manualTime:clockSeconds();}
+    void update(){
+        if(ui.intro||game.result)return;
+        game.until(int(mx(0.,now()-started)*HZ+.00001));
+    }
+    void restart(){
+        game=Fight{};started=now();ui.intro=false;ui.post=-1;ui.rmb=false;
+        Audio::cursor=0;
+    }
+    void paint(HDC dc){
+        if(port.x>0||port.y>0){
+            RECT r{};GetClientRect(win,&r);FillRect(dc,&r,(HBRUSH)GetStockObject(BLACK_BRUSH));
+        }
+        if(port.w==PW&&port.h==PHYS)BitBlt(dc,port.x,port.y,PW,PHYS,surface.dc,0,0,SRCCOPY);
+        else{
+            SetStretchBltMode(dc,COLORONCOLOR);
+            StretchBlt(dc,port.x,port.y,port.w,port.h,surface.dc,0,0,PW,PHYS,SRCCOPY);
+        }
+    }
+    void frame(){
+        update();
+        double age=now()-started;
+        float t=ui.intro?(float)age:float(sec(game.t));
+        if(!ui.intro)Audio::fill(game,(float)age);
+        render(game,ui,t);
+        if(!IsIconic(win)){
+            HDC dc=GetDC(win);paint(dc);ReleaseDC(win,dc);
+        }
+    }
+    void move(LPARAM lp){
+        int a=(short)LOWORD(lp),b=(short)HIWORD(lp);
+        ui.mx=port.offset(a,port.x,port.w,W);ui.my=port.offset(b,port.y,port.h,H);
+        ui.hover=partAt(ui.mx,ui.my);
+        ui.post=game.result?resultAt(ui.mx,ui.my):-1;
+    }
+    bool canUse()const{
+        if(ui.intro||game.result)return buttonHit(ui.mx,ui.my);
+        return ui.hover>=0&&ui.hover<3&&game.full(ui.hover);
+    }
+    void click(){
+        bool ended=game.result!=0;
+        if(ui.intro||ended){
+            if(buttonHit(ui.mx,ui.my))restart();
+            return;
+        }
+        update();
+        if(!game.result)game.press(ui.hover);
+    }
+};
+static GameWindow app;
+static LRESULT CALLBACK dispatch(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp){
+    switch(msg){
+        case WM_SIZE:
+            app.port.size(LOWORD(lp),HIWORD(lp));return 0;
+        case WM_GETMINMAXINFO:{
+            auto *q=(MINMAXINFO*)lp;q->ptMinTrackSize={820,500};return 0;
+        }
+        case WM_ERASEBKGND:return 1;
+        case WM_PAINT:{
+            PAINTSTRUCT ps{};HDC dc=BeginPaint(hwnd,&ps);
+            if(app.win)app.paint(dc);EndPaint(hwnd,&ps);return 0;
+        }
+        case WM_SETCURSOR:
+            if(LOWORD(lp)==HTCLIENT){SetCursor(app.canUse()?app.hand:app.arrow);return TRUE;}break;
+        case WM_MOUSEMOVE:{
+            app.move(lp);
+            TRACKMOUSEEVENT event={sizeof(event),TME_LEAVE,hwnd,0}; TrackMouseEvent(&event);return 0;
+        }
+        case WM_MOUSELEAVE:app.ui.mx=app.ui.my=app.ui.hover=app.ui.post=-1;return 0;
+        case WM_LBUTTONDOWN:app.move(lp);app.click();return 0;
+        case WM_RBUTTONDOWN:app.move(lp);app.ui.rmb=true;SetCapture(hwnd);return 0;
+        case WM_RBUTTONUP:app.move(lp);app.ui.rmb=false;ReleaseCapture();return 0;
+        case WM_CAPTURECHANGED:case WM_KILLFOCUS:app.ui.rmb=false;return 0;
+        case WM_KEYDOWN:if(wp==VK_ESCAPE){DestroyWindow(hwnd);return 0;}break;
+        case WM_CLOSE:DestroyWindow(hwnd);return 0;
+        case WM_DESTROY:app.active=false;PostQuitMessage(0);return 0;
+    }
+    return DefWindowProcW(hwnd,msg,wp,lp);
+}
+inline int testWindow(){
+    FILE *out=fopen("logs/window.txt","wb");if(!out)return 6;
+    app.manualTime=100;
+    int errors=0;
+    auto check=[&](bool ok,const char *name){if(!ok)++errors;fprintf(out,"%s %s\n",ok?"PASS":"FAIL",name);};
+    auto click=[&](int x,int y){SendMessageW(app.win,WM_LBUTTONDOWN,MK_LBUTTON,app.port.at(x,y));};
+    auto to=[&](double t){app.manualTime=app.started+t;app.update();};
+    fprintf(out,"Native hidden Win32 window. Direct mouse messages through window procedure. Test clock. Client %dx%d.\n",app.port.w,app.port.h);
+    click(320,341);check(!app.ui.intro&&app.game.t==0,"start");
+    to(.4);click(174,166);check(app.game.cups[0].emptyTap==48&&!app.game.shield,"tap empty");
+    to(4.5);click(174,166);check(app.game.shield==7,"activate Guard");
+    to(5.5);snapshot(out,app.game,"guard test");check(app.game.p==42*L,"guard impact");
+    to(30);check(app.game.result<0,"defeat");
+    click(320,341);check(!app.game.result&&!app.game.t&&app.game.mass(0)==0,"restart");
+    to(9.9);SendMessageW(app.win,WM_RBUTTONDOWN,MK_RBUTTON,app.port.at(215,244));
+    check(app.ui.rmb&&app.ui.hover==2,"inspect Bell");
+    to(10);click(215,244);check(!app.game.warn&&app.game.cups[3].v==5*L,"inspect does not block Bell or pause time");
+    SendMessageW(app.win,WM_RBUTTONUP,0,app.port.at(215,244));check(!app.ui.rmb,"release inspection");
+    to(10.2);click(133,244);check(app.game.e==326*L/10,"activate blade");
+    to(11);app.frame();snapshot(out,app.game,"canceled");
+    check(app.game.cups[3].v==7*L&&app.game.struck==1,"old impact canceled");
+    to(11.5);check(app.game.warn==13*HZ,"renewed warning");
+    to(32);click(320,341);
+    for(const Command &c:mixed){
+        if(app.game.result)break;
+        to(sec(c.at));if(!app.game.result)click(cupX[c.part],cupY[c.part]);
+    }
+    to(32);check(app.game.result==1,"victory from real hitboxes");app.frame();
+    snapshot(out,app.game,"active");click(320,341);check(!app.game.result&&app.game.p==PH&&app.game.mass(1)==0,"reset after victory");
+    for(int i=0;i<4;++i){
+        app.port.size(1501-i*197,720+i*73);
+        app.move(app.port.at(cupX[i],cupY[i]));check(i==app.ui.hover,"scaled viewport hit");
+    }
+    fprintf(out,"errors=%d\n",errors);fclose(out);return errors;
+}
+inline int loop(bool bench){
+    FILE *out=bench?fopen("logs/performance.txt","wb"):nullptr;
+    if(bench&&!out)return 7;
+    if(bench){
+        fprintf(out,"Real-time QPC / 120 Hz simulation / Win32 hidden window / CPU shader and GDI. Display compositor and audio excluded.\n");
+        SendMessageW(app.win,WM_LBUTTONDOWN,MK_LBUTTON,app.port.at(320,341));
+    }else Audio::open();
+    MSG m{};
+    timeBeginPeriod(1);
+    double start=clockSeconds(),next=start;
+    double sum=0,worst=0,bins[1500]={};
+    int number=0,events=0,slow=0;
+    while(app.active){
+        while(PeekMessageW(&m,nullptr,0,0,PM_REMOVE)){
+            if(m.message==WM_QUIT){app.active=false;break;}
+            TranslateMessage(&m);DispatchMessageW(&m);
+        }
+        if(!app.active)break;
+        double now=clockSeconds();
+        if(now<next){
+            DWORD timeout=(DWORD)mx(1.,floor((next-now)*1000.));
+            MsgWaitForMultipleObjectsEx(0,nullptr,timeout,QS_ALLINPUT,MWMO_INPUTAVAILABLE);
+            continue;
+        }
+        if(bench&&events<2&&now-app.started>=sec(counter[events].at)){
+            int i=counter[events++].part;
+            SendMessageW(app.win,WM_LBUTTONDOWN,MK_LBUTTON,app.port.at(cupX[i],cupY[i]));
+            snapshot(out,app.game,"live click");
+        }
+        double t0=clockSeconds();
+        app.frame();
+        double t1=clockSeconds(),dt=(t1-t0)*1000;
+        ++number;sum+=dt;worst=mx(worst,dt);slow+=dt>16.667;
+        ++bins[cut(ir(float(dt*10)),0,1499)];
+        if(bench&&t1-start>=11.8){
+            snapshot(out,app.game,"live end");
+            double p95=0;int count=0;
+            for(int i=0;i<1500;++i){count+=(int)bins[i];if(count>=number*.95){p95=i/10.;break;}}
+            fprintf(out,"Output %dx%d. Frames %d, wall %.4fs, actual %.2f fps (60 cap).\n",PW,PHYS,number,t1-start,number/(t1-start));
+            fprintf(out,"Render+blit CPU/wall ms mean %.3f p95 %.1f worst %.3f >16.67ms %d.\n",sum/number,p95,worst,slow);
+            break;
+        }
+        next+=1./60;
+        if(next<t1-.04)next=t1;
+    }
+    if(out)fclose(out);
+    timeEndPeriod(1);
+    Audio::close();
+    if(bench&&(events!=2||app.game.interruptCount!=1||app.game.struck!=1))return 9;
+    return 0;
+}
+inline int window(HINSTANCE instance, int mode){
+    SetProcessDPIAware();
+    WNDCLASSW wc={};
+    app.arrow=LoadCursorW(nullptr,MAKEINTRESOURCEW(32512));app.hand=LoadCursorW(nullptr,MAKEINTRESOURCEW(32649));
+    wc.hInstance=instance;wc.lpfnWndProc=dispatch;wc.lpszClassName=L"Pulse_2Channel_Native";wc.hCursor=app.arrow;
+    if(!RegisterClassW(&wc))return 4;
+    app.ui.intro=true;
+    DWORD flags=WS_OVERLAPPEDWINDOW;
+    RECT screen{};SystemParametersInfoW(SPI_GETWORKAREA,0,&screen,0);
+    int w=mn(PW,(int)mn(screen.right-screen.left-18,(screen.bottom-screen.top-48)*16/9));
+    if(mode)w=PW;
+    RECT bounds={0,0,w,w*9/16};AdjustWindowRect(&bounds,flags,FALSE);
+    int width=bounds.right-bounds.left,height=bounds.bottom-bounds.top;
+    app.win=CreateWindowExW(0,wc.lpszClassName,L"双路脉流监测",flags,
+        (screen.right-width)/2,(screen.bottom-height)/2,width,height,nullptr,nullptr,instance,nullptr);
+    if(!app.win)return 5;
+    RECT r;GetClientRect(app.win,&r);app.port.size(r.right,r.bottom);
+    app.started=clockSeconds();app.frame();
+    if(!mode){ShowWindow(app.win,SW_SHOWNORMAL);UpdateWindow(app.win);}
+    int code=mode==2?testWindow():loop(mode==1);
+    if(IsWindow(app.win))DestroyWindow(app.win);
+    UnregisterClassW(wc.lpszClassName,instance);return code;
+}

@@ -1,0 +1,219 @@
+(function (root) {
+  "use strict";
+
+  const TICKS = 60;
+  // Whole units make the heart, the two successive half-splits, and the 3 s pump exact at 60 Hz.
+  const LITRE = 3600;
+  const PULSE = 2 * LITRE / TICKS;
+  const EMPTY_PUMP_TICKS = 3 * TICKS;
+  const FULL_POOL = 50 * LITRE;
+  const L = units => units / LITRE;
+
+  const fittings = {
+    shield: { col: 2, row: 1, rows: 1, capacity: 4, title: "凝血护盾杯" },
+    blade:  { col: 1, row: 3, rows: 1, capacity: 4, title: "分流血刃杯" },
+    chime:  { col: 3, row: 3, rows: 1, capacity: 4, title: "震响碎铃杯" },
+    hammer: { col: 2, row: 1, rows: 2, capacity: 8, title: "重击骨锤" }
+  };
+
+  function createFitting(id) {
+    const spec = fittings[id];
+    return {
+      id, ...spec, cap: spec.capacity * LITRE, units: 0, submerged: false, pumped: false,
+      top: (5 - spec.row) * 10 * LITRE,
+      bottom: (5 - spec.row - spec.rows) * 10 * LITRE
+    };
+  }
+
+  function boiler(ids) {
+    return { heart: 60 * LITRE, pool: 0, shield: 0, shieldUntil: 0, cells: ids.map(createFitting) };
+  }
+
+  function fresh() {
+    const player = boiler(["shield", "blade", "chime"]);
+    const enemy = boiler(["hammer"]);
+    return {
+      tick: 0, phase: "ready", player, enemy, shield: player.cells[0], blade: player.cells[1],
+      chime: player.cells[2], hammer: enemy.cells[0], warning: 0, protectedUntil: 0,
+      effects: [], last: null, result: null, nextEffect: 0, cause: "",
+      stats: { shield: 0, blade: 0, chime: 0, strikes: 0, blocked: 0, ruptures: 0, dealt: 0 }
+    };
+  }
+
+  function isFull(cell) { return cell.units === cell.cap; }
+
+  function playerCup(state, id) { return state.player.cells.find(cell => cell.id === id); }
+
+  function event(state, type, data = {}) {
+    const effect = { serial: ++state.nextEffect, tick: state.tick, type, ...data };
+    state.effects.push(effect);
+    if (type !== "tap" && type !== "warning") state.last = effect;
+    return effect;
+  }
+
+  function band(tank) {
+    for (const cell of tank.cells) {
+      if (tank.pool >= cell.top) cell.submerged = true;
+      if (tank.pool < cell.bottom || tank.pool === 0) cell.submerged = false;
+    }
+  }
+
+  function addPool(tank, units) {
+    // The full-volume ceiling belongs to the bottle; the fixed duel has no configured overfill scalar.
+    tank.pool = Math.min(FULL_POOL, tank.pool + units);
+  }
+
+  // Return a partition of the incoming stream before applying any transfer for this step.
+  // Each returned span is also a physical path for the renderer.
+  function routes(tank) {
+    const spans = [];
+    const incoming = new Map();
+    let bottom = 0;
+    function send(col, start, units, origin = null) {
+      if (!units) return;
+      const target = tank.cells.find(cell =>
+        cell.col === col && cell.row > start && !cell.submerged
+      );
+      const amount = target ? Math.min(target.cap - target.units, units) : 0;
+      spans.push({ col, origin, units, target: target?.id ?? null });
+      if (!target) {
+        bottom += units;
+        return;
+      }
+      if (amount) incoming.set(target, (incoming.get(target) ?? 0) + amount);
+      const remaining = units - amount;
+      if (remaining) {
+        send(col - 1, target.row + target.rows - 1, remaining / 2, target.id);
+        send(col + 1, target.row + target.rows - 1, remaining / 2, target.id);
+      }
+    }
+    send(2, -1, PULSE);
+    return { spans, incoming, bottom };
+  }
+
+  function pour(tank) {
+    const flow = routes(tank);
+    addPool(tank, flow.bottom);
+    for (const [cell, amount] of flow.incoming) cell.units += amount;
+
+    const pumps = tank.cells.filter(cell => cell.submerged && !isFull(cell));
+    const demands = pumps.map(cell => Math.min(cell.cap - cell.units, cell.cap / EMPTY_PUMP_TICKS));
+    const sum = demands.reduce((total, amount) => total + amount, 0);
+    // Allocate against the same pool snapshot so simultaneous submerged cups share scarcity.
+    if (sum > 0) {
+      const available = Math.min(tank.pool, sum);
+      let claimed = 0;
+      for (let index = 0; index < pumps.length; index++) {
+        const cell = pumps[index];
+        const units = index === pumps.length - 1
+          ? available - claimed
+          : Math.floor(available * demands[index] / sum);
+        cell.units += units;
+        if (units > 0 && cell.units === cell.cap) cell.pumped = true;
+        claimed += units;
+      }
+      tank.pool -= available;
+    }
+    band(tank);
+  }
+
+  function endIfEmpty(state, cause) {
+    if (state.player.heart > 0 && state.enemy.heart > 0) return false;
+    state.result = state.player.heart === 0 ? "lost" : "won";
+    state.cause = state.player.heart === 0 && state.enemy.heart === 0 ? "双心同刻流干" : cause;
+    state.phase = "ended";
+    state.warning = 0;
+    return true;
+  }
+
+  function bleed(tank) { tank.heart = Math.max(0, tank.heart - PULSE); }
+
+  function strike(tank, points) {
+    const blocked = Math.min(points, tank.shield);
+    tank.shield -= blocked;
+    const damage = points - blocked;
+    tank.heart = Math.max(0, tank.heart - damage * LITRE);
+    return { blocked, damage };
+  }
+
+  function drain(tank, cell) {
+    const spent = cell.submerged || cell.pumped;
+    if (!spent) addPool(tank, cell.units);
+    cell.units = 0;
+    cell.pumped = false;
+    band(tank);
+    return spent;
+  }
+
+  function begin(state) { state.phase = "running"; }
+
+  function step(state) {
+    if (state.phase !== "running") return;
+    state.tick++;
+    state.effects = state.effects.filter(effect => state.tick - effect.tick <= 155);
+    if (state.player.shield && state.tick >= state.player.shieldUntil) {
+      event(state, "expiry", { amount: state.player.shield });
+      state.player.shield = 0;
+    }
+
+    bleed(state.player);
+    bleed(state.enemy);
+    pour(state.player);
+    pour(state.enemy);
+    if (endIfEmpty(state, state.player.heart === 0 ? "己心持续放血，心血耗尽" : "敌心心血已尽")) return;
+
+    if (state.warning && state.tick >= state.warning) {
+      state.warning = 0;
+      const spent = drain(state.enemy, state.hammer);
+      const impact = strike(state.player, 14);
+      state.stats.strikes++;
+      state.stats.blocked += impact.blocked;
+      event(state, "hammer", { id: "hammer", spent, ...impact });
+      endIfEmpty(state, "骨锤重击击穿己心");
+    } else if (!state.warning && isFull(state.hammer)) {
+      state.warning = state.tick + 90;
+      event(state, "warning");
+    }
+  }
+
+  function trigger(state, id) {
+    const cell = playerCup(state, id);
+    if (!cell || state.phase !== "running") return false;
+    if (!isFull(cell)) {
+      event(state, "tap", { id });
+      return false;
+    }
+    const spent = drain(state.player, cell);
+    state.stats[id]++;
+    if (id === "shield") {
+      state.player.shield = Math.min(30, state.player.shield + 7);
+      state.player.shieldUntil = state.tick + 180;
+      event(state, "shield", { id, spent, amount: state.player.shield });
+    } else {
+      const impact = strike(state.enemy, id === "blade" ? 5 : 2);
+      state.stats.dealt += impact.damage;
+      if (id === "blade") {
+        event(state, "blade", { id, spent, ...impact });
+      } else {
+        const wasWarning = !!state.warning;
+        const protectedHammer = state.tick < state.protectedUntil;
+        const spill = protectedHammer ? 0 : Math.min(state.hammer.units, 3 * LITRE);
+        if (spill > 0) {
+          state.hammer.units -= spill;
+          addPool(state.enemy, spill);
+          state.warning = 0;
+          state.protectedUntil = state.tick + 180;
+          band(state.enemy);
+          if (wasWarning) state.stats.ruptures++;
+        }
+        event(state, "chime", { id, spent, spill: L(spill), interrupted: wasWarning && spill > 0, protectedHammer, ...impact });
+      }
+      endIfEmpty(state, id === "blade" ? "血刃斩尽敌心" : "碎铃震裂敌心");
+    }
+    return true;
+  }
+
+  const rules = { TICKS, L, fresh, begin, step, trigger, routes, isFull };
+  if (typeof module === "object" && module.exports) module.exports = rules;
+  else root.DuelRules = rules;
+})(globalThis);

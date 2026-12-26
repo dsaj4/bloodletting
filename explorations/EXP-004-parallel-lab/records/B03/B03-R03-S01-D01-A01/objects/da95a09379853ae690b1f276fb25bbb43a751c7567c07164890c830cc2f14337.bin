@@ -1,0 +1,283 @@
+(() => {
+  "use strict";
+
+  const { Pixels, move, seeded } = PixelTools;
+  const centers = [192, 448];
+  const GRID = { top: 121, end: 271, cell: 30 };
+  const digits = {
+    "0": [7, 5, 5, 5, 7],
+    "1": [2, 6, 2, 2, 7],
+    "2": [7, 1, 7, 4, 7],
+    "3": [7, 1, 3, 1, 7],
+    "4": [5, 5, 7, 1, 1],
+    "5": [7, 4, 7, 1, 7]
+  };
+
+  function pixelNumber(p, value, x, y, ink) {
+    String(value).split("").forEach((digit, index) => digits[digit].forEach((bits, row) => {
+      for (let col = 0; col < 3; col++) {
+        if (bits & (4 >> col)) p.dot(x + index * 4 + col, y + row, ink);
+      }
+    }));
+  }
+
+  function screw(p, x, y, gold = false) {
+    p.shape(move([[-3,-1],[-1,-3],[2,-3],[4,-1],[4,2],[2,4],[-1,4],[-3,2]], x, y), "black");
+    p.line(x - 2, y - 2, x + 1, y - 2, gold ? "toast" : "nickel");
+    p.line(x - 2, y, x - 2, y + 2, "pewter");
+    p.line(x - 1, y + 2, x + 2, y - 1, "grain");
+    p.dot(x + 2, y + 2, gold ? "oldGold" : "slate");
+  }
+
+  function plinth(p, x, gold) {
+    const shape = [[-91,275],[-89,271],[-82,267],[-73,269],[73,269],[82,267],
+      [89,271],[91,275],[91,282],[97,282],[99,286],[99,290],[-99,290],
+      [-99,286],[-97,282],[-91,282]];
+    p.shape(move(shape, x, 0), "navy");
+    p.path(move(shape, x, 0), "slate", 1, true);
+    p.path(move([[-99,288],[-73,288],[-69,285],[-52,285],[-50,288],[50,288],[53,285],[69,285],[73,288],[99,288]], x, 0), "pewter");
+    p.path(move([[-97,285],[-84,285],[-80,281],[-57,281],[57,281],[80,281],[84,285],[97,285]], x, 0), "black");
+    p.rect(x - 95, 291, 190, 3, "black");
+    p.rect(x - 87, 294, 174, 1, "grain");
+    p.rect(x - 52, 292, 104, 3, "shade");
+    p.path(move([[-57,286],[-53,281],[-48,278],[48,278],[53,281],[57,286]], x, 0), gold ? "oldGold" : "pewter");
+    p.rect(x - 45, 280, 90, 14, "black");
+    p.rect(x - 41, 280, 82, 1, "grain");
+    p.rect(x - 41, 294, 82, 1, "slate");
+    for (const sign of [-1, 1]) {
+      p.path(move([[55,285],[60,282],[70,282],[75,285],[87,285]], x, 0, sign, 1),
+        gold ? "toast" : "nickel");
+      p.path(move([[61,287],[71,287],[75,290],[86,290]], x, 0, sign, 1), "smoke");
+      p.path(move([[84,277],[90,277],[93,280],[93,282],[98,284]], x, 0, sign, 1), "pewter");
+      for (let index = 0; index < 6; index++) {
+        const offset = index * 2 * sign;
+        p.line(x + 62 * sign + offset, 283, x + 66 * sign + offset, 279, "shade");
+      }
+      screw(p, x + 78 * sign, 279, gold);
+      p.rect(x + 90 * sign - 2, 290, 5, 2, "grain");
+    }
+  }
+
+  function glassBody(p, x, gold) {
+    const outer = [[-91,259],[-91,127],[-88,118],[-80,111],[-64,107],[-26,104],
+      [-17,101],[-17,94],[17,94],[17,101],[26,104],[64,107],[80,111],[88,118],
+      [91,127],[91,259],[88,269],[81,275],[-81,275],[-88,269]];
+    const inner = [[-84,257],[-84,129],[-80,120],[-71,116],[-24,114],[-15,109],
+      [15,109],[24,114],[71,116],[80,120],[84,129],[84,257],[80,266],
+      [74,270],[-74,270],[-80,266]];
+    p.shape(move(outer, x, 0), "shade");
+    p.path(move(outer, x, 0), "pewter", 1, true);
+    p.shape(move(inner, x, 0), "#101118");
+    p.path(move(inner, x, 0), "nickel", 1, true);
+    // Two cuts at different depths follow each shoulder into the body.
+    p.shape(move([[-87,127],[-84,122],[-76,117],[-62,114],[-50,114],[-64,118],
+      [-73,120],[-78,124],[-82,130],[-83,144],[-87,147]], x, 0), "#45434e");
+    p.shape(move([[32,108],[54,108],[67,110],[78,113],[87,121],[88,128],
+      [84,127],[81,123],[75,120],[65,116],[52,114],[37,113]], x, 0), "#393943");
+    p.path(move([[-88,141],[-87,131],[-84,125],[-79,121],[-74,119],[-70,119]], x, 0), "silver");
+    p.path(move([[-81,133],[-79,128],[-75,126],[-70,123],[-63,122]], x, 0), "nickel");
+    p.path(move([[-88,125],[-84,120],[-78,117],[-72,116]], x, 0), "glare");
+    p.path(move([[-61,113],[-50,111],[-43,111],[-37,110]], x, 0), "silver");
+    p.path(move([[35,110],[53,111],[68,114],[75,118],[79,120]], x, 0), "smoke");
+    p.path(move([[84,120],[87,124],[89,129],[89,135]], x, 0), "silver");
+    p.path(move([[-87,244],[-86,254],[-82,261],[-76,267],[-66,269]], x, 0), "silver");
+    p.path(move([[62,268],[74,266],[80,262],[83,256],[84,247]], x, 0), "silver");
+    for (const [start, y, width, direction] of [
+      [-82,147,5,-1], [-81,153,4,-1], [-82,159,3,-1], [-82,166,2,-1],
+      [82,230,5,1], [82,235,4,1], [80,240,5,1], [81,245,3,1], [78,252,6,1]
+    ]) {
+      p.line(x + start, y, x + start + direction * width, y - width, "pewter");
+      if (width >= 4) p.dot(x + start + direction * width, y - width, "glare");
+    }
+    p.path(move([[-73,263],[-79,257],[-79,132],[-75,125],[-66,120],[-30,118]], x, 0), "grain");
+    p.path(move([[38,117],[73,118],[79,125],[79,158]], x, 0), "grain");
+    p.path(move([[79,189],[79,258],[73,263],[53,263]], x, 0), "slate");
+    p.path(move([[-93,163],[-93,127],[-91,118],[-82,110],[-60,105],[-36,104]], x, 0), "smoke");
+    p.path(move([[-90,136],[-90,128],[-85,120],[-78,116],[-62,112],[-41,110]], x, 0), "silver");
+    p.path(move([[48,107],[67,109],[82,113],[89,120],[90,129],[90,148]], x, 0), "smoke");
+    p.path(move([[91,202],[91,225],[91,248],[90,262],[84,272],[67,275]], x, 0), "smoke");
+    p.path(move([[-90,216],[-90,251],[-88,263],[-82,269],[-67,272]], x, 0), "pewter");
+    p.path(move([[-86,229],[-86,257],[-83,264],[-77,268],[-63,270]], x, 0), "smoke");
+    for (const [u, v, h, c] of [
+      [-91,130,24,"glare"],[-86,143,37,"pewter"],[-86,187,13,"smoke"],[-89,211,5,"nickel"],
+      [-87,233,20,"nickel"],[-88,242,16,"smoke"],[86,129,22,"nickel"],[89,136,9,"silver"],
+      [87,154,21,"pewter"],[87,224,23,"nickel"],[87,252,8,"silver"],[91,228,12,"silver"]
+    ]) p.rect(x + u, v, 1, h, c);
+    for (const flip of [-1, 1]) {
+      for (let index = 0; index < 7; index++) {
+        const u = index * 3;
+        p.line(x + flip * (61 + u), 112 + Math.floor(index / 3),
+          x + flip * (55 + u), 116 + Math.floor(index / 2), index % 3 ? "slate" : "nickel");
+      }
+      const brace = [[74,117],[83,118],[90,125],[90,131],[84,132],[78,124],[74,123]];
+      p.shape(move(brace, x, 0, flip, 1), "grain");
+      p.path(move(brace, x, 0, flip, 1), "nickel", 1, true);
+      p.line(x + flip * 78, 119, x + flip * 86, 125, "silver");
+      p.dot(x + flip * 85, 126, "glare");
+      const bracket = [[84,255],[92,255],[94,258],[94,266],[90,273],[82,277],[73,277],
+        [73,271],[79,270],[84,265]];
+      p.shape(move(bracket, x, 0, flip, 1), "shade");
+      p.path(move(bracket, x, 0, flip, 1), "pewter", 1, true);
+      p.path(move([[90,257],[90,264],[85,271],[79,273]], x, 0, flip, 1), "silver");
+      p.path(move([[86,265],[81,271],[78,272]], x, 0, flip, 1), gold ? "toast" : "nickel");
+    }
+  }
+
+  function calibration(p, x, gold) {
+    const random = seeded(5413);
+    const amber = gold ? "oldGold" : "pewter";
+    for (let index = 0; index <= 5; index++) {
+      const y = GRID.top + GRID.cell * index;
+      const col = index % 5 === 0 ? "grain" : "#292933";
+      for (let offset = -75; offset < 75; offset += 3) p.dot(x + offset, y, col);
+      p.line(x - 74, y, x - 65, y, "slate");
+      p.line(x + 65, y, x + 74, y, "slate");
+      if (index < 5) pixelNumber(p, (5 - index) * 10, x + 65, y + 4, "pewter");
+      if (index < 5) {
+        for (let tick = 1; tick < 5; tick++) {
+          p.rect(x + 72, y + tick * 6, tick === 3 ? 3 : 2, 1, amber);
+        }
+      }
+    }
+    for (const offset of [-75, -45, -15, 15, 45, 75]) {
+      for (let y = 122; y < 269; y += 4) p.dot(x + offset, y, "#2a2b37");
+    }
+    for (let index = 0; index < 240; index++) {
+      const sx = x - 79 + Math.floor(random() * 157);
+      const sy = 121 + Math.floor(random() * 149);
+      if (random() < 0.42 || Math.abs(sx - x) > 60)
+        p.dot(sx, sy, index % 5 === 0 ? "#262732" : "#191b24");
+    }
+    for (const offset of [-2, 2]) {
+      const startX = x + offset * 31;
+      const direction = Math.sign(offset);
+      p.path([[startX, 138], [startX + direction * 9, 151], [startX + direction * 9, 172]], "shade");
+      p.line(startX - direction * 3, 139, startX + direction * 6, 152, "ink");
+      p.path([[startX + direction * 7, 199], [startX + direction * 7, 244], [startX, 257]], "ink");
+      p.path([[startX + direction * 10, 209], [startX + direction * 10, 244], [startX + direction * 7, 253]], "grain");
+      p.line(startX - direction * 11, 258, startX - direction * 19, 266, "ink");
+    }
+  }
+
+  function suspension(p, x, gold) {
+    const tint = gold ? "oldGold" : "nickel";
+    p.ring(x, 83, 49, 26, "#282a37");
+    p.ring(x, 83, 46, 24, "#34333e", 0.13, 0.95, 5);
+    p.ring(x, 83, 42, 20, "#232632", 1.11, 0.68);
+    for (const sign of [-1, 1]) {
+      p.path(move([[13,55],[28,55],[36,60],[40,66],[40,76],[37,80]], x, 0, sign, 1), "pewter");
+      p.path(move([[16,57],[26,57],[34,62],[37,67],[37,75],[34,80]], x, 0, sign, 1), "slate");
+      p.path(move([[42,73],[44,77],[44,91],[40,99],[36,102]], x, 0, sign, 1), "#32333e");
+      for (let mark = 0; mark < 3; mark++) {
+        p.rect(x + sign * 43 - 1, 78 + mark * 5, 4, 1, "grain");
+      }
+      screw(p, x + sign * 26, 55, gold);
+    }
+    p.path(move([[-13,53],[-9,56],[-6,62],[6,62],[9,56],[13,53]], x, 0), "smoke");
+    p.path(move([[-6,55],[-3,57],[-3,65],[3,65],[3,57],[6,55]], x, 0), tint);
+    p.rect(x - 6, 55, 12, 2, "slate");
+    p.rect(x - 4, 55, 8, 1, "silver");
+    p.rect(x - 3, 56, 6, 3, "grain");
+  }
+
+  function gasket(p, x, gold) {
+    const tint = gold ? "toast" : "nickel";
+    const neck = [[-20,98],[-20,101],[-18,105],[-17,108],[-17,111],[-9,114],
+      [9,114],[17,111],[17,108],[18,105],[20,101],[20,98],[17,96],[-17,96]];
+    p.shape(move(neck, x, 0), "ink");
+    p.path(move(neck, x, 0), "pewter", 1, true);
+    p.path(move([[-17,97],[-13,94],[13,94],[17,97],[13,101],[-13,101],[-17,97]], x, 0), "silver");
+    p.path(move([[-18,102],[-12,106],[12,106],[18,102]], x, 0), "smoke");
+    p.path(move([[-16,109],[-12,112],[-7,113],[7,113],[12,112],[16,109]], x, 0), "nickel");
+    p.rect(x - 4, 103, 8, 10, "wine");
+    p.rect(x - 3, 105, 1, 8, "ruby");
+    p.rect(x + 2, 103, 1, 10, "grain");
+    p.path(move([[-20,99],[-10,102],[-4,102]], x, 0), "glare");
+    p.path(move([[4,102],[10,102],[20,99]], x, 0), tint);
+    for (const sign of [-1, 1]) {
+      for (let notch = 0; notch < 5; notch++)
+        p.line(x + sign * (7 + notch * 2), 107, x + sign * (7 + notch * 2), 109, "slate");
+    }
+  }
+
+  function backdrop(p) {
+    const noise = seeded(8865);
+    p.rect(0, 0, 640, 360, "black");
+    p.shape([[11,15],[16,10],[623,10],[629,16],[629,343],[623,349],[16,349],[10,343]], "field");
+    for (let index = 0; index < 51; index++) {
+      const x = 16 + 12 * index;
+      p.line(x, 47, x, 307, index % 4 ? "#11131a" : "#14161e");
+    }
+    for (let index = 0; index < 7600; index++) {
+      const x = 12 + Math.floor(noise() * 615);
+      const y = 12 + Math.floor(noise() * 336);
+      const ink = noise();
+      if (ink < 0.84) p.dot(x, y, ink < 0.35 ? "#10121a" : "#141620");
+    }
+    for (const x of centers) {
+      const perimeter = [[-121,261],[-121,162],[-117,142],[-113,130],[-102,118],
+        [-90,108],[-62,101],[-54,93],[-54,70],[-45,56],[-32,52],[32,52],
+        [45,56],[54,70],[54,93],[62,101],[90,108],[102,118],[113,130],
+        [117,142],[121,162],[121,261],[114,273],[102,281]];
+      p.path(move(perimeter, x, 0), "#20212c");
+      p.path(move(perimeter, x, 0, 1.019, 1.003), "#181b25");
+      for (let index = 0; index < 10; index++) {
+        const y = 80 + index * 21;
+        p.line(x - 121, y, x - 117, y, "#1b1e29");
+        p.line(x + 117, y, x + 121, y, "#1b1e29");
+      }
+    }
+    p.line(18, 46, 622, 46, "slate");
+    p.line(18, 48, 622, 48, "ink");
+    p.line(18, 306, 622, 306, "slate");
+    p.line(18, 308, 622, 308, "ink");
+    p.line(32, 310, 607, 310, "#181922");
+
+    p.line(320, 59, 320, 296, "#242530");
+    p.line(323, 72, 323, 284, "#171923");
+    p.line(317, 72, 317, 284, "#171923");
+    for (const y of [61, 99, 134, 177, 221, 266, 295]) {
+      p.path(move([[0,-3],[3,0],[0,3],[-3,0]], 320, y), "slate", 1, true);
+      p.dot(320, y, "slate");
+    }
+
+    p.path([[10,16],[16,10],[623,10],[629,16],[629,343],[623,349],[16,349],[10,343]],
+      "pewter", 1, true);
+    p.path([[14,18],[18,14],[621,14],[625,18],[625,341],[621,345],[18,345],[14,341]],
+      "grain", 1, true);
+    p.path([[10,25],[10,17],[17,10],[33,10]], "silver");
+    p.path([[610,10],[622,10],[629,17],[629,25]], "silver");
+    p.path([[10,334],[10,342],[17,349],[33,349]], "smoke");
+    p.path([[611,349],[622,349],[629,342],[629,335]], "smoke");
+    for (const x of [19, 620]) {
+      for (const y of [19, 340]) {
+        p.path(move([[-2,0],[0,-2],[2,0],[0,2]], x, y), "oldGold", 1, true);
+        p.dot(x, y, "silver");
+      }
+    }
+    for (const x of [97, 543]) {
+      for (const y of [133, 202, 244]) {
+        p.path([[x - 8, y], [x - 3, y], [x, y + 3]], "shade");
+      }
+    }
+  }
+
+  function makePlate() {
+    const sheet = document.createElement("canvas");
+    sheet.width = 640;
+    sheet.height = 360;
+    const p = new Pixels(sheet);
+    backdrop(p);
+    centers.forEach((x, index) => {
+      const gold = index === 1;
+      suspension(p, x, gold);
+      glassBody(p, x, gold);
+      plinth(p, x, gold);
+      calibration(p, x, gold);
+      gasket(p, x, gold);
+    });
+    return sheet;
+  }
+
+  globalThis.ScenePlate = { makePlate, centers, GRID, screw };
+})();

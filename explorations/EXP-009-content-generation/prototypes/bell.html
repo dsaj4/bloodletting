@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第一声铃 · Bloodletting 设计试验</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#f4e9d7;--muted:#bbac9f;--gold:#ecc587;--line:#4c3d38;--red:#ff9589}
+body{margin:0;background:radial-gradient(ellipse at 8% 0,#331c20,transparent 46%),#141214;color:var(--ink);font:16px/1.55 "Microsoft YaHei",sans-serif}
+main{width:min(1060px,94%);margin:0 auto;padding:30px 0}
+header,.spread,.choices,.line,.rail,.tab{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding-bottom:15px;border-bottom:1px solid var(--line)}
+em{font:normal 14px Georgia;color:var(--gold);letter-spacing:.2em}
+small,.muted,footer{font-size:14px;color:var(--muted)}
+section{margin:16px 0}
+h1,h2,p{margin:0}
+h1,h2{font-family:"Source Han Serif SC",SimSun,serif}
+h1{font-size:clamp(29px,4.5vw,46px);font-weight:500;letter-spacing:.08em}
+h2{font-size:22px}
+.line{flex-wrap:wrap;align-items:flex-end;margin:18px 0}
+.line>p{max-width:550px}
+select,button{font:inherit;color:inherit;border:1px solid #594841;border-radius:6px;background:#292325;padding:9px 14px;cursor:pointer}
+select:hover,button:hover,button[aria-pressed=true]{border-color:var(--gold);background:#423133}
+button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
+.tab{display:grid;grid-template-columns:1fr 1fr 150px;align-items:end}
+.tab label{font-size:14px;color:var(--muted)}
+select{display:block;width:100%;color:var(--ink);margin-top:5px;font-size:16px}
+.spread{align-items:stretch;display:grid;grid-template-columns:39% 1fr;gap:18px}
+.panel{background:linear-gradient(130deg,#292223,#1d1b1e);border:1px solid var(--line);border-radius:10px;padding:20px}
+.board{display:flex;flex-direction:column;justify-content:space-between;background:radial-gradient(ellipse at 50% 34%,#381e23,#151316 70%);text-align:center}
+.rail{font-size:14px;color:var(--muted)}
+.rail b,b{color:var(--gold);font-weight:500}
+svg{width:100%;max-height:340px;display:block;margin:0 auto}
+svg text{font-size:14px;fill:var(--ink);text-anchor:middle}
+#intent{margin:10px 0;color:var(--gold)}
+.tip{font-size:14px;color:var(--muted);padding:10px 0 0}
+.bar{height:9px;background:#100e10;border-radius:6px;margin:5px 0 12px;overflow:hidden}
+.bar div{height:100%;background:linear-gradient(to right,#9d3540,#ef8270);border-radius:6px}
+.choices button{flex:1;background:#43272b;border-color:#92575a;min-height:46px}
+.choices button:hover,.choices button[aria-pressed=true]{color:#281b1b;background:var(--gold);border-color:var(--gold)}
+.check{display:block;margin-top:12px;color:var(--muted);font-size:15px}
+input{accent-color:var(--gold);width:17px;height:17px;vertical-align:middle}
+hr{border:0;border-top:1px solid var(--line);margin:16px 0}
+.output{font-variant-numeric:tabular-nums;margin-top:14px}
+table{border-collapse:collapse;width:100%;text-align:right;font-size:15px}
+th,td{padding:7px 4px;border-bottom:1px solid var(--line);font-weight:400}
+td:first-child,th:first-child{text-align:left}
+th{color:var(--muted);font-size:14px}
+.selected{color:var(--gold);background:#38292b}
+.loss{color:var(--red)}
+#explain{margin:10px 0 0}
+summary{cursor:pointer;color:var(--gold);padding:6px 0}
+#logs{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+#logs p{display:flex;gap:12px;padding:5px 0;border-bottom:1px solid #403638;font-size:15px}
+#logs i{min-width:55px;font:normal 15px/1.7 Georgia;color:var(--gold)}
+#logs .shock{color:var(--red)}
+[hidden]{display:none!important}
+footer{margin:18px 0;line-height:1.8}
+@media(max-width:740px){.tab{grid-template-columns:1fr 1fr}.tab label:first-child{grid-column:1/-1}.spread{grid-template-columns:1fr;gap:12px}.panel{padding:13px}svg{max-height:214px}.choices{gap:7px}button,select{padding:8px 6px}select{font-size:14px}header{flex-wrap:wrap}#logs{grid-template-columns:1fr}main{padding:14px 0}.line{gap:6px}.line>p{font-size:15px}#logs p{font-size:14px}td,th{font-size:13px;padding:6px 2px}.choices button{font-size:15px}}
+</style>
+<main>
+<header><em>BLOODLETTING</em><small>内容试排　/　01　·　离线推演</small></header>
+<div class="line"><h1>第一声铃</h1><p>4 秒，敌瓶亮起。血刃杯已经满了，骨锤还在蓄水。<br>现在出手，还是等铃响过？</p></div>
+<div class="tab">
+<label>我方盾杯<select id="place"><option value="low">瓶底独放 · 左下角</option><option value="join">和骨锤合炉 · 锤下方</option><option value="out">留在暂存仓</option></select></label>
+<label>对手的合炉<select id="enemy"><option value="single">碎铃 ＋ 血刃</option><option value="wall">碎铃 ＋ 盾杯</option></select></label>
+<label>检查间隔<select id="gap"><option value="200">0.2 秒</option><option value="400">0.4 秒</option></select></label>
+</div>
+<section class="spread">
+<div class="panel board">
+<div class="rail"><b>我的瓶子</b><span>4.0 秒　·　决策前</span></div>
+<svg viewBox="0 0 320 314" role="img" aria-labelledby="mapTitle">
+<title id="mapTitle">双瓣裂心分别给左上血刃和右侧骨锤注水。血刃满后向两边溢出，右侧流入骨锤。</title>
+<defs>
+<pattern id="grid" x="30" y="34" width="52" height="52" patternUnits="userSpaceOnUse"><path d="M0 52V0H52" fill="none" stroke="#514045" stroke-width="1"/></pattern>
+<linearGradient id="liquid" x2="0" y2="1"><stop stop-color="#b5444b"/><stop offset="1" stop-color="#681f2e"/></linearGradient>
+</defs>
+<rect x="30" y="34" width="260" height="260" rx="12" fill="url(#grid)" stroke="#866555"/>
+<g fill="none" stroke="#e66a62" stroke-width="3" stroke-linecap="round"><path d="M108 6V38 M212 6V142"/><path d="M85 55H56V244 M130 55H160V144" stroke-width="1.5"/></g>
+<g fill="#ff9283"><circle cx="108" cy="7" r="4"/><circle cx="212" cy="7" r="4"/></g>
+<rect x="85" y="37" width="46" height="46" rx="8" fill="url(#liquid)" stroke="#f3c789" stroke-width="2"/>
+<text x="108" y="65">血刃</text>
+<g id="shapes"></g>
+</svg>
+<p class="muted" id="geometry"></p>
+</div>
+<div class="panel">
+<div class="rail"><h2>铃响前还有 1.2 秒</h2><b>5.2 秒</b></div>
+<p id="intent"></p>
+<p class="muted">铃响时，蓄水百分比最高的器物会洒出至多 3 L。洒出的水落入自己的瓶底。</p>
+<hr>
+<div class="rail"><span>血刃杯　创击 5</span><b>4 / 4 L</b></div><div class="bar"><div style="width:100%"></div></div>
+<div class="rail"><span id="role"></span><b id="cap"></b></div><div class="bar"><div id="fill"></div></div>
+<div class="choices"><button id="warn">现在放血刃</button><button id="hold">留到铃响后</button></div>
+<label class="check" id="waitRow" hidden><input type="checkbox" id="clear"> 敌盾还在时，等盾退再放攻击</label>
+<div class="output" aria-live="polite" id="output"></div>
+<button id="reset" hidden>回到第 4 秒</button>
+</div>
+</section>
+<details class="panel" id="details" hidden open><summary>对照整场出手顺序</summary><p id="hint" class="muted" style="margin:4px 0 16px"></p><div id="logs"></div></details>
+<footer>两条分支都从第 4 秒开始选择，此后每次检查最多释放一组，优先创击高的满器。等盾选项同时作用于两条分支。<br>使用第一幕原型结算的固定回放。双方持续耗血，剩余心血按战斗结束时记录。这里允许停下来读结果，正式战斗仍为实时。试排敌阵未加入地图。</footer>
+</main>
+<script id="data" type="application/json">{"low-single-200":{"warn":{"levels":[1.44,3.64],"steps":[[4,"p1",5,0],[5.2,"q2",3,0],[5.2,"e",7,0],[7.4,"p1",5,0],[8.8,"p2",14,0],[10.2,"p3",0,0],[10.4,"q1",3,0],[10.4,"e",0,7],[13.2,"p3",0,0],[13.4,"p1",5,0],[15.4,"p2",0.2,0]],"hp":10.04,"enemy":0,"end":15.4,"hammer":8.8},"hold":{"levels":[1,7.36],"steps":[[5.2,"q1",3,0],[5.2,"e",7,0],[5.8,"p2",14,0],[7.8,"p1",5,0],[8,"p3",0,0],[10.4,"q3",3,0],[10.4,"e",0,7],[11.2,"p1",5,0],[12.4,"p2",11.2,0]],"hp":17.24,"enemy":0,"end":12.4,"hammer":5.8}},"low-single-400":{"warn":{"levels":[1.44,3.64],"steps":[[4,"p1",5,0],[5.2,"q2",3,0],[5.2,"e",7,0],[7.6,"p1",5,0],[8.8,"p2",14,0],[10.4,"q3",3,0],[10.4,"e",7,0],[11.2,"p1",5,0],[12.8,"p3",0,0],[14.8,"p1",1.4,0]],"hp":4.48,"enemy":0,"end":14.8,"hammer":8.8},"hold":{"levels":[1,7.36],"steps":[[5.2,"q1",3,0],[5.2,"e",7,0],[6,"p2",14,0],[8,"p1",5,0],[8.4,"p3",0,0],[10.4,"q1",2.88,0],[10.4,"e",0,7],[11.6,"p3",0,0],[12.8,"p2",14,0]],"hp":14.6,"enemy":0,"end":13.5,"hammer":6}},"low-wall-200":{"warn":{"levels":[1.44,3.64],"steps":[[4,"p1",5,0],[5.2,"q2",3,0],[5.2,"e",2,0],[7.4,"p1",0,5],[8.8,"p2",14,0],[10.2,"p3",0,0],[10.4,"q1",3,0],[10.4,"e",0,2],[13.2,"p3",0,0],[13.4,"p1",5,0],[15.4,"p2",5.2,0]],"hp":15.04,"enemy":0,"end":15.4,"hammer":8.8},"hold":{"levels":[1,7.36],"steps":[[5.2,"q1",3,0],[5.2,"e",2,0],[5.8,"p2",7,7],[7.8,"p1",5,0],[8,"p3",0,0],[10.4,"q3",3,0],[10.4,"e",0,2],[11.2,"p1",0,5],[12.4,"p2",12,2],[13.4,"p3",0,0],[14.6,"p1",5,0]],"hp":14.8,"enemy":0,"end":15.5,"hammer":5.8},"warn+clear":{"levels":[1.44,3.64],"steps":[[4,"p1",5,0],[5.2,"q2",3,0],[5.2,"e",2,0],[8.2,"p1",5,0],[8.4,"p2",14,0],[10.4,"q3",3,0],[10.4,"e",2,0],[12.8,"p3",0,0],[13.4,"p1",5,0],[14.2,"p2",2.6,0]],"hp":15.92,"enemy":0,"end":14.2,"hammer":8.4},"hold+clear":{"levels":[1,7.36],"steps":[[5.2,"q1",3,0],[5.2,"e",2,0],[8.2,"p2",14,0],[8.4,"p1",5,0],[10.2,"p3",0,0],[10.4,"q1",2.4,0],[10.4,"e",0,2],[13.2,"p3",0,0],[13.8,"p1",5,0],[14.8,"p2",6.4,0]],"hp":16.48,"enemy":0,"end":14.8,"hammer":8.2}},"low-wall-400":{"warn":{"levels":[1.44,3.64],"steps":[[4,"p1",5,0],[5.2,"q2",3,0],[5.2,"e",2,0],[7.6,"p1",0,5],[8.8,"p2",14,0],[10.4,"q3",3,0],[10.4,"e",2,0],[11.2,"p1",0,5],[12.8,"p3",0,0],[14.8,"p1",5,0],[15.2,"p2",5.6,0]],"hp":13.52,"enemy":0,"end":15.2,"hammer":8.8},"hold":{"levels":[1,7.36],"steps":[[5.2,"q1",3,0],[5.2,"e",2,0],[6,"p2",7,7],[8,"p1",5,0],[8.4,"p3",0,0],[10.4,"q1",2.88,0],[10.4,"e",0,2],[11.6,"p3",0,0],[12.8,"p2",7,7],[14,"p1",5,0],[14.8,"p3",0,0],[15.6,"q1",1.92,0],[15.6,"e",0,2]],"hp":8.8,"enemy":0,"end":18,"hammer":6},"warn+clear":{"levels":[1.44,3.64],"steps":[[4,"p1",5,0],[5.2,"q2",3,0],[5.2,"e",2,0],[8.4,"p2",14,0],[8.8,"p1",5,0],[10.4,"q3",3,0],[10.4,"e",2,0],[13.2,"p3",0,0],[13.6,"p1",5,0],[14.4,"p2",2.2,0]],"hp":15.44,"enemy":0,"end":14.4,"hammer":8.4},"hold+clear":{"levels":[1,7.36],"steps":[[5.2,"q1",3,0],[5.2,"e",2,0],[8.4,"p2",14,0],[8.8,"p1",5,0],[10.4,"q3",3,0],[10.4,"e",2,0],[12.8,"p3",0,0],[13.6,"p1",5,0],[14.4,"p2",7.2,0]],"hp":15.44,"enemy":0,"end":14.4,"hammer":8.4}},"join-single-200":{"warn":{"levels":[1.44,3.64],"steps":[[4,"p1",5,0],[5.2,"q2",3,0],[5.2,"e",7,0],[7.4,"p1",5,0],[10.4,"q1",3,0],[10.4,"e",7,0],[12.2,"p2",14,0],[13.4,"p1",5,0]],"hp":2.8,"enemy":0,"end":15.5,"hammer":12.2},"hold":{"levels":[1,7.36],"steps":[[5.2,"q1",3,0],[5.2,"e",7,0],[7.8,"p1",5,0],[9.2,"p2",14,0],[10.4,"q1",3,0],[10.4,"e",0,7],[13.8,"p1",5,0],[15.6,"q2",3,0],[15.6,"e",7,0]],"hp":0,"enemy":2.667,"end":16.667,"hammer":9.2}},"join-single-400":{"warn":{"levels":[1.44,3.64],"steps":[[4,"p1",5,0],[5.2,"q2",3,0],[5.2,"e",7,0],[7.6,"p1",5,0],[10.4,"q1",3,0],[10.4,"e",7,0],[12.4,"p2",14,0],[13.6,"p1",5,0]],"hp":2.8,"enemy":0,"end":15.5,"hammer":12.4},"hold":{"levels":[1,7.36],"steps":[[5.2,"q1",3,0],[5.2,"e",7,0],[8,"p1",5,0],[9.2,"p2",14,0],[10.4,"q1",2.88,0],[10.4,"e",0,7],[14,"p1",5,0],[15.6,"q2",3,0],[15.6,"e",7,0]],"hp":0,"enemy":2.667,"end":16.667,"hammer":9.2}},"join-wall-200":{"warn":{"levels":[1.44,3.64],"steps":[[4,"p1",5,0],[5.2,"q2",3,0],[5.2,"e",2,0],[7.4,"p1",0,5],[10.4,"q1",3,0],[10.4,"e",2,0],[12.2,"p2",7,7],[13.4,"p1",5,0],[15.6,"q2",3,0],[15.6,"e",2,0],[16.8,"p2",7,7],[17,"p1",2,0]],"hp":7.2,"enemy":0,"end":17,"hammer":12.2},"hold":{"levels":[1,7.36],"steps":[[5.2,"q1",3,0],[5.2,"e",2,0],[7.8,"p1",0,5],[9.2,"p2",14,0],[10.4,"q1",3,0],[10.4,"e",0,2],[13.8,"p1",5,0],[15.6,"q2",3,0],[15.6,"e",2,0],[17.2,"p1",0,5],[17.6,"p2",5.8,2]],"hp":7.76,"enemy":0,"end":17.6,"hammer":9.2},"warn+clear":{"levels":[1.44,3.64],"steps":[[4,"p1",5,0],[5.2,"q2",3,0],[5.2,"e",2,0],[8.2,"p1",5,0],[10.4,"q2",3,0],[10.4,"e",2,0],[13.4,"p2",14,0],[13.6,"p1",5,0]],"hp":12.8,"enemy":0,"end":15.5,"hammer":13.4},"hold+clear":{"levels":[1,7.36],"steps":[[5.2,"q1",3,0],[5.2,"e",2,0],[8.2,"p1",5,0],[9,"p2",14,0],[10.4,"q1",2.64,0],[10.4,"e",0,2],[13.8,"p1",5,0],[15.6,"q2",3,0],[15.6,"e",2,0]],"hp":6.8,"enemy":0,"end":18,"hammer":9}},"join-wall-400":{"warn":{"levels":[1.44,3.64],"steps":[[4,"p1",5,0],[5.2,"q2",3,0],[5.2,"e",2,0],[7.6,"p1",0,5],[10.4,"q1",3,0],[10.4,"e",2,0],[12.4,"p2",7,7],[13.6,"p1",5,0],[15.6,"q2",3,0],[15.6,"e",2,0],[17.2,"p2",7,7],[17.6,"p1",0.8,0]],"hp":5.76,"enemy":0,"end":17.6,"hammer":12.4},"hold":{"levels":[1,7.36],"steps":[[5.2,"q1",3,0],[5.2,"e",2,0],[8,"p1",0,5],[9.2,"p2",14,0],[10.4,"q1",2.88,0],[10.4,"e",0,2],[14,"p1",5,0],[15.6,"q2",3,0],[15.6,"e",2,0],[17.6,"p2",5.8,7]],"hp":7.76,"enemy":0,"end":17.6,"hammer":9.2},"warn+clear":{"levels":[1.44,3.64],"steps":[[4,"p1",5,0],[5.2,"q2",3,0],[5.2,"e",2,0],[8.4,"p1",5,0],[10.4,"q2",3,0],[10.4,"e",2,0],[13.6,"p2",14,0],[14,"p1",5,0]],"hp":12.8,"enemy":0,"end":15.5,"hammer":13.6},"hold+clear":{"levels":[1,7.36],"steps":[[5.2,"q1",3,0],[5.2,"e",2,0],[8.4,"p1",5,0],[8.8,"p2",14,0],[10.4,"q1",2.4,0],[10.4,"e",0,2],[14,"p1",5,0],[15.6,"q2",3,0],[15.6,"e",2,0]],"hp":6.8,"enemy":0,"end":18,"hammer":8.8}},"out-single-200":{"warn":{"levels":[1.44,3.64],"steps":[[4,"p1",5,0],[5.2,"q2",3,0],[5.2,"e",7,0],[7.4,"p1",5,0],[8.8,"p2",14,0],[10.4,"q1",3,0],[10.4,"e",7,0],[13.4,"p1",5,0],[15.4,"p2",0.2,0]],"hp":3.04,"enemy":0,"end":15.4,"hammer":8.8},"hold":{"levels":[1,7.36],"steps":[[5.2,"q1",3,0],[5.2,"e",7,0],[5.8,"p2",14,0],[7.8,"p1",5,0],[10.4,"q1",3,0],[10.4,"e",7,0],[12.6,"p2",14,0]],"hp":7.6,"enemy":0,"end":13.5,"hammer":5.8}},"out-single-400":{"warn":{"levels":[1.44,3.64],"steps":[[4,"p1",5,0],[5.2,"q2",3,0],[5.2,"e",7,0],[7.6,"p1",5,0],[8.8,"p2",14,0],[10.4,"q1",3,0],[10.4,"e",7,0],[13.6,"p1",5,0]],"hp":2.8,"enemy":0,"end":15.5,"hammer":8.8},"hold":{"levels":[1,7.36],"steps":[[5.2,"q1",3,0],[5.2,"e",7,0],[6,"p2",14,0],[8,"p1",5,0],[10.4,"q1",2.88,0],[10.4,"e",7,0],[12.8,"p2",14,0]],"hp":7.6,"enemy":0,"end":13.5,"hammer":6}},"out-wall-200":{"warn":{"levels":[1.44,3.64],"steps":[[4,"p1",5,0],[5.2,"q2",3,0],[5.2,"e",2,0],[7.4,"p1",0,5],[8.8,"p2",14,0],[10.4,"q1",3,0],[10.4,"e",2,0],[13.4,"p1",5,0],[15.4,"p2",5.2,0]],"hp":13.04,"enemy":0,"end":15.4,"hammer":8.8},"hold":{"levels":[1,7.36],"steps":[[5.2,"q1",3,0],[5.2,"e",2,0],[5.8,"p2",7,7],[7.8,"p1",5,0],[10.4,"q1",3,0],[10.4,"e",2,0],[12.6,"p2",7,7],[13.8,"p1",5,0],[15.6,"q2",3,0],[15.6,"e",2,0],[17.2,"p1",0,5],[17.4,"p2",1.2,2]],"hp":6.24,"enemy":0,"end":17.4,"hammer":5.8},"warn+clear":{"levels":[1.44,3.64],"steps":[[4,"p1",5,0],[5.2,"q2",3,0],[5.2,"e",2,0],[8.2,"p1",5,0],[8.4,"p2",14,0],[10.4,"q1",2.64,0],[10.4,"e",2,0],[13.8,"p1",5,0],[15.2,"p2",0.6,0]],"hp":13.52,"enemy":0,"end":15.2,"hammer":8.4},"hold+clear":{"levels":[1,7.36],"steps":[[5.2,"q1",3,0],[5.2,"e",2,0],[8.2,"p2",14,0],[8.4,"p1",5,0],[10.4,"q1",2.4,0],[10.4,"e",2,0],[13.8,"p1",5,0],[14.8,"p2",6.4,0]],"hp":14.48,"enemy":0,"end":14.8,"hammer":8.2}},"out-wall-400":{"warn":{"levels":[1.44,3.64],"steps":[[4,"p1",5,0],[5.2,"q2",3,0],[5.2,"e",2,0],[7.6,"p1",0,5],[8.8,"p2",14,0],[10.4,"q1",3,0],[10.4,"e",2,0],[13.6,"p1",5,0],[15.6,"q2",3,0],[15.6,"e",2,0],[16.8,"p2",2.4,7]],"hp":7.68,"enemy":0,"end":16.8,"hammer":8.8},"hold":{"levels":[1,7.36],"steps":[[5.2,"q1",3,0],[5.2,"e",2,0],[6,"p2",7,7],[8,"p1",5,0],[10.4,"q1",2.88,0],[10.4,"e",2,0],[12.8,"p2",7,7],[14,"p1",5,0],[15.6,"q2",3,0],[15.6,"e",2,0],[17.6,"p2",0.8,7]],"hp":5.76,"enemy":0,"end":17.6,"hammer":6},"warn+clear":{"levels":[1.44,3.64],"steps":[[4,"p1",5,0],[5.2,"q2",3,0],[5.2,"e",2,0],[8.4,"p2",14,0],[8.8,"p1",5,0],[10.4,"q1",1.92,0],[10.4,"e",2,0],[14,"p1",5,0],[14.8,"p2",1.4,0]],"hp":14.48,"enemy":0,"end":14.8,"hammer":8.4},"hold+clear":{"levels":[1,7.36],"steps":[[5.2,"q1",3,0],[5.2,"e",2,0],[8.4,"p2",14,0],[8.8,"p1",5,0],[10.4,"q1",1.92,0],[10.4,"e",2,0],[14,"p1",5,0],[14.8,"p2",6.4,0]],"hp":14.48,"enemy":0,"end":14.8,"hammer":8.4}}}</script>
+<script>
+const $=id=>document.getElementById(id), data=JSON.parse($('data').textContent);
+let choice='';
+function render(){
+ const place=$('place').value, join=place==='join', low=place==='low', wall=$('enemy').value==='wall';
+ const rows=data[[place,$('enemy').value,$('gap').value].join('-')];
+ const wait=wall&&$('clear').checked, cap=join?12:8;
+ $('intent').textContent=wall?'碎铃与盾杯合炉。创击 2，震荡 3 L，敌方获得 7 盾，持续 3 秒。':'碎铃与血刃合炉。创击 7，同时震荡 3 L。';
+ $('waitRow').hidden=!wall;
+ $('geometry').textContent=join?'共边合炉，攻击与盾一起释放。':low?'盾杯在左下角，可接溢流或浸没蓄水。':'盾杯未上场。血刃的右路溢流汇入骨锤。';
+ $('shapes').innerHTML='<rect x="137" y="141" width="98" height="46" rx="7" fill="#291c21" stroke="#c99d70"/><rect x="139" y="'+(185-42*5.2/cap)+'" width="94" height="'+42*5.2/cap+'" fill="url(#liquid)"/><text x="186" y="169">骨锤</text>'+
+ (join?'<path d="M160 181v16" stroke="#ecc587" stroke-width="6"/><rect x="137" y="193" width="46" height="46" rx="7" fill="#3d2d28" stroke="#ecc587"/><text x="160" y="221">盾杯</text>':low?'<rect x="33" y="245" width="46" height="46" rx="7" fill="#262632" stroke="#b9bdcc"/><path d="M34 287h44" stroke="#c74f54" stroke-width="4"/><text x="56" y="273">盾杯</text>':'<path d="M56 244v47" stroke="#e66a62" stroke-width="1.5"/>');
+ $('role').textContent=join?'合炉　创击 14 ＋ 7 盾':'骨锤　创击 14';
+ $('cap').textContent='5.2 / '+cap+' L';$('fill').style.width=520/cap+'%';
+ for(const p of ['hold','warn'])$(p).setAttribute('aria-pressed',String(choice===p));
+ $('details').hidden=$('reset').hidden=!choice;
+ if(!choice){$('output').innerHTML='<div class="tip">选择一次，查看两个结果。也可以先移动盾杯。</div>';return}
+ let html='<table><thead><tr><th>选择</th><th>受震</th><th>首锤</th><th>战后心血</th></tr></thead><tbody>',logs='';
+ for(const [p,name] of [['warn','现在放'],['hold','留杯']]){
+   const r=rows[p+(wait?'+clear':'')],target=p==='hold'?'血刃':join?'合炉':'骨锤';
+   html+='<tr class="'+(choice===p?'selected':'')+'"><td>'+name+'</td><td>'+target+'</td><td>'+r.hammer+' 秒</td><td>'+(r.hp?r.hp+' L':'<span class="loss">败北</span>')+'</td></tr>';
+   logs+='<div><b>'+name+'</b><small>　·　铃响后杯 / 炉余水 '+r.levels.join(' / ')+' L</small>';
+   for(const [t,who,d,block] of r.steps){
+    const piece=who.endsWith('1')?'血刃':who.endsWith('2')?(join?'合炉':'骨锤'):'盾杯';
+    let msg=who.startsWith('q')?piece+'洒出 '+d+' L':who==='e'?'我方受伤 '+d+(wall?'，敌方起盾':''):who==='p3'?'盾杯起盾 7':piece+'打出 '+d+' 实伤'+(who==='p2'&&join?'，起盾 7':'');
+    if(block)msg+='，盾挡 '+block;
+    logs+='<p class="'+(who.startsWith('q')?'shock':'')+'"><i>'+t+' s</i>'+msg+'</p>';
+   }
+   logs+='<p><i>'+r.end+' s</i>'+(r.hp?'胜出，余 '+r.hp+' L':'败北，敌方余 '+r.enemy+' L')+'</p></div>';
+ }
+ const r=rows[choice+(wait?'+clear':'')];
+ const verdict=choice==='hold'?'血刃替'+(join?'合炉':'骨锤')+'挨震。':'血刃放空后，震荡落在'+(join?'合炉':'骨锤')+'上。';
+ $('output').innerHTML=html+'</tbody></table><p id="explain">'+verdict+'铃响后，血刃还剩 '+r.levels[0]+' L，'+(join?'合炉':'骨锤')+'还剩 '+r.levels[1]+' L。</p><p class="tip">保持选择，换一处摆位或换一个对手，再看差别。</p>';
+ $('hint').textContent=wall?'找出第一锤被挡了多少伤害，再切换等盾选项。等盾也会改变什么时候腾出空杯接水。':join?'留杯时锤先落下，也挡住了第 2 击。但两轮震荡使血刃少出手一次。看第 15.6 秒，敌人还在场，来得及再打 7 点。':low?'看第 10.4 秒。留杯分支的盾杯独自蓄满，挡住了这一击。换成另一种检查间隔，看看现在放的分支还能否及时开盾。':'试着把盾杯放回左下角。比较第 2 次铃响的目标和盾实际挡住的伤害。';
+ $('logs').innerHTML=logs;
+}
+for(const k of ['place','enemy','gap','clear'])$(k).onchange=render;
+for(const p of ['warn','hold','reset'])$(p).onclick=()=>{choice=p==='reset'?'':p;render()};
+render();
+</script>
+</html>

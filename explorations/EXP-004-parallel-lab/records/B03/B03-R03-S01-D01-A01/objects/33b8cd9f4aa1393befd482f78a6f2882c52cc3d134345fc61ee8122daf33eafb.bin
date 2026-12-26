@@ -1,0 +1,327 @@
+(() => {
+  "use strict";
+
+  const { Pixels, move, seeded } = PixelTools;
+  const { centers, GRID } = ScenePlate;
+  const { heart, itemPosition, container } = SceneAnatomy;
+  const FLOOR = GRID.end;
+  const PLAYER = centers[0];
+  const ENEMY = centers[1];
+
+  function poolSurface(owner) {
+    return FLOOR - owner.pool * GRID.cell / 10;
+  }
+
+  function pool(p, owner, x, frame) {
+    if (owner.pool <= 0.001) return;
+    const surface = Math.min(FLOOR - 1, Math.round(poolSurface(owner)));
+    const edge = [[-82,FLOOR-5],[-82,surface+1],[-77,surface],[-68,surface+1],[-59,surface],
+      [-47,surface],[-41,surface+1],[-32,surface],[-22,surface],[-18,surface+1],
+      [-6,surface],[5,surface],[13,surface+1],[23,surface],[37,surface],[42,surface+1],
+      [50,surface],[66,surface],[75,surface+1],[82,surface],[82,FLOOR-5],
+      [75,FLOOR],[53,FLOOR+1],[-53,FLOOR+1],[-75,FLOOR]];
+    p.shape(move(edge, x, 0), "rgba(92, 24, 42, .47)");
+    p.path(move(edge.slice(1, 20), x, 0), "rgba(199, 84, 85, .60)");
+    p.path(move([[-76,FLOOR-2],[-62,FLOOR],[62,FLOOR],[76,FLOOR-2]], x, 0), "oxblood");
+    p.path(move([[-81,FLOOR-5],[-81,surface+1],[-76,surface],[-71,surface]], x, 0), "blood");
+    p.path(move([[72,surface+1],[79,surface],[81,surface],[81,FLOOR-4]], x, 0), "ruby");
+    const distance = Math.max(1, FLOOR - surface);
+    for (let index = 0; index < 45; index++) {
+      const dx = -78 + ((index * 43 + Math.floor(frame / 3 + index % 7)) % 157);
+      const dy = 1 + index * 11 % Math.max(1, distance - 1);
+      if (dy < distance) p.rect(x + dx, surface + dy, index % 4 + 1, 1,
+        index % 3 === 0 ? "#792638" : "#40182c");
+    }
+    for (let index = 0; index < 6; index++) {
+      const offset = -75 + ((index * 23 + Math.floor(frame / 2)) % 148);
+      p.rect(x + offset, surface - (index % 3 === 0 ? 1 : 0), 2 + index % 4, 1, "coral");
+    }
+  }
+
+  function stream(p, points, frame, rate) {
+    const thickness = rate >= 1.95 ? 3 : rate >= 0.95 ? 2 : 1;
+    p.path(points, "maroon", thickness + 2);
+    p.path(points.map(([x,y]) => [x+1,y]), "blood", thickness);
+    if (thickness > 1) p.path(points.map(([x,y]) => [x+1,y]), "ruby");
+    for (let i = 1; i < points.length; i++) {
+      const [x1, y1] = points[i - 1];
+      const [x2, y2] = points[i];
+      const length = Math.hypot(x2 - x1, y2 - y1);
+      for (let d = (frame * 1.18 + i * 6) % 13; d < length; d += 13) {
+        const t = length > 0 ? d / length : 0;
+        const x = x1 + (x2 - x1) * t + 1;
+        const y = y1 + (y2 - y1) * t;
+        p.rect(x + (thickness > 1 ? 1 : 0), y, 1, d % 5 < 3 ? 2 : 1, "hot");
+        if (thickness === 3) p.dot(x - 1, y - 2, "blood");
+      }
+    }
+  }
+
+  function tip(p, x, y, frame, accent) {
+    const spread = 3 + (Math.floor(frame) % 5);
+    p.rect(x - spread, y, 3, 1, accent);
+    p.rect(x + spread - 2, y + 1, 3, 1, accent);
+    p.dot(x, y - 3, "hot");
+    p.dot(x + spread + 2, y - 1, "blood");
+  }
+
+  function streams(p, owner, center, frame) {
+    const { vessels } = owner;
+    const surface = Math.round(poolSurface(owner));
+    const topItem = vessels[0];
+    if (owner.heart === 0) return;
+    stream(p, [[center-2,111],[center-2, topItem.immersed ? topItem.row*GRID.cell+GRID.top+6 : 154]], frame, 2);
+    if (topItem.immersed) {
+      for (const hand of [-1, 1]) {
+        stream(p, [[center-2,156],[center+hand*14,161],[center+hand*17,Math.max(168,surface)]], frame+5*hand, 1);
+      }
+      return;
+    }
+    if (!Duel.full(topItem)) return;
+    let centerRate = 0;
+    for (const hand of [-1, 1]) {
+      const next = vessels.find(item => item.col === 2 + hand);
+      const thenX = center + hand*GRID.cell;
+      const loop = hand === -1 ? frame + 6 : frame;
+      const landY = next ? 216 : Math.max(177, surface);
+      stream(p, [[center+hand*10-1,156],[center+hand*17-1,157],[thenX-1,170],[thenX-1,landY]], loop, 1);
+      if (!next) {
+        tip(p, thenX, surface, loop, "coral");
+      } else if (next.immersed) {
+        stream(p, [[thenX-1,216],[thenX+hand*14,222],[thenX+hand*15,Math.max(surface,226)]],
+          loop+3, 1);
+      } else if (Duel.full(next)) {
+        const outX = thenX + hand*GRID.cell;
+        stream(p, [[thenX+hand*10-1,220],[thenX+hand*17-1,221],[outX-1,232],[outX-1,Math.max(surface,233)]],
+          loop+3, 0.5);
+        tip(p, outX, surface, loop+3, "coral");
+        stream(p, [[thenX-hand*10-1,220],[thenX-hand*16-1,222],[center-1,239]], loop+8, 0.5);
+        centerRate += 0.5;
+      }
+    }
+    if (centerRate) {
+      stream(p, [[center-1,239],[center-1,Math.max(surface,239)]], frame, centerRate);
+      tip(p, center, surface, frame, "coral");
+    }
+  }
+
+  function gauge(p, x, y, width, fraction, front, bright) {
+    p.rect(x, y-1, width, 4, "black");
+    p.rect(x, y, width, 2, "grain");
+    p.rect(x, y, width*fraction, 2, front);
+    if (bright) p.rect(x + width*fraction-2, y-1, 2, 3, bright);
+    for (let offset = 0; offset < width; offset += width / 4) p.dot(x+offset, y+1, "shade");
+  }
+
+  function gauges(p, model, frame) {
+    const warning = model.warningLeft > 0;
+    const activeChoice = model.phase === "running";
+    const itemColors = ["silver", "coral", "lilac"];
+    for (const [index,item] of model.player.vessels.entries()) {
+      const y = [161, 208, 255][index];
+      const filled = Duel.full(item);
+      const accent = item.immersed ? "custard" : itemColors[index];
+      gauge(p, 34, y, 59, item.fill / item.capacity, filled ? accent : index === 2 ? "violet" : "blood",
+        filled ? "glare" : null);
+      const ink = filled && activeChoice ? accent : "pewter";
+      p.path(move([[-3,0],[0,-4],[3,0],[0,4]], 34, y-21), ink, 1, true);
+      if (filled && activeChoice) p.dot(34, y-21, Math.floor(frame/10)%3 ? ink : "glare");
+      p.path([[94, y], [97, y], [101, y+3]], "grain");
+    }
+
+    const rightAccent = warning ? "hot" : "pewter";
+    const protectedTicks = model.hammer.immuneUntil - model.tick;
+    p.path([[547, 146],[549,142],[551,146]], rightAccent);
+    p.dot(549,148,rightAccent);
+    if (warning) {
+      gauge(p, 551, 194, 56, model.warningLeft / Duel.WARNING_TICKS, "blood", "hot");
+      p.path([[522,166],[528,166],[533,171],[543,171]], "ruby");
+      p.dot(543,171,"hot");
+    } else {
+      gauge(p, 551, 194, 56, model.hammer.fill / model.hammer.capacity, "ruby", null);
+    }
+    if (protectedTicks > 0) gauge(p, 551, 231, 56, protectedTicks / 180, "violet", "lilac");
+  }
+
+  function bezier(a, b, c, d, ratio) {
+    const t = 1 - ratio;
+    return [0, 1].map(i => a[i] * t**3 + b[i] * 3*t*t*ratio + c[i]*3*t*ratio*ratio + d[i]*ratio**3);
+  }
+
+  const enemyStrike = [[448,159],[421,72],[275,48],[192,84]];
+  const bladeStrike = [[162,217],[191,127],[341,73],[448,82]];
+  const bellShock = [[222,226],[277,247],[387,220],[448,187]];
+
+  function warning(p, left, frame) {
+    const fraction = 1 - left / Duel.WARNING_TICKS;
+    const threatColor = fraction > 0.62 ? "ruby" : "oxblood";
+    for (let i = 3; i < 40; i++) {
+      const t = i / 42;
+      const [x,y] = bezier(...enemyStrike, t);
+      if (i % 4 !== 1) p.dot(x, y, i < fraction * 37 ? threatColor : "maroon");
+      if (i % 7 === 3 && t > 0.25 && t < 0.72) p.line(x, y, x-3, y+2, threatColor);
+    }
+    const pulse = Math.floor(frame/5)%3;
+    const ink = pulse === 2 ? "blood" : "coral";
+    p.ring(PLAYER, 83, 47, 30, "oxblood", -0.92, 0.30, 5);
+    p.ring(PLAYER, 83, 47, 30, "oxblood", 2.55, 0.17, 5);
+    for (const t of [0.50, 0.59, 0.68]) {
+      const [x,y] = bezier(...enemyStrike, t);
+      p.path([[x+4,y-2],[x,y],[x+4,y+2]], fraction > 0.53 ? "blood" : "ruby");
+      p.dot(x-2,y,"blood");
+    }
+    p.ring(448, 180, 21, 35, "oxblood", 0.05, 1, 7);
+    p.ring(448, 180, 20, 33, ink, -Math.PI/2, fraction);
+    p.path([[468,156],[471,161],[471,193],[469,199]], "ruby");
+    p.path([[428,157],[425,162],[425,197],[429,202]], threatColor);
+    const y = 160 + (frame % 26);
+    p.rect(470, y, 2, 3, pulse === 2 ? "coral" : "hot");
+  }
+
+  function flight(p, route, age, color, purple = false) {
+    const visible = Math.min(1, age * 1.5);
+    const begin = Math.max(0, visible - 0.68);
+    const segments = 55;
+    let recent = null;
+    for (let i = Math.floor(begin * segments); i <= Math.floor(visible * segments); i++) {
+      const t = i/segments;
+      const [x, y] = bezier(...route, t);
+      const py = purple ? y + 4*Math.sin(t*47) : y;
+      const tint = i % 5 < 2 && t < visible - 0.21 ? (purple ? "violet" : "ruby") : color;
+      if (recent) p.line(...recent, x, py, tint, t > visible-0.12 ? 2 : 1);
+      if (i % 4 === 0) p.dot(x-2, py+4*Math.cos(t*17), purple ? "lilac" : "coral");
+      recent = [x, py];
+    }
+    if (!recent) return;
+    const [x, y] = recent;
+    p.shape(move([[-4,0],[-1,-2],[2,-1],[4,0],[2,1],[-1,2]], x, y), color);
+    p.dot(x, y, purple ? "frost" : "hot");
+  }
+
+  function shatter(p, x, y, age, color) {
+    if (age > 0.81) return;
+    const random = seeded(12356);
+    for (let i = 0; i < 22; i++) {
+      const angle = random() * Math.PI * 2;
+      const distance = (0.2+random()*0.85) * age * 53;
+      const px = x + Math.cos(angle)*distance;
+      const py = y + Math.sin(angle)*distance + age**2*8;
+      p.line(px, py, px+Math.cos(angle)*(i%4), py+Math.sin(angle)*(i%4), i % 4 ? color : "glare");
+    }
+  }
+
+  function pour(p, event, model, age) {
+    if (age > 0.78 || !event.poured) return;
+    const rival = event.type === "hammer";
+    const owner = rival ? model.enemy : model.player;
+    const item = owner.vessels.find(cup => cup.id === event.type);
+    const { x, y } = itemPosition(item, rival ? ENEMY : PLAYER);
+    const surface = Math.max(y+5, poolSurface(owner));
+    const random = seeded(event.tick + 17);
+    for (let i = 0; i < 28; i++) {
+      const speed = 0.65 + 0.7 * random();
+      const t = Math.max(0, age*speed - 0.024*i);
+      const sx = x + (random() - 0.5) * (5 + 9*t);
+      const drop = y + 4 + t * (20 + t * 110);
+      if (!t) continue;
+      if (drop < surface) {
+        p.rect(sx, drop, i % 3 ? 2 : 3, 2 + i % 3, i % 5 === 0 ? "hot" : "coral");
+      } else {
+        const splat = Math.min(22, 4 + (drop - surface) * 0.31);
+        const out = i % 2 ? 1 : -1;
+        const ripple = surface - 3 - Math.sin(splat/22 * Math.PI) * (i%4);
+        p.rect(sx + splat*out, ripple, 1 + i % 3, 1, i % 5 ? "blood" : "hot");
+      }
+    }
+  }
+
+  function intake(p, owner, center, frame) {
+    for (const item of owner.vessels) {
+      if (!item.immersed || Duel.full(item)) continue;
+      const pos = itemPosition(item, center);
+      for (const direction of [-1, 1]) {
+        for (let i = 0; i < 5; i++) {
+          const phase = ((frame + i*6) % 28) / 28;
+          const x = pos.x + direction*(16 + Math.sin(phase*Math.PI)*5);
+          const y = pos.y + item.height*12 + 8 - phase*19*item.height;
+          p.dot(x, y, i % 3 === 0 ? "custard" : "toast");
+        }
+      }
+    }
+  }
+
+  function effects(p, model, frame) {
+    for (const event of model.events) {
+      const age = (frame - event.tick) / Duel.FPS;
+      if (age < 0 || age > 0.85) continue;
+      pour(p, event, model, age);
+      if (event.type === "blade") {
+        if (age < 0.65) flight(p, bladeStrike, age * 2.4, "coral");
+        if (age > 0.24) shatter(p, ENEMY, 81, age - 0.22, "hot");
+      } else if (event.type === "hammer") {
+        if (age < 0.65) flight(p, enemyStrike, age * 2.6, "hot");
+        if (age < 0.44) {
+          const outline = event.blocked ? "silver" : "coral";
+          p.ring(PLAYER, 83, 36 + 17*age, 26 + 16*age, outline, -0.3, 0.64, age < 0.09 ? 3 : 9);
+          p.ring(PLAYER, 83, 36 + 17*age, 26 + 16*age, outline, 3.96, 0.28, 6);
+        }
+        if (age > 0.06) shatter(p, PLAYER, 83, age - 0.06, event.blocked ? "custard" : "coral");
+      } else if (event.type === "bell") {
+        if (age < 0.65) flight(p, bellShock, age*2.8, "lilac", true);
+        if (age > 0.18) shatter(p, ENEMY, 185, age - 0.18, "lilac");
+        if (event.spill && age > 0.15) {
+          const q = age - 0.15;
+          for (let i = 0; i < 13; i++) {
+            const x = ENEMY+(i%2 ? 1 : -1)*(5+(6+i*2)*q);
+            const y = Math.min(poolSurface(model.enemy),179+40*q*q+12*i*q);
+            p.rect(x, y, 1, 2, i % 4 ? "ruby" : "hot");
+          }
+          p.ring(ENEMY, 184, 18 + 22*age, 26 + 7*age, "lilac", 0, 0.91, 13);
+        }
+      } else if (event.type === "empty" && age < 0.18) {
+        const item = model.player.vessels.find(cup => cup.id === event.id);
+        const pos = itemPosition(item, PLAYER);
+        p.corners(pos.x-15,pos.y-15,31,31,3,"smoke");
+      }
+    }
+  }
+
+  class EtchedScene {
+    constructor(canvas) {
+      this.p = new Pixels(canvas);
+      this.plate = ScenePlate.makePlate();
+    }
+
+    draw(model, frame, hover) {
+      const p = this.p;
+      p.ctx.drawImage(this.plate, 0, 0);
+      const live = model.phase === "running";
+      const warned = live && model.warningLeft > 0;
+      const recent = model.events.findLast(event => event.type === "bell" && event.spill);
+      const agitation = recent && frame - recent.tick < 22 ? Math.round(2*Math.sin(frame*0.74)) : 0;
+      if (warned) warning(p, model.warningLeft, frame);
+      for (const [side,owner] of [model.player,model.enemy].entries()) {
+        const center = centers[side];
+        pool(p, owner, center, frame);
+        if (live) {
+          streams(p, owner, center, frame);
+          intake(p, owner, center, frame);
+        }
+        heart(p, center, owner, frame, model.tick, side === 1);
+        for (const item of owner.vessels) {
+          const off = side ? agitation || (warned && Math.floor(frame / 5) % 3 === 0 ? 1 : 0) : 0;
+          const selected = model.phase !== "ready" && hover === item.id;
+          container(p, item, center, frame, side === 1 && warned, off, selected);
+          if (selected && model.phase === "ended") {
+            const { x, y } = itemPosition(item, center);
+            p.corners(x-17, y-17, 35, 35, 8, "glare");
+          }
+        }
+      }
+      gauges(p, model, frame);
+      effects(p, model, frame);
+    }
+  }
+
+  globalThis.EtchedScene = EtchedScene;
+})();

@@ -1,0 +1,203 @@
+"use strict";
+// Reuse 30 projected 3D phases per pulse. This avoids a graphics driver
+// dependency and keeps software rasterisation local to the moving objects.
+const projectHeart=heartRenderer();
+const phases=[[],[]];
+function pulsation(t,j,alive){
+  const i=alive?Math.floor((t%1)*30):30;
+  if(!phases[j][i]){
+    const src=projectHeart(i/30,j,alive),snapshot=surface(src.width,src.height);
+    snapshot.getContext("2d").drawImage(src,0,0);
+    phases[j][i]=snapshot;
+  }
+  return phases[j][i];
+}
+function cardiacMonitor(b,j,t,fx){
+  const pulse=t+j*.137;
+  const subject=j?b.them:b.us,x=AXIS[j],alive=subject.hp>0,beat=alive?heartbeat(pulse):0;
+  const hits=fx.filter(e=>j?e.kind==="shock"||e.kind==="cut":e.kind==="slam");
+  let intensity=0;
+  for(const hit of hits){
+    const dt=t-hit.at;
+    if(dt>=0&&dt<.45)intensity+=Math.exp(-10*dt)*(hit.amount>0?1:.34);
+  }
+  const dx=Math.round(sin(t*153)*5*intensity),dy=Math.round(cos(t*74)*3*intensity);
+  g.save();g.translate(dx,dy);
+  if(alive)glow(x,75,101,104,"#ed1a15",.073+.18*beat);
+  // Flecks rotate in depth behind the glass electrode.
+  for(let k=0;k<44;k++){
+    const a=t*(.4+(k%5)*.07)+k*78+j;
+    const u=k*31%43/43, z=cos(a);
+    const xx=x+sin(a)*(54+u*24),yy=153-((t*(5+u*14)+k*32)%152);
+    if(yy<=5)continue;
+    px(xx,yy,z>.5?"#f18d626d":z>-.2?"#eb372c65":"#6e41345c",z>.9&&u>.8?2:1);
+  }
+  const rx=x-85-j*4;
+  g.drawImage(pulsation(pulse,j,alive),rx,-4);
+  if(alive&&subject.hp<U*20){
+    g.save();g.globalAlpha=.53*(1-subject.hp/(U*20));
+    g.drawImage(pulsation(pulse,j,false),rx,-4);
+    g.restore();
+  }
+  if(intensity>.04)glow(x,69,84,81,j||hits.at(-1)?.amount>0?"#ff5c38":"#83f3d7",Math.min(.83,intensity));
+  g.restore();
+  if(!j&&subject.shield>0)film(b,t,x,fx);
+  for(let n=0;n<hits.length;n++){
+    const e=hits[n],dt=t-e.at;
+    if(dt<.04||dt>.88)continue;
+    const hx=x+(j?-84:81),hy=74-Math.floor(29*dt)+n*21;
+    g.save();g.globalAlpha=sat((.88-dt)/.2);
+    if(e.amount){
+      const s="-"+e.amount;
+      glow(hx,hy,42,29,"#bb0d14",.78);
+      type(s,hx+1,hy-8,ink,3,"center",2);type(s,hx,hy-10,"#ffc5a0",3,"center",2);
+    }
+    if(e.extra&&!j){
+      notch(hx-22,hy+10,45,19,2,ink);
+      text("挡 "+e.extra,hx,hy+19,12,mint);
+    }
+    g.restore();
+  }
+}
+function film(b,t,x,fx){
+  const f=sat((b.us.expires-b.n)/(3*HZ)),k=.5+.5*sin(t*6),a=fx.findLast(e=>e.kind==="guard");
+  const p=a?sat(1-(t-a.at)*3.8):0;
+  const rx=63+2*k+p*20,ry=74+2*k+p*20;
+  glow(x,78,81,87,"#52eebd",.082+.13*p);
+  for(let i=0;i<460;i++){
+    const u=i/460,angle=TAU*u;
+    const xx=x+rx*sin(angle),yy=80-ry*cos(angle);
+    const v=Math.abs(cos(angle*5.5+t*4)),d=1.3*v;
+    px(xx,yy,u<f?"#c9ffdf":"#668e7c86",u<f?2:1);
+    if(v>.6)px(x+(rx-4-d)*sin(angle),80-(ry-3-d)*cos(angle),"#b4f5cfb4");
+    if(i%32<6)px(x+(rx+3)*sin(angle),80-(ry+3)*cos(angle),"#569a82");
+    if(u<f&&v>.7&&cos(angle*3+t*2)>.12){
+      line(xx,yy,x+(rx-7*v)*sin(angle),80-(ry-7*v)*cos(angle),"#6bedd12d");
+    }
+  }
+}
+function projectile(e,t){
+  const age=t-e.at;
+  if(age<0||age>.46)return;
+  const hammer=e.kind==="slam";
+  const shock=e.kind==="shock";
+  if(!hammer&&!shock&&e.kind!=="cut")return;
+  const startX=PX[e.target],startY=PY[e.target],endX=hammer?258:702;
+  const heavy=hammer?1.35:1,dir=hammer?-1:1;
+  const p=Math.min(1,age/.249),start=Math.max(0,age/.249-.88);
+  const node=u=>{
+    const k=1-u;
+    return [startX+k*k*u*3*100*dir+k*u*u*3*(endX-startX-136*dir)+u*u*u*(endX-startX),
+     startY*k*k*k+3*k*k*u*70+3*k*u*u*190+u*u*u*73];
+  };
+  let prev=node(start);
+  g.save();g.globalAlpha=sat((.41-age)*6);
+  for(let i=1;i<=76;i++){
+    const u=start+(p-start)*i/76,v=node(u),f=i/76;
+    const [x,y]=v;
+    const w=heavy*f*f*(shock?3:5);
+    line(prev[0],prev[1],x,y,f>.57?"#f82d29":"#95131b",1+Math.round(w));
+    if(f>.42)line(prev[0],prev[1],x,y+1,f>.79?"#ffdfa1":"#fe7c55",Math.round(w*.3)+1);
+    if(i%4===0){
+      const d=cos(i*7+age*4)*(1-f)*19;
+      px(x,y+d,i%3?"#ff4437":"#f0a476",i%3?1:2);
+    }
+    prev=v;
+  }
+  glow(prev[0],prev[1],23,23,"#ff2514",.72);
+  if(shock&&e.extra){
+    for(let j=0;j<3;j++){
+      const a=sat((age-.04*j)/.235);
+      let v=null;
+      for(let i=0;i<=168;i++){
+        const u=i/168;
+        if(u>a||u<a-.59)continue;
+        const x=startX+(endX-startX)*u,y=startY-75*u+28*sin(Math.PI*u)+(9+2*j)*sin(u*62-age*24+2*j);
+        if(v)line(v[0],v[1],x,y,j===0?"#f5c0fb":j===1?"#a569d9":"#742f9f",j===1?3:1);
+        v=[x,y];
+      }
+      if(v)glow(v[0],v[1],31,26,"#d661ff",.40);
+    }
+    const a=sat((age-.2)/.25);
+    if(a>0){
+      for(let i=0;i<46;i++){
+        const k=i*51,r=25+37*a+sin(i*3)*7;
+        line(702+r*cos(k),292+(r+20)*sin(k),702+(r+5)*cos(k),292+(r+24)*sin(k),i%3?"#ff796b":"#ecbeff",i%2?2:1);
+      }
+    }
+  }
+  g.restore();
+}
+function blips(b,t,fx){
+  // Peripheral signal breakup only. It never displaces a subject or target.
+  const rnd=randomSeed(Math.floor(t*11)+73);
+  const last=fx.findLast(e=>e.kind==="slam"||e.kind==="shock"||e.kind==="cut");
+  const amp=last?sat(1-(t-last.at)*3):0;
+  for(let n=0;n<27+70*amp;n++){
+    const y=rnd()*H,len=2+rnd()**2*(71+34*amp),x=rnd()*32;
+    const c=amp>.06?(n%4===0?"#ff6c4b5d":"#ac423323"):n%3?"#78b18e15":"#3e594859";
+    box(n%2?x:W-x-len,y,len,rnd()>.82?2:1,c);
+  }
+  for(let j=0;j<2;j++){
+    const x=AXIS[j];
+    const k=(t*.17+.32*j)%1,yy=192+k*250;
+    if(k<.9){
+      box(x-139,yy,2,23,"#ecffd55b");
+      box(x+136,yy,1,19,"#bbf5d769");
+      px(x-139,yy+2,"#d6fff4",2);
+    }
+  }
+}
+
+class Sound {
+  constructor(){this.ctx=null;this.channel=null;this.nextBeat=0;this.alarm=0}
+  unlock(){
+    try{
+      if(!this.ctx){
+        this.ctx=new AudioContext({latencyHint:"interactive"});
+        this.channel=this.ctx.createGain();this.channel.gain.value=.28;this.channel.connect(this.ctx.destination);
+      }
+      if(this.ctx.state==="suspended")this.ctx.resume().catch(()=>{});
+    }catch{this.ctx=null}
+    this.nextBeat=0;
+  }
+  note(hz,target,volume,duration,delay=0,type="sine"){
+    const c=this.ctx;
+    if(!c||c.state!=="running")return;
+    const o=c.createOscillator(),g=c.createGain(),t=c.currentTime+delay;
+    o.type=type;
+    o.frequency.setValueAtTime(hz,t);o.frequency.exponentialRampToValueAtTime(target,t+duration);
+    g.gain.setValueAtTime(.0001,t);
+    g.gain.exponentialRampToValueAtTime(volume,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+duration);
+    o.connect(g);g.connect(this.channel);o.start(t);o.stop(t+duration+.01);
+  }
+  follow(b){
+    if(b.phase!=="live")return;
+    if(b.n>=this.nextBeat){
+      this.nextBeat=b.n+HZ;
+      if(b.now<1||b.n%HZ<48){
+        this.note(100,39,.16,.21);this.note(87,44,.08,.23,.2);
+      }
+    }
+    if(b.wind>0){
+      const p=Math.floor(b.wind*2);
+      if(this.alarm>p&&p<2)this.note(p===1?590:780,490,.19,.145,0,"triangle");
+      this.alarm=p;
+    }else this.alarm=3;
+  }
+  play(e){
+    switch(e.kind){
+      case "start":this.note(150,280,.17,.26);this.note(398,400,.19,.51,.07);break;
+      case "tap":this.note(204,179,.135,.09,0,"triangle");break;
+      case "full":this.note(680+e.target*120,721+e.target*120,.077,.16);break;
+      case "alarm":this.note(451,320,.24,.47,0,"triangle");this.note(436,313,.20,.37);break;
+      case "guard":this.note(246,493,.33,.245);this.note(739,742,.16,.42,.05);this.note(990,988,.1,.7,.09);break;
+      case "cut":this.note(1730,143,.27,.14,0,"triangle");this.note(176,49,.45,.22,.12);break;
+      case "shock":this.note(910,868,.23,.43);this.note(1280,1198,.15,.52,.01);this.note(286,102,.37,.46,.05);break;
+      case "cancel":this.note(340,61,.44,.5,.13,"triangle");break;
+      case "slam":this.note(196,31,.67,.47,0,"triangle");this.note(88,38,.62,.62,.03);if(e.extra)this.note(1230,683,.15,.49,.11);break;
+      case "victory":[261.6,329.6,392,523].forEach((h,i)=>this.note(h,h,.26,.85,.15*i));break;
+      case "defeat":this.note(272,72,.23,1.1);this.note(139,36,.24,1.3,.15);break;
+    }
+  }
+}

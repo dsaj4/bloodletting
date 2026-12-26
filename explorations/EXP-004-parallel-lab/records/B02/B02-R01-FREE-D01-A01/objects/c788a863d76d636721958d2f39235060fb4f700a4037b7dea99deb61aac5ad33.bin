@@ -1,0 +1,215 @@
+#pragma once
+struct Timeline {
+    int size,cursor,when[256],what[256];
+    void parse(int argc,wchar_t** argv,int start){
+        for(int i=start;i<argc;i++){
+            if(size>=256)fatal("Too many inputs");
+            wchar_t* sep;
+            double t=wcstod(argv[i],&sep);
+            if(!(t>=0&&t<=30)||*sep!=L':')fatal("Expected ordered time:shield, time:blade or time:bell");
+            int cup=!wcscmp(sep+1,L"shield")?0:!wcscmp(sep+1,L"blade")?1:!wcscmp(sep+1,L"bell")?2:-1;
+            int tick=int(round(t*Hz));
+            if(cup<0 || (size>0&&tick<when[size-1]))fatal("Unknown or unsorted input");
+            what[size]=cup;when[size]=tick;size++;
+        }
+    }
+    void to(Game& g,int t){
+        while(cursor<size && when[cursor]<=t&&!g.result){
+            g.until(when[cursor]);
+            g.strike(what[cursor]);cursor++;
+        }
+        g.until(t);
+    }
+};
+static void snapshot(const char* id,const Game& g){
+    logf0("%s t=%06.3f hp=(%.3f,%.3f) pool=(%.3f,%.3f) shield=%d cups=(%.3f,%.3f,%.3f,%.3f) due=%.3f immuneUntil=%.3f maulHits=%d stopped=%d absorbed=%d result=%d balanced=%d\n",
+         id,g.seconds(),g.liters(g.heart[0]),g.liters(g.heart[1]),g.liters(g.pool[0]),g.liters(g.pool[1]),g.shield,
+         g.liters(g.liquid[0]),g.liters(g.liquid[1]),g.liters(g.liquid[2]),g.liters(g.liquid[3]),
+         g.due/double(Hz),g.immune/double(Hz),g.uses[3],g.broken,g.absorbed,g.result,g.conserved());
+}
+static void check(bool ok,const char* what){if(!ok)fatal(what);}
+static int verify(){
+    logf0("Native simulation | 120 Hz | 360 units/L | clicks after reaching stated time\n");
+    Game g;g.reset();
+    auto step=[&](double t){g.until(int(round(t*Hz)));check(g.conserved(),"Conservation");};
+    auto click=[&](double t,int i){
+        step(t);check(g.strike(i),"Expected legal click");
+        check(g.conserved(),"Balance after click");
+        logf0("  %.3f click %s\n",g.seconds(),i==0?"shield":i==1?"blade":"bell");
+    };
+    step(2);snapshot("E01",g);check(g.full(0)&&!g.liquid[1]&&!g.liquid[2],"2s shield");
+    step(4);snapshot("E01",g);check(g.due==660&&g.liquid[1]==2*L&&g.liquid[2]==2*L,"4s warning");
+    step(4.8);snapshot("E01",g);
+    check(g.heart[0]==18144&&g.heart[1]==18144&&g.liquid[1]==1008&&g.liquid[2]==1008&&g.pool[1]==576,"E01 snapshot");
+    g.reset();step(.8);check(!g.strike(AEGIS)&&g.conserved(),"Unready tap");
+    click(4.5,AEGIS);snapshot("E02",g);
+    check(g.pool[0]==4*L&&g.shield==7&&g.expiry==900,"Guard at 4.5");
+    step(5.5);snapshot("E02",g);
+    check(!g.shield&&g.heart[0]==42*L&&g.pool[1]==11*L&&g.absorbed==7&&g.liquid[1]==900&&g.liquid[2]==900,"E02 impact");
+    g.reset();step(5.5);snapshot("E03",g);
+    check(g.heart[0]==35*L&&g.damage[3]==14*L,"E03 first impact");
+    step(9.5);snapshot("E03",g);check(g.due==1320,"E03 second warning");
+    int before=g.pool[1]+L;
+    click(10,CHIME);snapshot("E03",g);
+    check(!g.due&&g.liquid[3]==5*L&&g.pool[1]==before+3*L&&g.immune==1560,"E03 spill");
+    click(10.2,EDGE);snapshot("E03",g);check(g.damage[1]+g.damage[2]==7*L,"E03 combined damage");
+    step(11);snapshot("E03",g);check(g.uses[3]==1&&!g.due&&g.liquid[3]==7*L,"E03 canceled hit");
+    step(11.5);snapshot("E03",g);check(g.due==1560,"E03 corrected re-arm");
+    step(13);snapshot("E03",g);check(g.uses[3]==2&&g.heart[0]==6*L,"E03 fresh impact");
+    g.reset();step(30);snapshot("E04 loss",g);
+    check(g.result==-1&&g.t==16*Hz&&g.heart[0]==0&&g.lethal==-1,"E04 idle loss");
+    g.reset();snapshot("E04 restart",g);check(!g.t&&g.n==0&&g.heart[0]==60*L&&g.pool[0]==0&&g.pool[1]==0,"E04 restart");
+    click(4.5,AEGIS);click(8,EDGE);click(10.8,CHIME);click(12,EDGE);click(12.3,AEGIS);
+    step(13.8);snapshot("E04 active",g);
+    click(18,EDGE);click(18.2,CHIME);step(19);snapshot("E04 pumps",g);
+    check(g.under[1]&&g.under[2]&&g.liquid[1]==480&&g.liquid[2]==384&&g.pool[0]==8496,"Parallel Tsub");
+    step(30);snapshot("E04 win",g);
+    check(g.result==1&&g.broken==2&&g.absorbed==14,"E04 victory");
+    // Physical corner cases, exercised with the same public state transitions.
+    g.reset();click(2,AEGIS);click(4,AEGIS);check(g.shield==14&&g.expiry==840,"Stack and refresh");
+    step(5.5);check(g.shield==0&&g.absorbed==14&&g.damage[3]==0,"Double guard");
+    g.reset();click(2,AEGIS);step(5.5);check(!g.absorbed&&g.heart[0]==35*L,"Expiry");
+    g.reset();step(6);check(g.strike(CHIME)&&g.strike(EDGE),"Sequential same-tick pair");
+    check(g.pool[0]==8*L&&g.damage[2]+g.damage[1]==7*L&&g.spilled==1*L&&g.conserved(),"Partial spill + causality");
+    g.reset();
+    const double guards[]={2.75,4.8,8.2,10.3,13.6,15.75,19.15,21.25,23.65,25.68};
+    for(double at:guards)click(at,AEGIS);
+    step(30);snapshot("Boundary double KO",g);
+    check(g.result==-1&&g.t==3600&&!g.heart[0]&&!g.heart[1]&&g.absorbed==70,"Simultaneous death is loss");
+    check(g.pool[0]==48*L&&g.pool[1]==44*L&&g.conserved(),"Double KO pool balance");
+    // Random but repeatable click streams stress-drain all reachable water branches.
+    unsigned int seed=2903;
+    int sub=0,wins=0,max0=0,max1=0,maxTick=0;
+    for(int i=0;i<1600;i++){
+        g.reset();int useRate=4+i%108;int choice=0;
+        while(!g.result && g.t<=30*Hz){
+            seed=seed*1664525u+1013904223u;
+            if(seed%useRate==0){
+                int id=(seed>>13)%3;
+                if(id!=0||i%13>4)g.strike(id);
+            }
+            g.tick();
+            if(g.under[1]||g.pumped[2])choice=1;
+            check(g.conserved()&&g.pool[0]>=0&&g.pool[1]>=0,"Stress mass balance");
+            if(max0<g.pool[0])max0=g.pool[0];
+            if(max1<g.pool[1])max1=g.pool[1];
+        }
+        if(g.t>maxTick)maxTick=g.t;
+        sub+=choice;wins+=g.result==1;
+        check(g.result!=0,"Expected termination");
+    }
+    logf0("Stress: 1600 deterministic input streams, submerged=%d wins=%d maxPool=(%.2f,%.2f) longest=%.3f. All conserved.\n",sub,wins,g.liters(max0),g.liters(max1),maxTick/double(Hz));
+    logf0("PASS E01 E02 E03(corrected) E04 and boundary checks\n");
+    return 0;
+}
+static bool cmdIs(int argc,wchar_t** argv,const wchar_t* name){return argc>1&&!wcscmp(argv[1],name);}
+static int smoke(){
+    create(1600,900,true);app.manual=true;app.reset(false);
+    auto mouse=[&](UINT msg,int x,int y){SendMessageW(window,msg,0,MAKELPARAM(x,y));};
+    auto down=[&](int x,int y){mouse(WM_MOUSEMOVE,x,y);mouse(WM_LBUTTONDOWN,x,y);mouse(WM_LBUTTONUP,x,y);};
+    auto verifyFrame=[&](){
+        render();glFinish();check(glGetError()==GL_NO_ERROR,"OpenGL error");
+        check(app.game.conserved(),"Mouse path mass balance");
+    };
+    verifyFrame();down(800,697);check(app.active,"Launch button");
+    auto& g=app.game;
+    g.until(120);down(388,391);check(g.liquid[0]==2*L&&!g.shield,"Premature click changed state");
+    g.until(535);mouse(WM_MOUSEMOVE,388,391);mouse(WM_RBUTTONDOWN,388,391);
+    check(app.detail&&app.target()==0,"Right-button detail");verifyFrame();
+    g.until(540);down(388,391);check(g.shield==7&&app.detail,"Left-button through detail");
+    mouse(WM_RBUTTONUP,388,391);check(!app.detail,"Detail remains after button release");
+    g.until(660);snapshot("WM shield",g);check(g.heart[0]==42*L,"Expected E02");verifyFrame();
+    g.until(3600);check(g.result<0,"Expected defeat");verifyFrame();
+    mouse(WM_MOUSEMOVE,800,435);check(recapHot()==1,"Recap hover");verifyFrame();
+    down(800,697);check(g.t==0&&g.heart[0]==60*L&&g.pool[1]==0,"Restart target");
+    g.until(1200);down(492,599);verifyFrame();
+    g.until(1224);down(284,599);verifyFrame();
+    g.until(1320);snapshot("WM combination",g);check(!g.due&&g.uses[3]==1&&g.heart[1]==31*L,"Break + blade");
+    g.until(3600);down(800,697);
+    int ticks[]={540,960,1296,1440,1476,2160,2184},ids[]={0,1,2,1,0,1,2};
+    for(int i=0;i<7;i++){g.until(ticks[i]);down(int(CUPX[ids[i]]),int(CUPY[ids[i]]));}
+    g.until(3600);snapshot("WM victory",g);check(g.result>0&&g.heart[0]==5*L,"Winning input");verifyFrame();
+    down(800,697);check(g.t==0&&!g.result,"Restart from victory");
+    logf0("PASS native hidden HWND | WM_MOUSEMOVE, WM_LBUTTONDOWN/UP, WM_RBUTTONDOWN/UP, held detail, hover, loss & win restarts. Manual 120 Hz clock; no external input injection.\n");
+    return 0;
+}
+static int cli(int argc,wchar_t** argv){
+    if(cmdIs(argc,argv,L"--smoke")){
+        if(argc>2)report=_wfopen(argv[2],L"wb");
+        return smoke();
+    }
+    if(cmdIs(argc,argv,L"--test")){
+        if(argc>2)report=_wfopen(argv[2],L"wb");
+        return verify();
+    }
+    if(argc<4)fatal("See src/README.txt for usage.");
+    bool bench=cmdIs(argc,argv,L"--bench"),movie=cmdIs(argc,argv,L"--movie"),frame=cmdIs(argc,argv,L"--frame"),trace=cmdIs(argc,argv,L"--trace");
+    bool audio=cmdIs(argc,argv,L"--audio");
+    if(!frame&&!trace&&!movie&&!bench&&!audio)fatal("Unknown command");
+    if(bench||trace){
+        report=_wfopen(argv[3],L"wb");
+        if(!report)fatal("Cannot open report");
+    }
+    int width=movie?1280:1600;
+    int fps=movie?_wtoi(argv[3]):0;
+    double duration=_wtof(argv[2]);
+    if(movie && (fps<1||fps>120))fatal("Invalid FPS");
+    if(!(duration>=0&&duration<=30))fatal("Time range 0..30 s");
+    Timeline line{};line.parse(argc,argv,4);
+    if(audio){
+        FILE* file=_wfopen(argv[3],L"wb");
+        if(!file)fatal("Cannot create audio");
+        int frames=int(round(duration*score::rate));
+        score::wavHeader(file,frames);Game g;g.reset();
+        short block[2*147];
+        for(int i=0;i<frames;i+=147){
+            int n=frames-i<147?frames-i:147;
+            line.to(g,i*Hz/score::rate);
+            score::synth.render(g,true,block,n);fwrite(block,4,n,file);
+        }
+        fclose(file);return 0;
+    }
+    if(!trace)create(width,width*9/16,true);
+    app.reset(wcscmp(argv[2],L"start")!=0);
+    Pixels px{};
+    if(frame||movie)px.init(app.cx,app.cy);
+    if(frame||trace){
+        line.to(app.game,int(round(duration*Hz)));
+        snapshot("State",app.game);
+        if(frame){
+            render();px.grab();px.png(argv[3]);
+            logf0("Dynamic opaque triangles=%d GL=0x%x\n",dynamic.solid.count/3,glGetError());
+        }
+        return 0;
+    }
+    if(movie){
+        _setmode(_fileno(stdout),_O_BINARY);
+        for(int i=0;i<duration*fps;i++){
+            line.to(app.game,(i*Hz+fps/2)/fps);
+            render();px.grab();
+            if(fwrite(px.buf,1,px.w*px.h*3,stdout)!=size_t(px.w*px.h*3))fatal("Pipe closed");
+            events();
+        }
+        fflush(stdout);return 0;
+    }
+    if(bench){
+        logf0("Off-screen full draw with glFinish. No swap, no capture, no audio. Warmup 16 frames. Match rendered at 20 snapshots/second of game time.\n");
+        for(int i=0;i<16;i++){render();glFinish();}
+        double frames[20000];int count=0;
+        double start=now();
+        while(now()-start<duration&&count<20000){
+            double t=now();
+            int tick=(count%300)*6;
+            if(!tick){app.reset(true);line.cursor=0;}
+            line.to(app.game,tick);
+            render();glFinish();
+            frames[count++]=(now()-t)*1000.;
+        }
+        double elapsed=now()-start;
+        qsort(frames,count,sizeof(double),[](const void* a,const void* b)->int{
+            double x=*(const double*)a,y=*(const double*)b;return (x>y)-(x<y);
+        });
+        logf0("frames=%d elapsed=%.4fs mean=%.2f fps p50=%.3fms p95=%.3fms p99=%.3fms GL=0x%x\n",count,elapsed,count/elapsed,frames[count/2],frames[(count*95)/100],frames[(count*99)/100],glGetError());
+    }
+    return 0;
+}

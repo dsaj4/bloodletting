@@ -1,0 +1,1364 @@
+{
+  "chrome": "158.0.8127.109",
+  "sha256": {
+    "opening": {
+      "original": "af5a66bbf2681fa9d5e2d2db34bd7c1e28341058491d2bda4e951a3c77c82dde",
+      "candidate": "b6780d0d57bd319dece5bba68439563a8f9475136b99010dbe3c13a86105eb43"
+    },
+    "battle": {
+      "original": "c178c922ab7cd0af5c12f21960becc2da428f7eb5b8c6118e4d81b560fe11aff",
+      "candidate": "9579775f4734eeb1dd55e0cfdc15ca83e8309ff23e74047dd527be13605d4027"
+    },
+    "fx": {
+      "original": "66a635b8d41ebce020c6f0d739a1fb93ea2bb69956833749adb88e615a427a7c",
+      "candidate": "8e51aaedd6ba9e9dc46e78756f919661bf0fdafd8ea3a9b4a626554a25052f08"
+    }
+  },
+  "comparison": [
+    {
+      "table": false,
+      "mode": 0,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 536450,
+      "bounds": [
+        0,
+        0,
+        1023,
+        575
+      ],
+      "sample": "hands",
+      "seconds": 0
+    },
+    {
+      "table": false,
+      "mode": 0,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 500511,
+      "bounds": [
+        0,
+        0,
+        1023,
+        575
+      ],
+      "sample": "hands",
+      "seconds": 1.46
+    },
+    {
+      "table": false,
+      "mode": 0,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 505177,
+      "bounds": [
+        0,
+        0,
+        1023,
+        575
+      ],
+      "sample": "hands",
+      "seconds": 1.7
+    },
+    {
+      "table": false,
+      "mode": 0,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 519986,
+      "bounds": [
+        0,
+        0,
+        1023,
+        575
+      ],
+      "sample": "hands",
+      "seconds": 3.82
+    },
+    {
+      "table": false,
+      "mode": 0,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 514965,
+      "bounds": [
+        0,
+        0,
+        1023,
+        575
+      ],
+      "platePixels": 0,
+      "sample": "hands",
+      "seconds": 4.04
+    },
+    {
+      "table": false,
+      "mode": 0,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 522514,
+      "bounds": [
+        0,
+        0,
+        1023,
+        575
+      ],
+      "sample": "hands",
+      "seconds": 4.72
+    },
+    {
+      "table": false,
+      "mode": 0,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 544986,
+      "bounds": [
+        0,
+        0,
+        1023,
+        575
+      ],
+      "sample": "hands",
+      "seconds": 6.4
+    },
+    {
+      "table": false,
+      "mode": 0,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 542071,
+      "bounds": [
+        0,
+        0,
+        1023,
+        575
+      ],
+      "platePixels": 0,
+      "sample": "duel",
+      "seconds": 0
+    },
+    {
+      "table": false,
+      "mode": 0,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 577653,
+      "bounds": [
+        0,
+        0,
+        1023,
+        575
+      ],
+      "sample": "flow",
+      "seconds": 0.94
+    },
+    {
+      "table": false,
+      "mode": 0,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 577436,
+      "bounds": [
+        0,
+        0,
+        1023,
+        575
+      ],
+      "sample": "flow",
+      "seconds": 1.64
+    },
+    {
+      "table": false,
+      "mode": 0,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 577677,
+      "bounds": [
+        0,
+        0,
+        1023,
+        575
+      ],
+      "sample": "flow",
+      "seconds": 4.92
+    },
+    {
+      "table": false,
+      "mode": 0,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 577620,
+      "bounds": [
+        0,
+        0,
+        1023,
+        575
+      ],
+      "platePixels": 0,
+      "sample": "flow",
+      "seconds": 6.21
+    },
+    {
+      "table": false,
+      "mode": 0,
+      "size": [
+        1024,
+        456
+      ],
+      "pixels": 429687,
+      "bounds": [
+        0,
+        0,
+        1023,
+        455
+      ],
+      "sample": "bone",
+      "seconds": 0.71
+    },
+    {
+      "table": false,
+      "mode": 0,
+      "size": [
+        1024,
+        456
+      ],
+      "pixels": 428064,
+      "bounds": [
+        0,
+        0,
+        1023,
+        455
+      ],
+      "platePixels": 0,
+      "sample": "bone",
+      "seconds": 1.46
+    },
+    {
+      "table": false,
+      "mode": 0,
+      "size": [
+        1024,
+        456
+      ],
+      "pixels": 422556,
+      "bounds": [
+        0,
+        0,
+        1023,
+        455
+      ],
+      "sample": "bone",
+      "seconds": 1.65
+    },
+    {
+      "table": false,
+      "mode": 0,
+      "size": [
+        1024,
+        456
+      ],
+      "pixels": 420237,
+      "bounds": [
+        0,
+        0,
+        1023,
+        455
+      ],
+      "sample": "bone",
+      "seconds": 2.58
+    },
+    {
+      "table": false,
+      "mode": 0,
+      "size": [
+        1024,
+        456
+      ],
+      "pixels": 431279,
+      "bounds": [
+        0,
+        0,
+        1023,
+        455
+      ],
+      "sample": "ward",
+      "seconds": 0.71
+    },
+    {
+      "table": false,
+      "mode": 0,
+      "size": [
+        1024,
+        456
+      ],
+      "pixels": 427655,
+      "bounds": [
+        0,
+        0,
+        1023,
+        455
+      ],
+      "platePixels": 0,
+      "sample": "ward",
+      "seconds": 1.94
+    },
+    {
+      "table": false,
+      "mode": 0,
+      "size": [
+        1024,
+        456
+      ],
+      "pixels": 427461,
+      "bounds": [
+        0,
+        0,
+        1023,
+        455
+      ],
+      "sample": "ward",
+      "seconds": 2.51
+    },
+    {
+      "table": false,
+      "mode": 0,
+      "size": [
+        1024,
+        456
+      ],
+      "pixels": 426976,
+      "bounds": [
+        0,
+        0,
+        1023,
+        455
+      ],
+      "sample": "ward",
+      "seconds": 3.17
+    },
+    {
+      "table": false,
+      "mode": 0,
+      "size": [
+        1024,
+        456
+      ],
+      "pixels": 413888,
+      "bounds": [
+        0,
+        0,
+        1023,
+        455
+      ],
+      "sample": "claw",
+      "seconds": 0.71
+    },
+    {
+      "table": false,
+      "mode": 0,
+      "size": [
+        1024,
+        456
+      ],
+      "pixels": 410344,
+      "bounds": [
+        0,
+        0,
+        1023,
+        455
+      ],
+      "sample": "claw",
+      "seconds": 1.53
+    },
+    {
+      "table": false,
+      "mode": 0,
+      "size": [
+        1024,
+        456
+      ],
+      "pixels": 399174,
+      "bounds": [
+        0,
+        0,
+        1023,
+        455
+      ],
+      "platePixels": 0,
+      "sample": "claw",
+      "seconds": 2.11
+    },
+    {
+      "table": false,
+      "mode": 0,
+      "size": [
+        1024,
+        456
+      ],
+      "pixels": 403426,
+      "bounds": [
+        0,
+        0,
+        1023,
+        455
+      ],
+      "sample": "claw",
+      "seconds": 3.77
+    },
+    {
+      "table": false,
+      "mode": 0,
+      "size": [
+        1232,
+        640
+      ],
+      "pixels": 104213,
+      "bounds": [
+        43,
+        15,
+        1214,
+        626
+      ],
+      "platePixels": 0,
+      "sample": "sheet",
+      "seconds": null
+    },
+    {
+      "table": true,
+      "mode": 0,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 542404,
+      "bounds": [
+        0,
+        0,
+        1023,
+        575
+      ],
+      "sample": "bone",
+      "seconds": 0.71
+    },
+    {
+      "table": true,
+      "mode": 0,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 542086,
+      "bounds": [
+        0,
+        0,
+        1023,
+        575
+      ],
+      "sample": "bone",
+      "seconds": 1.46
+    },
+    {
+      "table": true,
+      "mode": 0,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 541386,
+      "bounds": [
+        0,
+        0,
+        1023,
+        575
+      ],
+      "sample": "bone",
+      "seconds": 1.65
+    },
+    {
+      "table": true,
+      "mode": 0,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 541089,
+      "bounds": [
+        0,
+        0,
+        1023,
+        575
+      ],
+      "sample": "bone",
+      "seconds": 2.58
+    },
+    {
+      "table": true,
+      "mode": 0,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 542531,
+      "bounds": [
+        0,
+        0,
+        1023,
+        575
+      ],
+      "sample": "ward",
+      "seconds": 0.71
+    },
+    {
+      "table": true,
+      "mode": 0,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 542021,
+      "bounds": [
+        0,
+        0,
+        1023,
+        575
+      ],
+      "sample": "ward",
+      "seconds": 1.94
+    },
+    {
+      "table": true,
+      "mode": 0,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 542059,
+      "bounds": [
+        0,
+        0,
+        1023,
+        575
+      ],
+      "sample": "ward",
+      "seconds": 2.51
+    },
+    {
+      "table": true,
+      "mode": 0,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 541990,
+      "bounds": [
+        0,
+        0,
+        1023,
+        575
+      ],
+      "sample": "ward",
+      "seconds": 3.17
+    },
+    {
+      "table": true,
+      "mode": 0,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 542462,
+      "bounds": [
+        0,
+        0,
+        1023,
+        575
+      ],
+      "sample": "claw",
+      "seconds": 0.71
+    },
+    {
+      "table": true,
+      "mode": 0,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 541681,
+      "bounds": [
+        0,
+        0,
+        1023,
+        575
+      ],
+      "sample": "claw",
+      "seconds": 1.53
+    },
+    {
+      "table": true,
+      "mode": 0,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 539227,
+      "bounds": [
+        0,
+        0,
+        1023,
+        575
+      ],
+      "sample": "claw",
+      "seconds": 2.11
+    },
+    {
+      "table": true,
+      "mode": 0,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 540236,
+      "bounds": [
+        0,
+        0,
+        1023,
+        575
+      ],
+      "sample": "claw",
+      "seconds": 3.77
+    },
+    {
+      "table": false,
+      "mode": 1,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 577653,
+      "bounds": [
+        0,
+        0,
+        1023,
+        575
+      ],
+      "sample": "flow",
+      "seconds": 0.94
+    },
+    {
+      "table": false,
+      "mode": 1,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 577436,
+      "bounds": [
+        0,
+        0,
+        1023,
+        575
+      ],
+      "sample": "flow",
+      "seconds": 1.64
+    },
+    {
+      "table": false,
+      "mode": 1,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 577676,
+      "bounds": [
+        0,
+        0,
+        1023,
+        575
+      ],
+      "sample": "flow",
+      "seconds": 4.92
+    },
+    {
+      "table": false,
+      "mode": 1,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 577618,
+      "bounds": [
+        0,
+        0,
+        1023,
+        575
+      ],
+      "sample": "flow",
+      "seconds": 6.21
+    },
+    {
+      "table": false,
+      "mode": 2,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 577653,
+      "bounds": [
+        0,
+        0,
+        1023,
+        575
+      ],
+      "sample": "flow",
+      "seconds": 0.94
+    },
+    {
+      "table": false,
+      "mode": 2,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 577438,
+      "bounds": [
+        0,
+        0,
+        1023,
+        575
+      ],
+      "sample": "flow",
+      "seconds": 1.64
+    },
+    {
+      "table": false,
+      "mode": 2,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 577676,
+      "bounds": [
+        0,
+        0,
+        1023,
+        575
+      ],
+      "sample": "flow",
+      "seconds": 4.92
+    },
+    {
+      "table": false,
+      "mode": 2,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 577619,
+      "bounds": [
+        0,
+        0,
+        1023,
+        575
+      ],
+      "sample": "flow",
+      "seconds": 6.21
+    }
+  ],
+  "candidateForwardReverse": [
+    {
+      "sample": "hands",
+      "seconds": 0,
+      "table": false,
+      "mode": 0,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 0,
+      "bounds": null
+    },
+    {
+      "sample": "hands",
+      "seconds": 1.46,
+      "table": false,
+      "mode": 0,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 0,
+      "bounds": null
+    },
+    {
+      "sample": "hands",
+      "seconds": 1.7,
+      "table": false,
+      "mode": 0,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 0,
+      "bounds": null
+    },
+    {
+      "sample": "hands",
+      "seconds": 3.82,
+      "table": false,
+      "mode": 0,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 0,
+      "bounds": null
+    },
+    {
+      "sample": "hands",
+      "seconds": 4.04,
+      "table": false,
+      "mode": 0,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 0,
+      "bounds": null
+    },
+    {
+      "sample": "hands",
+      "seconds": 4.72,
+      "table": false,
+      "mode": 0,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 0,
+      "bounds": null
+    },
+    {
+      "sample": "hands",
+      "seconds": 6.4,
+      "table": false,
+      "mode": 0,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 0,
+      "bounds": null
+    },
+    {
+      "sample": "flow",
+      "seconds": 0.94,
+      "table": false,
+      "mode": 0,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 0,
+      "bounds": null
+    },
+    {
+      "sample": "flow",
+      "seconds": 1.64,
+      "table": false,
+      "mode": 0,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 0,
+      "bounds": null
+    },
+    {
+      "sample": "flow",
+      "seconds": 4.92,
+      "table": false,
+      "mode": 0,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 0,
+      "bounds": null
+    },
+    {
+      "sample": "flow",
+      "seconds": 6.21,
+      "table": false,
+      "mode": 0,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 0,
+      "bounds": null
+    },
+    {
+      "sample": "bone",
+      "seconds": 0.71,
+      "table": false,
+      "mode": 0,
+      "size": [
+        1024,
+        456
+      ],
+      "pixels": 0,
+      "bounds": null
+    },
+    {
+      "sample": "bone",
+      "seconds": 1.46,
+      "table": false,
+      "mode": 0,
+      "size": [
+        1024,
+        456
+      ],
+      "pixels": 0,
+      "bounds": null
+    },
+    {
+      "sample": "bone",
+      "seconds": 1.65,
+      "table": false,
+      "mode": 0,
+      "size": [
+        1024,
+        456
+      ],
+      "pixels": 0,
+      "bounds": null
+    },
+    {
+      "sample": "bone",
+      "seconds": 2.58,
+      "table": false,
+      "mode": 0,
+      "size": [
+        1024,
+        456
+      ],
+      "pixels": 0,
+      "bounds": null
+    },
+    {
+      "sample": "ward",
+      "seconds": 0.71,
+      "table": false,
+      "mode": 0,
+      "size": [
+        1024,
+        456
+      ],
+      "pixels": 0,
+      "bounds": null
+    },
+    {
+      "sample": "ward",
+      "seconds": 1.94,
+      "table": false,
+      "mode": 0,
+      "size": [
+        1024,
+        456
+      ],
+      "pixels": 0,
+      "bounds": null
+    },
+    {
+      "sample": "ward",
+      "seconds": 2.51,
+      "table": false,
+      "mode": 0,
+      "size": [
+        1024,
+        456
+      ],
+      "pixels": 0,
+      "bounds": null
+    },
+    {
+      "sample": "ward",
+      "seconds": 3.17,
+      "table": false,
+      "mode": 0,
+      "size": [
+        1024,
+        456
+      ],
+      "pixels": 0,
+      "bounds": null
+    },
+    {
+      "sample": "claw",
+      "seconds": 0.71,
+      "table": false,
+      "mode": 0,
+      "size": [
+        1024,
+        456
+      ],
+      "pixels": 0,
+      "bounds": null
+    },
+    {
+      "sample": "claw",
+      "seconds": 1.53,
+      "table": false,
+      "mode": 0,
+      "size": [
+        1024,
+        456
+      ],
+      "pixels": 0,
+      "bounds": null
+    },
+    {
+      "sample": "claw",
+      "seconds": 2.11,
+      "table": false,
+      "mode": 0,
+      "size": [
+        1024,
+        456
+      ],
+      "pixels": 0,
+      "bounds": null
+    },
+    {
+      "sample": "claw",
+      "seconds": 3.77,
+      "table": false,
+      "mode": 0,
+      "size": [
+        1024,
+        456
+      ],
+      "pixels": 0,
+      "bounds": null
+    },
+    {
+      "sample": "bone",
+      "seconds": 0.71,
+      "table": true,
+      "mode": 0,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 0,
+      "bounds": null
+    },
+    {
+      "sample": "bone",
+      "seconds": 1.46,
+      "table": true,
+      "mode": 0,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 0,
+      "bounds": null
+    },
+    {
+      "sample": "bone",
+      "seconds": 1.65,
+      "table": true,
+      "mode": 0,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 0,
+      "bounds": null
+    },
+    {
+      "sample": "bone",
+      "seconds": 2.58,
+      "table": true,
+      "mode": 0,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 0,
+      "bounds": null
+    },
+    {
+      "sample": "ward",
+      "seconds": 0.71,
+      "table": true,
+      "mode": 0,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 0,
+      "bounds": null
+    },
+    {
+      "sample": "ward",
+      "seconds": 1.94,
+      "table": true,
+      "mode": 0,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 0,
+      "bounds": null
+    },
+    {
+      "sample": "ward",
+      "seconds": 2.51,
+      "table": true,
+      "mode": 0,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 0,
+      "bounds": null
+    },
+    {
+      "sample": "ward",
+      "seconds": 3.17,
+      "table": true,
+      "mode": 0,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 0,
+      "bounds": null
+    },
+    {
+      "sample": "claw",
+      "seconds": 0.71,
+      "table": true,
+      "mode": 0,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 0,
+      "bounds": null
+    },
+    {
+      "sample": "claw",
+      "seconds": 1.53,
+      "table": true,
+      "mode": 0,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 0,
+      "bounds": null
+    },
+    {
+      "sample": "claw",
+      "seconds": 2.11,
+      "table": true,
+      "mode": 0,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 0,
+      "bounds": null
+    },
+    {
+      "sample": "claw",
+      "seconds": 3.77,
+      "table": true,
+      "mode": 0,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 0,
+      "bounds": null
+    },
+    {
+      "sample": "flow",
+      "seconds": 0.94,
+      "table": false,
+      "mode": 1,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 0,
+      "bounds": null
+    },
+    {
+      "sample": "flow",
+      "seconds": 1.64,
+      "table": false,
+      "mode": 1,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 0,
+      "bounds": null
+    },
+    {
+      "sample": "flow",
+      "seconds": 4.92,
+      "table": false,
+      "mode": 1,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 0,
+      "bounds": null
+    },
+    {
+      "sample": "flow",
+      "seconds": 6.21,
+      "table": false,
+      "mode": 1,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 0,
+      "bounds": null
+    },
+    {
+      "sample": "flow",
+      "seconds": 0.94,
+      "table": false,
+      "mode": 2,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 0,
+      "bounds": null
+    },
+    {
+      "sample": "flow",
+      "seconds": 1.64,
+      "table": false,
+      "mode": 2,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 0,
+      "bounds": null
+    },
+    {
+      "sample": "flow",
+      "seconds": 4.92,
+      "table": false,
+      "mode": 2,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 0,
+      "bounds": null
+    },
+    {
+      "sample": "flow",
+      "seconds": 6.21,
+      "table": false,
+      "mode": 2,
+      "size": [
+        1024,
+        576
+      ],
+      "pixels": 0,
+      "bounds": null
+    }
+  ],
+  "controlWardForwardReverse": [
+    {
+      "sample": "ward",
+      "seconds": 0.71,
+      "table": false,
+      "mode": 0,
+      "size": [
+        1024,
+        456
+      ],
+      "pixels": 477,
+      "bounds": [
+        351,
+        225,
+        353,
+        386
+      ]
+    },
+    {
+      "sample": "ward",
+      "seconds": 1.94,
+      "table": false,
+      "mode": 0,
+      "size": [
+        1024,
+        456
+      ],
+      "pixels": 0,
+      "bounds": null
+    },
+    {
+      "sample": "ward",
+      "seconds": 2.51,
+      "table": false,
+      "mode": 0,
+      "size": [
+        1024,
+        456
+      ],
+      "pixels": 0,
+      "bounds": null
+    },
+    {
+      "sample": "ward",
+      "seconds": 3.17,
+      "table": false,
+      "mode": 0,
+      "size": [
+        1024,
+        456
+      ],
+      "pixels": 0,
+      "bounds": null
+    }
+  ]
+}

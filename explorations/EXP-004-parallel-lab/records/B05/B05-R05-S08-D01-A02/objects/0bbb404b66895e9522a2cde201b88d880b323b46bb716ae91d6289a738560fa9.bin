@@ -1,0 +1,176 @@
+'use strict';
+const backdrop=new Uint32Array(W*H);
+function setStage(){
+  workshop();
+  for(const x of CENTERS){
+    const side=x<240?-1:1;
+    glassBase(x,side);
+    cutCorners(x);plinth(x,side);shrine(x,side);collar(x,side);
+  }
+  watchBase();
+  backdrop.set(px);
+}
+function fragments(x,y,age,life,r,color,heavy=false){
+  const f=age/life;
+  if(f>=1)return;
+  for(let i=0;i<22;i++){
+    const a=i*2.39996+.13;
+    const speed=r*(.45+.49*abs(cos(i*17.4)));
+    const d=speed*(1-(1-f)**2.3);
+    const z=sin(i*38.235)*d;
+    const k=1+z/185;
+    const u=x+cos(a)*d*k,v=y+sin(a)*d*k+(heavy?26:10)*f*f;
+    const c=i%4===0?0xffe8ac:color;
+    if(i%3===0){
+      line(u,v,u+cos(a)*(3-2*f),v+sin(a)*(3-2*f),c,1-f);
+      if(f<.42)dot(u-1,v-1,PEARL,1-f);
+    }else if(i%5===0&&f<.61)star(u,v,1,c,1-f);
+    else dot(u,v,c,1-f);
+  }
+}
+function heartArc(x,y,targetX,t,heavy){
+  if(t>.41)return;
+  const end=sat(t/.145+.21),start=ease((t-.055)/.31),color=heavy?0xff392b:0xff6640;
+  // The return bends up only after it passes beneath the life gauge.
+  const coord=f=>{
+    const s=1-f;
+    return [mix(x,targetX,f),s*s*s*y+3*s*s*f*(heavy?39:41)+3*s*f*f*88+26*f*f*f];
+  };
+  for(let i=0;i<5;i++){
+    const w=[7,5,3,2,1][i]*(heavy?1:.73);
+    const c=[0x631029,0xa41325,0xf72a24,color,0xffdba1][i];
+    for(let j=0;j<=140;j++){
+      const f=mix(start,end,j/140);
+      const [u,v]=coord(f);
+      const z=1-abs(j/140-.7);
+      const r=max(1,round(z*w));
+      box(u,v-r*.5,2,r,c,sat((.4-t)*8)*(i<2?.47:1));
+    }
+  }
+  for(let i=0;i<20;i++){
+    const f=mix(start,end,(i+.5)/20),[p,q]=coord(f);
+    const dist=sin(i*41.65+t*5)*(6+sin(t*18)*3);
+    dot(p+dist*.4,q+dist,i%3?0xff744b:0xffdd88,sat((.41-t)*4));
+  }
+  const [u,v]=coord(end);
+  bloom(u,v,23,18,0xff431e,.6*sat((.42-t)*5));
+  if(end<1){
+    if(heavy)showCloud(insignia.hammer,u,v,.68,.68,.16,0,-1.25-t*5,.53);
+    else showCloud(insignia.blade,u,v,1,1,.12,0,.79,.36);
+  }
+}
+function ripple(x,y,u,v,t,shield=false){
+  if(t>.5)return;
+  const n=shield?90:170;
+  let prev;
+  const start=ease((t-.11)/.39),end=sat(t/.15+.24);
+  const pal=shield?[0x3362a9,0x93faff,0xebffff]:[0x6627dc,0xe98dff,0xffdeff];
+  for(let j=0;j<2;j++){
+    for(let k=0;k<=n;k++){
+      const f=mix(start,end,k/n);
+      const wave=(j?1:-1)*(3.2+3.2*sin(f*PI))*sin(f*27-t*37)*sin(f*PI);
+      const a=mix(x,u,f)+(shield?wave:0),b=mix(y,v,f)+(shield?0:wave+sin(f*PI)*31);
+      if(k>0){
+        const alpha=sat((.51-t)*5)*(j?.7:1);
+        line(prev[0],prev[1]-1,a,b-1,pal[0],alpha*.72);
+        line(prev[0],prev[1]+1,a,b+1,pal[0],alpha*.8);
+        line(prev[0],prev[1],a,b,pal[1],alpha);
+        if(k%21===0)star(a,b,1,pal[2],alpha);
+      }
+      prev=[a,b];
+    }
+  }
+  bloom(prev[0],prev[1],18,22,pal[0],sat((.48-t)*3)*.72);
+}
+function floatNumber(x,y,msg,c,age){
+  if(age>.73)return;
+  const u=x,v=y-round(13*ease(age/.73));
+  const alpha=sat((.73-age)/.18);
+  const width=msg.length*3+3;
+  box(u-width,v-2,2*width,11,0x1b0e24,alpha*.73);
+  digits(msg,u,v,blend(0x60405a,c,alpha));
+}
+function reactions(g,clock){
+  for(let i=g.events.length-1;i>=0;i--){
+    const e=g.events[i],age=clock-e.t;
+    if(age<0)continue;
+    if(age>1.05)break;
+    switch(e.kind){
+      case 'shield':
+        ripple(135,112,135,27,age,true);
+        fragments(135,27,age,.49,35,0x91dcff);
+        floatNumber(96,65,'+7',0x92ebff,age);
+        break;
+      case 'blade':
+        heartArc(107,166,345,age,false);
+        fragments(345,27,age,.51,41,0xf43c36,true);
+        floatNumber(386,64,'-5',0xff845e,age);
+        break;
+      case 'bell':
+        ripple(163,168,345,126,age);
+        fragments(345,126,age,.55,39,0xd07af6);
+        if(age<.38)ring(345,126,15+90*age,24+76*age,0xea99ff,1-age/.38);
+        floatNumber(305,64,'-2',0xe8a9ff,age);
+        break;
+      case 'impact':
+        heartArc(345,126,135,age,true);
+        fragments(135,27,age,.50,44,e.block===14?0x9ceaff:0xff573e,true);
+        if(e.block<14)floatNumber(175,64,'-'+(14-e.block),0xff8967,age);
+        if(e.block)floatNumber(95,66,'-'+e.block,0x9adfff,age);
+        break;
+      case 'full':{
+        const c=g[e.id];
+        fragments(cupX(c),cupY(c),age,.32,23,family[e.id][2]);
+        break;
+      }
+    }
+  }
+}
+function lowHealth(g,clock){
+  if(g.ours.hp<15*L&&g.phase==='live'){
+    const f=(1-g.ours.hp/(15*L))*(.69+.3*heartbeat(clock*1.5));
+    for(const x of [0,479])bloom(x,115,100,233,0xb1061c,.47*f);
+  }
+}
+function mainButton(mouse){
+  return abs(mouse.x-240)<=42&&abs(mouse.y-253)<=13;
+}
+function hovered(mouse,g){
+  if(g.phase==='loss'||g.phase==='win')return recapRow(mouse,g);
+  for(const c of [...g.ours.cups,g.hammer]){
+    const x=abs(mouse.x-cupX(c)),dy=mouse.y-cupY(c);
+    if(x<16 && dy>=-14*c.height && dy<=14*c.height)return c;
+    if(c!==g.hammer&&x<=17 && dy>14 && dy<=25)return c;
+  }
+  return null;
+}
+function paint(g,mouse,clock){
+  const [x0,x1]=CENTERS;
+  const t=g.phase==='live'?g.t:clock;
+  const done=g.phase==='win'||g.phase==='loss';
+  const focus=hovered(mouse,g),hot=mainButton(mouse)&&g.phase!=='live';
+  ink.clearRect(0,0,1440,810);
+  px.set(backdrop);
+  flicker(t,g);
+  snuff(g,t);
+  nightDust(t);
+  pendulum(t,g);
+  for(const x of CENTERS){
+    const v=x===x0?g.ours:g.theirs;
+    orbitingDust(x,t,x===x0?-1:1,x===x1&&g.deadline>0&&!done);
+    pool(v,x,t);
+    if(x===x1)signal(g,t);
+    streams(g,v,x,t);graduations(x);nozzle(x,t,g.phase==='live');
+    for(const c of v.cups)cup(c,g,t,c===focus);
+    heart(g,v,x,x===x0?-1:1,t);
+    capacity(v,x);
+  }
+  for(const c of g.ours.cups)labelCup(c,g,t);
+  enemyReadout(g,t);
+  reactions(g,t);
+  lowHealth(g,t);
+  if(done)ending(g,focus,t);
+  guidance(g,focus,mouse.hold,hot,t);
+  flush();
+  return hot||done&&focus||g.phase==='live'&&focus&&focus!==g.hammer&&focus.full?'pointer':'default';
+}

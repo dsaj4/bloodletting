@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>截流与反制 · Bloodletting</title>
+  <link rel="stylesheet" href="stage.css">
+  <script defer src="battle.js"></script>
+  <script defer src="etching.js"></script>
+  <script defer src="play.js"></script>
+</head>
+<body>
+  <main id="mount" aria-label="截流与反制">
+    <div id="stage">
+      <canvas id="plate" width="768" height="432" aria-hidden="true"></canvas>
+
+      <header class="mast">
+        <p class="imprint" lang="en">Bloodletting</p>
+        <h1>截流与反制</h1>
+      </header>
+      <div class="timepiece" aria-label="战斗时间">
+        <span>战斗时间</span><div><output id="clock">00.00</output><small> s</small></div>
+      </div>
+      <div class="view-controls">
+        <button id="fullscreen" class="view-control" type="button" aria-label="全屏" title="全屏">
+          <span class="screen-symbol" aria-hidden="true"></span><span id="screen-text">全屏</span>
+        </button>
+        <button id="sound" class="view-control" type="button" aria-label="静音" aria-pressed="false" title="静音">
+          <span class="sound-symbol" aria-hidden="true"></span><span id="sound-text">音效</span>
+        </button>
+      </div>
+
+      <section class="vitals friendly" aria-label="己方心血">
+        <h2>己方心血</h2>
+        <div class="measure"><output id="player-hp">60.0</output><small> / 60 L</small></div>
+        <div class="vein" aria-hidden="true"><i id="player-vein"></i></div>
+        <div id="player-guard" class="vital-note">流速 2.0 L/s</div>
+      </section>
+      <section class="vitals hostile" aria-label="敌方心血">
+        <h2>敌方心血</h2>
+        <div class="measure"><output id="enemy-hp">60.0</output><small> / 60 L</small></div>
+        <div class="vein" aria-hidden="true"><i id="enemy-vein"></i></div>
+        <div id="enemy-flow" class="vital-note">流速 2.0 L/s</div>
+      </section>
+
+      <aside id="guide" class="guide">
+        <div class="ornament" aria-hidden="true"><i></i></div>
+        <h2 id="guide-title">开闸放血</h2>
+        <div id="guide-primary" class="guide-primary">双瓶同流</div>
+        <button type="button" id="start" class="start">开闸 <span aria-hidden="true">›</span></button>
+        <p id="guide-note">左键点亮起的杯</p>
+        <p id="guide-extra"></p>
+        <div id="recap" class="recap" hidden aria-label="本场器皿表现">
+          <span data-recap="shield" id="recap-shield"></span>
+          <span data-recap="bell" id="recap-bell"></span>
+          <span data-recap="blade" id="recap-blade"></span>
+        </div>
+      </aside>
+
+      <div class="pool pool-player" aria-label="己方底池">
+        <span id="player-pool-label">底池</span><output id="player-pool">0.0</output><small> L</small>
+      </div>
+      <div class="pool pool-enemy" aria-label="敌方底池">
+        <span id="enemy-pool-label">底池</span><output id="enemy-pool">0.0</output><small> L</small>
+      </div>
+
+      <div class="readout player-readout" aria-label="己方器皿状态">
+        <div class="dial blade" id="blade-dial"><span class="dial-emblem" aria-hidden="true"></span>
+          <span class="dial-name">血刃</span><output id="blade-water">0.0</output><small> / 4 L</small>
+          <span class="dial-action" id="blade-action">创击 5</span>
+        </div>
+        <div class="dial shield" id="shield-dial"><span class="dial-emblem" aria-hidden="true"></span>
+          <span class="dial-name">盾杯</span><output id="shield-water">0.0</output><small> / 4 L</small>
+          <span class="dial-action" id="shield-action">格挡 7</span>
+        </div>
+        <div class="dial bell" id="bell-dial"><span class="dial-emblem" aria-hidden="true"></span>
+          <span class="dial-name">震杯</span><output id="bell-water">0.0</output><small> / 4 L</small>
+          <span class="dial-action" id="bell-action">震洒 3 L</span>
+        </div>
+      </div>
+      <div class="readout enemy-readout" aria-label="敌方重击骨锤">
+        <div class="dial hammer"><span class="dial-emblem" aria-hidden="true"></span>
+          <span class="dial-name">骨锤</span><output id="hammer-water">0.0</output><small> / 8 L</small>
+          <span class="dial-action" id="hammer-action">重击 14</span>
+        </div>
+      </div>
+
+      <div class="hit-region" id="hits" aria-label="己方器皿">
+        <button class="target" type="button" data-item="shield" aria-label="凝血护盾杯"></button>
+        <button class="target" type="button" data-item="blade" aria-label="分流血刃杯"></button>
+        <button class="target" type="button" data-item="bell" aria-label="震响碎铃杯"></button>
+        <div class="target enemy-target" data-item="hammer" aria-hidden="true"></div>
+      </div>
+
+      <output class="flash" id="flash" aria-live="polite"></output>
+      <aside id="details" class="details" hidden>
+        <h2 id="details-title"></h2>
+        <p id="details-body"></p>
+      </aside>
+      <p class="help">按住右键查看器皿</p>
+    </div>
+  </main>
+</body>
+</html>
+

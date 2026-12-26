@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>败局回声 · Bloodletting</title>
+<style>
+:root{color-scheme:dark;--gold:#f6d194;--paper:#fff1dd;--low:#cebfb1;--line:#a580534f;--ink:#18161af0;--red:#ff9d88;--mint:#9fe3cf}
+*{box-sizing:border-box}
+body{margin:0;color:var(--paper);background:#100e12;font:16px/1.58 'Microsoft YaHei',sans-serif}
+body:before{content:'';position:fixed;inset:0;z-index:-1;background:linear-gradient(110deg,#0c1015ee,#2913168a 48%,#100b12db),url(../../../prototypes/first-playable/assets/ritual.png) center/cover}
+main{max-width:1020px;margin:auto;padding:24px 30px 38px}
+header,footer,.row,.actions,.hero,.gear,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,footer,.row{justify-content:space-between}header,footer{color:var(--low);font-size:14px}
+header{border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:23px}
+footer{border-top:1px solid var(--line);margin-top:20px;padding-top:12px}
+.logo{letter-spacing:4px;font:bold 16px Georgia;color:var(--gold)}
+h1,h2,h3{font-family:STSong,SimSun,serif;line-height:1.35;margin:0}
+h1{font-size:clamp(28px,4vw,40px);letter-spacing:2px}
+h2{font-size:23px}h3{font-size:19px}p{margin:8px 0 12px}
+b,summary,.kicker{color:var(--gold)}
+small,.sub,.kicker{font-size:14px}.sub,small{color:var(--low)}
+.kicker{letter-spacing:2px;margin-bottom:6px}
+.good{color:var(--mint)}.bad{color:var(--red)}.numeric{font-variant-numeric:tabular-nums}
+button,select,textarea{font:inherit;border:1px solid #896c50;border-radius:4px;background:#241e22;color:inherit;padding:9px 14px;max-width:100%}
+button,select,summary{cursor:pointer}
+button:not(:disabled):hover,button[aria-pressed=true]{background:#4c3026;border-color:var(--gold);color:var(--gold)}
+button.primary{background:#853d31;border-color:#d69366;font-weight:600;color:#fff5e8}
+button.primary:not(:disabled):hover{background:#a84a3b;color:white}
+button:disabled{cursor:default;opacity:.53}
+button.mini,nav button{padding:6px 11px;font-size:14px}
+button.ghost{border-color:transparent;background:transparent;color:var(--low)}
+button:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+textarea{width:100%;display:block;margin:8px 0 14px;resize:vertical}
+textarea::placeholder{color:#bead9d}
+.panel{background:var(--ink);border:1px solid var(--line);border-radius:5px;padding:20px 23px;margin:16px 0}
+.hero{flex-wrap:nowrap;gap:22px}.hero canvas{width:122px;height:118px;object-fit:contain;mix-blend-mode:screen}
+.hero p{margin:5px 0 0}
+.two{display:grid;grid-template-columns:minmax(0,1.24fr) minmax(0,1fr);gap:16px;margin-top:17px}
+.two .panel{margin:0}.two .panel:first-child{border-top:2px solid #bc7458}
+.stats{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:12px 0;text-align:center}
+.stats div{border-right:1px solid var(--line);min-width:0}.stats div:last-child{border:0}
+.stats b{display:block;font:22px Georgia}.stats small{font-size:13px}
+.note{margin:15px 0 0;border-left:3px solid var(--gold);padding:10px 13px;background:#382825}
+#fact:empty{border:0;background:transparent}#fact{min-height:71px}
+#trace{display:block;width:100%;margin:3px 0 8px}#trace path{stroke:#8c77624f;stroke-dasharray:3 4}
+#trace polyline{fill:none;stroke-width:2.4}
+.gear{display:grid;grid-template-columns:74px 1fr;padding:8px 0;border-top:1px solid var(--line)}
+.gear canvas{width:72px;height:55px;object-fit:contain;mix-blend-mode:screen}
+.gear:is(:hover,:focus){background:#392a21}.bar{height:8px;background:#4c3738;border-radius:2px;overflow:hidden}.bar i{display:block;height:100%;background:#cb9b62;width:0}
+.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:14px}
+.steps i{height:3px;background:#69503e}.steps i.on{background:var(--gold)}
+#answers{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:14px 0}
+#answers button{text-align:left;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+#answers button[aria-pressed=true]{box-shadow:inset 3px 0 var(--gold)}
+select{display:block;margin:7px 0}
+label,p,small,button{overflow-wrap:anywhere}
+#liveBox{max-width:650px;margin:15px auto}
+#liveBox .bar{height:15px;margin:6px 0 15px}#liveBox .bar i{background:#c36a55}
+#liveBox .bar i.ready{background:var(--mint)}
+#liveBox .gear{padding:14px 0}
+#fire{display:block;width:100%;font-size:20px;padding:14px 0;touch-action:manipulation}
+#fire.ready{background:#18473d;color:var(--mint);border-color:var(--mint)}
+#liveTime{font:27px Georgia;color:var(--gold)}
+#liveText{min-height:2em}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+td,th{font-size:15px;text-align:left;border-bottom:1px solid var(--line);padding:7px 8px;font-weight:400}
+th{color:var(--low)}tr.selected{background:#25403b}
+#log{columns:2;column-gap:18px;padding:0;margin:8px 0 0;list-style:none}
+#log li{break-inside:avoid;border-bottom:1px solid var(--line);padding:6px 0;font-size:14px}
+#log time{display:inline-block;font-family:monospace;font-size:15px;color:var(--gold);width:72px}
+nav{margin-top:14px;gap:6px}
+details{margin:15px 0 0}
+[hidden]{display:none!important}
+@media(max-width:780px){main{padding:15px}.two{grid-template-columns:1fr;gap:13px}.panel{padding:16px}
+.hero canvas{width:85px;height:90px}.hero{gap:12px}}
+@media(max-width:530px){body{font-size:15px}main{padding:12px}header{gap:3px;margin-bottom:12px}.logo{font-size:14px;letter-spacing:2px}
+header,footer,small,.sub,.kicker{font-size:13px}.hero canvas{width:67px;height:77px}
+.panel{padding:13px;margin:12px 0}.row,.actions{gap:7px}button,select,textarea{padding:8px 10px}
+h2{font-size:21px}.stats b{font-size:18px}.stats small{font-size:12px}
+.gear{grid-template-columns:57px 1fr;gap:6px}.gear canvas{width:55px;height:49px}
+#answers{grid-template-columns:1fr;gap:7px}td,th{font-size:13px;padding:7px 3px}#log{columns:1}
+#liveBox .bar{height:12px;margin-bottom:8px}#liveBox .gear{padding:6px 0}#liveBox p{margin:5px 0}}
+</style>
+</head>
+<body>
+<main>
+<header><span class="logo">BLOODLETTING</span><span>赤潮圣堂　·　败局回声</span></header>
+<section id="start">
+ <div class="hero"><canvas data-art="foe"></canvas><div><div class="kicker">第六层　/　割喉狂血客　·　<span id="duration"></span> 秒</div>
+ <h1>败北　<span class="bad">心脏遭到致命一击</span></h1>
+ <p class="sub">你刚换上双瓣裂心，用旧盾和备用刃换钱，给骨锤精修了六次。快攻战里，骨锤与獠牙在瓶底合炉。</p></div></div>
+ <div class="two">
+  <div class="panel">
+   <div class="row"><h2>心血变化</h2><small>单位　L</small></div>
+   <div id="stats" class="stats"></div>
+   <div class="row"><small><b>━ 我方</b>　<span class="bad">━ 敌方</span></small><small>竖线为己方出手</small></div>
+   <svg id="trace" viewBox="0 0 488 87" role="img" aria-label="双方心血变化，竖线为我方出手"></svg>
+   <div class="gear" tabindex="0" id="contrib"><canvas data-art="hammer"></canvas><div><b>重击骨锤等两件　× 1</b><div class="sub" id="statLine"></div><div class="bar"><i style="width:100%"></i></div></div></div>
+   <div class="sub">瓶底第 2 至 4 列　·　骨锤接獠牙　·　挡下 0 点创击</div>
+   <div class="note" id="fact"></div>
+  </div>
+  <div class="panel">
+   <div class="kicker">看完战报，先留一句自己的判断</div>
+   <h2>这次为什么会输？</h2>
+   <p>再遇到这一战，你最想改什么？</p>
+   <textarea id="intuition" rows="4" aria-label="第一判断" placeholder="可不填，也可以写还不确定。"></textarea>
+   <p>如果现在可以重来，你想亲手再打一次吗？</p>
+   <div class="actions"><button class="primary" id="willing">想，再试一次</button><button id="skip">只想看看其他局</button><button class="ghost" id="quit">先到这里</button></div>
+   <p class="sub">选重试会直接进入手动战斗。之后还有五个局面可供判断，最后统一揭晓。中途可以随时停下。</p>
+  </div>
+ </div>
+</section>
+<section id="guess" hidden>
+ <div id="steps" class="steps"></div>
+ <div class="row"><div class="kicker" id="caseId"></div><button data-stop class="ghost mini">先到这里</button></div>
+ <h1 id="question"></h1>
+ <div class="panel">
+  <div class="hero"><canvas id="scene" data-art="foe"></canvas><div><h2 id="sceneTitle"></h2>
+  <p id="facts"></p></div></div>
+  <div class="note" id="history"></div>
+  <div id="threshold" hidden><p>回看第一锤后的画面，只知道敌心显示 20.0 L。仅凭这个读数，能确定右刃有没有出手吗？</p>
+  <select id="hud" aria-label="判断敌方状态"><option value="">暂不回答</option><option value="held">一定还在等</option><option value="fired">一定已出手</option><option value="unknown">仅凭读数无法确定</option></select></div>
+  <p id="rules" class="sub"></p>
+  <details id="equipment"><summary>回看装备与供血</summary>
+   <p class="sub">双瓣每秒流出 2.4 L。骨锤与獠牙容量共 12 L，第一锤约 5 秒蓄满。快攻战中，首次释放后浸没，下一锤再等 3 秒。獠牙回复实际伤害的一半，最多 10 L，向下取整。换穿盾血刃后没有这份回复。</p></details>
+  <div id="answers"></div>
+  <textarea id="why" rows="2" aria-label="换局理由" placeholder="可选。你依据的是哪条线索？它在什么情况下会失效？"></textarea>
+  <div class="row"><small>先记录选择，统一揭晓。可选“还没把握”。</small><button class="primary" id="next" disabled>记下判断</button></div>
+ </div>
+</section>
+<section id="play" hidden>
+ <div class="row"><div class="kicker">现场重试　/　六次精修　·　初始 27 L</div><button data-stop class="ghost mini">先到这里</button></div>
+ <h1>这一回，由你出手</h1>
+ <div class="panel" id="liveBox">
+  <p class="sub">从敌方左刃首次击中后接手。底排合炉亮起时可点释放，或按空格。没有自动出手。你可以自行决定何时释放。</p>
+  <div class="row"><h2>割喉狂血客</h2><span id="liveTime"></span></div>
+  <div class="row"><span class="bad">敌心　<span id="foeHp"></span></span><small id="rightState"></small></div>
+  <div class="bar"><i id="enemyBar"></i></div>
+  <div class="gear"><canvas data-art="hammer"></canvas><div><h3>骨锤与獠牙</h3><div class="row"><span>我方　<span id="heroHp"></span></span><span id="charge"></span></div></div></div>
+  <div class="bar"><i id="bar"></i></div>
+  <button id="fire" disabled>释放合炉</button>
+  <p id="liveText" aria-live="polite"></p>
+  <div class="row"><button class="primary" id="begin">开始重试</button><button id="look">先看对照</button></div>
+ </div>
+ <p class="sub">使用第一幕引擎和原来装备。练习页简化了界面，设备延迟也会影响操作。</p>
+</section>
+<section id="review" hidden>
+ <div class="kicker">战后复盘　/　先比较行动，再看时间</div>
+ <div class="row"><h1>改哪一步，结局才会变？</h1><button id="practice">亲手再试</button></div>
+ <nav id="cardsNav" aria-label="选择局面"></nav>
+ <div class="panel">
+  <h2 id="caseTitle"></h2>
+  <p id="mine"></p>
+  <table><thead><tr><th>重试动作</th><th>第二次满</th><th>第二次放</th><th>该战</th></tr></thead><tbody id="compare"></tbody></table>
+  <p id="answer" class="note"></p>
+  <div class="row"><label>查看一次实际重放<select id="detail"></select></label><small>单位为秒，取至三位小数</small></div>
+  <ul id="log"></ul><p id="finish" class="sub"></p>
+ </div>
+ <details class="panel"><summary>最初那张战报，换一行会怎样？</summary><div id="variants"></div>
+ <p>原型只记录点击。“看了一眼却没点”不会出现在记录里。把一次查看从 8.033 秒移到 7.975 秒，整段原战报不变。两局都把第一锤提前到 5 秒，一局赢，另一局输。</p>
+ <p>这几行不能证明你当时在看哪里。复盘时先保留你自己的判断。</p></details>
+ <div class="panel"><h2>下次遇到相似的局面</h2>
+ <textarea id="reflect" rows="2" placeholder="可选。你会保留什么习惯，在哪种局面下会换个办法？" aria-label="复盘后的想法"></textarea>
+ <label>这次开始前，你看过第一场败局的解答吗？<select data-prior><option value="unknown">不确定或略过</option><option value="new">没看过</option><option value="seen">看过</option></select></label>
+ <div class="row"><button data-save class="primary">保存观察记录</button><span class="sub" id="saveState"></span></div></div>
+</section>
+<section id="stop" hidden>
+ <div class="kicker">本次演练已停下</div><h1>把答案留到下次</h1>
+ <div class="panel"><p>你可以直接关闭页面，或保存目前的记录。没有完成的部分会保留为空。</p>
+ <label>这次开始前，你看过第一场败局的解答吗？<select data-prior><option value="unknown">不确定或略过</option><option value="new">没看过</option><option value="seen">看过</option></select></label>
+ <div class="actions"><button data-save>保存观察记录</button><button id="resume">继续刚才的演练</button></div></div>
+</section>
+<footer><span>第一幕原型　·　离线观察　·　无自动上传</span><span>选择保存才会下载含填写内容的 JSON</span></footer>
+</main>
+<script src="../../../prototypes/first-playable/src/cards.js"></script>
+<script src="../../../prototypes/first-playable/src/engine.js"></script>
+<script src="lesson-data.js"></script>
+<script src="lesson-lab.js"></script>
+</body>
+</html>

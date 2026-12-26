@@ -1,0 +1,5 @@
+Windows x64, C++17, Zig 0.14.1 x86_64-windows-gnu. src/build.cmd exit 0. 2026-12-12 14:36:56 +08:00.
+All renderer geometry, GLSL shaders, UI and synthesis created for this submission.
+Windows SDK compatible OS libraries user32, kernel32, gdi32, gdiplus, opengl32, winmm.
+System text via Microsoft YaHei, STZhongsong, Georgia, Consolas.
+Compiler location supplied by route control. No downloaded dependencies.

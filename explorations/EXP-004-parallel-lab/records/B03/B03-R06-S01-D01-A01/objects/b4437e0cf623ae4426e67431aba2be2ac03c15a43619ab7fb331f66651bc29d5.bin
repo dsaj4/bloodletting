@@ -1,0 +1,462 @@
+"use strict";
+
+(() => {
+  const { Battle, TICKS, ready } = window.BloodBattle;
+  const { Plate, position, WIDTH, HEIGHT } = window.BloodEtching;
+  const byId = id => document.getElementById(id);
+
+  const mount = byId("mount");
+  const stage = byId("stage");
+  const plate = new Plate(byId("plate"));
+  const start = byId("start");
+  const guide = byId("guide");
+  const flash = byId("flash");
+  const recap = byId("recap");
+  const targets = [...document.querySelectorAll(".target")];
+  const ids = ["blade", "shield", "bell", "hammer"];
+  const dials = {
+    blade: byId("blade-dial"),
+    shield: byId("shield-dial"),
+    bell: byId("bell-dial"),
+    hammer: document.querySelector(".hammer.dial")
+  };
+  const textCache = new Map();
+  const detailText = {
+    shield: ["凝血护盾杯", "满杯左右各分 1.0 L/s。\n点击得 7 护盾，叠至 30，刷新 3 秒。"],
+    blade: ["分流血刃杯", "点击造成 5 点创击。\n活水泄入己底，浸没抽满则消耗。"],
+    bell: ["震响碎铃杯", "点击造成 2 点创击，震洒骨锤 3 L 入敌底。\n跌出满溢可打断预警，受震后保护 3 秒。"],
+    hammer: ["重击骨锤", "蓄满预警 1.5 秒，仍向两侧分流。\n释放造成 14 点创击。"]
+  };
+
+  class Tones {
+    constructor() {
+      this.muted = false;
+      this.context = null;
+    }
+
+    wake() {
+      if (this.muted || !window.AudioContext) return;
+      if (!this.context) {
+        this.context = new AudioContext();
+        this.noise = this.context.createBuffer(1, this.context.sampleRate / 2, this.context.sampleRate);
+        const sample = this.noise.getChannelData(0);
+        let seed = 619;
+        for (let i = 0; i < sample.length; i++) {
+          seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+          sample[i] = seed / 2147483648 - 1;
+        }
+      }
+      this.context.resume().catch(() => {});
+    }
+
+    tone(first, last, duration, volume, shape = "sine", delay = 0) {
+      if (this.muted || this.context?.state !== "running") return;
+      const startAt = this.context.currentTime + delay;
+      const oscillator = this.context.createOscillator();
+      const envelope = this.context.createGain();
+      oscillator.type = shape;
+      oscillator.frequency.setValueAtTime(first, startAt);
+      oscillator.frequency.exponentialRampToValueAtTime(last, startAt + duration);
+      envelope.gain.setValueAtTime(.0001, startAt);
+      envelope.gain.exponentialRampToValueAtTime(volume, startAt + .009);
+      envelope.gain.exponentialRampToValueAtTime(.0001, startAt + duration);
+      oscillator.connect(envelope).connect(this.context.destination);
+      oscillator.start(startAt);
+      oscillator.stop(startAt + duration + .01);
+    }
+
+    rustle(frequency, duration, volume) {
+      if (this.muted || this.context?.state !== "running") return;
+      const now = this.context.currentTime;
+      const source = this.context.createBufferSource();
+      const filter = this.context.createBiquadFilter();
+      const envelope = this.context.createGain();
+      source.buffer = this.noise;
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(frequency, now);
+      filter.frequency.exponentialRampToValueAtTime(Math.max(frequency / 6, 60), now + duration);
+      envelope.gain.setValueAtTime(volume, now);
+      envelope.gain.exponentialRampToValueAtTime(.0001, now + duration);
+      source.connect(filter).connect(envelope).connect(this.context.destination);
+      source.start(now);
+      source.stop(now + duration);
+    }
+
+    cue(effect) {
+      switch (effect.type) {
+        case "start":
+          this.rustle(900, .18, .07);
+          this.tone(123, 84, .27, .06, "triangle");
+          break;
+        case "warning":
+          this.tone(412, 392, .39, .043, "triangle");
+          this.tone(587, 568, .28, .021, "sine", .09);
+          this.tone(116, 93, .32, .044, "triangle");
+          break;
+        case "hit":
+          this.rustle(effect.blocked ? 1700 : 650, .19, effect.amount === 14 ? .15 : .080);
+          this.tone(effect.amount === 14 ? 85 : 201, 52, .23, .08, "triangle");
+          if (effect.blocked) this.tone(735, 680, .20, .037, "sine");
+          break;
+        case "guard":
+          this.tone(689, 644, .30, .048);
+          this.tone(1044, 914, .28, .026, "sine", .03);
+          this.rustle(2300, .10, .03);
+          break;
+        case "quake":
+          this.tone(260, 83, .28, .086, "triangle");
+          this.tone(493, 443, .32, .041, "sine", .035);
+          this.rustle(1170, .18, .09);
+          break;
+        case "knock":
+          this.tone(381, 326, .08, .021, "triangle");
+          break;
+        case "end":
+          this.tone(147, 98, .37, .060);
+          this.tone(196, 132, .36, .036, "sine", .10);
+          break;
+      }
+    }
+  }
+
+  const audio = new Tones();
+  let model = new Battle();
+  let beganAt = 0;
+  let ambientStart = performance.now();
+  let hovered = "";
+  let recapHighlight = "";
+  let inspecting = false;
+  let effects = [];
+  let narration = null;
+
+  function setText(id, text) {
+    if (textCache.get(id) === text) return;
+    textCache.set(id, text);
+    byId(id).textContent = text;
+  }
+
+  function setHtml(id, html) {
+    if (textCache.get(id) === html) return;
+    textCache.set(id, html);
+    byId(id).innerHTML = html;
+  }
+
+  const amount = value => Math.max(0, value).toFixed(1);
+  const points = value => amount(value).replace(/\.0$/, "");
+  const reserve = item => ready(item) ? amount(item.cap) : amount(Math.min(item.cap - .051, item.water));
+
+  function fit() {
+    const scale = Math.min(mount.clientWidth / WIDTH, mount.clientHeight / HEIGHT);
+    stage.style.transform = "scale(" + scale + ")";
+  }
+
+  new ResizeObserver(fit).observe(mount);
+  fit();
+
+  function atTime(elapsed) {
+    return Math.max(0, Math.floor(elapsed / 1000 * TICKS + 1e-6));
+  }
+
+  function newBattle() {
+    audio.wake();
+    model = new Battle();
+    effects = [];
+    narration = null;
+    hovered = "";
+    recapHighlight = "";
+    beganAt = performance.now();
+    ambientStart = beganAt;
+    model.start();
+    start.blur();
+    update(beganAt);
+  }
+
+  function announce(text, kind, now, seconds = 1.4) {
+    narration = { text, kind, until: now + seconds };
+  }
+
+  function receive(timing) {
+    const batch = model.events.splice(0);
+    for (const event of batch) {
+      const age = (model.tick - event.tick) / TICKS;
+      if (age > .8) continue;
+      effects.push({ ...event, time: timing - age });
+      if (age < .22) audio.cue(event);
+      switch (event.type) {
+        case "quake":
+          if (event.overflow > 0.001) {
+            announce("震洒致敌瓶漫顶 · 外溢 " + amount(event.overflow) + " L", "violet", timing, 2.5);
+          } else {
+            announce(
+              event.interrupted ? "预警破裂 · 敌底 +" + amount(event.water) + " L" : "震洒 " + amount(event.water) + " L 入敌底",
+              "violet", timing, 2.5
+            );
+          }
+          break;
+        case "resist":
+          announce(event.protected ? "骨锤受保护 · 仍造成 2 创击" : "骨锤尚空 · 仍造成 2 创击", "violet", timing);
+          break;
+        case "guard":
+          announce("盾 +" + event.amount + (event.intercept ? " · 截断上方供水" : ""), "amber", timing);
+          break;
+        case "overtop":
+          announce((event.side === "enemy" ? "敌瓶" : "己瓶") + "底池漫顶", "amber", timing);
+          break;
+        case "hit":
+          if (event.side === "player") {
+            const block = event.blocked ? "格挡 " + event.blocked + " · " : "";
+            const text = event.damage ? block + "心血 −" + points(event.damage) : "完整格挡 " + event.blocked;
+            announce(text, "amber", timing, 1.7);
+          } else if (event.amount === 5) {
+            announce("血刃 · 敌心 −" + points(event.damage), "", timing);
+          }
+          break;
+        case "knock":
+          announce("杯还没满", "", timing, .8);
+          break;
+        case "end":
+          narration = null;
+          inspecting = false;
+          showDetails();
+          break;
+      }
+    }
+    effects = effects.filter(event => timing - event.time <= .86);
+    if (narration?.until < timing) narration = null;
+  }
+
+  function updateMeters() {
+    setText("clock", model.seconds.toFixed(2).padStart(5, "0"));
+    for (const side of [model.player, model.enemy]) {
+      setText(side.id + "-hp", amount(side.hp));
+      setText(side.id + "-pool", amount(side.pool));
+      setText(side.id + "-pool-label", side.pool >= 50 ? "底池漫顶" : "底池");
+      byId(side.id + "-vein").style.transform = "scaleX(" + side.hp / 60 + ")";
+    }
+    const active = model.phase === "running";
+    const guarding = active && model.player.guard > 0;
+    const flow = active || model.phase === "ready" ? "流速 2.0 L/s" : "注流已止";
+    byId("player-guard").classList.toggle("guard", guarding);
+    setText("player-guard", guarding
+      ? "护盾 " + model.player.guard + " · " + amount((model.player.guardUntil - model.tick) / TICKS) + " s"
+      : flow);
+    setText("enemy-flow", flow);
+
+    for (const item of [...model.player.items, model.hammer]) {
+      setText(item.id + "-water", reserve(item));
+      dials[item.id].classList.toggle("is-ready", active && ready(item));
+    }
+
+    const [shield, blade, bell] = model.player.items;
+    const protectedFor = (model.hammer.protectedUntil - model.tick) / TICKS;
+    setText("shield-action", active && shield.submerged ? ready(shield) ? "点盾 · 7" : "底池回抽"
+      : active && ready(shield) ? "分流 / 点盾" : "格挡 7");
+    setText("blade-action", active && blade.submerged && !ready(blade) ? "底池回抽"
+      : active && ready(blade) ? "点发 · 创击 5" : "创击 5");
+    setText("bell-action", active && bell.submerged && !ready(bell) ? "底池回抽"
+      : active && ready(bell) ? "点发 · 震洒" : "震洒 3 L");
+    setText("hammer-action", active && model.hammer.attackAt ? "预警 · 重击 14"
+      : active && protectedFor > 0 ? "防震 " + protectedFor.toFixed(1) + " s"
+      : model.hammer.submerged ? "从底池抽水" : "重击 14");
+    dials.hammer.classList.toggle("is-warning", active && model.hammer.attackAt > 0);
+
+    for (const target of targets) {
+      const id = target.dataset.item;
+      const item = model.player.items.find(item => item.id === id);
+      target.classList.toggle("is-ready", item && active && ready(item));
+      if (target instanceof HTMLButtonElement) target.disabled = !active;
+    }
+
+    flash.className = "flash" + (narration?.kind ? " " + narration.kind : "");
+    setText("flash", narration?.text || "");
+  }
+
+  function summary() {
+    if (model.cause === "tie") return "双方心血耗尽";
+    if (model.cause === "hammer") return "骨锤击中心脏";
+    if (model.cause === "blade") return "血刃耗尽敌方心血";
+    if (model.cause === "bell") return "震杯创击耗尽敌方心血";
+    return model.phase === "won" ? "敌方心血流尽" : "己方心血流尽";
+  }
+
+  function updateGuide() {
+    const active = model.phase === "running";
+    const ended = !active && model.phase !== "ready";
+    start.hidden = active;
+    recap.hidden = !ended;
+    if (!active) {
+      if (ended) {
+        guide.className = "guide result";
+        setText("guide-title", model.phase === "won" ? "截流获胜" : "心跳已停");
+        setText("guide-primary", summary());
+        setText("start", "再开一局");
+        setText("guide-note", model.stats.interrupted ? "试试叠盾接下重击" : "试试用震杯截断预警");
+        setText("guide-extra", "");
+        setText("recap-shield", "盾杯格挡 " + model.stats.shielded);
+        setText("recap-bell", "震杯打断 " + model.stats.interrupted);
+        setText("recap-blade", "血刃创击 " + points(model.stats.bladeDamage));
+        byId("recap-blade").hidden = model.stats.bladeDamage === 0;
+      } else {
+        guide.className = "guide";
+        setText("guide-title", "开闸放血");
+        setText("guide-primary", "左键点击满杯");
+        setText("start", "开闸　›");
+        setText("guide-note", "盾杯满后供水给两侧");
+        setText("guide-extra", "");
+      }
+      return;
+    }
+
+    const [shield, blade, bell] = model.player.items;
+    const guard = model.player.guard;
+    const left = (model.hammer.attackAt - model.tick) / TICKS;
+    const protectedFor = (model.hammer.protectedUntil - model.tick) / TICKS;
+    const shieldFlow = ready(shield) && !shield.submerged;
+    if (left > 0) {
+      guide.className = "guide danger";
+      setText("guide-title", "重击预警");
+      setHtml("guide-primary", left.toFixed(2) + "<small>s</small>");
+      const canInterrupt = ready(bell) && protectedFor <= 0;
+      const canGuard = ready(shield);
+      let choice = guard ? "护盾 " + guard + " · 重击 14" : "重击 14";
+      if (canInterrupt && canGuard) choice = "点震打断 · 点盾挡 7";
+      else if (canInterrupt) choice = "点震打断 · 敌底 +3 L";
+      else if (canGuard) choice = "点盾挡 7 · 重击 14";
+      setText("guide-note", choice);
+      setText("guide-extra", shieldFlow ? "留满盾杯继续分流"
+        : shield.submerged ? "盾杯正由底池供血" : "上方两股供水已断");
+    } else if (guard > 0 && !shieldFlow) {
+      guide.className = "guide shielding";
+      setText("guide-title", "开盾截流");
+      setText("guide-primary", "护盾 " + guard + " · " + amount((model.player.guardUntil - model.tick) / TICKS) + " s");
+      setText("guide-note", blade.submerged || bell.submerged ? "浸没杯仍从底池抽水" : "两侧等待盾杯蓄满");
+      setText("guide-extra", "");
+    } else if (protectedFor > 0) {
+      guide.className = "guide interruption";
+      setText("guide-title", "骨锤受震");
+      setText("guide-primary", "防连震 " + protectedFor.toFixed(1) + " s");
+      setText("guide-note", "重新蓄满才会预警");
+      setText("guide-extra", "");
+    } else if (shieldFlow) {
+      guide.className = "guide";
+      setText("guide-title", "留满分流");
+      setText("guide-primary", "左右各 1.0 L/s");
+      setText("guide-note", guard > 0 ? "护盾 " + guard + " 仍在" : "盾杯可留给重击");
+      setText("guide-extra", "");
+    } else {
+      guide.className = "guide";
+      setText("guide-title", shield.submerged ? "底水回抽" : "盾杯蓄水");
+      setText("guide-primary", reserve(shield) + " / 4 L");
+      setText("guide-note", shield.submerged ? "浸没杯由底池供给" : "蓄满才向两侧分流");
+      setText("guide-extra", "");
+    }
+  }
+
+  function update(now) {
+    if (model.phase === "running") model.advance(atTime(now - beganAt));
+    const timing = (now - ambientStart) / 1000;
+    receive(timing);
+    plate.draw(model, timing, effects, recapHighlight || hovered);
+    updateMeters();
+    updateGuide();
+  }
+
+  function loop(now) {
+    update(now);
+    requestAnimationFrame(loop);
+  }
+
+  function showDetails() {
+    const details = byId("details");
+    const words = inspecting ? detailText[hovered] : null;
+    details.hidden = !words;
+    if (!words) return;
+    setText("details-title", words[0]);
+    setText("details-body", words[1]);
+  }
+
+  for (const target of targets) {
+    const id = target.dataset.item;
+    const { x, y, width, height } = position(id);
+    Object.assign(target.style, {
+      left: (x - width / 2 - 5) + "px", top: (y - 3) + "px",
+      width: (width + 10) + "px", height: (height + 6) + "px"
+    });
+    if (target instanceof HTMLButtonElement) {
+      target.tabIndex = -1;
+      target.addEventListener("pointerdown", event => {
+        if (!event.isPrimary || event.button !== 0 || model.phase !== "running") return;
+        const now = performance.now();
+        model.advance(atTime(now - beganAt));
+        model.use(id);
+        update(now);
+      });
+    }
+  }
+
+  for (const id of ids) {
+    dials[id].addEventListener("pointerenter", () => {
+      if (model.phase === "won" || model.phase === "lost") recapHighlight = id;
+    });
+    dials[id].addEventListener("pointerleave", () => {
+      recapHighlight = "";
+    });
+  }
+
+  for (const tally of recap.querySelectorAll("[data-recap]")) {
+    tally.addEventListener("pointerenter", () => { recapHighlight = tally.dataset.recap; });
+    tally.addEventListener("pointerleave", () => { recapHighlight = ""; });
+  }
+
+  mount.addEventListener("pointermove", event => {
+    hovered = event.target.closest(".target")?.dataset.item || "";
+    showDetails();
+  });
+  mount.addEventListener("pointerleave", () => {
+    hovered = "";
+    showDetails();
+  });
+  mount.addEventListener("pointerdown", event => {
+    if (event.button !== 2) return;
+    inspecting = true;
+    hovered = event.target.closest(".target")?.dataset.item || hovered;
+    showDetails();
+  });
+  window.addEventListener("pointerup", event => {
+    if (event.button !== 2) return;
+    inspecting = false;
+    showDetails();
+  });
+  window.addEventListener("blur", () => {
+    inspecting = false;
+    showDetails();
+  });
+  mount.addEventListener("contextmenu", event => event.preventDefault());
+
+  const fullscreen = byId("fullscreen");
+  fullscreen.hidden = !document.fullscreenEnabled;
+  fullscreen.addEventListener("click", () => {
+    const change = document.fullscreenElement ? document.exitFullscreen() : mount.requestFullscreen();
+    change.catch(() => {});
+  });
+  document.addEventListener("fullscreenchange", () => {
+    const label = document.fullscreenElement ? "退出全屏" : "全屏";
+    fullscreen.setAttribute("aria-label", label);
+    fullscreen.title = label;
+    setText("screen-text", label);
+    fit();
+  });
+
+  byId("sound").addEventListener("click", event => {
+    audio.muted = !audio.muted;
+    event.currentTarget.setAttribute("aria-pressed", String(audio.muted));
+    event.currentTarget.title = audio.muted ? "开启音效" : "静音";
+    event.currentTarget.setAttribute("aria-label", event.currentTarget.title);
+    setText("sound-text", audio.muted ? "静音" : "音效");
+    if (!audio.muted) audio.wake();
+  });
+
+  start.addEventListener("click", newBattle);
+  requestAnimationFrame(loop);
+})();
+

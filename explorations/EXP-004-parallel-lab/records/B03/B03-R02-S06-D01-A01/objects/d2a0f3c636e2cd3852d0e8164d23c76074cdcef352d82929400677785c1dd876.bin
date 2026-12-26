@@ -1,0 +1,60 @@
+newmtl black_steel
+Kd 0.2392 0.2824 0.2863
+d 1.0000
+
+newmtl far_wall
+Kd 0.1255 0.1569 0.1608
+d 0.8471
+
+newmtl deep_glass
+Kd 0.3765 0.4431 0.4235
+d 0.7020
+
+newmtl polished_edge
+Kd 0.5137 0.5882 0.5608
+d 0.9098
+
+newmtl front_glass
+Kd 0.5333 0.6118 0.5882
+d 0.1059
+
+newmtl cold_brass
+Kd 0.5020 0.4588 0.3373
+d 1.0000
+
+newmtl patina
+Kd 0.6235 0.3765 0.2627
+d 1.0000
+
+newmtl quartz
+Kd 0.5843 0.5922 0.5059
+d 0.9490
+
+newmtl ivory
+Kd 0.6392 0.5647 0.4431
+d 1.0000
+
+newmtl plum_glass
+Kd 0.4902 0.3333 0.4902
+d 0.7765
+
+newmtl crystal_blade
+Kd 0.8471 0.2745 0.3020
+d 1.0000
+
+newmtl myocardium
+Kd 0.8471 0.2078 0.2588
+d 1.0000
+
+newmtl muscle_shadow
+Kd 0.6784 0.1647 0.2118
+d 1.0000
+
+newmtl artery
+Kd 0.8039 0.2588 0.2784
+d 1.0000
+
+newmtl vein
+Kd 0.6078 0.1961 0.2863
+d 1.0000
+

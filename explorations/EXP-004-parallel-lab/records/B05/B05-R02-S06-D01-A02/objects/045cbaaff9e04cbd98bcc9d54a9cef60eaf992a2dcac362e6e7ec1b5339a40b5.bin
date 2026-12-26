@@ -1,0 +1,26 @@
+"""离线重建所有像素图层。使用本机 Python、NumPy 与 Pillow。
+在作品目录执行 python src/render.py，随后直接打开 build/index.html。
+
+世界坐标以一个画面像素为单位，X 向右、Y 向下、Z 指向正交相机。
+relief.py 负责曲面求交、深度、法线、投影、遮蔽和分档着色。
+myocardium.py 定义心肌、主动脉、血管与两套灌注色的搏动帧。
+glass.py 定义双层玻璃、接口和导线。reliquaries.py 定义器皿及浮动内芯。
+这些图层只携带造型。流路、容积、明牌预警和护盾在浏览器中独立结算。
+"""
+import os
+from pathlib import Path
+import runpy
+import sys
+
+def main():
+    sys.dont_write_bytecode = True
+    for var in ('OPENBLAS_NUM_THREADS', 'OMP_NUM_THREADS', 'MKL_NUM_THREADS'):
+        os.environ[var] = '1'
+    root = Path(__file__).resolve().parent
+    (root.parent / 'build').mkdir(exist_ok=True)
+    for script in ('myocardium.py', 'glass.py', 'reliquaries.py'):
+        runpy.run_path(str(root / script), run_name='__main__')
+
+if __name__=='__main__':
+    main()
+

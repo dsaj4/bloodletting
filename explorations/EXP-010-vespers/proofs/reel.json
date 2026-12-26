@@ -1,0 +1,42 @@
+{
+  "stream": {
+    "codec_name": "h264",
+    "width": 1024,
+    "height": 576,
+    "r_frame_rate": "24/1",
+    "duration": "28.916667",
+    "nb_frames": "694"
+  },
+  "clips": [
+    {
+      "clip": "hands",
+      "frame": 0,
+      "start": 0.0,
+      "frames": 154
+    },
+    {
+      "clip": "flow",
+      "frame": 154,
+      "start": 6.4167,
+      "frames": 230
+    },
+    {
+      "clip": "bone",
+      "frame": 384,
+      "start": 16.0,
+      "frames": 81
+    },
+    {
+      "clip": "ward",
+      "frame": 465,
+      "start": 19.375,
+      "frames": 104
+    },
+    {
+      "clip": "claw",
+      "frame": 569,
+      "start": 23.7083,
+      "frames": 125
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+@echo off
+setlocal
+cd /d "%~dp0.."
+if not defined ZIG set "ZIG=C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\K7nyQXBeT3trALGZhamu0\ziglang\zig.exe"
+if not exist "%ZIG%" set "ZIG=zig"
+if not exist build mkdir build
+if not exist cache mkdir cache
+set "TEMP=%CD%\cache"
+set "TMP=%TEMP%"
+set "ZIG_GLOBAL_CACHE_DIR=%TEMP%\zig"
+set "ZIG_LOCAL_CACHE_DIR=%TEMP%\local"
+"%ZIG%" cc -target x86_64-windows-gnu -std=c++17 -O2 -fno-exceptions -fno-rtti -nostdlib++ -fno-strict-aliasing -Wno-missing-braces -s src/main.cpp -Wl,--subsystem,windows -Wl,--out-implib,cache/vesper.lib -luser32 -lgdi32 -lopengl32 -lwinmm -lole32 -lwindowscodecs -lshell32 -o build/Vesper.exe
+exit /b %ERRORLEVEL%

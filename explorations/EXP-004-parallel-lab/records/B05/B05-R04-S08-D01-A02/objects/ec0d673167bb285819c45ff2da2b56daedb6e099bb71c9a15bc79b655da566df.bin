@@ -1,0 +1,147 @@
+'use strict';
+function myocardium(){
+  const m=new Mesh(),R=MAT.red,L=MAT.blush,V=MAT.vein;
+  // An offset stack of asymmetric sections gives the moving ventricle its
+  // characteristic pointed apex. Vessels sit both in front and behind.
+  m.lathe([
+    [-10,0,0,-2],[-9,9,6,-1],[-6,14.6,9.5,-.4],[-2,16,11,0],
+    [3,15.6,11.5,.5],[7,13.6,10.9,1.1],[11,10.6,9,2.7],
+    [14.6,7.7,7,4.1],[17.75,4.8,4.6,4.9],[19.5,2.9,2.3,5.2],[20,0,0,5.5]],R,20);
+  m.tube([[-11,-3,-3],[-12,-10,-3],[-12,-15,-2],[-13,-19,-3]],[4.7,4.1,3.7,3.5],V,11);
+  m.ball(-11.7,-5.2,1,6.6,7.4,7.8,R,14,9);
+  m.ball(10,-6,-2,7.6,6.3,7.7,V,12,7);
+  m.tube([[-5,-4,4],[-6,-9,3],[-6,-13,2],[-4,-16,1],[0,-17,0],[3.8,-16.8,-1],
+    [7.2,-14.4,-3],[8.2,-9,-5],[7,-3,-8]],
+    [4,4.55,4.7,4.7,4.6,4.2,4.2,4.2,4.5],R,12);
+  const stubs=[
+    [[-3,-17,2],[-4,-20,2],[-5,-23,2],1.63],
+    [[.3,-18,.5],[.2,-21,.6],[.8,-23.8,.9],1.45],
+    [[3,-17,-1],[5,-20,.3],[6,-22,.3],1.35],
+    [[9,-6,-3],[14,-7,-1],[17,-9,-1],1.84],
+    [[9,-3,-4],[14,-4,-3],[18,-5,-2],1.64]
+  ];
+  for(let [a,b,c,r] of stubs){
+    m.tube([a,b,c],r,R,8);
+    m.ball(...c,r,.55,r*.9,V,8,4);
+  }
+  m.tube([[-2,-3,7],[-1,-7,8],[2.7,-10.5,7.5],[6.2,-12.3,6],[11.5,-13.1,3]],
+    [4.7,4.1,3.8,3.55,3.52],L,11);
+  m.tube([[10.5,-13.1,3.7],[11.9,-13.1,3.2]],3.55,R);
+  m.ball(11.8,-13.1,3.65,2.1,2.7,1.4,V,9,5);
+  m.ball(7.7,-7.2,5,5.2,3.7,5.1,R,12,6);
+  // Epicardial folds and branching surface channels. These share the pulse.
+  m.tube([[-15.2,1,4.2],[-10.8,-.2,8],[-5.1,-2.2,10.5],[.5,-2.2,11.3],[5,-4,10],
+    [10,-4.2,8.5],[14,-2,6.3]],[.45,1.34,1.42,1.33,1.45,1.18,.5],V,7);
+  m.tube([[1,-2,11.5],[1.6,1.7,11.5],[3.45,4.4,11.25],[4,7.6,10.5],[6,10.3,8.9],
+    [6.3,13.5,7.2],[7.3,16.9,4.4]],[1.13,1.23,1.11,.9,.72,.64,.14],V,7);
+  m.tube([[3.5,4.6,11.45],[7.7,4.7,10.3],[10.6,5.8,8.6],[13.6,5.2,5]],[.77,.72,.5,.16],V,6);
+  m.tube([[4,7.4,10.5],[.6,9.2,10],[-.8,12.2,7.9]],[.63,.44,.15],V,6);
+  m.tube([[-10.6,-.5,8.3],[-9,2.4,9],[-7.7,4.2,9.6],[-8.5,7.8,7.6]],[.89,.77,.5,.1],V,6);
+  m.tube([[-14.1,-.6,5.9],[-13.1,-4,7.1],[-10,-7.2,8.5],[-8,-7.7,7]],[.43,.84,.82,.22],L,6);
+  return m;
+}
+function valve(){
+  const b=new Mesh(),B=MAT.old,G=MAT.gold;
+  b.lathe([[-10,4],[-8,8],[-6.5,9],[-4,7.5],[-1,5.2],[5,5],[7,7.1],[9,7.1],
+    [10,4.5],[12,4],[13,3.5],[13.5,2]], [B,G,B,B,MAT.iron,G,G,B,MAT.crystal,MAT.moon,MAT.red],16);
+  b.ball(0,2,5.1,3.8,4,2,G,8,5);
+  b.ball(0,2,6.9,2.6,2.8,1.5,MAT.red,8,5);
+  for(let s of [-1,1]){
+    b.tube([[s*3,1,3.2],[s*7,4,3.2],[s*12,5,2.5],[s*16,4.4,1.2]],
+      [1,2.1,1.3,.25],G,7);
+    b.tube([[s*4,-5,3],[s*8,-6,3.7],[s*11,-11,3],[s*12,-13,1]],[2.2,1.6,1.1,.08],G,8);
+  }
+  return b;
+}
+function beating(t){
+  const s=wrap(t*1.27);
+  return exp(-((s-.14)**2)/.003)+.56*exp(-((s-.36)**2)/.005)-.11*sin(s*TAU);
+}
+class Pulse {
+  constructor(){
+    this.model=myocardium();this.root=valve();
+    this.cage=new Panel();this.cage.clear(0);
+    this.pose=new Panel();this.pose.clear(0);
+    const p=this.cage;
+    for(let x of SX) {
+      const y=29;
+      for(let s of [-1,1]) {
+        makeChain(p,x+s*21,-3,x+s*16,12);
+        makeChain(p,x+s*10,-4,x+s*7,8);
+        p.path([x+s*16,10,x+s*25,14,x+s*29,19,x+s*26,24,x+s*32,24,x+s*29,28,x+s*24,29],gold[2]);
+        p.path([x+s*14,12,x+s*21,12,x+s*24,15,x+s*26,19,x+s*25,21],gold[3]);
+        p.path([x+s*18,44,x+s*25,39,x+s*30,38,x+s*32,35,x+s*27,36],gold[3]);
+        p.path([x+s*14,45,x+s*23,44,x+s*25,40,x+s*28,40],gold[2]);
+      }
+      p.oval(x,y,22.8,22.9,iron[0]);
+      for(let r of [24,23,21.3])p.arc(x,y,r,r,r===24?gold[1]:r===23?gold[3]:gold[2]);
+      for(let j=0;j<24;j++){
+        let t=j*TAU/24,f=(j%3===0);
+        p.line(x+20*cos(t),y+20*sin(t),x+25*cos(t),y+25*sin(t),gold[f?4:2]);
+        if(f){
+          p.diamond(x+24*cos(t),y+24*sin(t),2,gold[2]);
+          p.p(x+24*cos(t),y+24*sin(t),gold[5]);
+        }
+      }
+      p.arc(x,y,22,22,gold[4],3.41,4.7);
+      p.arc(x,y,22,22,gold[4],-.23,.9);
+    }
+  }
+  draw(p,t,g,side,overrun,look=0){
+    const x=SX[side],y=30,b=side===0?g.hero:g.rival,vital=b.hp/(60*L),
+      guard=b.armor,hit=g.time-b.hit+overrun-.19,wound=hit>=0&&hit<.32?exp(-10*hit):0;
+    const s=this.cage;
+    for(let j=0;j<=54;j++)for(let i=x-33;i<=x+33;i++){
+      let q=j*W+i;
+      if(s.u[q])p.u[q]=s.u[q];
+    }
+    const beat=vital>0?beating(t+side*.077):0;
+    p.glow(x,y,39,blood[4],.22+.13*beat+.07*vital);
+    const shimmer=clamp(vital+.39);
+    const h=this.pose;
+    h.depth.fill(-1e5,0,W*60);
+    const size=1.05+.04*vital;
+    const pos=new Pose(x-1.3+(wound?sin(hit*31)*wound*4:0),y+beat*.94+.57*sin(t*2)+wound*2,40,
+      -.19+.085*sin(t*2.6+side)+beat*.09+look*.13,.09+.08*beat,-.105+.045*beat,
+      size*(1-.10*beat),size*(.98+.077*beat),size*(1-.08*beat));
+    this.model.render(h,pos,-.03+beat*.058,cream,wound*.72);
+    for(let j=0;j<54;j++)for(let i=x-24;i<x+24;i++) {
+      let u=j*W+i;
+      if(h.depth[u]>-90) {
+        const c=h.u[u];
+        p.u[u]=shimmer===1?c:mix(iron[1],c,shimmer);
+      }else if(h.depth[u+1]>-90||h.depth[u-1]>-90||h.depth[u+W]>-90||h.depth[u-W]>-90)p.u[u]=iron[0];
+    }
+    this.root.render(p,new Pose(x,56,47,.08+.1*look,.145),.054);
+    // A small transparent neck joins the moving muscle and the fixed valve.
+    p.box(x-3,50,7,5,gold[1]);
+    p.box(x-2,50,5,5,glassTone[3]);
+    p.box(x-1,50,3,5,vital?blood[4]:blood[1]);
+    p.box(x-2,50,1,4,glassTone[6]);
+    p.box(x+2,50,1,3,glassTone[5]);
+    p.box(x-4,49,9,1,gold[3]);p.box(x-4,48,5,1,gold[5]);
+    p.box(x-4,54,9,1,gold[4]);
+    p.line(x-9,50,x-6,52,gold[4]);p.line(x+9,50,x+6,52,gold[4]);
+    if(vital>0){
+      const a=pos.at(-8,-5,8);
+      p.p(a[0],a[1],blood[8],.82);
+      p.box(a[0]-2,a[1]+1,2,1,blood[7],.91);
+      const q=pos.at(-6,2,11);
+      p.box(q[0]-1,q[1],3,1,blood[7],.65);
+      p.p(q[0]+1,q[1]-1,blood[8],.68);
+      p.glow(x,58,8,blood[5],.31+.05*beat,.9);
+    }
+    if(guard){
+      const left=g.shieldTime/3;
+      p.glow(x,y,33,aqua[4],.12);
+      p.arc(x,y,25.5,25.5,aqua[2]);
+      p.arc(x,y,26.3,26.3,aqua[5],-Math.PI/2,TAU*left-Math.PI/2);
+      p.arc(x,y,25.3,25.3,aqua[4],-Math.PI/2,TAU*left-Math.PI/2);
+      for(let k=0;k<8;k++){
+        let u=TAU*k/8+sin(t*2)*.18;
+        p.glint(x+25*cos(u),y+25*sin(u),1,aqua[3],aqua[5]);
+      }
+    }
+    if(wound)p.glow(x,y,48,cream,wound*.37);
+  }
+}

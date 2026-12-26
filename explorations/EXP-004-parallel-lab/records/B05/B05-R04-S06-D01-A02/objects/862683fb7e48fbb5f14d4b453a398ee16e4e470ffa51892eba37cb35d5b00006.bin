@@ -1,0 +1,87 @@
+"use strict";
+class Station {
+  constructor(surface) {
+    this.surface=surface;
+    this.ptr={x:-100,y:-100,inspect:false};
+    this.aim=[0,0];this.target=[0,0];
+    this.motion=new Motion();
+    this.audio=new Transducer();
+    this.game=new Circuit(e=>{this.motion.push(e);this.audio.act(e)});
+    this.monitor=new Monitor(document.getElementById('monitor'));
+    const canvas=document.getElementById('chamber');
+    this.scene=new Apparatus(canvas);
+    this.lost=false;
+    this.last=-Infinity;this.startAt=0;this.idleAt=performance.now();this.dirty=true;
+    canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();this.lost=true});
+    canvas.addEventListener('webglcontextrestored',()=>{
+      this.scene=new Apparatus(canvas);
+      this.lost=false;this.dirty=true;
+    });
+    // Right-button inspection is independent of left-button activation.
+    surface.addEventListener('contextmenu',e=>e.preventDefault());
+    surface.addEventListener('mousedown',e=>{
+      e.preventDefault();
+      this.track(e);this.dirty=true;
+      if(e.button===2) {this.ptr.inspect=true;return}
+      if(e.button!==0)return;
+      const now=performance.now(),g=this.game,p=this.ptr;
+      if(g.phase==='idle') {
+        if(inside(p,startArea))this.begin(now);
+      } else if(g.phase==='run') {
+        this.advance(now);
+        g.click(hoveredCup(p));
+      } else if(inside(p,restartArea))this.begin(now);
+    });
+    surface.addEventListener('mousemove',e=>this.track(e));
+    window.addEventListener('mouseup',e=>{
+      if(e.button===2) {this.ptr.inspect=false;this.dirty=true}
+    });
+    const leave=()=>{
+      this.ptr={x:-100,y:-100,inspect:false};
+      this.target=[0,0];this.dirty=true;
+    };
+    surface.addEventListener('mouseleave',leave);
+    window.addEventListener('blur',leave);
+    this.loop=now=>{
+      this.render(now);
+      requestAnimationFrame(this.loop);
+    };
+    requestAnimationFrame(this.loop);
+  }
+  track(e) {
+    const box=this.surface.getBoundingClientRect(),p=this.ptr;
+    p.x=(e.clientX-box.left)*1280/box.width;p.y=(e.clientY-box.top)*720/box.height;
+    this.target[0]=clamp(p.x/640-1,-1,1);this.target[1]=clamp(p.y/360-1,-1,1);
+    if(e.buttons&2)p.inspect=true;
+  }
+  begin(now) {
+    this.audio.power();
+    this.startAt=now;this.ptr.inspect=false;
+    this.game.start();
+    this.dirty=true;
+  }
+  advance(now) {
+    if(this.game.phase==='run')this.game.to(max(0,(now-this.startAt)*.001));
+  }
+  render(now) {
+    const g=this.game;
+    const elapsed=now-this.last;
+    const interval=g.phase==='run'?1000/60-.95:1000/30-.95;
+    if(!this.dirty&&elapsed<interval)return;
+    this.dirty=false;this.last=now;
+    this.advance(now);
+    const idle=g.phase==='idle',running=g.phase==='run';
+    const t=idle?max(0,now-this.idleAt)*.001:max(g.time,(now-this.startAt)*.001);
+    this.motion.sample(t);
+    const amount=1-exp(-min(.15,max(0,elapsed)*.001)*9);
+    for(let k=0;k<2;k++)this.aim[k]=mix(this.aim[k],this.target[k],amount);
+    const fr=frameOf(g,this.motion,this.aim);
+    this.audio.sample(g);
+    if(!this.lost)this.scene.render(g,fr,this.motion);
+    this.monitor.paint(g,fr,this.motion,this.ptr);
+    const hit=hoveredCup(this.ptr);
+    const pointer=idle?inside(this.ptr,startArea):running?(hit>=0 && hit<3 && g.full(hit)):inside(this.ptr,restartArea);
+    this.surface.style.cursor=pointer?'pointer':(hit>=0?'crosshair':'default');
+  }
+}
+const consoleStation=new Station(document.getElementById('station'));

@@ -1,0 +1,267 @@
+#pragma once
+// Counterpoise: the maul is bound to a twelve-spoke astrolabe. Its brass rim
+// runs down with the actual deadline. The same ribs break apart on a chime.
+static void astrolabe(){
+    V p={X1,CUPY[3]+4,-70};
+    V iron=rgb(0x554036);
+    hoop({iron,METAL},p,142,4,0,twopi,108);
+    hoop({iron,METAL},p,135,1,0,twopi,108);
+    hoop({bronze,METAL},p+Z*4,144,1.4f,0,twopi,108);
+    hoop({iron,METAL},p,116,1.4f,0,twopi,88);
+    for(int i=0;i<12;i++){
+        float a=i*twopi/12;
+        V d=polar(a),e=cross(Z,d);
+        V q=p+d*142+Z*5;
+        gem(bronze,q,12,6,4,a,4);
+        gem({rgb(0x572318),GEM},q+Z*4,7,3.6f,3,a,4);
+        lozenge({iron,METAL},p+d*113,d*19,3.94f,2.8f);
+        for(float s=-1;s<=1;s+=2){
+            V b=p+Z*3+d*121;
+            curl({iron,METAL},b-e*s*3,b-e*s*17,b-e*s*22+d*14,b-e*s*36+d*10,1.44f,.28f,12,5);
+        }
+        for(int j=1;j<5;j++){
+            V v=polar(a+j*twopi/60);
+            pipe(bronze,p+v*134,p+v*126,.95f);
+        }
+    }
+    for(float s=-1;s<=1;s+=2){
+        for(int i=0;i<4;i++){
+            float a=i*17;
+            V q=p+X*s*148;
+            curl(iron,q+Y*(4-a*.3f),q+V{32*s,5-a,-2},q+V{53*s,-a,-2},q+V{(63-i*7)*s,-a-7,-2},1.92f,.29f,11);
+        }
+    }
+}
+static void threat(const Game& g){
+    if(!g.due||g.result)return;
+    float progress=sat(float(g.due-g.t)/(1.5f*Hz));
+    float t=motion.time;
+    float b=.72f+.28f*sinf(t*14);
+    V p={X1,CUPY[3]+4,-49};
+    flare(p-Z*32,rgb(0xff3c14),255,262,b*.39f);
+    aura(p,ember,140,16,.132f*b);
+    aura(p,ruby,128,4,.39f);
+    float a=-pi*.5f,end=a+twopi*progress;
+    aura(p,rgb(0xff472b),142,3.4f,.95f,a,end,99);
+    aura(p,rgb(0xff8c49),136,1.8f,.73f,a,end,95);
+    V hand=p+polar(end,142);
+    flare(hand+Z*11,ember,64,56,.84f);
+    flare(hand+Z*11,cream,46,57,.96f,STAR,end);
+    for(int i=0;i<12;i++){
+        float phi=a+i*twopi/12;
+        bool hot=phi<=end;
+        V d=polar(phi);
+        V q=p+d*142;
+        gem({hot?ember:rgb(0x66201a),GEM,hot?.7f:.1f},q,8,4,3,phi,4);
+        if(hot){
+            flare(q+Z*4,ember,18,18,.79f);
+            beam(q-d*7,q-d*27,ember,1.5f,.84f);
+        }
+    }
+    // Closing segmented arcs and arrowheads point to the dangerous core.
+    for(int i=0;i<6;i++){
+        float k=i*twopi/6+t*.82f;
+        float r=160+5*sinf(t*7.8f);
+        aura(p,ruby,r,2.38f,.38f*b,k,k+.51f,22);
+        aura(p,ember,r+4,1.5f,.63f*b,k+.13f,k+.28f,12);
+    }
+    for(float s=-1;s<=1;s+=2){
+        for(int j=0;j<3;j++){
+            float x=X1+(168+12*j+6*sinf(t*6))*s;
+            V q={x,CUPY[3],-39};
+            for(float v=-1;v<=1;v+=2){
+                V l=q+V{8*s,9*v,0};
+                beam(q,l,ember,2.4f,(1-.28f*j)*b);
+            }
+        }
+    }
+    for(int i=0;i<46;i++){
+        float u=fract(ran(i*464)+t*(.33f+.23f*ran(i+134)));
+        V q=p+polar(i*1.3756f+t*.26f,113+u*78);
+        float a=ran(i+4)*3.5f+1.9f;
+        flare(q,ember,a,a*1.46f,(1-u)*1.13f);
+    }
+    float start=motion.alert;
+    if(start<.33f){
+        float u=start/.33f;
+        aura(p,ember,55+u*153,7,.77f*(1-u));
+    }
+}
+static void shieldShell(const Game& g){
+    if(!g.shield || g.result)return;
+    V p={X0,104,83};
+    float t=motion.time;
+    float f=(g.expiry-g.t)/float(3*Hz);
+    float a=motion.shieldFlash;
+    float expand=smooth(0,.28f,a);
+    float r=75+14*expand;
+    float bright=.87f+.13f*sinf(10*t);
+    aura(p,aqua,r,12,.39f*bright);
+    aura(p,white,r,2.4f,.71f*bright);
+    aura(p,teal,100,3.4f,.88f,-.5f*pi,-.5f*pi+twopi*f,105);
+    V marker=p+polar(twopi*f-.5f*pi,100);
+    flare(marker,white,26,28,.82f,STAR);
+    for(int j=0;j<7;j++){
+        float phase=t*.41f+twopi*j/7;
+        aura(p,aqua,r-8,2.6f,.76f,phase,phase+.34f,16);
+        flare(p+polar(phase,r),aqua,11,13,.77f);
+    }
+    for(int i=0;i<8;i++){
+        float u=fract(t*.48f+ran(68+i));
+        float b=i*pi*.25f+t*.55f;
+        flare(p+polar(b,r*(.86f-.11f*u)),aqua,3,5,sinf(u*pi));
+    }
+    // Refractive shield silhouette framed by a thin moving hexagonal weave.
+    for(int i=-4;i<=4;i++)for(int j=-3;j<=3;j++){
+        V q=p+V{20.f*i,24.f*j+12*(i&1),0};
+        float z=length(q-p);
+        if(z>r-12)continue;
+        float value=smooth(13,r,z)*(.13f+.09f*sinf(t*4+z*.07f));
+        aura(q,aqua,13.5f,1.4f,value,0,twopi,6);
+    }
+    if(a<.46f){
+        float u=a/.46f;
+        aura(p,aqua,60+u*80,5,.74f*(1-u));
+        flare(p,aqua,159,143,.61f*(1-u));
+        for(int i=0;i<18;i++){
+            float s=fract(i*.618f+u);
+            V a0={X0+sinf(i*5)*27,369-238*s,50};
+            beam(a0,a0-Y*(8+11*ran(i)),aqua,2,(1-u)*.61f);
+        }
+    }
+}
+static void woundPath(bool enemy,float age,int blocked){
+    if(age<0 || age>.62f)return;
+    float t=age/.62f;
+    V start=enemy?V{X1,409,111}:V{CUPX[1],CUPY[1],111};
+    V end=enemy?V{X0,104,117}:V{X1,104,117};
+    auto path=[&](float u){
+        V a=enemy?V{1029,229,107}:V{511,256,107};
+        V b=enemy?V{772,260,107}:V{811,224,109};
+        return bezier(start,a,b,end,u);
+    };
+    float front=smooth(.0f,.43f,t),back=smooth(.14f,.95f,t);
+    if(front<=back+.002f)return;
+    V c=enemy?rgb(0xff4027):rgb(0xff2142);
+    float f=(1.f-t);
+    for(int j=0;j<3;j++){
+        float s=j-1;
+        V prev;
+        for(int i=0;i<=60;i++){
+            float q=i/60.f,u=lerp(back,front,q);
+            V pos=path(u);
+            pos.y+=s*(8+5*sinf(u*12-t*18))*sinf(pi*u);
+            if(i){
+                float r=1.5f+sinf(pi*q)*3.97f;
+                beam(prev,pos,c,r*(j==1?2.39f:.75f),j==1?f:f*.48f);
+                if(j==1){
+                    beam(prev,pos,rgb(0xffb07b),r*.56f,f);
+                    beam(prev,pos,ruby,r*4,f*.19f);
+                }
+            }
+            prev=pos;
+        }
+    }
+    V q=path(front);
+    flare(q,c,89,92,f*.89f);
+    flare(q,gold,116,67,f,STAR,.59f);
+    for(int i=0;i<46;i++){
+        float u=ran(i+3114);
+        V p=path(lerp(back,front,u))+V{ran(i+99)*24-12,(ran(i+191)*59-29)*sinf(u*pi),3};
+        flare(p,i%2?c:gold,3+ran(i)*6,2.4f,f*.81f,SOFT,-.54f);
+    }
+    if(enemy&&blocked){
+        float u=sat(age/.42f);
+        aura(end,aqua,73+u*74,6,(1-u)*.91f);
+        for(int i=0;i<32;i++){
+            V d=polar(2.33f*i,1);
+            V p=end+d*(71+ran(i*75)*78*u);
+            beam(p,p+d*(6+10*ran(i+77)),aqua,2,(1-u)*.93f);
+        }
+    }
+}
+static void shockwave(float age,bool interrupted){
+    if(age<0||age>.94f)return;
+    const float t=age/.94f;
+    float strength=smooth(1,.07f,t);
+    V source={CUPX[2],CUPY[2]-8,146},dest={X1,CUPY[3]-12,140};
+    V purple=rgb(0xb749ff),blue=rgb(0x797dff);
+    float front=smooth(0,.26f,t),tail=smooth(.21f,.87f,t);
+    if(front>tail+.0001f)for(int j=0;j<4;j++){
+        float sign=j&1?1:-1;
+        V prev;
+        for(int k=0;k<=98;k++){
+            float u=lerp(tail,front,k/98.f);
+            V p=bezier(source,{768,823,138},{1041,703,148},dest,u);
+            float h=sinf(u*pi);
+            p.y+=h*sign*sinf(42*u-27*t+j*.63f)*(17+10*(j<2));
+            if(k){
+                beam(prev,p,j>=2?blue:purple,j<2?8:5,.71f*strength);
+                if(j==0)beam(prev,p,white,2,1.05f*strength);
+                if(j==1)beam(prev,p,violet,30,.14f*strength);
+                if(k%7==0)flare(p,violet,6,6,strength);
+            }
+            prev=p;
+        }
+    }
+    float h=motion.shock;
+    if(h<.98f){
+        float radius=78+131*smooth(.05f,.74f,h);
+        for(int i=0;i<3;i++){
+            float r=radius-i*10;
+            aura(dest,i==0?violet:purple,r,4.2f-i*.65f,strength*(.83f-i*.17f),0,twopi,92,1.09f);
+        }
+        flare(dest,violet,218,207,.21f*strength);
+        for(int i=0;i<76;i++){
+            float a=i*2.411f+.31f*h;
+            float f=ran(i*35+547);
+            V d=polar(a);
+            float r=81+(93+f*121)*smooth(0,1,h*1.23f);
+            V q=dest+d*r+Y*(59*h*h);
+            if(i<30&&interrupted){
+                V tang=polar(a+pi*.5f+h*(f*9-4));
+                lozenge({i%2?bronze:rgb(0xa8572b),GEM,.21f},q,tang*(4+ran(3*i)*12)*strength,3*strength,1.4f);
+                beam(q-tang*3,q+tang*(9*strength),i%2?violet:ember,2.1f,.77f*strength);
+            }
+            flare(q+Z*2,i%3?violet:cream,4+f*5,2.5f,.93f*strength,SOFT,a);
+            if(i%5==0)beam(q,q+d*12,blue,1.9f,.68f*strength);
+        }
+    }
+}
+static void effects(const Game& g){
+    if(g.result)return;
+    threat(g);shieldShell(g);
+    woundPath(true,motion.drained[MAUL],motion.blocked);
+    woundPath(false,motion.drained[EDGE],0);
+    shockwave(motion.bellHit,motion.interrupt);
+}
+
+static void directions(float t){
+    // Ghost paths belong to the closed gate only. No blood is stored or spent.
+    auto dash=[=](V a,V b,V color){
+        int n=int(length(b-a)/16);
+        if(n<1)return;
+        for(int i=0;i<n;i++){
+            float u=(i+fract(t*2.3f))/n;
+            V p=mix(a,b,u);
+            float weight=.31f+.58f*sinf(pi*u);
+            beam(p,p+norm(b-a)*7,color,1.6f,weight);
+        }
+        V v=norm(b-a),l=cross(v,Z);
+        V p=b-v*7;
+        for(float s=-1;s<=1;s+=2)beam(p,p-v*8+l*6*s,color,2.2f,.84f);
+    };
+    dash({X0,235,21},{X0,329,21},aqua);
+    dash({X1,235,21},{X1,329,21},peach);
+    for(float s=-1;s<=1;s+=2){
+        float x=X0+M*s;
+        for(int i=0;i<8;i++){
+            auto path=[=](float u){
+                return bezier({X0+44*s,341,20},{X0+82*s,329,20},{x,329,20},{x,376,20},u);
+            };
+            float u=(i+fract(t*2.3f))/8;
+            beam(path(u),path(u+.062f),aqua,1.46f,.62f);
+        }
+        dash({x,377,20},{x,539,20},aqua);
+    }
+}

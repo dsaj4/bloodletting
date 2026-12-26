@@ -1,0 +1,236 @@
+"use strict";
+// Tissue is sampled on a network of variable-radius sweeps. Each surfel
+// retains its position, normal, tissue and fibre grain in organ coordinates.
+// Orthographic, depth-resolved point splats. No images or 3D dependencies.
+const TAU=2*Math.PI, sat=x=>Math.max(0,Math.min(1,x)), sin=Math.sin, cos=Math.cos;
+function randomSeed(seed){
+  return ()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+}
+function surface(w,h){
+  const c=document.createElement("canvas");c.width=w;c.height=h;
+  c.getContext("2d").imageSmoothingEnabled=false;
+  return c;
+}
+function cubic(knots, t){
+  const j=Math.max(0,Math.min(knots.length-2,Math.floor(t))),u=t-j,v=u*u,w=v*u;
+  const a=knots[j===0?0:j-1],b=knots[j],c=knots[j+1],d=knots[Math.min(j+2,knots.length-1)];
+  const out=[];
+  for(let i=0;i<b.length;i++)
+    out.push(b[i]+.5*(u*(c[i]-a[i])+v*(2*a[i]-5*b[i]+4*c[i]-d[i])+w*(3*(b[i]-c[i])+d[i]-a[i])));
+  return out;
+}
+function unit3(x,y,z){
+  const q=1/(Math.hypot(x,y,z)||1);return [x*q,y*q,z*q];
+}
+function cross3(a,b){
+  return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+}
+function cloud(){
+  const pts=[],rnd=randomSeed(410),size=160;
+  const front=new Float32Array(size*size).fill(-60);
+  let trace=true;
+  function splat(x,y,z,nx,ny,nz,material,grain=0){
+    if(nz<-.39) return;
+    pts.push(x,y,z,nx,ny,nz,material,grain+(rnd()-.5)*.055);
+    if(trace){
+      const i=Math.round(y+80)*size+Math.round(x+80);
+      if(z>front[i])front[i]=z;
+    }
+  }
+  // Ring definitions: y, centre x, lateral and sagittal extent, centre z.
+  function chamber(k,m,fold){
+    for(let t=.015;t<k.length-1;t+=.043){
+      const [y,x,r,b,z]=cubic(k,t);
+      const [yy,xx,rr,bb,zz]=cubic(k,t+.01);
+      const count=Math.ceil(TAU*Math.max(r,b)*1.58);
+      for(let j=0;j<count;j++){
+        const a=TAU*(j+rnd()*.22)/count,h=sin(a),v=cos(a);
+        if(v<-.4) continue;
+        const f=a*7+y*.068+sin(a*2+y*.03);
+        const muscle=f*3.7+sin(y*.06-a*2)*2;
+        const rib=fold*(.74*sin(f)+.45*sin(f*2.1)+.2*sin(muscle));
+        const dx=xx-x+(rr-r)*h,dz=zz-z+(bb-b)*v;
+        let [nx,ny,nz]=unit3(h*b*(yy-y),-dx*h*b-dz*v*r,v*r*(yy-y));
+        nx+=fold*.10*cos(f)+.05*sin(muscle);
+        ny+=fold*.04*cos(f*.9);
+        const groove=sin(muscle)*.037+sin(f)*.011+sin(2*muscle)*.017;
+        splat(x+(r+rib)*h,y,z+(b+rib)*v,nx,ny,nz,m,groove);
+      }
+    }
+  }
+  function tube(k,m,open=false,ref=[0,0,1]){
+    const end=k.length-1;
+    let u=ref;
+    for(let j=0;j<=end*40;j++){
+      const t=j/40,[x,y,z,r]=cubic(k,t),p=cubic(k,t+.008),q=cubic(k,t-.008);
+      const tangent=unit3(p[0]-q[0],p[1]-q[1],p[2]-q[2]);
+      const d=(p[3]-q[3])/(Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2])||1);
+      const v=unit3(...cross3(tangent,u));u=cross3(v,tangent);
+      const ring=open?sat(1-(end-t)*7):0;
+      const rad=r*(1+ring*.12);
+      const n=Math.max(9,Math.ceil(TAU*r*1.7));
+      for(let i=0;i<n;i++){
+        const a=TAU*i/n,b=cos(a),c=sin(a);
+        const dx=u[0]*b+v[0]*c,dy=u[1]*b+v[1]*c,dz=u[2]*b+v[2]*c;
+        const [nx,ny,nz]=unit3(dx-tangent[0]*d,dy-tangent[1]*d,dz-tangent[2]*d);
+        const ripple=.032*sin(a*13+t*2)-.01*cos(t*7);
+        splat(x+dx*rad,y+dy*rad,z+dz*rad,nx,ny,nz,m,ripple+ring*.1);
+        if(open&&j===end*40){
+          for(let r0=0;r0<rad;r0+=.49){
+            const inner=r0/rad<.73;
+            splat(x+dx*r0,y+dy*r0,z+dz*r0+.12,...tangent,inner?4:m,inner?r0/rad*.2:0.29);
+          }
+        }
+      }
+    }
+  }
+  chamber([[-30,-6,1,1,-3],[-26,-5,22,21,-1],[-18,-1,38,31,1],
+    [-4,0,46,36,1],[11,2,43.5,35,2],[23,6,37.5,31,3],
+    [36,11,27.4,23,6],[46,15,17.1,15,9],[53,17,9,9,12],[56,18,.6,.8,13]],0,.58);
+  // Aortic arch, brachiocephalic branches, left and right pulmonary veins.
+  tube([[18,0,-20,11],[19,-31,-16,10],[14,-50,-6,11],[3,-55,6,12],[-9,-49,9,12],[-13,-32,11,12],[-3,-12,12,9]],2);
+  tube([[-5,-49,11,6],[-10,-60,11,5.6],[-17,-70,16,5.4]],2,true);
+  tube([[1,-51,5,5],[0,-63,7,4.7],[-1,-75,12,4.9]],2,true);
+  tube([[11,-49,1,6],[14,-60,1,5.1],[17,-68,6,5.1]],2,true);
+  tube([[-31,-4,-7,12],[-33,-31,-5,11.8],[-33,-49,-6,9],[-36,-61,1,9.6]],1,true);
+  tube([[-21,-26,-4,10],[-36,-34,-9,7.3],[-51,-38,-5,6.8]],2,true);
+  tube([[7,-13,-8,10],[30,-21,-8,7.3],[46,-27,-3,6.4]],2,true);
+  tube([[20,-11,-9,7],[36,-12,-11,6.2],[51,-16,-7,5.7]],1,true);
+  chamber([[-36,-30,1,1,6],[-32,-31,10,11,9],[-24,-34,15.6,13.6,11],
+    [-10,-35,16.2,16,9],[3,-35,13,14,8],[12,-33,8,7,7],[17,-31,1,1,6]],2,1.05);
+  // Pulmonary trunk crossing the ventricular outflow tract.
+  tube([[-13,-2,20,10],[-11,-13,25,12],[1,-30,23,12],[18,-39,17,10],
+    [33,-43,13,9.6],[44,-47,19,9.2]],1,true);
+  chamber([[-35,21,1,1,8],[-32,23,10,8,13],[-25,27.5,16,13,16],
+    [-16,30,15,13,17],[-9,33,10,11,19],[-4,31,1,2,17]],2,1.24);
+  // The coronary branches follow the actual surface of the chambers, so
+  // their depth, profile and cast shadows survive torsion.
+  trace=false;
+  function vein(m,...steps){
+    const path=[];
+    for(let i=0;i<steps.length;i+=3){
+      const x=steps[i],y=steps[i+1],r=steps[i+2];
+      let z=0;
+      for(let j=-1;j<=1;j++){
+        for(let k=-1;k<=1;k++) z+=front[(80+y+j)*size+x+80+k]/9;
+      }
+      path.push([x,y,Math.max(0,z)+r*.25,r]);
+    }
+    tube(path,m);
+  }
+  vein(1,15,-21,2.8,11,-13,3.2,12,-6,2.5,8,3,2.6,12,12,2.1,11,21,1.7,16,31,1.7,16,42,1.3,21,51,.36);
+  vein(3,13,-17,2.2,9,-11,2.2,9,-5,1.75,5,3,1.5,9,13,1.5,8,21,1.15,13,32,1,14,39,.61,12,46,.2);
+  vein(3,12,-9,1.9,20,-8,1.8,26,-4,1.9,34,-2,1.2,42,3,.6,43,8,.1);
+  vein(3,6,4,1.35,16,6,1.3,23,12,.9,25,19,.75,31,23,.36,33,28,.1);
+  vein(1,13,11,1.1,20,13,.9,23,18,.5,27,22,.3);
+  vein(3,8,17,1.12,3,22,.96,4,30,.56,2,34,.2);
+  vein(3,14,31,1,22,34,.65,24,41,.1);
+  vein(1,12,-8,2.5,0,-11,2.1,-12,-9,2.4,-23,-6,1.9,-36,0,1.6,-41,7,1,-38,14,.36);
+  vein(3,10,-5,1.8,0,-8,2.1,-12,-6,1.4,-19,-5,1.8,-29,0,1.3,-36,3,.8,-38,11,.37);
+  vein(3,-16,-5,1.6,-14,4,1.1,-18,11,1.3,-16,19,.87,-18,24,.4,-14,31,.1);
+  vein(3,-17,10,.92,-24,15,.6,-27,22,.1);
+  vein(1,-10,-4,1.3,-7,6,1.5,-11,13,1,-7,21,.6,-8,28,.3);
+  vein(3,-5,-7,1.4,-1,-2,1.2,-2,4,.73,3,11,.46,2,18,.1);
+  vein(3,-28,-1,1.2,-33,-8,1.14,-32,-14,.71,-35,-23,.21);
+  vein(3,27,-4,1,26,2,.85,34,10,.57,34,17,.18);
+  vein(3,-18,17,.73,-12,20,.72,-10,26,.43,-7,30,.18);
+  vein(1,11,17,.82,17,22,.87,19,26,.64,26,29,.19);
+  vein(3,2,2,.81,-4,7,.55,-3,13,.43,-1,16,.23);
+  vein(1,-28,-1,1.4,-33,4,1.17,-34,8,.61,-30,15,.47,-27,18,.12);
+  vein(3,32,-3,.97,34,-11,.71,30,-16,.42,30,-21,.17);
+  vein(3,26,4,.5,19,2,.52,15,3,.31);
+  vein(1,16,37,.74,12,39,.65,9,43,.28);
+  return new Float32Array(pts);
+}
+function ramp(s){
+  return s.split(" ").map(c=>parseInt(c.slice(0,2),16)+256*parseInt(c.slice(2,4),16)+65536*parseInt(c.slice(4),16)+0xff000000);
+}
+const tissue=[
+  ramp("1d0912 320914 4a0b17 6c0d1b 8d1020 b31321 d21924 ef262a ff4538 ff7358 ffab83 ffe9c6"),
+  ramp("120e16 21101b 361222 481426 61182d 7f1932 9e243e bf3449 df5055 fc8069 ffb185 ffe0bf"),
+  ramp("20080f 3e0812 600917 88101c aa1222 d01d25 f52e2c ff4a37 ff6c49 ff9b6b ffc994 fff8c8"),
+  ramp("490e1a 701221 8d1721 a31b28 c1272c dd3738 f55245 ff7256 ff9163 ffab78 ffc094 fff0c7"),
+  ramp("0f0b12 170a10 260912 2b0913 310a15 410c17 490d18 580e1d 6b0d21 7d1228 901429 a5142a")
+];
+function heartbeat(sec){
+  const p=(sec+2)%1;
+  return Math.exp(-((p-.12)**2)*210)+.51*Math.exp(-((p-.34)**2)*205);
+}
+function heartRenderer(){
+  const data=cloud(),w=160,h=170,N=w*h;
+  const zbuf=new Float32Array(N),light=new Float32Array(N),mat=new Uint8Array(N), rim=new Float32Array(N);
+  const c=surface(w,h),ctx=c.getContext("2d"),im=ctx.createImageData(w,h),pixels=new Uint32Array(im.data.buffer);
+  const dither=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+  return function render(sec,side,alive){
+    const beat=alive?heartbeat(sec):0,slow=sin(sec*TAU);
+    const a=(side===0?-.235:.24)+slow*.046;
+    const xa=cos(a),za=sin(a),xb=cos(a+.11*beat),zb=sin(a+.11*beat);
+    const pulse=1-.104*beat;
+    zbuf.fill(-200);pixels.fill(0);
+    for(let i=0;i<data.length;i+=8){
+      const x=data[i],y=data[i+1],z=data[i+2];
+      const k=sat((y+24)/60),u=xa+(xb-xa)*k,v=za+(zb-za)*k;
+      const dx=x*(1+(pulse-1)*(.24+.76*k)), dz=z*(1-beat*.057*k);
+      const X=80+dx*u+dz*v-1.2*slow*k;
+      const Y=93+y+beat*(.027*(54-y)-2.7*k)+.58*slow;
+      const Z=dz*u-dx*v;
+      const nx=data[i+3]*u+data[i+5]*v,ny=data[i+4],nz=data[i+5]*u-data[i+3]*v;
+      if(nz<-.15)continue;
+      const lum=-.59*nx-.59*ny+.54*nz;
+      const spec=Math.max(0,-.44*nx-.36*ny+.8*nz);
+      const spec2=spec*spec,spec8=spec2*spec2*spec2*spec2,spec32=spec8*spec8*spec8*spec8;
+      const rimL=Math.max(0,nx*.89-ny*.34+nz*.22);
+      const low=Math.max(0,nx*.70+ny*.47+nz*.53),bounce=low*low*low*low;
+      const L=.121+.51*lum+.14*nz+.21*Math.max(0,-ny)*Math.max(0,nx)+data[i+7]
+             +.31*spec32+.21*spec32*spec32+.044*beat+.27*bounce*bounce;
+      const ix=Math.floor(X),iy=Math.floor(Y);
+      // Gaussian point falloff expressed in log-space, 2 x 2 footprint.
+      for(let j=iy;j<=iy+1;j++){
+        const yy=(j-Y)*(j-Y);
+        for(let kx=ix;kx<=ix+1;kx++){
+          const d2=yy+(kx-X)*(kx-X);
+          if(d2>1.04)continue;
+          const d=Z-1.6*d2,l=j*w+kx;
+          if(d>zbuf[l]){
+            zbuf[l]=d; mat[l]=data[i+6]; light[l]=L;
+            rim[l]=rimL;
+          }
+        }
+      }
+    }
+    for(let i=w*5;i<N-w*5;i++){
+      const z=zbuf[i]; if(z<-100)continue;
+      // Neighbourhood occlusion etches boundaries between vessels and folds.
+      const close=Math.max(zbuf[i-w],zbuf[i-1],zbuf[i+1],zbuf[i+w])-z;
+      const far=Math.max(zbuf[i-w*3-2],zbuf[i-w*4],zbuf[i-3])-z;
+      const diff=sat((close-.92)*.16)*.25+sat((far-2.2)*.17)*.25;
+      const x=i%w,y=Math.floor(i/w),m=mat[i],pattern=dither[(x&3)+(y&3)*4];
+      const f=light[i]-diff+.094*(pattern/16-.5);
+      const edge=zbuf[i+1]<z-11||zbuf[i+w]<z-11;
+      const r=rim[i];
+      let col=tissue[m][Math.max(0,Math.min(11,Math.round(f*10.3)))];
+      if(r>.87&&m<3 && diff<.2){
+        const glow=r+(edge?.09:0);
+        if(glow>1.065)col=0xffcad8b4;
+        else if(glow>1.02)col=0xff8e9279;
+        else if(glow>.963)col=0xff605a69;
+        else if(glow>.938&&pattern<9)col=0xff4b3c5a;
+      }
+      // A hard specular pin and a scarlet reflected fringe. Use the
+      // object's depth gradient to keep the highlight attached to the fold.
+      if(m<=2&&f>.91&&z-zbuf[i-w-1]>.46&&pattern>5)col=0xffd9faff;
+      const silhouette=zbuf[i-1]<-130||zbuf[i+w]<-130;
+      if(silhouette&&m<3&&y>96&&diff<.17){
+        if(f>.44)col=0xff3b4bff;
+        else if(f<.22)col=pattern<10?0xff2131bb:0xff1d1f91;
+      }
+      if(!alive){
+        const g=((col&255)*.37+(col>>8&255)*.47)|0;
+        col=0xff000000+65793*g;
+      }
+      pixels[i]=col;
+    }
+    ctx.putImageData(im,0,0);
+    return c;
+  }
+}

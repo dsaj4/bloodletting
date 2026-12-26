@@ -1,0 +1,142 @@
+'use strict';
+const pulse=(t,offset=0)=>{
+  const k=(t*.97+offset)%1;
+  return Math.exp(-pow((k-.17)/.073,2))+.49*Math.exp(-pow((k-.34)/.06,2));
+};
+const decay=(age,h)=>max(0,1-age/h);
+const waterY=b=>FLOOR-b.pool/Battle.L*4.9;
+const full=v=>v.q===v.cap;
+const split=g=>full(g.cups[0])&&!g.cups[0].wet;
+const ready=g=>g.win===null;
+const FX_COL=[M.light,M.scarlet,M.violet,M.scarlet];
+
+function makeAltar(){
+  const forge=makeForge(document.getElementById('scene'));
+  const {begin,glaze,glow,draw}=forge;
+  const R=makeModels(forge);
+  return v=>{
+    const {g,t,age,phase}=v;
+    const live=phase==='fight';
+    const deadline=g.warn?(g.warn-g.ticks)/Battle.HZ:2;
+    const warn=deadline<=1.5 && ready(g);
+    const frames=[],poses=[];
+    const meShake=decay(age('hit',3),.38);
+    const foeShake=decay(age('quake',3),.48);
+    const anim=t;
+    const glint=(id)=>decay(age('full',id),.34);
+    const xEye=400+v.camera[0]*124+sin(t*.67)*14;
+    const yEye=-92+v.camera[1]*58;
+    begin(t,xEye,yEye);
+    for(let j=0;j<2;j++){
+      const enemy=j===1;
+      const b=enemy?g.foe:g.me;
+      const flash=enemy?max(decay(age('hit',1),.45),decay(age('hit',2),.35)):meShake;
+      const shake=enemy?foeShake:meShake*.34;
+      const centre=X[j];
+      const p=b.life?pulse(anim,j*.19):0;
+      const origin=at(centre+sin(t*89)*4.2*shake,cos(t*66)*2.5*shake,0,1,1,1,0,(enemy?1:-1)*.056+shake*sin(t*31)*.049,shake*sin(t*47)*.008);
+      const pose=(...args)=>compose(origin,at(...args));frames.push(pose);
+      const heat=enemy&&warn?.29+.12*sin(t*19)+.21*(1-deadline/1.5):0;
+      glow(centre,193,35,heat);
+      draw(R.housing,origin);
+      draw(R.neck,origin);
+      draw(R.halo,pose(0,51,-12,.97,.97,1,.13*sin(t*.5),.16*cos(t*.73),t*.045*(enemy?-1:1)));
+      draw(R.heart,pose(-.9+flash*sin(t*92)*3,51.7+p*1.36,4,.966,.968,1,-.055+.07*p,
+        (enemy?-.22:.12)+.12*sin(t*.64)+v.camera[0]*.095,(enemy?-.11:.035)+.02*p+flash*sin(t*51)*.19),
+        [1,p,b.life/(60*Battle.L),0],M.light,flash);
+      if(!enemy && g.shield>0){
+        draw(R.barrier,pose(0,51,18,1+.026*p,1+.026*p,1,.15,.12*sin(t*2),-t*.53));
+      }
+      if(!live)continue;
+      const inlet=enemy?3:0;
+      const incoming=g.cups[inlet];
+      const from=112;
+      const level=waterY(b);
+      const surface=(i)=>SY[i]+HEIGHT[i]-3.1-(2*HEIGHT[i]-4.1)*g.cups[i].q/g.cups[i].cap;
+      const fall=(x,y1,y2,w,seed,depth=0)=>{
+        if(y2<y1+.05)return;
+        draw(R.jet,pose(x,y1,depth,w,(y2-y1)*.01,w),[3,0,seed,0]);
+      };
+      const overflow=(i,dir,target,scale=1,depth=0)=>{
+        const x=SX[i]-centre,y=SY[i]-HEIGHT[i]-.4;
+        if(y>=target)return;
+        const branch=i===1||i===2;
+        draw(R.spill[branch?1:0],pose(x,y,depth,dir*scale,scale,scale),[3,0,i*2+dir,1]);
+        const endX=x+STEP*dir*scale;
+        const join=branch&&endX===0&&[1,2].every(k=>full(g.cups[k])&&!g.cups[k].wet);
+        if(join&&i===2)return;
+        fall(endX,y+18.45*scale,target,(branch&&!join?.51:.73)*scale,i+dir,join?0:depth);
+      };
+      const topTarget=incoming.wet?level:surface(inlet)+1;
+      fall(0,from,topTarget,Battle.rate(b)/2,j);
+      if(full(incoming)&&!incoming.wet){
+        for(const d of [-1,1]){
+          const lower=d===-1?1:2;
+          const stop=enemy||g.cups[lower].wet?level:surface(lower)+.8;
+          overflow(inlet,d,stop);
+          if(!enemy&&full(g.cups[lower])&&!g.cups[lower].wet){
+            for(const dd of [-1,1])overflow(lower,dd,level,1,dd*2);
+          }
+        }
+      }
+      for(const i of enemy?[3]:[0,1,2]){
+        const vAge=age('burst',i),y=SY[i]+HEIGHT[i]+1,x=SX[i]-centre;
+        const life=.36;
+        if(vAge<life&&!v.floodFromPool[i] && level>y){
+          const k=vAge/life;
+          const a=k*k,b=max(0,k-.42)/.58;
+          fall(x,mix(y,level,b*b),mix(y,level,min(1,a*2.93)),1.15+sin(k*PI)*1.47,i+3,3.2);
+        }
+      }
+    }
+    for(let i=0;i<4;i++){
+      const enemy=i===3,side=enemy?1:0,vessel=g.cups[i],h=HEIGHT[i];
+      const hi=full(vessel),wobble=decay(age('tap',i),.22),burst=decay(age('burst',i),.32);
+      const hover=v.hover===i;
+      const amp=hi?(1+sin(t*5.6+i))*.5:0;
+      const ripple=enemy?foeShake*.82:wobble*.33;
+      const z=hover?3:0;
+      const frame=frames[side];
+      const q=frame(SX[i]-X[side]+(hi&&i===2?.6*sin(t*63):0)+wobble*sin(t*96)*1.5,
+        SY[i]+sin(t*36)*burst*2.8-(hover?.72:0),z,1,1,1,0,
+        sin(t*.93+i)*.079+v.camera[0]*.068,(wobble*.12+ripple*.17)*sin(t*48));
+      poses[i]=q;
+      const dye=hi?FX_COL[i]:vessel.wet?M.wet:FX_COL[i];
+      const hot=(hi?.58+amp*.43:vessel.wet?.67:0)+burst*.83+glint(i)*.56+(hover?.41:0);
+      glow(SX[i],SY[i],35,enemy&&warn?.16+.12*amp:0);
+      const pos=(...args)=>compose(q,at(...args));
+      if(vessel.q>0){
+        const amount=(2*h-4.1)*vessel.q/vessel.cap;
+        draw(R.charge,pos(0,h-3.1-amount,0,1,amount,1),[4,ripple*sin(t*38),amount,0]);
+      }
+      draw(R.cup[i],q,undefined,dye,hot*(enemy?.46:.83));
+      let rise=sin(t*2+i)*.6,roll=.03*sin(t*2+i),tilt=sin(t*1.5+i)*.07;
+      if(enemy){
+        rise+=3.85-7.35*vessel.q/vessel.cap+5.2*burst;
+        roll-=.041+vessel.q/vessel.cap*.074;
+        if(warn)roll+=.026*sin(t*31);
+      }
+      if(i===2&&hi)roll+=.16*sin(t*43);
+      const pop=1+burst*.24+(hover?.044:0)+glint(i)*.087;
+      draw(R.sigil[i],pos(0,rise,1,pop,pop,pop,0,tilt,roll),undefined,
+        enemy&&warn?M.light:dye,enemy&&warn?.24+.26*amp:hot*.46);
+    }
+    v.lens=(which,pos,part=false)=>{
+      const w=project(part?poses[which]:frames[which](),pos);
+      const d=1-w[2]/1900;
+      return [xEye+(w[0]-xEye)/d,yEye+(w[1]-yEye)/d];
+    };
+    blazeGlass();
+    function blazeGlass(){
+      glaze();glow(0,0,0,0);
+      for(let i=0;i<4;i++)draw(R.cupGlass[i],poses[i]);
+      for(let j=0;j<2;j++){
+        const b=j?g.foe:g.me,level=waterY(b),frame=frames[j];
+        const shock=j?max(foeShake,decay(age('burst',3),.8)):max(0,...[0,1,2].map(i=>decay(age('burst',i),.69)));
+        if(b.pool>0)draw(R.pool,frame(0,level,0,1,FLOOR-level,1),[2,FLOOR-level,shock,j&&warn?1:0]);
+        glow(X[j],205,30,j&&warn?.51:0);
+        draw(R.shell,frame());
+      }
+    }
+  };
+}

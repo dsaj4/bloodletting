@@ -1,0 +1,237 @@
+"use strict";
+// Local orthographic volume in each flask. A time-varying spine of fluid
+// particles carries much smaller ballistic splats and volumetric droplets.
+const fluidSwatch=ramp("480918 680b1a 830c1b a30d1d c71522 e71e27 fe3034 ff533b ff8660 ffb291 ffe6b8");
+function liquidCloud(){
+  const w=288,h=304,n=w*h,c=surface(w,h),ctx=c.getContext("2d");
+  const im=ctx.createImageData(w,h),pix=new Uint32Array(im.data.buffer),depth=new Float32Array(n);
+  const br=new Float32Array(n),indices=new Uint32Array(n);
+  let count=0;
+  function particle(x,y,z,rx,ry=rx,light=0){
+    x=x+144+.041*z; y=y-143-.024*z;
+    const r=rx*(1+z*.002),u=ry*(1+z*.002),a=1/r,b=1/u;
+    const x1=Math.max(0,Math.ceil(x-r)),y1=Math.max(0,Math.ceil(y-u)),x2=Math.min(w-1,x+r),y2=Math.min(h-1,y+u);
+    for(let j=y1;j<=y2;j++){
+      const ny=(j-y)*b,i=j*w;
+      for(let k=x1;k<=x2;k++){
+        const nx=(k-x)*a,m=1-ny*ny-nx*nx;
+        if(m<0)continue;
+        const nz=Math.sqrt(m),d=z+nz*r,l=i+k;
+        if(d<depth[l])continue;
+        if(depth[l]<-90)indices[count++]=l;
+        depth[l]=d;
+        const spec=Math.max(0,-nx*.52-ny*.35+nz*.775),t=spec*spec,s=t*t*t*t;
+        br[l]=.29+.23*nz-.27*nx-.13*ny+light+z*.006+.44*s*s*s*s+.16*Math.max(0,nx);
+      }
+    }
+    if(rx<.9&&x>1&&x<w-1&&y>1&&y<h-1){
+      const l=Math.round(y)*w+Math.round(x);
+      if(depth[l]<-90)indices[count++]=l;
+      if(depth[l]<=z){depth[l]=z;br[l]=.47+light+z*.008}
+    }
+  }
+  function start(){depth.fill(-100);pix.fill(0);count=0}
+  function draw(x){
+    for(let j=0;j<count;j++){
+      const i=indices[j],z=depth[i];
+      const edge=depth[i-1]<-90||depth[i+1]<-90;
+      const bright=br[i]+(edge?-.13:0);
+      pix[i]=fluidSwatch[Math.round(sat(bright)*10)];
+    }
+    ctx.putImageData(im,0,0);g.drawImage(c,x-144,143);
+  }
+  return {start,particle,draw};
+}
+const liquid=liquidCloud();
+function crown(x,y,t,strength,level){
+  for(let i=0;i<14;i++){
+    const w=2.4+.41*(i%7),a=(t*w+i*.618)%1,side=i%2?1:-1;
+    const d=(i%5+6)*strength,z=cos(i*14+a)*6;
+    const dy=-4*a*(1-a)*(i%3===0?d*1.3:d*.7);
+    const dx=side*a*(1.2*d+3);
+    if(level&&y+dy>=442)continue;
+    liquid.particle(x+dx,y+dy,z,(1.6-a)*(.51+(i%3)*.26),(.75+Math.abs(.5-a))*(1.03+(i%3)*.3),.06);
+  }
+}
+function jet(t,x,y,end,rate,shift=0,seed=0){
+  if(y>=end-1)return;
+  const r=rate===2?4.5:rate===1?2.68:1.68;
+  const bend=shift?20:0,side=Math.sign(shift),s=seed*.913;
+  const straightX=x+shift;
+  if(bend){
+    // The meniscus rolls over the lip. The arc ends precisely above the
+    // neighbouring column and then turns into a falling thread.
+    for(let i=0;i<=37;i++){
+      const f=i/37,xx=x+shift*(1-(1-f)**2),yy=y+24*f*f-4*f;
+      const osc=sin(f*14-t*27+s);
+      liquid.particle(xx,yy,1.4+osc*.4,r*(1.11+.18*osc),r*1.1,.052*osc);
+    }
+  }
+  const start=y+bend;
+  for(let i=start;i<end;i+=1.12){
+    const d=i-start;
+    const u=Math.sqrt(1+d*.03)*21-t*25+s;
+    const m=sin(u*.84)+.46*sin(u*1.75);
+    const xx=straightX+Math.min(1,d/15)*(.60*m+.29*cos(s+d*.1+t*3));
+    const w=r*(.89+.13*sin(u+.7)+.081*sin(u*1.31)+.055*sin(u*3.2));
+    const z=.55*sin(u*.67)+.38*sin(u*2.13);
+    liquid.particle(xx,i,z,w,w*1.46,.033*m);
+    if(sin(u*3.3)> .1&&rate>1)liquid.particle(xx+w*.37,i,z+.67,w*.61,w,.04);
+  }
+  for(let i=0;i<(end-start)*.11;i++){
+    const f=(t*(1.7+.21*(i%3))+i*.618+s)%1,a=cos(i*15+s);
+    const xx=straightX+Math.sign(a)*(r+2+Math.abs(a)*4.1*f);
+    const yy=start+(.24*f+.76*f*f)*(end-start);
+    liquid.particle(xx,yy,8*a,.55+(i%5)*.23,1.3+(i%3)*.54,.12);
+  }
+  crown(straightX,end,t+s,rate>=2?1.12:.94,true);
+}
+function innerLevel(i,v){
+  const h=i===3?94:44;
+  return PY[i]+h/2-4-v*(h-7);
+}
+function fillJets(b,j,t,fx){
+  const s=j?b.them:b.us,cs=s.cups,a=cs[0],x=AXIS[j];
+  const level=FLOOR-s.pool/10/U*50;
+  if(b.phase==="ready"){
+    g.save();g.globalAlpha=.75;
+    dash(x,188,x,242,mint,6,3);
+    for(let f of [-1,1]){
+      line(x+21*f,245,x+35*f,245,dust);
+      dash(x+35*f,245,x+50*f,257,gray);
+      dash(x+50*f,257,x+50*f,j?439:350,gray,6,3);
+      const y=j?437:344;
+      path(gray,x+50*f-3,y-4,x+50*f,y,x+50*f+3,y-4);
+    }
+    g.restore();return;
+  }
+  const apex=a.wet?level:innerLevel(j?3:0,a.v/a.cap);
+  glow(x,211,30,42,"#ac0f17",.26);
+  glow(x,188,48,11,"#ec3821",.21+.07*sin(9*t));
+  liquid.start();
+  jet(t,0,185,Math.max(187,apex),2,0,j+1);
+  if(!a.wet&&a.v===a.cap){
+    for(let f of [-1,1]){
+      const i=f===1?2:1,c=cs[i];
+      const to=j||c.wet?level:innerLevel(i,c.v/c.cap);
+      const act=Math.min(level,to);
+      glow(x+50*f,249+(act-249)/2,20,(act-249)*.64,"#b71217",.22);
+      jet(t,17*f,247,act,1,33*f,4+j+f);
+      if(!j&&!c.wet&&c.v===c.cap){
+        for(let dir of [-1,1]){
+          const inside=f===-dir;
+          const together=inside&&cs[3-i].v===C&&!cs[3-i].wet;
+          jet(t,50*f+17*dir,347,level,.5,33*dir,7+f*2+dir);
+          if(together&&i===1)jet(t,0,367,level,1,0,5);
+        }
+      }
+    }
+  }
+  for(const e of fx){
+    const a=t-e.at;
+    const discharge=e.kind==="empty"&&e.amount>0&&(e.target===3)===!!j;
+    const spilled=e.kind==="shock"&&e.extra>0&&j===1;
+    if((!discharge&&!spilled)||a<0||a>.65)continue;
+    const i=spilled?3:e.target,sx=PX[i]-x,sy=PY[i]+(i===3?43:19);
+    const v=Math.min(1,a/.38),h=Math.max(0,level-sy);
+    for(let k=0;k<65;k++){
+      const p=v*1.4-k*.009;
+      if(p<0||p>1)continue;
+      const dx=sin(8.91*k),dz=cos(k*3.01);
+      const u=spilled?Math.sign(dx)*(28+12*v+6*dx):dx*(3+v*9);
+      liquid.particle(sx+u,sy+Math.max(12,h)*p*p,dz*6,1.55+1.4*(1-p),3.3+.8*dz,.08);
+    }
+    if(a>.25&&a<.57)crown(sx,level,a,1.65,true);
+  }
+  liquid.draw(x);
+  glassLight(b,j,t,level);
+}
+function glassLight(b,j,t,level){
+  const cx=AXIS[j],v=b.list[j?3:0];
+  for(let f of [-1,1]){
+    for(let n=0;n<3;n++){
+      const x=cx+f*(13+14*n+2*sin(11*t+n));
+      box(x,177+2*n,f*(8-2*n),1,n===0?"#ff91698b":"#ff4e423d");
+    }
+    if(v.v===v.cap&&!v.wet){
+      const k=cx+f*50,impact=j?level:Math.min(345,level);
+      glow(k,impact,20,15,"#ff4c28",.19+.03*cos(23*t));
+      for(let n=0;n<7;n++){
+        const a=n*49.7+t*1.68,p=a%1;
+        const d=sin(a)*7;
+        const x=k-f*(10+d);
+        const y=248-.40*d-12*p*(1-p);
+        px(x,y,cos(a)>0?"#ffc084":"#fc5544");
+      }
+    }
+    if(level<441){
+      const x=cx+f*131;
+      const a=sin(t*7+f);
+      glow(x,level,15,37,"#d42621",.22);
+      box(x-3,level-1+a,7,1,"#ffb187");
+      box(x-1,level,2,3,"#d72d2a");
+      for(let i=0;i<2;i++)box(x+5*i-3,level+6+i*5,1,Math.max(0,Math.min(434-level,8+6*a)),"#ff625870");
+    }
+  }
+}
+function pool(b,j,t,fx){
+  const x=AXIS[j],v=(j?b.them:b.us).pool/U,y0=FLOOR-v*5;
+  if(v<=0)return;
+  g.save();g.translate(x,0);clip(-125,TOP,251,250);
+  const a=fx.filter(e=>e.kind==="empty"&&e.amount>0&&((e.target===3)===!!j)||e.kind==="shock"&&j&&e.extra);
+  let energy=0;
+  for(const e of a)energy+=Math.exp(-3.5*(t-e.at))*(e.target===3?9:5);
+  const wave=(i)=>{
+    const fall=Math.abs(Math.abs(i)-50);
+    return .6*sin(t*7+i*.129)+.48*sin(t*5-i*.070)+.39*sin(t*17+i*.18)
+      +energy*sin(t*16-i*.061)*.69+Math.exp(-.09*fall)*1.24*cos(t*20+.6*fall);
+  };
+  const amp=Math.min(1,(FLOOR-y0)*.4);
+  const wash=g.createLinearGradient(0,y0,0,Math.max(FLOOR+1,y0+55));
+  wash.addColorStop(0,"#a21228d6");wash.addColorStop(.23,"#560d1fd6");wash.addColorStop(1,"#2c0b1bdb");
+  for(let i=-125;i<=125;i++){
+    const y=Math.round(y0+wave(i)*amp);
+    box(i,y,1,FLOOR-y,wash);
+    if((i+Math.floor(t*3))%9===0)box(i,y+2,1,3,"#ff57553c");
+    const red=sin(i*.43+t*5)+sin(i*.13-t*11);
+    px(i,y,red>1.5?"#ffc590":red>.75?"#ff7658":"#ef3232");
+    if(red>.3)px(i,y+1,"#ff574480");
+    if(red<-1)px(i,y-1,"#c71924");
+    const d=Math.abs(Math.abs(i)-50),rim=Math.abs(i);
+    if((d<8||rim>109)&&sin(i*134+t)<0){
+      box(i,y+2,1,6+12*Math.abs(cos(i*19+t*4)),"#ff4d452e");
+    }
+  }
+  // Suspended blood cells and gas. Orthographic depth changes diameter,
+  // drift and brightness. The meniscus clips the entire particle field.
+  for(let i=0;i<126;i++){
+    const z=sin(i*11+t*.4),xx=119*sin(i*7.31)+4*cos(t*2+i);
+    const yy=FLOOR-(t*(4+z*2)+i*71.1)%208;
+    if(yy<y0+3+energy)continue;
+    if(i%6===0){
+      oval(xx,yy,2+z,1.35,"#8f1c2c96");
+      px(xx-1,yy-1,"#ffc4859c");
+    }else px(xx,yy,z>0?"#e347485e":"#ffdab04c");
+  }
+  box(-125,FLOOR-4,251,1,"#961d2a86");
+  box(-125,FLOOR-2,251,1,"#ff4c4237");
+  glow(0,y0,203,18,"#af0d17",.16);
+  g.restore();g.restore();
+}
+function nozzle(b,j,t){
+  const x=AXIS[j];
+  box(x-6,159,13,20,"#4b0812");
+  const on=b.phase!=="ready"&&(j?b.them:b.us).hp>0;
+  for(let i=0;i<18;i++){
+    const s=sin(t*13-i*.52);
+    box(x-4,i+160,8,1,on?s>0?"#df1d22":"#ba1018":"#60202a");
+    box(x-4,i+160,1,1,on&&s>.6?"#ffb897":"#fa5242");
+  }
+  box(x+4,159,1,17,"#fa7a626b");
+  box(x-3,179,7,7,on?"#c9151f":"#59141d");
+  if(on){
+    glow(x,172,26,29,"#ff1d13",.205);
+    box(x-2,183,2,4,"#ff674d");
+    box(x-4,139,9,1,hot);
+  }
+}

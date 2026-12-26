@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>放血 · 双瓶决斗</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;background:#050409;overflow:hidden}
+body{display:grid;place-items:center}
+canvas{display:block;width:min(100vw,177.777778vh);height:min(56.25vw,100vh);touch-action:none;user-select:none;-webkit-user-select:none}
+</style>
+</head>
+<body>
+<canvas id="scene" width="1280" height="720" aria-label="双瓶决斗。点击中央开战，左键触发蓄满的器皿，按住右键查看详情。"></canvas>
+<!-- 本地入口。无资源下载、外部模型、位图或音频采样。
+     battle 负责结算，ink 和 chasing 负责刻线与浮雕，heart 和 blood 负责点云。
+     其余脚本组织器皿、音响、文字、交互与前后景演出。 -->
+<script src="battle.js"></script>
+<script src="ink.js"></script>
+<script src="heart.js"></script>
+<script src="chasing.js"></script>
+<script src="silver.js"></script>
+<script src="blood.js"></script>
+<script src="relics.js"></script>
+<script src="sound.js"></script>
+<script src="dial.js"></script>
+<script src="motion.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

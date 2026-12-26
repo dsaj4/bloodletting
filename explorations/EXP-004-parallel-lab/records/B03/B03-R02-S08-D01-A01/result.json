@@ -1,0 +1,234 @@
+{
+  "receipt": {
+    "id": "B03-R02-S08-D01-A01",
+    "commonId": "82e415b81215d162e1205dc88bf8be5c76e7291e2fe544ac7e428c458a1de3bf",
+    "inputId": "d6ce7a3d87d1ae6fa9018998bc3799e745aa97c86f462ab693502255efd71408",
+    "mode": "interactive",
+    "status": "submitted",
+    "owner": "B03-R02-S08-D01-A01",
+    "actualInputs": "指定 GDD、规则、器物、S08 风格文字和 events.json。",
+    "commands": "双击 build/index.html 离线开阀。工作目录内运行 python -B src/bake.py 可再生像素图层、OBJ／MTL 和可玩构建。",
+    "environment": "Windows 本机 Edge、Canvas 和 Web Audio。离线自建模型及栅格化使用 Python 3.14、NumPy 2.4.3 和 Pillow 12.2.0。实时结算每秒 120 步，实机预览 1536×864。",
+    "minutes": 30,
+    "observations": [],
+    "limitations": "连续格挡后在 20.7 和 27.9 秒震洒可使敌瓶漫顶。50 L 容量和溢流已呈现，漫顶提速与超额转伤系数待 rule-05 定案，已报总控。",
+    "entry": "build/index.html",
+    "files": [
+      "src/art.js",
+      "src/atelier.mtl",
+      "src/atelier.obj",
+      "src/bake.py",
+      "src/index.html",
+      "src/model.py",
+      "src/play.js",
+      "src/screen.css",
+      "src/sim.js",
+      "build/art.js",
+      "build/assets/atelier.png",
+      "build/assets/bell-back.png",
+      "build/assets/bell-core.png",
+      "build/assets/bell-front.png",
+      "build/assets/blade-back.png",
+      "build/assets/blade-core.png",
+      "build/assets/blade-front.png",
+      "build/assets/collar.png",
+      "build/assets/glass-back.png",
+      "build/assets/glass-front-opponent.png",
+      "build/assets/glass-front.png",
+      "build/assets/hammer-back.png",
+      "build/assets/hammer-core.png",
+      "build/assets/hammer-front.png",
+      "build/assets/heart-opponent.png",
+      "build/assets/heart.png",
+      "build/assets/profiles.js",
+      "build/assets/shield-back.png",
+      "build/assets/shield-core.png",
+      "build/assets/shield-front.png",
+      "build/index.html",
+      "build/play.js",
+      "build/screen.css",
+      "build/sim.js",
+      "evidence/preview.png"
+    ],
+    "preview": "evidence/preview.png",
+    "failure": ""
+  },
+  "files": [
+    {
+      "name": "src/art.js",
+      "digest": "1ae212c485c6ad184d9da86bee0345b1e1061f64c7bdf68624a509901e49ef8e",
+      "size": 24490
+    },
+    {
+      "name": "src/atelier.mtl",
+      "digest": "d54c2fc7f101b98510a3ebc910c1e26a075f28ecebeb13475091cf8c6c92bda1",
+      "size": 1043
+    },
+    {
+      "name": "src/atelier.obj",
+      "digest": "be5ca2536058a8f5fb5c2990a6da51baff66d711ce5c3445b537bfa1872cb820",
+      "size": 306874
+    },
+    {
+      "name": "src/bake.py",
+      "digest": "468d91be8a25a0b9433a468953af8c27e6d107c0849144a38d33f9657661c717",
+      "size": 14472
+    },
+    {
+      "name": "src/index.html",
+      "digest": "75eb9e31add08c95dc31e7d9e99904d50db609cd4e8741cbabd9f7093b9dac66",
+      "size": 4311
+    },
+    {
+      "name": "src/model.py",
+      "digest": "23657e850c54936712881c5a7cbc6955a78b624c4d2820f5fa040a06e51cbc02",
+      "size": 19036
+    },
+    {
+      "name": "src/play.js",
+      "digest": "1a50d55a7065c4e29d7853b77efd88e1bce3d7fb257115c0872acdafaf8eabf8",
+      "size": 12531
+    },
+    {
+      "name": "src/screen.css",
+      "digest": "baee885dd3ff38721bf5916861afc15866530c8388769ac01adca48cda588397",
+      "size": 11224
+    },
+    {
+      "name": "src/sim.js",
+      "digest": "b4a8cd2d71b064e4059406effc35962f8fb9fcdc6ed53f8b21c9b51faad4c610",
+      "size": 7200
+    },
+    {
+      "name": "build/art.js",
+      "digest": "1ae212c485c6ad184d9da86bee0345b1e1061f64c7bdf68624a509901e49ef8e",
+      "size": 24490
+    },
+    {
+      "name": "build/assets/atelier.png",
+      "digest": "5a1a8f0d9f8533f1fe984fb92ff60950438189c4efb40847114c3e4807a389ad",
+      "size": 39124
+    },
+    {
+      "name": "build/assets/bell-back.png",
+      "digest": "dd46d85759334bcc7e192854615c6c7206aa37460f7289eb469eb3cac0ecff3b",
+      "size": 389
+    },
+    {
+      "name": "build/assets/bell-core.png",
+      "digest": "d8bdb00ad0fc9ca930f2545ee2134bc6842c4753a7e6b8255e7f31127b742685",
+      "size": 323
+    },
+    {
+      "name": "build/assets/bell-front.png",
+      "digest": "0e258c402ac2909fb6124eb4e3171bab11f1025395ca24643a06ea9caa1929d4",
+      "size": 509
+    },
+    {
+      "name": "build/assets/blade-back.png",
+      "digest": "00864fd4ba2cb045c9fa2fb639cd3c2b402e774c56a67d62111a17f8fad5a1dd",
+      "size": 394
+    },
+    {
+      "name": "build/assets/blade-core.png",
+      "digest": "8c6b1a16288df5aa1fce548ae2940d3d6f209240984c74692cca68517e501300",
+      "size": 267
+    },
+    {
+      "name": "build/assets/blade-front.png",
+      "digest": "ba3204dc084c7b39c2ff7b1880d0b17584ed1abcce84c74dfe95086636be5260",
+      "size": 495
+    },
+    {
+      "name": "build/assets/collar.png",
+      "digest": "a7c36832551e36fcbb24bc194315e16aa0767f4e16e6114a43d0a8e5871f8ae3",
+      "size": 1576
+    },
+    {
+      "name": "build/assets/glass-back.png",
+      "digest": "a2558d4877bfc8df17024f442cde5ec1660d46c5f96f1747ece466fa9bec005d",
+      "size": 1119
+    },
+    {
+      "name": "build/assets/glass-front-opponent.png",
+      "digest": "856c9cde17b091f85b01d12e44474e8d5ef46eab3426ee3b90484f9b42410c7e",
+      "size": 2200
+    },
+    {
+      "name": "build/assets/glass-front.png",
+      "digest": "52b112022d47b74d0b15655d6016673dc4ddd731ad303959f6225c669be32906",
+      "size": 2194
+    },
+    {
+      "name": "build/assets/hammer-back.png",
+      "digest": "dc7f58c0dc8fb4a8549a84c90604806f98d7cbe26ca2b2727eeed501ffd274d9",
+      "size": 551
+    },
+    {
+      "name": "build/assets/hammer-core.png",
+      "digest": "107256729af68d698031b0741ab25de89eadb4bc4c7a1ece43914daf343395e9",
+      "size": 489
+    },
+    {
+      "name": "build/assets/hammer-front.png",
+      "digest": "40ca4a4377182b5e0711c9d34449a9aafb90b3e6032d4d4ebd61a5e665bcfd59",
+      "size": 664
+    },
+    {
+      "name": "build/assets/heart-opponent.png",
+      "digest": "91e506823f5f7e0e1444c7ec7d1084bc366e40bb281bb845cb2ba0808ba7991e",
+      "size": 1511
+    },
+    {
+      "name": "build/assets/heart.png",
+      "digest": "51e8988db6f567e44def6f083789df0283a116730f10ef5e5a143c65db04f1cd",
+      "size": 1421
+    },
+    {
+      "name": "build/assets/profiles.js",
+      "digest": "32c5b157c4a8824e55bd4775f6ee0a27f99c98acaa05e5386720b8a250549c95",
+      "size": 687
+    },
+    {
+      "name": "build/assets/shield-back.png",
+      "digest": "74d6c3526dd890a4ee984ec568a4571b1f4f28672f0cb095a0930af8f81e6cd7",
+      "size": 426
+    },
+    {
+      "name": "build/assets/shield-core.png",
+      "digest": "bea96d15debfbafe26485ef9553e5fd41fb42bc2de9a25ed16f89da3e963bc27",
+      "size": 336
+    },
+    {
+      "name": "build/assets/shield-front.png",
+      "digest": "f93584904d5d00b269914ed3ab62e127a78685e18e524d627caec16147ab1df3",
+      "size": 574
+    },
+    {
+      "name": "build/index.html",
+      "digest": "75eb9e31add08c95dc31e7d9e99904d50db609cd4e8741cbabd9f7093b9dac66",
+      "size": 4311
+    },
+    {
+      "name": "build/play.js",
+      "digest": "1a50d55a7065c4e29d7853b77efd88e1bce3d7fb257115c0872acdafaf8eabf8",
+      "size": 12531
+    },
+    {
+      "name": "build/screen.css",
+      "digest": "baee885dd3ff38721bf5916861afc15866530c8388769ac01adca48cda588397",
+      "size": 11224
+    },
+    {
+      "name": "build/sim.js",
+      "digest": "b4a8cd2d71b064e4059406effc35962f8fb9fcdc6ed53f8b21c9b51faad4c610",
+      "size": 7200
+    },
+    {
+      "name": "evidence/preview.png",
+      "digest": "09d76031c46ccb2c8753cd4480e6b7cd9d90d459d813f7d83801f2515f211e26",
+      "size": 163690
+    }
+  ],
+  "collectedAt": "2026-12-12T08:53:29.972Z"
+}

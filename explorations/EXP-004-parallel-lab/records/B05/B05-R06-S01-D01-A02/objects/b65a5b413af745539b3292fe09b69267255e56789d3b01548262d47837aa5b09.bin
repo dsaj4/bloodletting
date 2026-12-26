@@ -1,0 +1,187 @@
+'use strict';
+// A small, integer-only print shop. All artwork is cut from runs of pixels.
+// Sprites come from the paths in this directory. No image or font downloads.
+const W=640, H=360, MID=320, PI=Math.PI, TAU=2*PI;
+const {sin,cos,sqrt,exp,abs,max,min,floor,round,ceil,pow}=Math;
+const clamp=(n,a=0,b=1)=>max(a,min(b,n)), mix=(a,b,t)=>a+(b-a)*t;
+const fract=n=>n-Math.floor(n);
+const plate=document.getElementById('plate');
+const script=document.getElementById('script').getContext('2d');
+let pen=plate.getContext('2d',{alpha:false});
+const silver=['#0c0c14','#1b1b28','#333342','#514f5b','#797785','#aaa6a6','#d2cbbd','#f3e9d3','#fff9e8'];
+const glass=['#0d101b','#181d2d','#2c3145','#464c61','#686f83','#8e99a9','#b4c5cb','#dce7dd','#ffffeb'];
+const gold=['#150f16','#302027','#533435','#835641','#af8051','#d2a865','#efcb86','#ffedbb','#fffde8'];
+const ruby=['#1b0715','#350818','#600b20','#921124','#c61829','#f02933','#ff5551','#ff9080','#ffe0ba'];
+const purple=['#120d1f','#22132e','#432354','#71337f','#9d56b0','#c680db','#e0b1e7','#fedafb','#fff4ff'];
+const black='#06050a', shadow='#0a0911', white='#fffbed';
+function rng(seed) {
+  return (lo=0,hi=1)=>{ seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    return lo+(hi-lo)*(seed/4294967296); };
+}
+function bake(w,h,fn){
+  const prev=pen;
+  const c=document.createElement('canvas');
+  c.width=w;c.height=h;
+  pen=c.getContext('2d',{willReadFrequently:false});
+  pen.imageSmoothingEnabled=false;
+  fn(c);
+  pen=prev;
+  return c;
+}
+function blit(c,x=0,y=0){pen.drawImage(c,round(x),round(y));}
+function at(x,y,fn,flip=false){
+  pen.save();
+  pen.translate(round(x)+(flip?1:0),round(y));
+  if(flip) pen.scale(-1,1);
+  fn();pen.restore();
+}
+function alpha(a,fn){const old=pen.globalAlpha;pen.globalAlpha*=clamp(a);fn();pen.globalAlpha=old;}
+function clip(x,y,w,h,fn){
+  pen.save();pen.beginPath();pen.rect(round(x),round(y),round(w),round(h));pen.clip();fn();pen.restore();
+}
+function both(fn){fn(1);at(0,0,()=>fn(-1),true);}
+function rect(x,y,w,h,c) {
+  if(w<=0||h<=0) return;
+  pen.fillStyle=c;
+  pen.fillRect(round(x),round(y),round(w),round(h));
+}
+function box(x,y,w,h,c){
+  rect(x,y,w,1,c);rect(x,y+h-1,w,1,c);rect(x,y+1,1,h-2,c);rect(x+w-1,y+1,1,h-2,c);
+}
+function pix(x,y,c){pen.fillStyle=c;pen.fillRect(round(x),round(y),1,1);}
+function line(x,y,X,Y,col,w=1,period=0){
+  if(!Number.isFinite(x+y+X+Y)) throw Error("Invalid endpoint "+[x,y,X,Y]);
+  x=round(x);y=round(y);X=round(X);Y=round(Y);
+  let dx=abs(X-x),dy=-abs(Y-y),sx=x<X?1:-1,sy=y<Y?1:-1,err=dx+dy,n=0;
+  const o=w>>1;
+  pen.fillStyle=col;
+  for(;;){
+    if(!period || n++%period<period*.53) pen.fillRect(x-o,y-o,w,w);
+    if(x===X && y===Y) return;
+    const e=2*err;
+    if(e>=dy){err+=dy;x+=sx;}
+    if(e<=dx){err+=dx;y+=sy;}
+  }
+}
+function path(a,c,w=1,period=0) {
+  for(let i=2;i<a.length;i+=2) line(a[i-2],a[i-1],a[i],a[i+1],c,w,period);
+}
+// SVG-like shorthand for the many hand-drawn quadratic curves in the copperplate.
+// M implied, absolute coordinates. Q cx cy x y, C c1 c2 end.
+function contour(data) {
+  if(Array.isArray(data))return data;
+  const a=data.match(/[QC]|-?(?:\d+\.)?\d+/g);
+  let x=+a[0],y=+a[1],out=[x,y],i=2;
+  while(i<a.length){
+    let k=a[i++];
+    if(k!=='Q' && k!=='C'){out.push(x=+k,y=+a[i++]);continue;}
+    const bx=+a[i++],by=+a[i++],cx=+a[i++],cy=+a[i++];
+    const X=k==='Q'?cx:+a[i++],Y=k==='Q'?cy:+a[i++];
+    const steps=ceil(max(3,abs(X-x)+abs(Y-y),abs(bx-x)+abs(by-y))*.75);
+    for(let j=1;j<=steps;j++){
+      const t=j/steps,s=1-t;
+      if(k==='Q')out.push(x*s*s+2*bx*t*s+X*t*t,y*s*s+2*by*t*s+Y*t*t);
+      else out.push(x*s*s*s+3*bx*s*s*t+3*cx*s*t*t+X*t*t*t,y*s*s*s+3*by*s*s*t+3*cy*s*t*t+Y*t*t*t);
+    }
+    x=X;y=Y;
+  }
+  return out;
+}
+function stroke(data,c,w=1){path(contour(data),c,w);}
+function shape(data,c,edge=null,w=1) {
+  const a=contour(data);
+  let y0=1000,y1=-1000;
+  for(let i=1;i<a.length;i+=2){y0=min(y0,a[i]);y1=max(y1,a[i]);}
+  if(c) {
+    pen.fillStyle=c;
+    for(let y=ceil(y0);y<=floor(y1);y++) {
+      let xs=[];
+      for(let i=0,j=a.length-2;i<a.length;j=i,i+=2){
+        let yA=a[i+1],yB=a[j+1];
+        if((yA<=y && yB>y)||(yB<=y && yA>y)) xs.push(a[i]+(y-yA)/(yB-yA)*(a[j]-a[i]));
+      }
+      xs.sort((a,b)=>a-b);
+      for(let i=1;i<xs.length;i+=2)pen.fillRect(round(xs[i-1]),y,round(xs[i])-round(xs[i-1])+1,1);
+    }
+  }
+  if(edge) path(a.concat(a.slice(0,2)),edge,w);
+}
+function oval(x,y,w,h,c){
+  x=round(x);y=round(y);w=round(w);h=round(h);
+  pen.fillStyle=c;
+  for(let k=-h;k<=h;k++){
+    let r=round(w*sqrt(max(0,1-k*k/((h+.15)*(h+.15)))));
+    pen.fillRect(x-r,y+k,r*2+1,1);
+  }
+}
+function arc(x,y,w,h,c,start=0,end=TAU,width=1,dash=0) {
+  let n=ceil((end-start)*max(w,h)*1.3),lx=x+w*cos(start),ly=y+h*sin(start);
+  for(let i=1;i<=n;i++){
+    const t=mix(start,end,i/n),X=x+w*cos(t),Y=y+h*sin(t);
+    if(!dash||i%dash<dash*.57)line(lx,ly,X,Y,c,width);
+    lx=X;ly=Y;
+  }
+}
+function diamond(x,y,w,h,c,edge) {
+  shape([x,y-h,x+w,y,x,y+h,x-w,y],c,edge);
+}
+function star(x,y,size,col=white) {
+  rect(x-size,y,size*2+1,1,col);rect(x,y-size-1,1,size*2+3,col);
+  if(size>=3)rect(x-1,y-1,3,3,col);
+}
+function pin(x,y,r,p=silver){
+  diamond(x,y,r+1,r+1,black);
+  diamond(x,y,r,r,p[2]);
+  line(x-r,y,x,y-r,p[6]);
+  line(x,y-r,x+r,y,p[4]);
+  if(r>1)diamond(x,y,r-1,r-1,p[4]);
+  pix(x,y-1,p[8]);
+}
+function glow(x,y,w,h,c,a=1){
+  pen.save();
+  pen.globalAlpha*=clamp(a);
+  pen.translate(round(x),round(y));pen.scale(w,h);
+  const g=pen.createRadialGradient(0,0,0,0,0,1);
+  g.addColorStop(0,c);g.addColorStop(.47,c+'6c');g.addColorStop(1,c+'00');
+  pen.fillStyle=g;pen.fillRect(-1,-1,2,2);pen.restore();
+}
+// Six-by-nine engraved numeral sorts for the clock and litre gauges.
+const typecase={
+  0:['011110','110011','110011','110011','110011','110011','110011','110011','011110'],
+  1:['001100','011100','101100','001100','001100','001100','001100','001100','111111'],
+  2:['011110','110011','100011','000011','000110','001000','010001','111111','111111'],
+  3:['011110','110011','000011','000110','001110','000011','000011','110011','011110'],
+  4:['000110','001110','010110','100110','100110','111111','000110','000110','001111'],
+  5:['011111','011110','010000','011110','000011','000011','000011','110011','011110'],
+  6:['001110','011000','110000','110110','111011','110011','110011','110011','011110'],
+  7:['111111','111111','100010','000100','000100','001100','001100','011000','011000'],
+  8:['011110','110011','110011','011110','001110','110011','110011','110011','011110'],
+  9:['011110','110011','110011','110011','011111','000011','000110','001100','011000'],
+  '.':['00','00','00','00','00','00','00','11','11'],
+  ':':['00','00','11','11','00','11','11','00','00'],
+  '+':['00000','00000','00100','00100','11111','00100','00100','00000','00000'],
+  '-':['0000','0000','0000','0000','1111','0000','0000','0000','0000'],
+  '/':['0001','0001','0001','0010','0010','0100','0100','1000','1000'],
+  'L':['1110','0100','0100','0100','0100','0100','0100','0101','1111'],
+  's':['0000','0000','0000','0111','1000','0110','0001','0001','1110'],
+  ' ':['00']
+};
+const smallcase={0:'75557',1:'26227',2:'71747',3:'71717',4:'55711',5:'74717',6:'74757',7:'71122',8:'75757',9:'75717',L:'44447',s:'03421'};
+function tiny(x,y,s,c) {
+  for(const ch of s.toString()){
+    const vals=smallcase[ch];
+    if(vals)for(let j=0;j<5;j++)for(let k=0;k<3;k++)if(+vals[j]&(4>>k))pix(x+k,y+j,c);
+    x+=4;
+  }
+}
+function number(x,y,s,c=white,sz=1,anchor=.5) {
+  const glyphs=[...String(s)].map(k=>typecase[k]||typecase[' ']);
+  let w=glyphs.reduce((n,g)=>n+g[0].length+1,0)-1;
+  x=round(x-w*sz*anchor);
+  pen.fillStyle=c;
+  for(const g of glyphs){
+    for(let j=0;j<g.length;j++)for(let k=0;k<g[j].length;k++)
+      if(g[j][k]==='1')pen.fillRect(x+k*sz,round(y)+j*sz,sz,sz);
+    x+=(g[0].length+1)*sz;
+  }
+}

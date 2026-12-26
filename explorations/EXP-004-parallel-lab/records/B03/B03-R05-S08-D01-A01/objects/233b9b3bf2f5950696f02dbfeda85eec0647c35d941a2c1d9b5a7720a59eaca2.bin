@@ -1,0 +1,413 @@
+/* Original spatial artwork. The hearts are sampled implicit surfaces with anisotropic
+   Gaussian footprints. The CPU splat pass depth-sorts the projected tissue, veins and dust. */
+(function (root) {
+  "use strict";
+
+  const { ORDER, clamp, hash, surface } = Pixel;
+
+  const myocardium = [
+    [45, 12, 31], [70, 15, 43], [98, 20, 55], [133, 28, 64],
+    [168, 45, 77], [192, 59, 86], [220, 83, 103], [236, 113, 118],
+    [252, 159, 141], [255, 194, 156]
+  ];
+  const vessel = [
+    [38, 14, 37], [60, 17, 45], [92, 27, 58], [135, 44, 65],
+    [177, 58, 72], [213, 82, 81], [232, 107, 90], [251, 148, 113],
+    [255, 182, 135], [255, 212, 163]
+  ];
+  const veins = [
+    [33, 14, 39], [57, 22, 56], [80, 33, 75], [116, 42, 91],
+    [150, 56, 100], [169, 73, 115], [195, 94, 132], [218, 121, 141],
+    [230, 152, 162], [252, 185, 174]
+  ];
+
+  function ellipsoid(x, y, z, centerX, centerY, centerZ, rx, ry, rz, angle) {
+    const dx = x - centerX;
+    const dy = y - centerY;
+    const c = Math.cos(angle);
+    const s = Math.sin(angle);
+    const u = (dx * c + dy * s) / rx;
+    const v = (-dx * s + dy * c) / ry;
+    const w = (z - centerZ) / rz;
+    return (Math.sqrt(u * u + v * v + w * w) - 1) * Math.min(rx, ry, rz);
+  }
+
+  function smoothMin(a, b, width) {
+    const h = Math.max(width - Math.abs(a - b), 0) / width;
+    return Math.min(a, b) - h * h * width * .25;
+  }
+
+  function tube(x, y, z, path, radius) {
+    let nearest = Infinity;
+    for (let i = 1; i < path.length; i += 1) {
+      const [ax, ay, az] = path[i - 1];
+      const [bx, by, bz] = path[i];
+      const vx = bx - ax;
+      const vy = by - ay;
+      const vz = bz - az;
+      const dx = x - ax;
+      const dy = y - ay;
+      const dz = z - az;
+      const t = clamp((dx * vx + dy * vy + dz * vz) / (vx * vx + vy * vy + vz * vz));
+      const qx = dx - t * vx;
+      const qy = dy - t * vy;
+      const qz = dz - t * vz;
+      nearest = Math.min(nearest, qx * qx + qy * qy + qz * qz);
+    }
+    return Math.sqrt(nearest) - radius;
+  }
+
+  const aorta = [[-2, -3, 3], [-4, -11, 4], [-3, -17, 4], [0, -21, 4], [4, -22, 3], [8, -20, 1], [11, -16, -1]];
+  const backVein = [[-8, -4, 1], [-12, -11, 1], [-13, -15, 1], [-13, -19, 1]];
+  const upperBranch = [[3, -7, -3], [8, -13, -2], [13, -13, -1], [17, -11, 0]];
+
+  function outline(x, y, z) {
+    const left = ellipsoid(x, y, z, -6, -1.5, 0, 12.8, 12.8, 10.1, -0.42);
+    const right = ellipsoid(x, y, z, 6, -2.7, 1, 10.7, 11.7, 8.0, 0.53);
+    const tip = ellipsoid(x, y, z, 4.1, 8.7, 0, 9.4, 12.4, 7.3, -0.42);
+    const point = ellipsoid(x, y, z, 8.3, 15, 0, 4.5, 7.6, 4.5, -0.56);
+    const body = smoothMin(smoothMin(left, right, 1.9), smoothMin(tip, point, 2.9), 3.1);
+    const artery = tube(x, y, z, aorta, 3.9);
+    const vein = Math.max(tube(x, y, z, backVein, 3.35), -(y + 20));
+    const branch = Math.max(tube(x, y, z, upperBranch, 2.75), x - 18);
+    const shape = smoothMin(smoothMin(body, artery, 1.45), Math.min(vein, branch), 1.25);
+    const veinOpening = tube(x, y, z, [[-13, -24, 1], [-13, -17, 1]], 1.76);
+    const branchOpening = tube(x, y, z, [[21, -10, 0], [16.6, -11, 0]], 1.61);
+    return Math.max(shape, -Math.min(veinOpening, branchOpening));
+  }
+
+  function surfaceZ(x, y) {
+    for (let z = 13; z >= -4; z -= 0.25) {
+      if (outline(x, y, z) < 0.1) return z;
+    }
+    return null;
+  }
+
+  function heartCloud() {
+    const points = [];
+    const d = 1.11;
+    for (let z = -12; z < 14; z += d) {
+      for (let y = -27; y < 25; y += d) {
+        for (let x = -21; x < 23; x += d) {
+          const a = x + (hash(x * 59, y * 109, z * 308) - 0.5) * 0.85;
+          const b = y + (hash(y * 127, z * 65, x * 117) - 0.5) * 0.85;
+          const c = z + (hash(z * 151, x * 123, y * 283) - 0.5) * 0.63;
+          const near = outline(a, b, c);
+          if (near < -0.68 || near > 0.42) continue;
+          const vx = outline(a + .27, b, c) - outline(a - .27, b, c);
+          const vy = outline(a, b + .27, c) - outline(a, b - .27, c);
+          const vz = outline(a, b, c + .27) - outline(a, b, c - .27);
+          const normal = Math.hypot(vx, vy, vz) || 1;
+          const g = hash(a * 40, b * 60, c * 60);
+          const pale = b < -12 && tube(a, b, c, aorta, 4.25) < 0.7;
+          const blue = b < -10 && tube(a, b, c, backVein, 3.5) < 0.73;
+          points.push({
+            x: a, y: b, z: c, nx: vx / normal, ny: vy / normal, nz: vz / normal,
+            palette: pale ? vessel : blue ? veins : myocardium,
+            value: g * .44 - .21, kernel: Math.abs(vy) > Math.abs(vx) ? 0 : 1,
+            alpha: .84 + g * .11, projected: {}
+          });
+        }
+      }
+    }
+
+    /* Coronary branches are laid onto the front surface in depth, with a main
+       raised stem and secondary clusters that disappear around the sides. */
+    const paths = [
+      { guide: [[-5, -12], [-4, -8], [-1.5, -4], [-1, 1], [0, 6], [4, 11], [7, 16]], tint: veins, value: -.45, step: .62 },
+      { guide: [[-1, -4], [3, -4], [8, -6], [13, -5], [16.4, -2]], tint: vessel, value: .45, step: .70 },
+      { guide: [[-1, 1], [-5, 1.4], [-10, 3.4], [-14, 5.8]], tint: veins, value: .1, step: .76 },
+      { guide: [[-5, 1.4], [-7, 5], [-6, 8], [-3, 10.5]], tint: vessel, value: .45, step: .95 },
+      { guide: [[0, 6], [5, 4.8], [9, 5.6], [12, 7.6]], tint: vessel, value: .5, step: 1.1 },
+      { guide: [[-8, -8], [-12, -3], [-13, 1]], tint: vessel, value: .8, step: 1.12 }
+    ];
+    for (const { guide, tint, value, step } of paths) {
+      for (let i = 1; i < guide.length; i += 1) {
+        const [ax, ay] = guide[i - 1];
+        const [bx, by] = guide[i];
+        const length = Math.hypot(bx - ax, by - ay);
+        for (let j = 0; j < length; j += step) {
+          const x = ax + (bx - ax) * j / length;
+          const y = ay + (by - ay) * j / length;
+          const z = surfaceZ(x, y);
+          if (z === null) continue;
+          points.push({
+            x, y, z: z + .88, nx: x / 28, ny: y / 40, nz: .78,
+            palette: tint, value, kernel: 2, alpha: .89, projected: {}
+          });
+        }
+      }
+    }
+    return points;
+  }
+
+  function kernels() {
+    return [[1.18, .81, -.42], [1.18, .79, .82], [.85, .60, .47]].map(([sx, sy, ang]) => {
+      const lut = [];
+      for (let y = -2; y <= 2; y += 1) {
+        for (let x = -2; x <= 2; x += 1) {
+          const a = (x * Math.cos(ang) - y * Math.sin(ang)) / sx;
+          const b = (x * Math.sin(ang) + y * Math.cos(ang)) / sy;
+          const opacity = Math.exp(-(a * a + b * b) / 2);
+          if (opacity > 0.038) lut.push({ x, y, opacity });
+        }
+      }
+      return lut;
+    });
+  }
+
+  function velvetRamp() {
+    const paints = [
+      [34, 12, 30], [49, 13, 36], [64, 15, 43], [79, 18, 50], [95, 21, 57],
+      [112, 25, 64], [129, 31, 70], [149, 37, 76], [167, 48, 84], [187, 56, 89],
+      [199, 66, 93], [218, 81, 100], [231, 95, 108], [240, 120, 122],
+      [249, 149, 133], [255, 176, 145], [255, 202, 164],
+      [52, 20, 48], [66, 26, 60], [88, 31, 72], [120, 38, 83],
+      [143, 50, 100], [170, 65, 114], [193, 88, 130], [219, 123, 146],
+      [48, 20, 55], [77, 32, 70], [102, 39, 82],
+      [169, 72, 74], [208, 97, 85], [245, 129, 101]
+    ];
+    const table = new Array(32 * 32 * 32);
+    for (let r = 0; r < 32; r += 1) {
+      for (let g = 0; g < 32; g += 1) {
+        for (let b = 0; b < 32; b += 1) {
+          let nearest = Infinity;
+          let edge = null;
+          for (const ink of paints) {
+            const distance = (r * 8 + 3 - ink[0]) ** 2 * .9 +
+              (g * 8 + 3 - ink[1]) ** 2 * 1.2 + (b * 8 + 3 - ink[2]) ** 2;
+            if (distance >= nearest) continue;
+            nearest = distance;
+            edge = ink;
+          }
+          table[r << 10 | g << 5 | b] = edge;
+        }
+      }
+    }
+    return table;
+  }
+
+  class Heart {
+    constructor() {
+      this.points = heartCloud();
+      this.kernel = kernels();
+      this.ramp = velvetRamp();
+      this.drawQueue = [];
+      this.canvas = surface(68, 72);
+      this.ctx = this.canvas.getContext("2d");
+      this.frame = this.ctx.createImageData(68, 72);
+      this.rgba = new Float32Array(this.frame.data.length);
+    }
+
+    draw(p, x, y, time, fraction, side, flash, live) {
+      const theta = side * .16 + Math.sin(time * 1.7 + side) * (live ? .075 : .025);
+      const sin = Math.sin(theta);
+      const cos = Math.cos(theta);
+      const phase = (time * (fraction > .13 ? 1.06 : .86) + (side + 1) * .20) % 1;
+      const beat = live ? Math.exp(-((phase - .12) ** 2) / .003) +
+        .5 * Math.exp(-((phase - .29) ** 2) / .005) : 0;
+      const pulse = 1 + beat * .102 * (.45 + .55 * fraction);
+      const queue = this.drawQueue;
+      const data = this.rgba;
+      const out = this.frame.data;
+      queue.length = 0;
+      data.fill(0);
+
+      for (const point of this.points) {
+        const vz = -point.x * sin + point.z * cos;
+        const vx = point.x * cos + point.z * sin;
+        const nx = point.nx * cos + point.nz * sin;
+        const nz = -point.nx * sin + point.nz * cos;
+        if (nz < -.57) continue;
+        const perspective = 1.13 * pulse * (1 + vz * .0065);
+        const q = point.projected;
+        q.x = Math.round(34 + vx * perspective);
+        q.y = Math.round(36 + point.y * perspective - beat * .4);
+        q.depth = vz;
+        const key = clamp(nx * -.50 + point.ny * -.51 + nz * .70);
+        const bounce = clamp(nx * .78 + point.ny * .45 + nz * .39);
+        const glancing = clamp(.46 - nz) * clamp(nx * .2 - point.ny * .55 + .62);
+        const gloss = key ** 11;
+        const light = Math.floor(.98 + key * 5.2 + gloss * 3.5 + bounce * .79 + glancing * 1.2 + point.value);
+        q.color = point.palette[clamp(light, 0, 9)];
+        q.opacity = point.alpha * (nz > -.22 ? 1 : .48);
+        q.kernel = point.kernel;
+        queue.push(q);
+      }
+
+      queue.sort((a, b) => a.depth - b.depth);
+      const life = .71 + .29 * Math.sqrt(fraction);
+      const dull = fraction <= 0 ? .45 : 0;
+      for (const q of queue) {
+        const [r, g, b] = q.color;
+        const red = r * life * (1 - dull) + flash * 46;
+        const green = g * life + flash * 28;
+        const blue = b * life + flash * 30 + dull * 29;
+        for (const kernel of this.kernel[q.kernel]) {
+          const i = ((q.y + kernel.y) * 68 + q.x + kernel.x) * 4;
+          const a = q.opacity * kernel.opacity;
+          const keep = 1 - a;
+          data[i] = data[i] * keep + red * a;
+          data[i + 1] = data[i + 1] * keep + green * a;
+          data[i + 2] = data[i + 2] * keep + blue * a;
+          data[i + 3] = data[i + 3] * keep + a;
+        }
+      }
+      for (let j = 0; j < out.length; j += 4) {
+        const density = data[j + 3];
+        if (density < .11) {
+          out[j + 3] = 0;
+          continue;
+        }
+        const i = j / 4;
+        const bias = (ORDER[(i & 3) + ((Math.floor(i / 68) & 3) * 4)] - 7.5) * .48;
+        const base = 1 / density;
+        const red = clamp((data[j] * base + bias) >> 3, 0, 31);
+        const green = clamp((data[j + 1] * base + bias * .68) >> 3, 0, 31);
+        const blue = clamp((data[j + 2] * base + bias * .78) >> 3, 0, 31);
+        const ink = this.ramp[red << 10 | green << 5 | blue];
+        out[j] = ink[0];
+        out[j + 1] = ink[1];
+        out[j + 2] = ink[2];
+        out[j + 3] = density > .83 ? 255 : Math.round(density * 5.5) * 46;
+      }
+      this.ctx.putImageData(this.frame, 0, 0);
+      p.ctx.drawImage(this.canvas, Math.round(x) - 34, Math.round(y) - 36);
+    }
+  }
+
+  const liquidPalette = ["#531d40", "#822043", "#aa2c54", "#d14563", "#fa7f89", "#ffc0a1"];
+
+  /* Blood is painted across a small prism. A rear rim and a projected layer of
+     density samples give the meniscus depth inside the front wall of the bottle. */
+  function liquid(p, left, bottom, width, height, fill, time, seed, kind, impact = null) {
+    const h = height * clamp(fill);
+    if (h < .20) return;
+    const right = left + width;
+    const splash = kind === "pool" ? 3.8 : 2.1;
+    const top = bottom - h;
+    const ridge = [];
+    for (let x = 0; x <= width; x += Math.max(2, Math.min(13, width / 7))) {
+      let ripple = Math.sin(x * .16 + time * 3.2 + seed) * .53 +
+        Math.sin(x * .31 - time * 5) * .22;
+      if (impact) {
+        const distance = Math.abs(left + x - impact.x);
+        const reach = impact.age * 98;
+        const crest = Math.max(0, 1 - Math.abs(reach - distance) / 28);
+        ripple += Math.sin(distance * .18 - impact.age * 21) * crest * (1 - impact.age) * impact.force;
+      }
+      ridge.push([left + x, clamp(top + ripple, bottom - height, bottom)]);
+    }
+    ridge.push([right, top + .34]);
+    p.poly([...ridge, [right, bottom], [left, bottom]], kind === "pool" ? "rgba(113,25,62,.52)" : "#761f44");
+    if (h > 2.8) {
+      p.poly([[left, top + h * .34], [right, top + h * .22], [right, bottom], [left, bottom]],
+        kind === "pool" ? "rgba(62,18,45,.38)" : "#591d3d");
+      p.poly([[left, top + h * .46], [left + width * .45, top + h * .59],
+        [right, top + h * .43], [right, bottom], [left, bottom]],
+        kind === "pool" ? "rgba(55,17,42,.34)" : "#481935");
+    }
+    const rear = ridge.map(([x, y]) => [x + (x === right ? 0 : Math.min(2, right - x)), y - Math.min(splash, h * .48)]);
+    p.poly([...ridge, ...rear.slice().reverse()], kind === "pool" ? "#81364b" : "#c14a67");
+    p.path(ridge, kind === "pool" ? "#ab5364" : "#ee7c88");
+    if (kind === "pool" && h > 5) {
+      for (let i = 0; i < 10; i += 1) {
+        const size = Math.min(16, 4 + hash(i, seed, 487) * 12);
+        const px = left + 2 + hash(i, seed, 7419) * (width - size - 4);
+        const py = top + 2 + hash(i, seed, 259) * Math.max(1, Math.min(11, h - 4));
+        p.rect(px, py + Math.sin(time * 2 + i * .63) * .55, size, 1,
+          i % 3 === 0 ? "rgba(229,113,126,.37)" : "rgba(213,77,111,.24)");
+      }
+    }
+
+    const flecks = Math.ceil(width * h / (kind === "pool" ? 49 : 15));
+    for (let i = 0; i < flecks; i += 1) {
+      const depth = hash(i, seed, 313);
+      const x = left + 1 + hash(i, seed, 1617) * (width - 2);
+      const y = top + Math.max(1, h - 1) * ((hash(i, seed, 271) + time * (.025 + depth * .02)) % 1);
+      if (y >= bottom - .5) continue;
+      const color = liquidPalette[Math.floor(depth * 3) + (y < top + 2 ? 1 : 0)];
+      p.rect(x, y - depth * .5, 1 + (depth > .72 ? 1 : 0), 1, color);
+    }
+    const accents = Math.ceil(width / 11);
+    for (let i = 0; i < accents; i += 1) {
+      const x = left + 1 + (hash(i, seed, 3002) + time * .012) % 1 * (width - 3);
+      const y = top + Math.sin(x * .16 + time * 3.2 + seed) * .5 - .6;
+      p.rect(x, y, 1 + Math.floor(hash(i, seed, 113) * 3), 1,
+        kind === "pool" ? "#c77377" : "#ffc2a2");
+    }
+  }
+
+  function stream(p, fromX, fromY, toX, toY, rate, time, salt = 0) {
+    if (toY <= fromY) return;
+    const spread = toX - fromX;
+    const height = toY - fromY;
+    const n = Math.floor(height + 1);
+    const center = (dy) => fromX + spread * Math.sin(clamp(dy / Math.min(height, 17)) * Math.PI / 2) +
+      Math.sin(dy * 0.24 - time * 11 + salt) * 0.35;
+    for (let i = 0; i < n; i += 1) {
+      const x = center(i);
+      const tick = (Math.floor(i - time * 75) % 10 + 10) % 10;
+      const tone = tick < 3 ? "#d54067" : "#9d284f";
+      if (rate > 1.3) p.rect(x - 1, fromY + i, 3, 1, "#68223f");
+      p.rect(x - .25, fromY + i, rate > 1.3 ? 2 : 1, 1, tone);
+      if (tick < 2 && rate > 1.3) p.dot(x + 1, fromY + i, "#f68186");
+    }
+    const count = Math.ceil(height / 6);
+    for (let i = 0; i < count; i += 1) {
+      const z = hash(i, salt, 170);
+      const d = ((time * (59 + z * 19) + i * 8.2) % height + height) % height;
+      const wobble = Math.sin(d * .14 + i) * (.6 + z);
+      const x = center(d) + wobble;
+      p.rect(x, fromY + d, z > .74 ? 2 : 1, z > .74 ? 2 : 1, z > .74 ? "#ff9a8d" : "#e14e72");
+    }
+  }
+
+  function droplets(p, fromX, fromY, toX, toY, age, mass, salt, cold = false) {
+    const end = .64;
+    if (age < 0 || age > end + .25 || mass === 0) return;
+    const count = Math.floor(11 + mass * 6);
+    const splats = [];
+    for (let i = 0; i < count; i += 1) {
+      const u = hash(i, salt, 741);
+      const z = hash(i, salt, 1101);
+      const phase = (age - i * .0028) / (end - z * .26);
+      if (phase < 0 || phase > 1) continue;
+      const sag = phase * phase;
+      const fall = (toY - fromY) * sag;
+      const x = fromX + (toX - fromX) * phase + Math.sin(phase * Math.PI) * (u - .5) * (21 + mass * 1.5);
+      const y = fromY + fall + phase * (z - .5) * 5;
+      splats.push({ x, y, z });
+    }
+    splats.sort((a, b) => a.z - b.z);
+    for (const { x, y, z } of splats) {
+      const color = cold ? ["#623e81", "#a066b0", "#f3a5c4"][Math.floor(z * 3)] :
+        liquidPalette[2 + Math.floor(z * 4)];
+      if (z > .68) {
+        p.rect(x - 1, y, 3, 2, cold ? "#543768" : "#9d3256");
+        p.rect(x, y - 1, 1, 4, color);
+      } else p.dot(x, y, color);
+    }
+  }
+
+  function motes(p, centerX, time, salt) {
+    const flecks = [];
+    for (let i = 0; i < 18; i += 1) {
+      const z = hash(i, salt, 143);
+      const travel = (hash(i, salt, 402) + time * (.013 + z * .021)) % 1;
+      const radius = hash(i, salt, 317) * 8 + 1;
+      const drift = Math.sin(i + time * (.4 + z * .5)) * radius * .46;
+      const x = centerX + (hash(i, salt, 850) - .5) * (100 + z * 7) + drift;
+      const y = 224 - travel * 104;
+      flecks.push({ x, y, z });
+    }
+    flecks.sort((a, b) => a.z - b.z);
+    for (const { x, y, z } of flecks) {
+      const color = z < .7 ? "#563b59" : "#8b5771";
+      p.rect(x, y, z > .93 ? 2 : 1, 1, color);
+      if (z > .93) p.dot(x, y - 1, "#b47886");
+    }
+  }
+
+  root.Volume = { Heart, liquid, stream, droplets, motes };
+})(globalThis);

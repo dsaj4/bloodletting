@@ -1,0 +1,17 @@
+"""Run from the delivered folder with python -B src/bake.py.
+
+No external artwork or asset downloads. Python is only needed to rebuild the
+art. Open build/index.html directly to play. The editable scripts for the
+battle, animated glass, lettering and sound are also in build/.
+"""
+import os, sys
+sys.dont_write_bytecode=True
+for name in ('OMP_NUM_THREADS','OPENBLAS_NUM_THREADS','MKL_NUM_THREADS'):
+    os.environ[name]='1'
+from copper import OUT
+import organs, relics, cabinet, flourishes
+
+if __name__=='__main__':
+    OUT.mkdir(exist_ok=True)
+    for plate in (organs, relics, cabinet, flourishes):
+        plate.bake()

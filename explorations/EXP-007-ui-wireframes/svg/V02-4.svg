@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" stroke-linecap="round" stroke-linejoin="round" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" role="img" aria-label="换掉场所，保留自己的队列 · 自动交战">
+<title>换掉场所，保留自己的队列 · 自动交战</title>
+<rect x="0" y="0" width="960" height="540" rx="0" fill="#191919" />
+<g id="浅色中场" >
+<rect x="0" y="0" width="960" height="540" rx="0" fill="#989898" />
+<rect x="0" y="0" width="960" height="62" rx="0" fill="#525252" />
+<ellipse cx="480" cy="298" rx="439" ry="218" fill="#bdbdbd" />
+<ellipse cx="419" cy="448" rx="63" ry="10" fill="#525252" />
+<path d="M570 279l56 -13 -9 -41 32 20 22 -42 10 52 58 4 -53 28 5 45 -46 -35Z" fill="#fafafa" />
+<rect x="292" y="505" width="366" height="32" rx="4" fill="#343434" stroke="#525252" stroke-width="1" />
+<text x="473" y="521" font-size="17" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#dedede" >自动　　Ⅱ　　▷　　▷▷</text>
+</g>
+<g id="人物与队列" >
+<rect x="7" y="39" width="162" height="126" rx="3" fill="#343434" stroke="#151515" stroke-width="1" />
+<rect x="14" y="49" width="148" height="5" rx="0" fill="#525252" />
+<rect x="14" y="49" width="118.4" height="5" rx="0" fill="#bdbdbd" />
+<rect x="15" y="66" width="32" height="31" rx="2" fill="#525252" stroke="#bdbdbd" stroke-width="1" />
+<rect x="52" y="66" width="32" height="31" rx="2" fill="#525252" stroke="#bdbdbd" stroke-width="1" />
+<rect x="89" y="66" width="32" height="31" rx="2" fill="#525252" stroke="#bdbdbd" stroke-width="1" />
+<rect x="126" y="66" width="32" height="31" rx="2" fill="#525252" stroke="#bdbdbd" stroke-width="1" />
+<rect x="14" y="114" width="148" height="40" rx="0" fill="#dedede" />
+<text x="88" y="134" font-size="15" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#343434" >状态</text>
+<ellipse cx="263" cy="61.04" rx="20.439999999999998" ry="20.439999999999998" fill="#343434" />
+<path d="M223.57999999999998 131.12q0 -46.72 39.42 -46.72t39.42 46.72Z" fill="#343434" />
+<ellipse cx="263" cy="99" rx="9" ry="9" fill="#989898" />
+<text x="263" y="100" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="#fafafa" >A1</text>
+<rect x="7" y="190" width="162" height="126" rx="3" fill="#343434" stroke="#151515" stroke-width="1" />
+<rect x="14" y="200" width="148" height="5" rx="0" fill="#525252" />
+<rect x="14" y="200" width="103.60000000000001" height="5" rx="0" fill="#bdbdbd" />
+<rect x="15" y="217" width="32" height="31" rx="2" fill="#525252" stroke="#bdbdbd" stroke-width="1" />
+<rect x="52" y="217" width="32" height="31" rx="2" fill="#525252" stroke="#bdbdbd" stroke-width="1" />
+<rect x="89" y="217" width="32" height="31" rx="2" fill="#525252" stroke="#bdbdbd" stroke-width="1" />
+<rect x="126" y="217" width="32" height="31" rx="2" fill="#525252" stroke="#bdbdbd" stroke-width="1" />
+<rect x="14" y="265" width="148" height="40" rx="0" fill="#dedede" />
+<text x="88" y="285" font-size="15" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#343434" >状态</text>
+<ellipse cx="263" cy="212.04" rx="20.439999999999998" ry="20.439999999999998" fill="#343434" />
+<path d="M223.57999999999998 282.12q0 -46.72 39.42 -46.72t39.42 46.72Z" fill="#343434" />
+<ellipse cx="263" cy="250" rx="9" ry="9" fill="#989898" />
+<text x="263" y="251" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="#fafafa" >A2</text>
+<rect x="7" y="341" width="162" height="126" rx="3" fill="#343434" stroke="#151515" stroke-width="1" />
+<rect x="14" y="351" width="148" height="5" rx="0" fill="#525252" />
+<rect x="14" y="351" width="88.80000000000001" height="5" rx="0" fill="#bdbdbd" />
+<rect x="15" y="368" width="32" height="31" rx="2" fill="#525252" stroke="#bdbdbd" stroke-width="1" />
+<rect x="52" y="368" width="32" height="31" rx="2" fill="#525252" stroke="#bdbdbd" stroke-width="1" />
+<rect x="89" y="368" width="32" height="31" rx="2" fill="#525252" stroke="#bdbdbd" stroke-width="1" />
+<rect x="126" y="368" width="32" height="31" rx="2" fill="#525252" stroke="#bdbdbd" stroke-width="1" />
+<rect x="14" y="416" width="148" height="40" rx="0" fill="#dedede" />
+<text x="88" y="436" font-size="15" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#343434" >状态</text>
+<ellipse cx="263" cy="363.04" rx="20.439999999999998" ry="20.439999999999998" fill="#343434" />
+<path d="M223.57999999999998 433.12q0 -46.72 39.42 -46.72t39.42 46.72Z" fill="#343434" />
+<ellipse cx="263" cy="401" rx="9" ry="9" fill="#989898" />
+<text x="263" y="402" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="#fafafa" >A3</text>
+<rect x="790" y="39" width="162" height="126" rx="3" fill="#343434" stroke="#151515" stroke-width="1" />
+<rect x="797" y="49" width="148" height="5" rx="0" fill="#525252" />
+<rect x="797" y="49" width="118.4" height="5" rx="0" fill="#bdbdbd" />
+<rect x="798" y="66" width="32" height="31" rx="2" fill="#525252" stroke="#bdbdbd" stroke-width="1" />
+<rect x="835" y="66" width="32" height="31" rx="2" fill="#525252" stroke="#bdbdbd" stroke-width="1" />
+<rect x="872" y="66" width="32" height="31" rx="2" fill="#525252" stroke="#bdbdbd" stroke-width="1" />
+<rect x="909" y="66" width="32" height="31" rx="2" fill="#525252" stroke="#bdbdbd" stroke-width="1" />
+<rect x="797" y="114" width="148" height="40" rx="0" fill="#dedede" />
+<text x="871" y="134" font-size="15" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#343434" >状态</text>
+<ellipse cx="693" cy="61.04" rx="20.439999999999998" ry="20.439999999999998" fill="#343434" />
+<path d="M653.58 131.12q0 -46.72 39.42 -46.72t39.42 46.72Z" fill="#343434" />
+<ellipse cx="693" cy="99" rx="9" ry="9" fill="#989898" />
+<text x="693" y="100" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="#fafafa" >B1</text>
+<rect x="790" y="190" width="162" height="126" rx="3" fill="#343434" stroke="#151515" stroke-width="1" />
+<rect x="797" y="200" width="148" height="5" rx="0" fill="#525252" />
+<rect x="797" y="200" width="103.60000000000001" height="5" rx="0" fill="#bdbdbd" />
+<rect x="798" y="217" width="32" height="31" rx="2" fill="#525252" stroke="#bdbdbd" stroke-width="1" />
+<rect x="835" y="217" width="32" height="31" rx="2" fill="#525252" stroke="#bdbdbd" stroke-width="1" />
+<rect x="872" y="217" width="32" height="31" rx="2" fill="#525252" stroke="#bdbdbd" stroke-width="1" />
+<rect x="909" y="217" width="32" height="31" rx="2" fill="#525252" stroke="#bdbdbd" stroke-width="1" />
+<rect x="797" y="265" width="148" height="40" rx="0" fill="#dedede" />
+<text x="871" y="285" font-size="15" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#343434" >状态</text>
+<ellipse cx="693" cy="212.04" rx="20.439999999999998" ry="20.439999999999998" fill="#343434" />
+<path d="M653.58 282.12q0 -46.72 39.42 -46.72t39.42 46.72Z" fill="#343434" />
+<ellipse cx="693" cy="250" rx="9" ry="9" fill="#989898" />
+<text x="693" y="251" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="#fafafa" >B2</text>
+</g>
+</svg>

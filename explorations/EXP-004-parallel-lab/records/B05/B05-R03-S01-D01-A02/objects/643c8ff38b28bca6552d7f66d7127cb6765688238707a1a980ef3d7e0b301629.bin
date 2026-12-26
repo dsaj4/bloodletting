@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="color-scheme" content="dark">
+<title>银棘 · 双心决</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#050508;user-select:none}
+body{display:grid;place-items:center}
+canvas{display:block;touch-action:none;cursor:default;outline:none}
+</style>
+</head>
+<body>
+<canvas width="1920" height="1080" aria-label="银棘。双瓶实时战斗。左键点击满杯，按住右键查看器物。"></canvas>
+<script src="engine.js"></script>
+<script src="ink.js"></script>
+<script src="anatomy.js"></script>
+<script src="reliquary.js"></script>
+<script src="liquid.js"></script>
+<script src="interface.js"></script>
+<script src="score.js"></script>
+<script src="battle.js"></script>
+</body>
+</html>

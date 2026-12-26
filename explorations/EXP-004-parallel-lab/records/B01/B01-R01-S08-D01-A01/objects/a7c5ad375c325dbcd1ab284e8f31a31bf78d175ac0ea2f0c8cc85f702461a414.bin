@@ -1,0 +1,182 @@
+#pragma once
+// Foreground props and etched details. All fixed only once in the room.
+void gemstone(V p,float a,float len,float radius,Mat m){
+    V normal{cosf(a),sinf(a),0},dir{sinf(a),-cosf(a),0};
+    V apex=p+dir*len,base=p-dir*.71f;
+    V prev={},last={};
+    for(int i=0;i<=6;++i){
+        float theta=TAU*i/6.f;
+        V right=normal*cosf(theta)+V{0,0,sinf(theta)};
+        V q=p+dir*(len*.67f)+right*radius;
+        V r=base+right*(radius*.7f);
+        if(i){
+            V n=unit((q+prev)*.5f-(p+dir*(len*.67f)));
+            plane(prev,q,r,last,n,m);
+            V nn=unit(n+dir*.71f);
+            tri({q,nn},{prev,nn},{apex,nn},m);
+        }
+        prev=q;last=r;
+    }
+}
+void token(int x,int y,float r,float z){
+    oval(x,y+2,ir(1.28f*r),ir(.68f*r),0x160d1d,145);
+    V p=scr(x,y,z);
+    band(p,r,1.7f,BRONZE,12,.77f);
+    arc(x,y,r,r*.38f,0xd08339);
+    arc(x,y,r*.59f,r*.18f,0xffca78);
+    box(x-ir(r*.4f),y,ir(.71f*r),1,0x6c3740);
+}
+void foreground(){
+    // Broken wax seal and twine at the left. Crystal fragments to the right.
+    depth();
+    oval(6,269,24,6,0x130c19,188);
+    for(int i=0;i<4;++i)token(13,262-i*2,8,11+i);
+    token(26,265,7,29);token(7,278,9,35);
+    V center=scr(4,244,26);
+    for(int i=0;i<6;++i){
+        V o=center+V{float(i%3-1)*5,2.f+(i%2)*4,4.f*i};
+        gemstone(o,(i-2.2f)*.44f,14.f+(rnd(73,i)%14),3.85f,i%2?TEAL:COBALT);
+    }
+    for(int i=0;i<2;++i){
+        V a=scr(5.f+i*5,244.f+i*5,53);
+        cord(a,a+V{2,6,0},a+V{31,-2,0},a+V{35,4,0},.81f,.53f,BRASS,12,5);
+    }
+    V seal=scr(39,252,57);
+    egg(seal,{7,3.5f,6},GARNET,-.2f,14,7);
+    jewel(seal+V{0,-1,6},4.8f,2.6f,BRASS);
+    oval(508,268,29,9,0x140f22,187);
+    V cluster=scr(505,264,41);
+    for(int i=0;i<7;++i){
+        V o=cluster+V{float(i%3-1)*6,2.f+(i%2)*3,4.f*i};
+        gemstone(o,(i-3.5f)*.32f,15.f+(rnd(123,i)%17),4.6f,i%3==1?GARNET:VIOLET);
+    }
+    token(489,273,9,70);token(503,278,9,73);
+    token(471,245,6,24);
+    for(int i=0;i<8;++i){
+        int x=rnd(i,8)%12,y=rnd(i,6)%19;
+        if(i%2){x=511-x;y+=255;}else y+=232;
+        jewel(scr(x,y,65),2.88f,2.3f,GARNET);
+    }
+    for(int k=0;k<2;++k){
+        int s=k?-1:1,x=k?511:0;
+        // Wild sprigs in silhouette catching the gold window key.
+        for(int j=0;j<3;++j){
+            V a=scr(x-4*s,244-j*17,54);
+            V b=a+V{4.f*s,-21,0};
+            V c=a+V{(9.f+5*j)*s,-21,0};
+            V d=a+V{(11.f+3*j)*s,-36,0};
+            cord(a,b,c,d,1.24f,.34f,OBSIDIAN,13,5);
+            for(int n=1;n<8;++n){
+                float u=.13f*n;
+                V p=cubic(a,b,c,d,u);
+                float leaf=(n%2?1.01f:-1.22f);
+                p.x+=s*sinf(leaf)*3;p.y-=1;
+                egg(p,{1.79f,5.1f,1.25f},(n+j)%4==0?IRON:OBSIDIAN,leaf*s,8,4);
+            }
+        }
+    }
+    glow(501,260,20,24,0xab38c2,.34f);
+    flare(498,255,0xf6abff,2);
+    glow(9,234,17,17,0x2b8da9,.27f);
+    flare(18,261,0xffb347,2);
+}
+// A few skewed panes are reflected across the curved top corners only.
+// Highlights stay out of the interaction area.
+void reflectedPanes(){
+    for(int k=0;k<2;++k){
+        int m=CX[k];
+        for(int s:SIGNS){
+            int x=m+s*77;
+            int start=(k==(s>0))?85:89;
+            for(int j=0;j<41;++j){
+                int a=int((1.f-j/41.f)*51);
+                for(int i=0;i<12;++i){
+                    if(i==2||i==3||i==9||j==7||j==8||j==21)continue;
+                    float t=.61f*j+i;
+                    int px=x-ir(t)*s;
+                    int py=start+j;
+                    if(py>=106&&abs(px-m)<55)continue;
+                    fade(px,py,0x9898cc,(i>9||j>31)?a/3:a);
+                }
+            }
+            for(int i=0;i<12;++i){
+                int xx=m+s*(67+i), y=ir(77+sq(float(i))*.044f);
+                box(xx,y,1,2,0xffd9fe,74);put(xx,y-1,0xb88cb8);
+            }
+            for(int j=0;j<4;++j){
+                int u=x+s*(1+rnd(k,j)%4),y=ir(104+108*frac(tm*.055f+noise(j,s+k)));
+                box(u,y-7,1,6,0xb6d8ff,32);box(u,y,2,2,0xb4aeda,67);
+                fade(u,y+2,0xffefd9,136);
+            }
+            for(int u=0;u<9;++u){
+                int xx=m+s*(57+u*2),y=ir(232-sq(u*.25f));
+                box(xx,y,2,1,0xffb596,124);
+            }
+        }
+    }
+}
+void foam(const Game& g){
+    if(g.phase!=DUEL)return;
+    for(int j=0;j<4;++j){
+        if(!g.active(j)||g.sub[j])continue;
+        int x=X[j],y=Y[j]-(j==MAUL?29:14);
+        for(int i=0;i<11;++i){
+            float f=frac(tm*(1.75f+noise(i,j)*1.1f)+noise(i+8,j));
+            float u=(i%2?1.f:-1.f)*f*(5+8*noise(i*4,j));
+            float h=(4+3*noise(i+13,j))*(j==GUARD||j==MAUL?1.f:.77f);
+            int px=ir(x+u),py=ir(y-h*4*f*(1-f));
+            if(f<.84f){
+                fade(px,py,0xff5548,211);
+                if(i%3==0){fade(px,py-1,0xffb884,210);fade(px,py+1,0xdb1027,212);}
+            }
+        }
+        glow(x,y,6,3,0xff4c13,.47f);
+        if(j!=GUARD&&j!=MAUL)continue;
+        for(int i=0;i<3;++i){
+            float f=frac(tm*2.33f+i*.32f);
+            int px=ir(x-1.5f+.69f*sinf(tm*19+4*f)),py=ir(70+40*f);
+            box(px,py,1,2,0xffb2a3,176);
+        }
+        if(!g.full(j))continue;
+        for(int s:SIGNS){
+            int targetY=ir(j==MAUL?level(g,1):(g.sub[BLADE]?level(g,0):173.f));
+            int q=x+s*STEP;
+            for(int i=0;i<5;++i){
+                float f=frac(tm*1.7f+i*.23f+noise(i,j));
+                int px=q+ir(sinf(tm*6.f+i)*1.6f);
+                int py=ir(mix(123.f,targetY-1.f,sq(f)));
+                if(py<targetY-1){
+                    box(px,py,1,2,0xff7765,173);
+                    box(px-s,py,1,1,0xffbf8a,118);
+                }
+            }
+            if(j==MAUL)splashes(q,targetY,s+12,.7f,8);
+        }
+    }
+}
+void endSeal(const Game& g,int selected){
+    if(g.phase!=WON&&g.phase!=LOST)return;
+    bool winner=g.phase==WON;
+    int x=256,y=115;
+    C outer=winner?0xfcb955:0xbd766a;
+    C inner=winner?0x55322b:0x341328;
+    glow(x,y,42,57,winner?0xc67314:0xa91b38,.45f);
+    for(int i=0;i<57;++i){
+        int width=15-bigger(0,i-43);
+        box(x-width,y+i-24,width*2+1,1,0x180f1f);
+        box(x-width+2,y+i-24,width*2-3,1,inner);
+        for(int s:SIGNS)put(x+s*(width-2),y+i-24,outer);
+    }
+    box(x-18,y-25,37,2,0x8d4b32);box(x-19,y-26,39,1,outer);
+    for(int s:SIGNS){diamond(x+s*17,y-24,2,outer);diamond(x+s*8,y+15,1,outer);}
+    diamond(x,y-17,3,outer,true);diamond(x,y+18,2,outer);
+    label(x,y-7,31,winner?0xffde82:0xffb4a5,winner?L"胜":L"落");
+    label(x,y+6,31,winner?0xffde82:0xffb4a5,winner?L"利":L"败");
+    if(selected>=0){
+        int u=X[selected],v=Y[selected];
+        glow(u,v,29,selected==MAUL?41:29,0xffb438,.47f);
+        focus(u,v,21,selected==MAUL?34:20,0xffef9c,255);
+        for(int s:SIGNS)diamond(u+s*22,v,3,0xffde86);
+    }
+}
+

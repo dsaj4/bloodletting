@@ -1,0 +1,101 @@
+'use strict';
+(() => {
+  const stage=document.getElementById('stage');
+  const scene=document.getElementById('scene');
+  const output=scene.getContext('2d',{alpha:false});
+  const paper=new Panel(), room=new Chapel(), heart=new Pulse(), audio=new Chimes();
+  const shells=SX.map((x,i)=>new Glass(x,i*2-1));
+  const cups=[0,1,2,3].map(i=>new Vessel(i));
+  const pointer={x:-99,y:-99,right:false};
+  let game,fx,pools,startAt,active=false,prev=-1e5,look=0;
+  function reset(){
+    pools=SX.map(x=>new Pool(x));
+    fx=new Flourish(pools);
+    game=new Duel((...a)=>{fx.add(...a);audio.cue(...a)});
+    startAt=performance.now();
+  }
+  function begin(){
+    audio.start();
+    reset();
+    active=true;
+    stage.style.cursor='default';
+  }
+  function coordinates(e){
+    const bounds=stage.getBoundingClientRect();
+    pointer.x=(e.clientX-bounds.left)*W/bounds.width;
+    pointer.y=(e.clientY-bounds.top)*H/bounds.height;
+  }
+  function aboveButton(){
+    const button=active?AGAIN:START;
+    return isOver(pointer,button.x,button.y,button.w,button.h);
+  }
+  function step(now){
+    const seconds=max(0,(now-startAt)/1000);
+    if(active&&game.result===0)game.advance(seconds);
+    return seconds;
+  }
+  stage.addEventListener('contextmenu',e=>e.preventDefault());
+  stage.addEventListener('mousemove',coordinates);
+  stage.addEventListener('mouseleave',()=>{ pointer.x=pointer.y=-99;pointer.right=false });
+  window.addEventListener('blur',()=>pointer.right=false);
+  window.addEventListener('mouseup',e=>{if(e.button===2)pointer.right=false});
+  stage.addEventListener('mousedown',e=>{
+    e.preventDefault();
+    coordinates(e);
+    if(e.button===2) {pointer.right=true;return}
+    if(e.button!==0)return;
+    if(!active||game.result){
+      if(aboveButton())begin();
+      return;
+    }
+    // Account for elapsed time before *each* real input, independent of rAF.
+    step(performance.now());
+    const id=potionTarget(pointer.x,pointer.y);
+    if(id>=0&&id<3&&!game.result)game.cast(id);
+  });
+  function draw(){
+    const now=performance.now(),seconds=step(now),p=paper,g=game;
+    const overtime=g.result?max(0,seconds-g.time):0;
+    const time=active?g.time+overtime:seconds;
+    const over=potionTarget(pointer.x,pointer.y);
+    const recap=g.result?recapAt(pointer.x,pointer.y):-1;
+    const hover=active&&!g.result&&over<3?over:-1;
+    const hand=!active||g.result?aboveButton():(hover>=0&&g.cups[hover].v===g.cups[hover].max);
+    stage.style.cursor=hand?'pointer':'default';
+    if(active)audio.music(g);
+    const offsets=[fx.offset(g,0,time),fx.offset(g,1,time)];
+    const warn=!!g.warning&&!g.result;
+    const target=pointer.x<0?0:clamp((pointer.x-W*.5)/(W*.46),-1,1);
+    look+=(target-look)*.16;
+    room.render(p,time,warn?1:0);
+    for(let i=0;i<2;i++){
+      shells[i].back(p,time,offsets[i]);
+      traceSeal(p,g,time,i,offsets[i]);
+      pools[i].plane(p,time,(i===0?g.hero:g.rival).pool/L,offsets[i],time);
+    }
+    for(let i=0;i<4;i++)cups[i].under(p,g,time,offsets[+(i===3)],hover===i||recap===i);
+    for(let i=0;i<2;i++)routeView(p,g,time,i,offsets[i],!active,pools[i]);
+    fx.inside(p,g,time);
+    for(let i=0;i<4;i++)cups[i].paint(p,g,time,offsets[+(i===3)],hover===i,recap===i,overtime,look);
+    for(let i=0;i<2;i++){
+      const dx=offsets[i],actor=i===0?g.hero:g.rival;
+      pools[i].foam(p,time,dx);
+      shells[i].face(p,time,dx,actor.pool/L);
+      heart.draw(p,time,g,i,overtime,look);
+      glassLight(p,g,time,i,dx,look);
+    }
+    ward(p,g,time);
+    fx.above(p,g,time);
+    inscription(p,g,time,pointer,offsets[0],offsets[1],active);
+    fx.message(p,g,time);
+    output.putImageData(p.map,0,0);
+  }
+  function animate(){
+    const now=performance.now();
+    const interval=(active&&!game.result)?1000/60:1000/30;
+    if(now-prev>=interval-1.15){prev=now;draw()}
+    requestAnimationFrame(animate);
+  }
+  reset();
+  animate();
+})();

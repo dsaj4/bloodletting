@@ -1,0 +1,193 @@
+'use strict';
+const START={x:256,y:268,w:117,h:25}, AGAIN={x:446,y:268,w:81,h:24};
+const SUMMARY=[146,215,285,355];
+const isOver=(u,x,y,w,h)=>abs(u.x-x)<=w/2&&abs(u.y-y)<=h/2;
+function potionTarget(x,y){
+  for(let i=0;i<4;i++)if(abs(x-GX[i])<=19&&abs(y-GY[i])<=(i===3?32:18))return i;
+  return -1;
+}
+function itemAt(x,y){
+  const cup=potionTarget(x,y);
+  if(cup!==-1)return cup;
+  for(let j=0;j<2;j++){
+    if(abs(x-SX[j])<27&&y<58)return 4+j;
+    if(abs(x-SX[j])<85&&y>=58&&y<241)return 6+j;
+  }
+  return -1;
+}
+function recapAt(x,y){
+  if(y<252||y>286)return -1;
+  return SUMMARY.findIndex(v=>abs(x-v)<=33);
+}
+function barCut(p,x){
+  p.line(x,257,x,280,gold[2]);p.diamond(x,268,3,gold[1]);p.diamond(x,268,1,gold[4]);
+}
+function largeKey(p,x,y,w,h,hover,t,s){
+  w=round(w/2);h=round(h/2);
+  p.glow(x,y,w*1.4,blood[4],.24+sin(t*4)*.037+(hover?.2:0),.43);
+  badgeBase(p,x,y,2*w,2*h,hover?gold[6]:gold[4],gold[0]);
+  for(let j=-h+2;j<=h-2;j++){
+    const c=clamp(2.1-.16*j+.1*cos(j),.4,4);
+    const fill=mix(blood[floor(c)],blood[ceil(c)],wrap(c));
+    p.line(x-w+2,y+j,x+w-2,y+j,mix(fill,gold[2],.31));
+  }
+  if(hover)p.box(x-w+2,y-h+2,2*w-3,2*h-3,gold[5],.18);
+  for(let a of [-1,1]){
+    p.path([x-w+3,y+a*(h-1),x+w-3,y+a*(h-1)],gold[3]);
+    p.line(x-w+8,y+h*a,x+w-8,y+h*a,a===1?gold[4]:gold[6]);
+    p.diamond(x+w*a,y,5,gold[1]);p.diamond(x+w*a,y,4,gold[5]);
+    p.diamond(x+w*a,y,3,blood[2]);p.diamond(x+w*a,y,1,blood[6]);
+    p.line(x+w*a,y-2,x+w*a-2*a,y,gold[7]);
+    p.path([x+(w-4)*a,y-9,x+(w-10)*a,y-9,x+(w-15)*a,y-6,x+(w-18)*a,y-6],gold[4]);
+    p.path([x+(w-4)*a,y+9,x+(w-10)*a,y+9,x+(w-15)*a,y+6],gold[3]);
+    p.path([x+(w-11)*a,y-3,x+(w-14)*a,y,x+(w-11)*a,y+3],gold[5]);
+    p.p(x+(w-9)*a,y,gold[6]);
+    if(hover)p.glint(x+(w-2)*a,y-7,2,gold[6]);
+  }
+  label(s,x,y,11.3,litInk[1],'center',true);
+}
+const smallIcons=iconBuilders.map(fn=>fn());
+function mini(p,i,x,y,k=1){
+  const sc=(i===3?.59:.9)*k;
+  smallIcons[i].render(p,new Pose(x,y,136,.12,.14,[-.04,.68,-.26,.6][i],sc),.06);
+}
+function intro(p,g,t,u){
+  const specs=[['护盾  +7','3 秒'],['血刃  −5',''],['碎铃  −2',''],['骨锤  −14','预警 1.5 秒']];
+  for(let i=0;i<4;i++){
+    let x=GX[i],y=GY[i]+(i===3?38:22);
+    label(specs[i][0],x,y,6.8,[litInk[8],litInk[6],litInk[9],litInk[6]][i]);
+    if(i===3)label(specs[i][1],x,y+11,6.4,litInk[2]);
+  }
+  label('留满盾杯向两侧分流，开盾会截流',109,262,7.7,litInk[1]);
+  label('骨锤预警时，开盾减伤或用碎铃打断',109,275,7.1,litInk[2],'center',false,false);
+  mouseGlyph(p,347,262,false);mouseGlyph(p,414,262,true);
+  label('左击满杯',356,262,7.6,litInk[1],'left');
+  label('按住右键查阅',423,262,7.6,litInk[1],'left');
+  label('双方每秒流失 2 L 心血，先流干者败',403,275,7.2,litInk[2],'center',false,false);
+  largeKey(p,START.x,START.y,START.w,START.h,isOver(u,START.x,START.y,START.w,START.h),t,'开  战');
+}
+function details(p,g,id){
+  if(id<0)id=6;
+  const c=g.cups[id];
+  if(c){
+    mini(p,id,35,268,1.14);
+    label(TITLES[id],55,262,8.2,HALO_LIGHT[id],'left');
+    label(liters(c.v)+' / '+c.max/L+' L',55,275,7.1,litInk[2],'left');
+    barCut(p,121);
+    const line=[
+      '护盾 +7，持续 3 秒。重复开盾刷新时长，最多叠至 30。',
+      '攻心 −5。留满时，接到的血液平分到两侧流入底池。',
+      '攻心 −2。震洒敌锤最多 3 L 入敌池，受震后 3 秒免震。',
+      '攻心 −14。满杯预警 1.5 秒，期间被震洒就要重新蓄满。'
+    ][id];
+    let hint;
+    if(c.pump||c.pumpedFull)hint='当前浸没，从底池抽血蓄杯。释放时直接消耗杯中血液。';
+    else if(id===0)hint='留满时左右各得 1 L/s。开盾后泄入底池 4 L，并截流 2 秒。';
+    else if(id===2)hint='预警时触发可以打断重击。此杯释放时泄入己方底池 4 L。';
+    else if(id===3)hint='重击自动释放，泄入敌方底池 8 L。护盾优先抵消伤害。';
+    else hint='此杯释放时泄入己方底池 4 L。盾杯留满时，4 秒蓄满。';
+    label(line,134,262,7.65,litInk[1],'left');
+    label(hint,134,275,7.15,litInk[2],'left',false,false);
+  }else if(id<6) {
+    tinyHeart(p,35,268,true);
+    label('常搏凡心',50,267,8.5,litInk[6],'left');
+    barCut(p,110);
+    label('心血既是生命，也是注入杯中的能源。',123,262,7.65,litInk[1],'left');
+    label('单口恒定流速 2 L/s。心血上限 60 L，流干即败。',123,275,7.3,litInk[2],'left',false,false);
+  }else{
+    label('标准透明瓶',66,267,8.3,litInk[0]);
+    barCut(p,110);
+    label('底池每 10 L 升一格。液面淹没杯口后，改为抽取底池血液。',123,262,7.65,litInk[1],'left');
+    label('空杯浸没后 3 秒蓄满。抽满的杯子释放时不再回流底池。',123,275,7.2,litInk[2],'left',false,false);
+  }
+  mouseGlyph(p,429,268,true);
+  label('松开收起',441,268,6.8,litInk[2],'left');
+}
+function guide(p,g,t){
+  const titles=['护盾  +7  ·  3 秒','血刃  −5','碎铃  −2'];
+  const lines=['留满分流，开盾截流','直接攻击敌心','震洒 3 L，打断重击'];
+  for(let i=0;i<3;i++){
+    const x=[34,167,275][i],c=g.cups[i],live=c.v===c.max;
+    if(live)p.glow(x+2,268,24,HALO[i],.16+.045*sin(t*5));
+    mini(p,i,x,268);
+    label(titles[i],x+16,262.5,8.1,live?HALO_LIGHT[i]:[litInk[8],litInk[6],litInk[9]][i],'left');
+    label(lines[i],x+16,275,6.74,litInk[2],'left',false,false);
+    barCut(p,[141,249,383][i]);
+  }
+  mouseGlyph(p,404,262,false);
+  label('左键释放满杯',415,262,7.3,litInk[1],'left');
+  mouseGlyph(p,404,275,true,true);
+  label('按住右键查阅',415,275,6.8,litInk[2],'left',false,false);
+}
+function aftermath(p,g,t,u){
+  label('本 局 战 绩',58,262,8.4,litInk[1],'center',true);
+  label('指向图标定位器物',58,275,6.5,litInk[2],'center',false,false);
+  barCut(p,108);
+  const totals=['抵挡 '+g.block,'攻心 '+g.uses[1]*5,'打断 '+g.breaks,'重击 '+g.swings];
+  for(let i=0;i<4;i++){
+    const x=SUMMARY[i],active=i===recapAt(u.x,u.y);
+    if(active)p.glow(x,269,36,HALO[i],.21,.52);
+    mini(p,i,x-19,268);
+    label(['护盾','血刃','碎铃','骨锤'][i],x-7,263,7.3,HALO_LIGHT[i],'left');
+    label(totals[i],x-7,275,6.2,litInk[2],'left',false,false);
+  }
+  barCut(p,392);
+  largeKey(p,AGAIN.x,AGAIN.y,AGAIN.w,AGAIN.h,isOver(u,AGAIN.x,AGAIN.y,AGAIN.w,AGAIN.h),t,'再  战');
+}
+function inscription(p,g,t,u,dx,dy,active){
+  ArtText.begin();
+  dial(p,t,g);
+  for(let side of [0,1]){
+    status(p,t,g,side);
+    reservoir(p,SX[side]+(side?dy:dx),(side?g.rival:g.hero).pool);
+  }
+  if(active){
+    splitLabel(p,g,t,dx);
+    intent(p,g,t,dy);
+    if(g.result){verdict(p,g,t-g.time);aftermath(p,g,t,u)}
+    else if(u.right)details(p,g,itemAt(u.x,u.y));
+    else guide(p,g,t);
+  }else if(u.right)details(p,g,itemAt(u.x,u.y));
+  else intro(p,g,t,u);
+}
+
+function verdict(p,g,t){
+  const win=g.result>0, x=256,y=round(100-9*exp(-t*11)*cos(t*22));
+  let silk=win?palette('131221 171830 232143 252950 29445b 3b6574 608894'):
+    palette('170c20 200f23 341029 47142c 611932 7a2639 9c3b48');
+  const goldRim=win?gold[6]:gold[4];
+  p.glow(x,y,70,silk[3],.42,.63);
+  p.oval(x,y+5,54,20,iron[0],.44);
+  for(let s of [-1,1]){
+    makeChain(p,x+s*13,42,x+s*37,y-21,gold);
+    p.poly([x+s*18,y-10,x+s*62,y-5,x+s*52,y+4,x+s*59,y+16,x+s*18,y+12],silk[2]);
+    p.path([x+s*40,y-8,x+s*59,y-5,x+s*50,y+4,x+s*57,y+14,x+s*40,y+12],gold[3]);
+    p.path([x+s*42,y-5,x+s*53,y-3,x+s*48,y+2],silk[4]);
+    p.poly([x+s*41,y-11,x+s*48,y-8,x+s*48,y+13,x+s*37,y+20],silk[0]);
+  }
+  for(let d=-43;d<=43;d++){
+    const v=abs(d)/43;
+    const lower=y+round(21-v*5);
+    const col=mix(silk[2],silk[4],.31+.21*sin(d*.3)+.36*v*v);
+    p.line(x+d,y-19,x+d,lower,col);
+    p.p(x+d,lower-1,gold[2]);p.p(x+d,lower,goldRim);
+    p.p(x+d,lower+1,gold[1]);
+  }
+  for(let s of [-1,1]){
+    p.box(x+(s<0?-43:41),y-19,3,36,silk[1]);
+    p.line(x+s*42,y-17,x+s*42,y+16,gold[3]);
+    p.line(x+s*39,y-16,x+s*39,y+14,gold[2]);
+    p.path([x+s*20,y-10,x+s*26,y-10,x+s*29,y-7,x+s*39,y-7],gold[4]);
+    p.path([x+s*24,y-6,x+s*28,y-4,x+s*33,y-4,x+s*36,y-7],gold[3]);
+    p.diamond(x+s*31,y,2,gold[3]);p.p(x+s*31,y,gold[5]);
+  }
+  p.box(x-47,y-21,95,4,gold[1]);p.box(x-46,y-21,93,1,goldRim);p.box(x-45,y-20,91,1,gold[3]);
+  for(let s of [-1,1]){
+    p.diamond(x+s*47,y-19,4,gold[2]);p.diamond(x+s*47,y-19,3,gold[4]);p.diamond(x+s*47,y-19,1,gold[6]);
+  }
+  p.diamond(x,y+21,4,gold[2]);p.diamond(x,y+21,3,gold[4]);
+  p.diamond(x,y+21,2,win?aqua[2]:blood[3]);p.p(x-1,y+20,cream);
+  if(win)p.glint(x-38,y-17,2,gold[6]);
+  label(win?'胜  利':'战  败',x,y-5,13.4,win?litInk[1]:redInk,'center',true);
+  label(g.cause,x,y+9,7.2,litInk[1]);
+}

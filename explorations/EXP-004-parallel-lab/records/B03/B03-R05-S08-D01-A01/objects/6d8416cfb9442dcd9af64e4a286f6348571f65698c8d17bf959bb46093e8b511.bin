@@ -1,0 +1,537 @@
+/* The spatial scene is independent of pointer input and UI text. */
+(function (root) {
+  "use strict";
+
+  const { Paint, clamp, hash, surface } = Pixel;
+  const centers = { player: 159, rival: 353 };
+  const cell = 23;
+  const gridTop = 116;
+  const floor = 231;
+
+  const colors = {
+    shield: { ink: "#5b657f", edge: "#9dabc1", flash: "#e6e3ca", side: "#394158" },
+    blade: { ink: "#77435d", edge: "#c2717d", flash: "#ffb396", side: "#5c314c" },
+    bell: { ink: "#65517c", edge: "#a586c4", flash: "#ead1fd", side: "#483557" },
+    maul: { ink: "#745274", edge: "#bc8791", flash: "#ffb07b", side: "#492b41" }
+  };
+
+  function cupXY(team, cup) {
+    return { x: centers[team] + (cup.column - 2) * cell, y: gridTop + cup.row * cell };
+  }
+
+  function outline(points, p, color) {
+    p.path(points.concat([points[0]]), color);
+  }
+
+  function mold(p, x) {
+    const base = [[x - 67, 230], [x - 54, 224], [x + 55, 224], [x + 67, 230],
+      [x + 70, 237], [x + 67, 247], [x - 66, 247], [x - 70, 243]];
+    p.poly(base.map(([a, b]) => [a + 3, b + 3]), "#251822");
+    p.poly(base, "#271c27");
+    p.poly([[x - 65, 231], [x + 65, 231], [x + 70, 238], [x - 70, 238]], "#674139");
+    p.poly([[x - 65, 231], [x + 65, 231], [x + 67, 234], [x - 67, 234]], "#96614c");
+    p.rect(x - 67, 238, 134, 1, "#86553f");
+    p.rect(x - 66, 245, 133, 1, "#623a36");
+    p.rect(x - 64, 240, 128, 4, "#322128");
+    p.rect(x - 60, 239, 120, 1, "#4f2d30");
+    p.rect(x - 64, 246, 128, 1, "#ac6a4b");
+    p.rect(x - 49, 241, 18, 1, "#774738");
+    p.rect(x + 33, 241, 17, 1, "#693c32");
+    p.brackets(x - 29, 237, 58, 10, 2, "#6e4439");
+    for (const dx of [-59, 59]) {
+      p.rect(x + dx - 1, 241, 3, 3, "#1c1420");
+      p.dot(x + dx, 241, "#ac744f");
+    }
+  }
+
+  function pane(p, center) {
+    const width = 112;
+    const height = 108;
+    const glass = p.ctx.createImageData(width, height);
+    const rgba = glass.data;
+    const warmSide = center < 256 ? -1 : 1;
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        const u = x - width / 2;
+        const bowl = Math.exp(-((u * .019) ** 2) - ((y - 49) * .015) ** 2);
+        const refracted = Math.exp(-(((Math.abs(u) - 50 + Math.sin(y / 32) * 2) / 6) ** 2));
+        const wick = Math.exp(-(((u - warmSide * 44) / 13) ** 2) - ((y - 97) / 29) ** 2);
+        const dither = (Pixel.ORDER[(x & 3) + (y & 3) * 4] - 7.5) * .14;
+        const dusk = 1 - bowl;
+        const index = (y * width + x) * 4;
+        rgba[index] = 34 + dusk * 7 + refracted * 13 + wick * 16 + dither;
+        rgba[index + 1] = 23 + dusk * 5 + refracted * 8 + wick * 8 + dither;
+        rgba[index + 2] = 42 + dusk * 10 + refracted * 15 + wick * 5 + dither;
+        rgba[index + 3] = 255;
+      }
+    }
+    p.ctx.putImageData(glass, center - width / 2, 118);
+
+    p.poly([[center - 55, 121], [center - 39, 120], [center - 42, 124],
+      [center - 54, 128], [center - 55, 145]], "rgba(139,98,141,.17)");
+    p.poly([[center + 46, 119], [center + 54, 118], [center + 55, 157],
+      [center + 52, 176], [center + 51, 145]], "rgba(149,113,179,.14)");
+    p.poly([[center - 48, 213], [center - 47, 218], [center - 33, 218],
+      [center - 36, 220], [center - 50, 220], [center - 54, 217]], "rgba(182,124,135,.18)");
+    for (const y of [129, 151, 176, 199]) {
+      p.rect(center - 56, y + 1, 6, 1, "#46304c");
+      p.rect(center + 46, y + 3, 9, 1, "#493352");
+    }
+  }
+
+  function vesselLayers() {
+    const back = surface();
+    const trim = surface();
+    const p = new Paint(back);
+    const front = new Paint(trim);
+    for (const x of Object.values(centers)) {
+      mold(p, x);
+
+      const shell = [[x - 61, 229], [x - 63, 224], [x - 63, 117], [x - 60, 113],
+        [x - 51, 109], [x - 27, 107], [x - 19, 104], [x - 18, 101], [x + 19, 101],
+        [x + 21, 105], [x + 29, 108], [x + 53, 109], [x + 60, 113], [x + 63, 118],
+        [x + 63, 224], [x + 59, 231], [x - 54, 232]];
+      const behind = shell.map(([a, b]) => [a + 7, b - 4]);
+      p.poly(behind, "#392a44");
+      outline(behind, p, "#6e5271");
+      p.poly(shell, "#20192e");
+      p.poly([[x - 60, 120], [x - 54, 115], [x + 59, 116], [x + 59, 222],
+        [x + 55, 229], [x - 55, 229], [x - 59, 223]], "#2a1d36");
+      pane(p, x);
+      p.poly([[x - 57, 121], [x - 48, 119], [x - 48, 213], [x - 53, 226],
+        [x - 57, 226]], "rgba(147,108,154,.17)");
+      p.poly([[x + 49, 120], [x + 59, 118], [x + 59, 223], [x + 53, 227], [x + 50, 226]],
+        "rgba(122,92,153,.24)");
+      p.poly([[x - 57, 220], [x + 49, 220], [x + 57, 227], [x + 57, 231],
+        [x - 55, 231], [x - 59, 227]], "#3b2847");
+      p.rect(x - 54, 227, 106, 1, "#624258");
+      p.rect(x - 51, 229, 102, 1, "#55394f");
+
+      /* The battle grid is etched into the rear wall. Its brighter cuts are volume marks. */
+      for (let i = 1; i < 5; i += 1) {
+        const y = gridTop + i * cell;
+        const gx = x + (i - 2.5) * cell;
+        p.rect(x - 54, y, 108, 1, "#3a2a45");
+        p.rect(gx, gridTop + 2, 1, 109, "#382842");
+        p.rect(x - 59, y, 6, 1, "#9a6b82");
+        p.rect(x + 54, y, 6, 1, "#9a6b82");
+        p.dot(x - 52, y + 1, "#69516b");
+        p.dot(x + 53, y + 1, "#69516b");
+      }
+      for (let i = 0; i < 43; i += 1) {
+        const px = x - 51 + hash(i, x, 201) * 103;
+        const py = 119 + hash(i, x, 509) * 107;
+        p.dot(px, py, i % 5 === 0 ? "#63495f" : "#3d2a46");
+      }
+      p.path([[x - 60, 115], [x - 50, 111], [x - 26, 109], [x - 15, 104],
+        [x + 17, 104], [x + 26, 109], [x + 51, 111], [x + 62, 115]], "#977481");
+      p.path([[x - 59, 117], [x - 53, 115], [x - 42, 115], [x - 29, 111], [x - 18, 110]], "#bc9297");
+      p.rect(x - 12, 106, 24, 5, "#291e32");
+      p.poly([[x - 8, 106], [x + 8, 106], [x + 6, 110], [x + 3, 113],
+        [x - 3, 113], [x - 6, 111]], "#543854");
+
+      /* Refraction and glints painted over everything in the jar. */
+      outline(shell, front, "#8a6d87");
+      front.path([[x - 63, 119], [x - 63, 223], [x - 59, 229], [x - 52, 230]], "#be8e95");
+      front.path([[x + 63, 120], [x + 63, 223], [x + 57, 230], [x + 50, 231]], "#937dac");
+      front.rect(x - 62, 119, 2, 106, "#684b66");
+      front.rect(x + 61, 121, 1, 102, "#654b72");
+      front.rect(x + 65, 118, 1, 106, "#997d9a");
+      front.rect(x + 66, 138, 2, 51, "#533950");
+      front.path([[x + 63, 225], [x + 67, 220], [x + 67, 207]], "#a98196");
+      front.path([[x - 59, 124], [x - 58, 126], [x - 58, 158]], "#976e81");
+      front.rect(x - 59, 167, 1, 25, "#c592a2");
+      front.rect(x - 58, 197, 1, 19, "#846385");
+      front.rect(x + 57, 125, 2, 20, "#9b83a8");
+      front.rect(x + 57, 154, 1, 34, "#887098");
+      front.rect(x + 58, 198, 2, 18, "#a181a2");
+      front.rect(x - 53, 229, 105, 1, "#a6808e");
+      front.rect(x - 50, 230, 100, 2, "#51334c");
+      front.rect(x - 48, 231, 22, 1, "#a37681");
+      front.rect(x + 18, 231, 29, 1, "#bf8e8b");
+      front.poly([[x - 59, 122], [x - 54, 119], [x - 51, 120], [x - 54, 141], [x - 54, 156],
+        [x - 58, 159]], "rgba(174,131,166,.12)");
+      front.poly([[x + 55, 141], [x + 60, 136], [x + 60, 191], [x + 55, 204], [x + 55, 193]],
+        "rgba(163,135,198,.11)");
+      front.path([[x - 60, 114], [x - 57, 112], [x - 48, 112]], "#ddad9f");
+      front.path([[x + 39, 110], [x + 52, 110], [x + 57, 112]], "#bda0b1");
+      front.path([[x + 43, 115], [x + 54, 115], [x + 60, 119]], "#cda3aa");
+      front.rect(x - 13, 102, 26, 2, "#9b7165");
+      front.rect(x - 11, 103, 22, 2, "#473248");
+      front.rect(x - 9, 105, 18, 2, "#7b4a55");
+      front.rect(x - 17, 103, 5, 5, "#a8745a");
+      front.rect(x + 13, 103, 5, 5, "#ad7d62");
+      front.rect(x - 16, 103, 3, 1, "#e3ad79");
+      front.rect(x + 14, 103, 3, 1, "#dfb08b");
+      front.rect(x - 4, 107, 8, 4, "rgba(128,79,114,.66)");
+      front.rect(x - 4, 107, 2, 3, "#be8f9e");
+      front.rect(x + 3, 108, 1, 3, "#9c7092");
+      front.path([[x - 56, 128], [x - 55, 130], [x - 55, 137]], "rgba(206,157,178,.33)");
+      front.path([[x - 54, 217], [x - 53, 220], [x - 47, 221]], "rgba(229,154,160,.22)");
+      front.path([[x + 51, 127], [x + 53, 130], [x + 53, 142]], "rgba(223,176,209,.25)");
+      front.path([[x + 57, 216], [x + 55, 221], [x + 46, 222]], "rgba(231,167,174,.20)");
+      front.dot(x - 55, 124, "#bf8d9e");
+      front.dot(x + 53, 188, "#865b86");
+    }
+    return { back, trim };
+  }
+
+  function symbol(p, type, x, y, lit) {
+    if (type === "shield") {
+      p.poly([[x, y - 7], [x + 6, y - 4], [x + 5, y + 2], [x, y + 6],
+        [x - 4, y + 3], [x - 6, y - 4]], lit ? "#bad7dd" : "#858fa9");
+      p.poly([[x, y - 5], [x + 4, y - 3], [x + 3, y + 1], [x, y + 4],
+        [x - 3, y + 2], [x - 4, y - 3]], lit ? "#728bac" : "#555b7a");
+      p.path([[x, y - 5], [x - 3, y - 2], [x - 2, y + 1], [x, y + 3]], lit ? "#fff4cc" : "#ccbbbe");
+      p.line(x, y - 2, x + 2, y - 3, lit ? "#eef0cf" : "#a6a8bc");
+    } else if (type === "blade") {
+      p.poly([[x + 5, y - 7], [x + 4, y - 1], [x - 2, y + 5], [x - 4, y + 4],
+        [x - 4, y + 2], [x + 1, y - 5]], lit ? "#ffd2ac" : "#d98683");
+      p.path([[x + 4, y - 6], [x + 2, y - 2], [x - 3, y + 3]], lit ? "#ffa894" : "#9c4f68");
+      p.line(x - 6, y + 2, x - 1, y + 6, "#ba8169");
+      p.dot(x - 5, y + 6, "#d1a181");
+    } else if (type === "bell") {
+      p.poly([[x - 1, y - 6], [x + 2, y - 6], [x + 3, y - 3], [x + 4, y + 1],
+        [x + 6, y + 3], [x - 6, y + 3], [x - 4, y], [x - 3, y - 3]], lit ? "#c496d0" : "#8f709d");
+      p.path([[x - 2, y - 4], [x - 3, y], [x - 4, y + 2], [x + 4, y + 2]], lit ? "#ffe2c9" : "#c4947e");
+      p.rect(x - 1, y + 4, 3, 2, lit ? "#f6bdac" : "#aa746d");
+      p.rect(x + 1, y - 3, 1, 4, "#5b3969");
+    } else {
+      p.poly([[x - 4, y + 1], [x, y - 3], [x + 3, y + 1], [x + 2, y + 18],
+        [x, y + 21], [x - 3, y + 18]], lit ? "#b7847d" : "#986e77");
+      p.path([[x - 1, y + 2], [x - 1, y + 18], [x, y + 19]], lit ? "#f9b88c" : "#cfa08e");
+      p.poly([[x - 8, y - 5], [x - 4, y - 7], [x + 2, y - 5], [x + 7, y - 7],
+        [x + 8, y - 5], [x + 7, y + 1], [x + 5, y + 3], [x + 1, y + 2],
+        [x - 4, y + 3], [x - 8, y + 1]], lit ? "#f3c0a2" : "#d8ac9e");
+      p.path([[x - 7, y], [x - 3, y + 1], [x + 1, y + 1], [x + 5, y]], lit ? "#fff1c0" : "#ffe2b8");
+      p.path([[x + 2, y - 4], [x + 5, y - 2], [x + 7, y - 4]], "#a46669");
+      p.path([[x - 6, y - 4], [x - 3, y - 5], [x - 2, y - 3]], "#a67679");
+    }
+  }
+
+  const molds = {
+    shield: [[-11, 1], [-13, -1], [13, -1], [11, 2], [9, 16], [6, 21], [-6, 21], [-9, 17]],
+    blade: [[-11, 0], [-7, 0], [-6, 2], [6, 2], [7, 0], [11, 0], [10, 16], [7, 21], [-7, 21], [-10, 16]],
+    bell: [[-7, 0], [7, 0], [10, 3], [12, 9], [9, 19], [6, 21], [-6, 21], [-9, 19], [-12, 9], [-10, 3]],
+    maul: [[-8, 0], [8, 0], [11, 4], [11, 38], [7, 43], [-7, 43], [-11, 38], [-11, 4]]
+  };
+
+  function inset(p, x, y, cup, running, time, hovered, tick) {
+    const shape = molds[cup.type].map(([a, b]) => [a + x, b + y]);
+    const c = colors[cup.type];
+    const long = cup.type === "maul";
+    const h = long ? 43 : 21;
+    const wet = cup.submerged;
+    const fill = cup.volume / cup.capacity;
+    const ready = running && Match.isFull(cup);
+    const warn = running && cup.warningUntil !== null;
+    const brightness = .62 + .29 * (1 + Math.sin(time * (warn ? 13 : 5))) / 2;
+    const edge = warn ? "#ff936e" : wet ? "#dbac7a" : c.edge;
+    if (warn) {
+      const glow = p.ctx.createRadialGradient(x, y + 14, 4, x, y + 18, 32);
+      glow.addColorStop(0, "rgba(253,112,84,.27)");
+      glow.addColorStop(.45, "rgba(225,90,88,.13)");
+      glow.addColorStop(1, "rgba(225,90,88,0)");
+      p.ctx.globalAlpha = brightness;
+      p.rect(x - 33, y - 15, 66, 66, glow);
+      p.ctx.globalAlpha = 1;
+    }
+    p.poly(shape.map(([a, b]) => [a + 2, b + 1]), c.side);
+    p.poly(shape, "#361e37");
+
+    p.ctx.save();
+    p.ctx.beginPath();
+    for (const [a, b] of shape) p.ctx.lineTo(a, b);
+    p.ctx.closePath();
+    p.ctx.clip();
+    p.rect(x - 9, y + 3, 18, h - 4, "#432743");
+    p.poly([[x - 10, y + 2], [x - 5, y + 1], [x - 4, y + h - 4],
+      [x - 7, y + h - 2], [x - 10, y + h - 9]], "rgba(175,116,154,.22)");
+    p.poly([[x + 6, y + 4], [x + 9, y + 6], [x + 9, y + h - 4], [x + 6, y + h - 3]], "#592d4b");
+    Volume.liquid(p, x - 8, y + h - 2, 16, h - 7, fill, time, Math.round(x + y), "cup");
+    if (running && wet && !ready) {
+      for (let i = 0; i < 8; i += 1) {
+        const px = x - 6 + hash(i, x, 661) * 12;
+        const py = y + h - 3 - ((i * 3.1 + time * 17) % (h - 5));
+        p.dot(px, py, i % 2 ? "#ebb679" : "#a96e5c");
+      }
+    }
+    symbol(p, cup.type, x, long ? y + 12 : y + 10, ready || warn);
+    p.ctx.restore();
+
+    outline(shape, p, ready ? edge : c.ink);
+    p.path([[x - 9, y + 3], [x - 9, y + (long ? 30 : 8)], [x - 8, y + (long ? 37 : 15)]], c.edge);
+    p.rect(x + 8, y + 6, 1, long ? 19 : 6, edge);
+    p.rect(x - 6, y + h - 2, 12, 1, ready ? c.flash : c.ink);
+    p.rect(x - 5, y + h - 1, 8, 1, "#853e59");
+    if (cup.type === "shield") {
+      p.rect(x - 12, y, 24, 1, ready ? "#d4d2be" : "#888197");
+      p.rect(x - 12, y + 1, 3, 1, c.edge);
+      p.rect(x + 10, y + 1, 3, 1, c.edge);
+    }
+    if (cup.type === "bell") {
+      p.rect(x - 10, y + 13, 2, 2, "#b48572");
+      p.rect(x + 8, y + 13, 2, 2, "#b48572");
+      p.dot(x + 9, y + 12, "#e1b490");
+    }
+    if (ready && !long) {
+      p.ctx.globalAlpha = brightness;
+      p.brackets(x - 14, y - 3, 28, 26, 4, wet ? "#ffd394" : c.flash);
+      p.ctx.globalAlpha = 1;
+    }
+    if (wet && !ready) {
+      p.brackets(x - 12, y - 1, 24, h + 2, 3, "#bd8b65");
+      p.rect(x - 8, y + h + 1, Math.floor(fill * 16), 1, "#ffe09f");
+    }
+    if (hovered) {
+      p.brackets(x - 16, y - 5, 32, h + 10, 3, ready ? "#fff0d0" : "#ad8d9c");
+    }
+
+    if (warn) {
+      const left = clamp((cup.warningUntil - tick) / Match.WINDUP);
+      for (let i = 0; i < 30; i += 1) {
+        const angle = i * 2 * Math.PI / 30 - Math.PI / 2;
+        const px = x + Math.cos(angle) * 16;
+        const py = y + 20 + Math.sin(angle) * 23;
+        if (i / 30 >= left) p.dot(px, py, "#664050");
+        else {
+          p.rect(px, py, 1 + (i % 5 === 0 ? 1 : 0), 1, i % 3 ? "#e9786e" : "#ffe09c");
+        }
+      }
+      p.ctx.globalAlpha = brightness;
+      p.brackets(x - 14, y - 2, 28, h + 4, 4, "#f57972");
+      p.ctx.globalAlpha = 1;
+    }
+    if (cup.immuneUntil > tick) {
+      for (const side of [-1, 1]) p.path([[x + side * 14, y + 29], [x + side * 15, y + 31],
+        [x + side * 15, y + h - 4], [x + side * 11, y + h]], "#ad81cf");
+    }
+  }
+
+  function surfaceSpill(p, x, time, age, full) {
+    const bright = full ? 1 : clamp(1 - age / .66);
+    p.ctx.globalAlpha = bright * .78;
+    for (const side of [-1, 1]) {
+      const from = x + side * 21;
+      const lip = x + side * 59;
+      Volume.stream(p, from, 107, lip, 146, .74, time, side + 35);
+      Volume.stream(p, lip, 146, lip + side * 2, 189, .47, time, side + 19);
+    }
+    p.ctx.globalAlpha = 1;
+  }
+
+  function paintStream(p, bottle, time) {
+    const x = centers[bottle.id];
+    for (const route of Match.paths(bottle)) {
+      const parent = bottle.cups.find((c) => c.type === route.from);
+      const interception = bottle.cups.find((c) => c.type === route.target);
+      const toX = x + (route.column - 2) * cell;
+      const poolY = Math.min(floor - 1, floor - bottle.pool / Match.BOTTLE_LIMIT * (floor - gridTop));
+      const toY = interception ? cupXY(bottle.id, interception).y + 2 : poolY;
+      if (parent) {
+        const { x: sx, y: sy } = cupXY(bottle.id, parent);
+        const fromX = sx + Math.sign(toX - sx) * (parent.type === "maul" ? 10 : 12);
+        Volume.stream(p, fromX, sy + 1, toX, toY, route.rate, time, route.column * 13);
+      } else {
+        Volume.stream(p, x, 105, toX, toY, route.rate, time, 20);
+      }
+      if (toY > 123) {
+        const count = interception ? 3 : 5;
+        for (let i = 0; i < count; i += 1) {
+          const phase = (time * 3.8 + i / count + route.column * .13) % 1;
+          const dx = (i % 2 === 0 ? -1 : 1) * (1 + phase * (interception ? 4 : 7));
+          const dy = -Math.sin(phase * Math.PI) * (3 + i % 3);
+          if (phase < .82) p.dot(toX + dx, toY - 1 + dy, i % 3 === 0 ? "#ffc0a1" : "#c05272");
+        }
+      }
+    }
+  }
+
+  function suspension(p, x, time) {
+    p.path([[x - 22, 47], [x + 23, 47], [x + 23, 49], [x + 13, 49]], "#754c4e");
+    p.rect(x - 6, 46, 12, 4, "#4b3541");
+    p.rect(x - 5, 46, 10, 1, "#a07266");
+    p.path([[x - 3, 48], [x - 3, 53], [x - 1, 56], [x + 2, 55], [x + 2, 52]], "#9c746f");
+    p.path([[x - 4, 49], [x - 4, 54], [x - 1, 57], [x + 2, 56]], "#49313d");
+    const n = Math.floor(time * 18);
+    for (let i = 0; i < 12; i += 1) {
+      const phase = (time * .3 + i * .076) % 1;
+      const dx = (hash(i, x, 819) - .5) * 64;
+      const dy = 33 - 72 * phase;
+      if (hash(i, n >> 2, x) > .16) {
+        p.dot(x + dx + Math.sin(phase * 8 + i) * 2.5, 83 + dy, i % 4 ? "#674356" : "#a66768");
+      }
+    }
+  }
+
+  function aura(p, x, y, strength, duration, time) {
+    if (strength <= 0) return;
+    for (let i = 1; i < 62; i += 1) {
+      const rad = i / 62 * Math.PI * 2;
+      const xx = x + Math.sin(rad) * 28;
+      const yy = y - Math.cos(rad) * 26;
+      const fading = i / 62 <= duration;
+      if ((fading && i % 6 !== 0) || i % 3 === 0) {
+        p.rect(xx, yy, i % 7 === 0 ? 2 : 1, 1, fading ? "#d6dfcf" : "#65768a");
+      }
+    }
+    p.poly([[x - 24, y - 12], [x - 29, y - 4], [x - 27, y + 10], [x - 21, y + 17],
+      [x - 24, y + 8], [x - 26, y + 1]], "rgba(171,199,205,.30)");
+    p.poly([[x + 23, y - 14], [x + 29, y - 3], [x + 27, y + 9], [x + 20, y + 18], [x + 24, y + 4]],
+      "rgba(172,193,208,.23)");
+    p.glint(x + Math.sin(time * 4.2) * 26, y - Math.cos(time * 4.2) * 24, "#f0edd3", 1);
+  }
+
+  function interpolate(a, b, t) {
+    return a + (b - a) * t;
+  }
+
+  function arc(fromX, toX, t) {
+    const x = interpolate(fromX, toX, t);
+    return [x, 84 + 22 * (1 - t) ** 3 - 28 * Math.sin(t * Math.PI)];
+  }
+
+  function damageArc(p, event, age) {
+    const direction = event.target === "player" ? -1 : 1;
+    const start = centers[event.target === "player" ? "rival" : "player"];
+    const target = centers[event.target];
+    const heavy = event.source === "maul";
+    const f = clamp(age / (heavy ? .26 : .21));
+    const tail = Math.max(0, f - .48 + Math.max(0, age - .26) * .94);
+    for (let i = 0; i < 24; i += 1) {
+      const t1 = interpolate(tail, f, i / 24);
+      const t2 = interpolate(tail, f, (i + 1) / 24);
+      const [x, y] = arc(start, target + direction * 4, t1);
+      const [nx, ny] = arc(start, target + direction * 4, t2);
+      p.line(x, y, nx, ny, i > 16 ? "#f37a7d" : "#852645", heavy && i > 13 ? 2 : 1);
+      if (i > 19) p.dot(x, y - 1, "#ffbf93");
+      if (i % 3 === 0) p.dot(x - direction * i * .20, y + (hash(i, event.tick, 697) - .5) * 9, "#c04b63");
+    }
+    if (f > .73) {
+      const push = (age - .16) * 38;
+      for (let i = 0; i < 12; i += 1) {
+        const angle = i * Math.PI / 6;
+        const xx = target + Math.cos(angle) * push * 1.15;
+        const yy = 80 + Math.sin(angle) * push * .75;
+        const color = event.blocked > 0 && i % 2 ? "#cededb" : "#e37580";
+        p.line(xx, yy, xx + Math.cos(angle) * (heavy ? 4 : 2), yy + Math.sin(angle) * 3, color);
+      }
+    }
+  }
+
+  function quakeArc(p, event, age) {
+    const from = cupXY("player", Match.definitions.bell);
+    const aim = cupXY("rival", Match.definitions.maul);
+    const f = clamp(age / .27);
+    let previous = null;
+    for (let i = 0; i < 52; i += 1) {
+      const t = i / 51;
+      if (t > f || t < f - .63) continue;
+      const x = interpolate(from.x + 5, aim.x, t);
+      const sin = Math.sin(t * Math.PI);
+      const y = interpolate(from.y + 10, aim.y + 20, t) + 33 * sin +
+        sin * 5 * Math.sin(t * 32 - age * 18);
+      if (previous) p.line(...previous, x, y, t > f - .13 ? "#de9bce" : "#71497e");
+      if (i % 4 === 0) p.dot(x, y + 4 + sin * 4.5, "#9d63ab");
+      previous = [x, y];
+    }
+    if (age < .58) {
+      for (let i = 0; i < 13; i += 1) {
+        const angle = i * Math.PI * 2 / 13;
+        const radius = 12 + age * 27;
+        p.dot(aim.x + Math.cos(angle) * radius, aim.y + 20 + Math.sin(angle) * radius * 1.25,
+          age < .2 ? "#edd1e3" : "#ae69aa");
+      }
+    }
+  }
+
+  class Scene {
+    constructor(canvas) {
+      this.p = new Paint(canvas);
+      this.workshop = Pixel.workshop();
+      this.vessels = vesselLayers();
+      this.heart = new Volume.Heart();
+    }
+
+    draw(match, time, phase, focus) {
+      const p = this.p;
+      p.ctx.drawImage(this.workshop, 0, 0);
+      Pixel.flames(p, time);
+      p.ctx.drawImage(this.vessels.back, 0, 0);
+
+      for (const bottle of [match.player, match.rival]) {
+        const x = centers[bottle.id];
+        const flow = phase === "active";
+        const sinceHit = match.events.findLast((event) => event.type === "strike" && event.target === bottle.id);
+        const age = sinceHit ? time - sinceHit.tick / Match.HZ : 10;
+        const flash = clamp(.38 - Math.abs(age - .17)) * 2.1;
+        suspension(p, x, time);
+        this.heart.draw(p, x, 78.3, time, bottle.hp / Match.MAX_HEART, bottle.id === "player" ? -1 : 1, flash, bottle.hp > 0 && phase !== "idle");
+        aura(p, x, 78, bottle.guard, clamp((bottle.guardUntil - match.tick) / (3 * Match.HZ)), time);
+
+        Volume.motes(p, x, time, x);
+        if (flow) paintStream(p, bottle, time);
+        for (const cup of bottle.cups) {
+          const { x: cx, y: cy } = cupXY(bottle.id, cup);
+          inset(p, cx, cy, cup, flow, time, focus === cup.type, match.tick);
+        }
+        const spill = match.events.findLast((event) =>
+          (event.type === "release" && event.team === bottle.id && !event.submerged) ||
+          (event.type === "quake" && bottle.id === "rival"));
+        const elapsed = spill ? time - spill.tick / Match.HZ : 2;
+        const agitation = elapsed < .9 ? {
+          age: elapsed,
+          x: cupXY(bottle.id, Match.definitions[spill.cup]).x,
+          force: 1.6 + spill.amount * .42
+        } : null;
+        Volume.liquid(p, x - 56, floor - 1, 112, floor - gridTop, bottle.pool / Match.BOTTLE_LIMIT,
+          time, x, "pool", agitation);
+        /* A few top-side glints keep submerged cup rims legible through the blood. */
+        for (const cup of bottle.cups) {
+          if (!cup.submerged) continue;
+          const { x: cx, y: cy } = cupXY(bottle.id, cup);
+          p.brackets(cx - 12, cy - 1, 24, cup.rows * cell - 1, 3,
+            Match.isFull(cup) ? "#ffe9a7" : "#b88962");
+          p.rect(cx - 8, cy + 3, 16, 1, "#cba071");
+        }
+      }
+      this.effects(match, time);
+      for (const bottle of [match.player, match.rival]) {
+        const crest = match.events.findLast((event) => event.type === "overtop" && event.team === bottle.id);
+        const age = crest ? time - crest.tick / Match.HZ : 1;
+        const full = phase === "active" && bottle.overtop;
+        if (full || age < .66) surfaceSpill(p, centers[bottle.id], time, age, full);
+      }
+      p.ctx.drawImage(this.vessels.trim, 0, 0);
+    }
+
+    effects(match, time) {
+      const p = this.p;
+      for (let i = match.events.length - 1; i >= 0; i -= 1) {
+        const e = match.events[i];
+        const age = time - e.tick / Match.HZ;
+        if (age > 1.05) break;
+        if (e.type === "release" && !e.submerged) {
+          const { x, y } = cupXY(e.team, Match.definitions[e.cup]);
+          const bottle = match[e.team];
+          Volume.droplets(p, x, y + 4, x, floor - bottle.pool / Match.BOTTLE_LIMIT * (floor - gridTop),
+            age, e.amount, e.tick);
+        } else if (e.type === "strike" && age < .52) {
+          damageArc(p, e, age);
+        } else if (e.type === "quake") {
+          const { x, y } = cupXY("rival", Match.definitions.maul);
+          if (age < .66) quakeArc(p, e, age);
+          Volume.droplets(p, x + 8, y + 10, x + 13, floor - match.rival.pool / 50 * (floor - gridTop),
+            age - .09, e.amount, e.tick + 17, true);
+        } else if (e.type === "tap" && age < .24) {
+          const { x, y } = cupXY("player", Match.definitions[e.cup]);
+          const length = 2 + age * 25;
+          p.dot(x - length, y + 1, "#977b8a");
+          p.dot(x + length, y + 1, "#977b8a");
+        }
+      }
+    }
+  }
+
+  root.Scene = { Scene, cupXY, symbol, centers };
+})(globalThis);

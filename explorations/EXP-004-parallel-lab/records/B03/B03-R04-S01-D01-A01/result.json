@@ -1,0 +1,90 @@
+{
+  "receipt": {
+    "id": "B03-R04-S01-D01-A01",
+    "commonId": "82e415b81215d162e1205dc88bf8be5c76e7291e2fe544ac7e428c458a1de3bf",
+    "inputId": "3766733d486df8b45680cb4604a6b144101dcbef042c0ba1843b455c6547417c",
+    "mode": "interactive",
+    "status": "submitted",
+    "owner": "B03-R04-S01-D01-A01",
+    "actualInputs": "input/ 内的总纲、规则、心脏与瓶身、四个器皿、S01 风格文字和 events.json。",
+    "commands": "在 Windows 的 Edge 或 Chrome 中直接打开 src/index.html，点击开闸。",
+    "environment": "Windows 本机 Edge 实机。原生 WebGL 1 与 Web Audio，原创程序化网格、刻线和音效，使用系统中文字体。证据为无操作至 4.8 秒的 1600×900 PNG。",
+    "minutes": 28,
+    "observations": [],
+    "limitations": "需要启用 WebGL 的浏览器。",
+    "entry": "src/index.html",
+    "files": [
+      "src/battle.js",
+      "src/etch.js",
+      "src/fluids.js",
+      "src/glass.js",
+      "src/index.html",
+      "src/instruments.js",
+      "src/laboratory.js",
+      "src/resonance.js",
+      "src/workshop.css",
+      "src/workshop.js",
+      "evidence/preview.png"
+    ],
+    "preview": "evidence/preview.png",
+    "failure": ""
+  },
+  "files": [
+    {
+      "name": "src/battle.js",
+      "digest": "954079207051d294c5909c4e62e704b8a9db7cda5f076cba07fe8dcbdc644d83",
+      "size": 7481
+    },
+    {
+      "name": "src/etch.js",
+      "digest": "835286f87dcd248f89f0678ac449f80d02615880bcab728effa02f5505bd74d5",
+      "size": 13921
+    },
+    {
+      "name": "src/fluids.js",
+      "digest": "c460a50dbda01e84c1d466a5ef1aa823cd960fba185b614015ac130b650c6329",
+      "size": 13002
+    },
+    {
+      "name": "src/glass.js",
+      "digest": "f127d6708e2b6f84059f1ce48bd2d4d82440a0c820cffe1106666aad1acbb9d4",
+      "size": 13906
+    },
+    {
+      "name": "src/index.html",
+      "digest": "969a8a25bad9ec9bedb694d33ee16814ac9f69ae1ef91e9e732d98619bebfb95",
+      "size": 5664
+    },
+    {
+      "name": "src/instruments.js",
+      "digest": "b72a4c67c899c7371f80d3b9895d92216f22202331258f3fb785dbbd795ecc05",
+      "size": 13658
+    },
+    {
+      "name": "src/laboratory.js",
+      "digest": "f6ea00b6d967365415500992cf73a6239576c1c6a32bdd8a3a5b12705b55435c",
+      "size": 10688
+    },
+    {
+      "name": "src/resonance.js",
+      "digest": "813e142ee113a8b2ef6e3e8e53a5be17e5b0f05b62044317b3a732b22451bdb1",
+      "size": 3715
+    },
+    {
+      "name": "src/workshop.css",
+      "digest": "dab06ad230ca37370ff4bad14581c256e27931a09cd0f25f80894e68fa86d911",
+      "size": 15363
+    },
+    {
+      "name": "src/workshop.js",
+      "digest": "23a9541d172c3c2c1b590798e54055d8351679c904cd5c5a29048e7fd1ba4de4",
+      "size": 13303
+    },
+    {
+      "name": "evidence/preview.png",
+      "digest": "599ce1fedbe123a5b0092fb2add3347643395f968f6f039482f3666d6e11aff6",
+      "size": 932206
+    }
+  ],
+  "collectedAt": "2026-12-12T08:50:29.437Z"
+}

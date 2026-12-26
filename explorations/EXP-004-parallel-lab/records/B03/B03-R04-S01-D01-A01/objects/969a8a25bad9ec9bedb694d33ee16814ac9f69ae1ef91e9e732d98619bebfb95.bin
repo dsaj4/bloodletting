@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="一场以心血供水的双瓶实时对抗。">
+  <title>截流与反制</title>
+  <link rel="stylesheet" href="workshop.css">
+  <script defer src="battle.js"></script>
+  <script defer src="etch.js"></script>
+  <script defer src="glass.js"></script>
+  <script defer src="instruments.js"></script>
+  <script defer src="fluids.js"></script>
+  <script defer src="laboratory.js"></script>
+  <script defer src="resonance.js"></script>
+  <script defer src="workshop.js"></script>
+</head>
+<body>
+  <main id="stage" aria-label="截流与反制">
+    <div class="background" aria-hidden="true"></div>
+    <div class="impressed-frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <canvas id="bench" width="800" height="450" aria-label="己方与敌方的实时三维玻璃装置"></canvas>
+
+    <header class="mast">
+      <h1>截流与反制</h1>
+      <div class="chronometer"><span class="clock-mark" aria-hidden="true"></span><time id="clock">0.0</time><span class="unit">s</span></div>
+      <button id="sound" class="sound" type="button" aria-label="音效" aria-pressed="true"><span class="sound-waves" aria-hidden="true"><i></i><i></i><i></i></span><span id="sound-text">音效开</span></button>
+    </header>
+
+    <section class="heart-stat player" aria-label="己方心血">
+      <div class="side-title">己方心血</div>
+      <div class="heart-num"><b id="life-player">60.0</b><span> / 60 L</span></div>
+      <div class="heart-track" aria-hidden="true"><i id="bar-player"></i><em></em></div>
+      <span class="heart-flow">2.0 L/s 注水</span>
+      <div id="shield-time" class="ward" hidden></div>
+    </section>
+    <section class="heart-stat enemy" aria-label="敌方心血">
+      <div class="side-title">敌方心血</div>
+      <div class="heart-num"><b id="life-enemy">60.0</b><span> / 60 L</span></div>
+      <div class="heart-track" aria-hidden="true"><i id="bar-enemy"></i><em></em></div>
+      <span class="heart-flow">2.0 L/s 注水</span>
+    </section>
+    <div class="heart-leads" aria-hidden="true"><i></i><i></i></div>
+
+    <aside class="docket friendly" aria-label="己方器皿蓄水与效果">
+      <h2>己方器皿</h2>
+      <div class="vessel-record" data-record="shield">
+        <i class="engraved em-shield" aria-hidden="true"></i>
+        <div class="vessel-info"><h3>凝血护盾杯</h3><p id="split-note">蓄满后分流</p></div>
+        <div class="vessel-vol" id="amount-shield">0.0 / 4</div>
+        <div class="vessel-meter"><i id="meter-shield"></i></div>
+      </div>
+      <div class="vessel-record" data-record="blade">
+        <i class="engraved em-blade" aria-hidden="true"></i>
+        <div class="vessel-info"><h3>分流血刃杯</h3><p>创击 5</p></div>
+        <div class="vessel-vol" id="amount-blade">0.0 / 4</div>
+        <div class="vessel-meter"><i id="meter-blade"></i></div>
+      </div>
+      <div class="vessel-record" data-record="bell">
+        <i class="engraved em-bell" aria-hidden="true"></i>
+        <div class="vessel-info"><h3>震响碎铃杯</h3><p>创击 2 · 震洒 3 L</p></div>
+        <div class="vessel-vol" id="amount-bell">0.0 / 4</div>
+        <div class="vessel-meter"><i id="meter-bell"></i></div>
+      </div>
+    </aside>
+
+    <aside class="docket hostile" aria-label="敌方骨锤与预警">
+      <h2>敌方器皿</h2>
+      <div class="vessel-record" data-record="hammer">
+        <i class="engraved em-hammer" aria-hidden="true"></i>
+        <div class="vessel-info"><h3>重击骨锤</h3><p>创击 14</p></div>
+        <div class="vessel-vol" id="amount-hammer">0.0 / 8</div>
+        <div class="vessel-meter"><i id="meter-hammer"></i></div>
+      </div>
+      <div id="threat" class="threat">
+        <div class="threat-label"><i aria-hidden="true"></i><b id="threat-phase">待开闸</b></div>
+        <div class="threat-time"><strong id="threat-time">—</strong><span id="threat-unit"></span></div>
+        <div class="threat-track"><i id="threat-bar"></i></div>
+      </div>
+      <div id="protection" class="protection" hidden></div>
+    </aside>
+
+    <div id="measurements" aria-hidden="true"></div>
+    <div id="hotspots" aria-label="瓶内容器"></div>
+    <div id="hit-player" class="hit-num player" aria-hidden="true"></div>
+    <div id="hit-enemy" class="hit-num enemy" aria-hidden="true"></div>
+
+    <section class="gate" id="gate">
+      <div class="gate-rule" aria-hidden="true"><i></i></div>
+      <p>心血落入器皿<br>留满的盾杯会给两侧分流</p>
+      <button type="button" id="start" class="action">开闸</button>
+    </section>
+    <section class="result" id="result" aria-live="polite" hidden>
+      <div class="gate-rule" aria-hidden="true"><i></i></div>
+      <h2 id="outcome"></h2>
+      <p id="reason"></p>
+      <div class="recap" id="recap"></div>
+      <p id="retry"></p>
+      <button class="action" id="restart" type="button">再开一局</button>
+    </section>
+    <div id="live-message" class="live-message" role="status"></div>
+    <aside id="tooltip" class="tooltip" hidden>
+      <b id="detail-name"></b>
+      <span id="detail-effect"></span>
+      <span id="detail-note"></span>
+    </aside>
+    <footer class="keys">
+      <span><i class="mouse left-mouse" aria-hidden="true"></i>左键触发满杯</span>
+      <span><i class="mouse right-mouse" aria-hidden="true"></i>按住右键查看器皿</span>
+    </footer>
+    <div id="error" class="error" hidden></div>
+  </main>
+</body>
+</html>

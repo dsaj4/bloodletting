@@ -1,0 +1,195 @@
+'use strict';
+// Two physical pixels per art pixel. Chinese legends use the full-size layer.
+const W=640,H=360,display=document.querySelector('canvas'),out=display.getContext('2d',{alpha:false});
+out.imageSmoothingEnabled=false;
+const board=surface(W,H);
+let ctx=board.getContext('2d'), legends=[];
+ctx.imageSmoothingEnabled=false;
+const pi=Math.PI, tau=pi*2, sin=Math.sin, cos=Math.cos, abs=Math.abs,
+      min=Math.min, max=Math.max, round=Math.round, floor=Math.floor, ceil=Math.ceil;
+function clamp(v,a=0,b=1){return max(a,min(b,v))}
+function mix(a,b,t){return a+(b-a)*t}
+function hash(x,y=0,s=0){
+  let v=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(s,35012959);
+  v=Math.imul(v^(v>>>13),1274126177);
+  return ((v^(v>>>16))>>>0)/4294967296;
+}
+function surface(w,h) { const e=document.createElement('canvas');e.width=w;e.height=h;return e; }
+function layer(w,h,draw) {
+  const e=surface(w,h),old=ctx;
+  ctx=e.getContext('2d');ctx.imageSmoothingEnabled=false;
+  draw();ctx=old;return e;
+}
+function image(e,x=0,y=0){ctx.drawImage(e,round(x),round(y))}
+function push(x=0,y=0){ctx.save();ctx.translate(round(x),round(y))}
+function pop(){ctx.restore()}
+function clip(x,y,w,h){ctx.beginPath();ctx.rect(round(x),round(y),round(w),round(h));ctx.clip()}
+function fade(alpha,f){let old=ctx.globalAlpha;ctx.globalAlpha=old*clamp(alpha);f();ctx.globalAlpha=old}
+function rect(x,y,w,h,col){
+  if(!col)return;
+  if(ctx.fillStyle!==col)ctx.fillStyle=col;
+  ctx.fillRect(round(x),round(y),round(w),round(h));
+}
+function dot(x,y,col){rect(x,y,1,1,col)}
+function box(x,y,w,h,col,g=1) {
+  rect(x,y,w,g,col);rect(x,y+h-g,w,g,col);
+  rect(x,y+g,g,h-g*2,col);rect(x+w-g,y+g,g,h-g*2,col);
+}
+function line(x,y,u,v,col,w=1,dash=0,phase=0) {
+  x=round(x);y=round(y);u=round(u);v=round(v);
+  const dx=abs(u-x),dy=-abs(v-y),sx=x<u?1:-1,sy=y<v?1:-1,a=floor(w/2);
+  let er=dx+dy,k=phase;
+  while(true){
+    if(!dash||k++%(2*dash)<dash)rect(x-a,y-a,w,w,col);
+    if(x===u && y===v)break;
+    const d=er*2;
+    if(d>=dy){er+=dy;x+=sx}
+    if(d<=dx){er+=dx;y+=sy}
+  }
+}
+function trace(points,col,w=1){
+  for(let j=2;j<points.length;j+=2)line(points[j-2],points[j-1],points[j],points[j+1],col,w);
+}
+// Scanline fill with inclusive strokes, no subpixel filtering.
+function poly(p,col){
+  let lo=p[1],hi=p[1];
+  for(let i=3;i<p.length;i+=2){lo=min(lo,p[i]);hi=max(hi,p[i])}
+  for(let y=lo;y<=hi;y++){
+    const xs=[];
+    for(let i=0,j=p.length-2;i<p.length;j=i,i+=2){
+      const a=p[i+1],b=p[j+1];
+      if((a<=y&&b>y)||(a>y&&b<=y))
+        xs.push(round(mix(p[i],p[j],(y-a)/(b-a))));
+    }
+    xs.sort((a,b)=>a-b);
+    for(let i=0;i+1<xs.length;i+=2) rect(xs[i],y,xs[i+1]-xs[i]+1,1,col);
+  }
+  trace(p,col);line(p[0],p[1],p.at(-2),p.at(-1),col);
+}
+function oval(x,y,rx,ry,col){
+  for(let i=-ry;i<=ry;i++){
+    const j=round(rx*Math.sqrt(max(0,1-(i/(ry+.3))**2)));
+    rect(x-j,y+i,2*j+1,1,col);
+  }
+}
+function oct(x,y,w,h,n,col){
+  for(let i=0;i<n;i++){
+    rect(x+n-i,y+i,w-2*(n-i),1,col);rect(x+n-i,y+h-i-1,w-2*(n-i),1,col);
+  }
+  rect(x,y+n,w,h-2*n,col);
+}
+function corners(x,y,w,h,k,c,g=1) {
+  for(const a of [0,1])for(const b of [0,1]){
+    rect(x+a*(w-k),y+b*(h-g),k,g,c);
+    rect(x+a*(w-g),y+b*(h-k),g,k,c);
+  }
+}
+function plus(x,y,k,c){rect(x-k,y,k*2+1,1,c);rect(x,y-k,1,k*2+1,c)}
+function glint(x,y,k,c){plus(x,y,k,c);if(k>2)rect(x-1,y-1,3,3,c)}
+function stripe(x,y,w,h,c,phase=0,stride=6,thick=3){
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++)if((i+j+phase)%stride<thick)dot(x+i,y+j,c);
+}
+function texture(x,y,w,h,c,d=0.1,seed=11){
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(hash(i,j,seed)<d)dot(x+i,y+j,c);
+}
+const glowCache=new Map();
+function glow(x,y,rx,ry,col,alpha=1) {
+  const id=rx+','+ry+col;
+  if(!glowCache.has(id))glowCache.set(id,layer(rx*2+1,ry*2+1,()=>{
+    for(let i=16;i>0;i--)fade((17-i)/85,()=>oval(rx,ry,round(rx*i/16),round(ry*i/16),col));
+  }));
+  fade(alpha,()=>image(glowCache.get(id),x-rx,y-ry));
+}
+// Cold vacuum glass, warm oxide, and the six-step signal ramp.
+const ink='#030707',base='#080f0f',well='#0b1716',smoke='#142724',mesh='#1d3430',
+ sea='#32504a',slate='#486861',patina='#66847b',mint='#99b7a9',bone='#daead5',
+ white='#fff5cf',silver='#dbfff0',gold='#f3b356',brass='#b47b3c',rust='#77512e',
+ coal='#260a14',clot='#530d20',wine='#86112a',red='#c41332',hot='#f8253e',
+ coral='#ff5353',flame='#ff8f71',rose='#ffd4b1',violet='#c7a7ff',lilac='#9862c8';
+const tiny={
+ '0':'75557','1':'26227','2':'71747','3':'71717','4':'55711','5':'74717',
+ '6':'74757','7':'71222','8':'75757','9':'75717',
+ A:'25755',B:'65656',C:'34443',D:'65556',E:'74647',F:'74644',G:'34553',
+ H:'55755',I:'72227',J:'11152',K:'55655',L:'44447',M:'57755',N:'57555',
+ O:'25552',P:'65644',Q:'25573',R:'65655',S:'34216',T:'72222',U:'55557',
+ V:'55552',W:'55775',X:'55255',Y:'55222',Z:'71247','/':'11244','-':'00700',
+ '+':'02720','.':'00002',':':'02020',' ':'00000','>':'42124','<':'12421',
+ '[':'32223',']':'62226','!':'22202','%':'51245','?':'71202'
+};
+function micro(s,x,y,c=patina,align='left',sp=1) {
+  s=String(s).toUpperCase();
+  const width=s.length*(3+sp)-sp;
+  if(align==='center')x-=floor(width/2);else if(align==='right')x-=width;
+  for(const a of s){
+    const glyph=tiny[a]||tiny[' '];
+    for(let j=0;j<5;j++)for(let i=0;i<3;i++)
+      if(glyph[j]&(4>>i))dot(x+i,y+j,c);
+    x+=3+sp;
+  }
+}
+const bitmap={
+ '0':[14,17,19,21,25,17,14],'1':[4,12,4,4,4,4,14],'2':[14,17,1,6,8,16,31],
+ '3':[30,1,1,14,1,1,30],'4':[2,6,10,18,31,2,2],'5':[31,16,16,30,1,1,30],
+ '6':[14,16,16,30,17,17,14],'7':[31,1,1,2,4,4,4],'8':[14,17,17,14,17,17,14],
+ '9':[14,17,17,15,1,1,14],'.':[0,0,0,0,0,3,3],':':[0,3,3,0,3,3,0],
+ '/':[1,1,2,4,8,16,16],'+':[0,4,4,31,4,4,0],'-':[0,0,0,31,0,0,0],
+ 'L':[16,16,16,16,16,16,31],'S':[15,16,16,14,1,1,30],
+ 's':[0,0,7,8,6,1,14],'x':[0,0,17,10,4,10,17],'%':[25,25,2,4,8,19,19],
+ ' ':[0,0,0,0,0,0,0]
+};
+function number(s,x,y,c=bone,align='left',scale=1,space=1){
+  s=String(s);let q=scale;
+  const width=Array.from(s).reduce((w,d)=>w+(d==='.'||d===':'?2:5)*q+space,0)-space;
+  if(align==='center')x-=floor(width/2);else if(align==='right')x-=width;
+  for(const d of s){
+    const rows=bitmap[d]||bitmap[' '],k=(d==='.'||d===':')?2:5;
+    for(let j=0;j<7;j++)for(let i=0;i<k;i++)
+      if(rows[j]&(1<<(k-1-i))) rect(x+i*q,y+j*q,q,q,c);
+    x+=k*q+space;
+  }
+  return width;
+}
+function big(s,x,y,c=bone,align='left',q=1) {
+  // Beveled electro-mechanical counters, fixed advance.
+  s=String(s);let w=0;
+  for(const d of s)w+=(d==='.'||d===':'?4:10)*q;
+  if(align==='center')x-=floor((w-q)/2);else if(align==='right')x-=w-q;
+  const bar=(u,v,a,b)=>rect(x+u*q,y+v*q,a*q,b*q,c);
+  for(const d of s) {
+    if(d==='.'||d===':'){
+      if(d==='.')bar(0,12,2,2);
+      else{bar(0,3,2,2);bar(0,9,2,2)}
+      x+=4*q;continue;
+    }
+    if(d==='1'){bar(4,0,2,14);bar(3,1,1,2);bar(2,2,1,2);bar(2,12,6,2)}
+    else if(d==='-'||d==='+'){bar(0,6,8,2);if(d==='+')bar(3,3,2,8)}
+    else {
+      if('02356789'.includes(d)){bar(1,0,6,2);bar(0,1,8,1)}
+      if('045689'.includes(d))bar(0,1,2,6);
+      if('0234789'.includes(d))bar(6,1,2,6);
+      if('2345689'.includes(d))bar(1,6,6,2);
+      if('0268'.includes(d))bar(0,7,2,6);
+      if('03456789'.includes(d))bar(6,7,2,6);
+      if('0235689'.includes(d)){bar(1,12,6,2);bar(0,12,8,1)}
+      if(d==='7')bar(6,12,2,2);
+      if(d==='4'){bar(0,0,2,1);bar(6,0,2,1);bar(6,12,2,2)}
+    }
+    x+=10*q;
+  }
+}
+function cn(s,x,y,size=18,c=bone,align='center',weight=600,outline=ink) {
+  const m=ctx.getTransform();
+  legends.push({s,x:round(2*(m.a*x+m.e)),y:round(2*(m.d*y+m.f)),size,c,align,weight,outline});
+}
+function flush() {
+  out.drawImage(board,0,0,1280,720);
+  out.textBaseline='middle';out.lineJoin='round';out.lineWidth=4;
+  for(const t of legends){
+    out.font=t.weight+' '+t.size+'px "Microsoft YaHei UI","Microsoft YaHei","Noto Sans SC",sans-serif';
+    out.textAlign=t.align;
+    if(t.outline){out.strokeStyle=t.outline;out.strokeText(t.s,t.x,t.y+1)}
+    out.fillStyle=t.c;out.fillText(t.s,t.x,t.y+1);
+  }
+  legends=[];
+  ctx.clearRect(0,0,W,H);
+}

@@ -1,0 +1,556 @@
+{
+  "previous": [
+    {
+      "route": "R01",
+      "agent": "lead",
+      "models": [
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "max"
+        }
+      ]
+    },
+    {
+      "route": "R01",
+      "agent": "S01",
+      "models": [
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "max"
+        }
+      ]
+    },
+    {
+      "route": "R01",
+      "agent": "S06",
+      "models": [
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "max"
+        }
+      ]
+    },
+    {
+      "route": "R01",
+      "agent": "S08",
+      "models": [
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "max"
+        }
+      ]
+    },
+    {
+      "route": "R01",
+      "agent": "FREE",
+      "models": [
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "max"
+        }
+      ]
+    },
+    {
+      "route": "R02",
+      "agent": "lead",
+      "models": [
+        {
+          "model": "gpt-6.2-sol",
+          "effort": "max"
+        }
+      ]
+    },
+    {
+      "route": "R02",
+      "agent": "S01",
+      "models": [
+        {
+          "model": "gpt-6.2-sol",
+          "effort": "max"
+        }
+      ]
+    },
+    {
+      "route": "R02",
+      "agent": "S06",
+      "models": [
+        {
+          "model": "gpt-6.2-sol",
+          "effort": "max"
+        }
+      ]
+    },
+    {
+      "route": "R02",
+      "agent": "S08",
+      "models": [
+        {
+          "model": "gpt-6.2-sol",
+          "effort": "max"
+        }
+      ]
+    },
+    {
+      "route": "R02",
+      "agent": "FREE",
+      "models": [
+        {
+          "model": "gpt-6.2-sol",
+          "effort": "max"
+        }
+      ]
+    },
+    {
+      "route": "R03",
+      "agent": "lead",
+      "models": [
+        {
+          "model": "gpt-6.2-sol",
+          "effort": "max"
+        }
+      ]
+    },
+    {
+      "route": "R03",
+      "agent": "S01",
+      "models": [
+        {
+          "model": "gpt-6.2-sol",
+          "effort": "max"
+        }
+      ]
+    },
+    {
+      "route": "R03",
+      "agent": "S06",
+      "models": [
+        {
+          "model": "gpt-6.2-sol",
+          "effort": "max"
+        }
+      ]
+    },
+    {
+      "route": "R03",
+      "agent": "S08",
+      "models": [
+        {
+          "model": "gpt-6.2-sol",
+          "effort": "max"
+        }
+      ]
+    },
+    {
+      "route": "R03",
+      "agent": "FREE",
+      "models": [
+        {
+          "model": "gpt-6.2-sol",
+          "effort": "max"
+        }
+      ]
+    },
+    {
+      "route": "R04",
+      "agent": "lead",
+      "models": [
+        {
+          "model": "gpt-6.2-sol",
+          "effort": "max"
+        }
+      ]
+    },
+    {
+      "route": "R04",
+      "agent": "S01",
+      "models": [
+        {
+          "model": "gpt-6.2-sol",
+          "effort": "max"
+        }
+      ]
+    },
+    {
+      "route": "R04",
+      "agent": "S06",
+      "models": [
+        {
+          "model": "gpt-6.2-sol",
+          "effort": "max"
+        }
+      ]
+    },
+    {
+      "route": "R04",
+      "agent": "S08",
+      "models": [
+        {
+          "model": "gpt-6.2-sol",
+          "effort": "max"
+        }
+      ]
+    },
+    {
+      "route": "R04",
+      "agent": "FREE",
+      "models": [
+        {
+          "model": "gpt-6.2-sol",
+          "effort": "max"
+        }
+      ]
+    },
+    {
+      "route": "R05",
+      "agent": "lead",
+      "models": [
+        {
+          "model": "gpt-6.2-sol",
+          "effort": "max"
+        }
+      ]
+    },
+    {
+      "route": "R05",
+      "agent": "S01",
+      "models": [
+        {
+          "model": "gpt-6.2-sol",
+          "effort": "max"
+        }
+      ]
+    },
+    {
+      "route": "R05",
+      "agent": "S06",
+      "models": [
+        {
+          "model": "gpt-6.2-sol",
+          "effort": "max"
+        }
+      ]
+    },
+    {
+      "route": "R05",
+      "agent": "S08",
+      "models": [
+        {
+          "model": "gpt-6.2-sol",
+          "effort": "max"
+        }
+      ]
+    },
+    {
+      "route": "R05",
+      "agent": "FREE",
+      "models": [
+        {
+          "model": "gpt-6.2-sol",
+          "effort": "max"
+        }
+      ]
+    },
+    {
+      "route": "R06",
+      "agent": "lead",
+      "models": [
+        {
+          "model": "gpt-6.2-sol",
+          "effort": "max"
+        }
+      ]
+    },
+    {
+      "route": "R06",
+      "agent": "S01",
+      "models": [
+        {
+          "model": "gpt-6.2-sol",
+          "effort": "max"
+        }
+      ]
+    },
+    {
+      "route": "R06",
+      "agent": "S06",
+      "models": [
+        {
+          "model": "gpt-6.2-sol",
+          "effort": "max"
+        }
+      ]
+    },
+    {
+      "route": "R06",
+      "agent": "S08",
+      "models": [
+        {
+          "model": "gpt-6.2-sol",
+          "effort": "max"
+        }
+      ]
+    },
+    {
+      "route": "R06",
+      "agent": "FREE",
+      "models": [
+        {
+          "model": "gpt-6.2-sol",
+          "effort": "max"
+        }
+      ]
+    }
+  ],
+  "retry": [
+    {
+      "route": "R02",
+      "agent": "lead",
+      "models": [
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "max"
+        }
+      ]
+    },
+    {
+      "route": "R02",
+      "agent": "S01",
+      "models": [
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "max"
+        }
+      ]
+    },
+    {
+      "route": "R02",
+      "agent": "S06",
+      "models": [
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "max"
+        }
+      ]
+    },
+    {
+      "route": "R02",
+      "agent": "S08",
+      "models": [
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "max"
+        }
+      ]
+    },
+    {
+      "route": "R02",
+      "agent": "FREE",
+      "models": [
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "max"
+        }
+      ]
+    },
+    {
+      "route": "R03",
+      "agent": "lead",
+      "models": [
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "max"
+        }
+      ]
+    },
+    {
+      "route": "R03",
+      "agent": "S01",
+      "models": [
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "max"
+        }
+      ]
+    },
+    {
+      "route": "R03",
+      "agent": "S06",
+      "models": [
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "max"
+        }
+      ]
+    },
+    {
+      "route": "R03",
+      "agent": "S08",
+      "models": [
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "max"
+        }
+      ]
+    },
+    {
+      "route": "R03",
+      "agent": "FREE",
+      "models": [
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "max"
+        }
+      ]
+    },
+    {
+      "route": "R04",
+      "agent": "lead",
+      "models": [
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "max"
+        }
+      ]
+    },
+    {
+      "route": "R04",
+      "agent": "S01",
+      "models": [
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "max"
+        }
+      ]
+    },
+    {
+      "route": "R04",
+      "agent": "S06",
+      "models": [
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "max"
+        }
+      ]
+    },
+    {
+      "route": "R04",
+      "agent": "S08",
+      "models": [
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "max"
+        }
+      ]
+    },
+    {
+      "route": "R04",
+      "agent": "FREE",
+      "models": [
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "max"
+        }
+      ]
+    },
+    {
+      "route": "R05",
+      "agent": "lead",
+      "models": [
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "max"
+        }
+      ]
+    },
+    {
+      "route": "R05",
+      "agent": "S01",
+      "models": [
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "max"
+        }
+      ]
+    },
+    {
+      "route": "R05",
+      "agent": "S06",
+      "models": [
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "max"
+        }
+      ]
+    },
+    {
+      "route": "R05",
+      "agent": "S08",
+      "models": [
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "max"
+        }
+      ]
+    },
+    {
+      "route": "R05",
+      "agent": "FREE",
+      "models": [
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "max"
+        }
+      ]
+    },
+    {
+      "route": "R06",
+      "agent": "lead",
+      "models": [
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "max"
+        }
+      ]
+    },
+    {
+      "route": "R06",
+      "agent": "S01",
+      "models": [
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "max"
+        }
+      ]
+    },
+    {
+      "route": "R06",
+      "agent": "S06",
+      "models": [
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "max"
+        }
+      ]
+    },
+    {
+      "route": "R06",
+      "agent": "S08",
+      "models": [
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "max"
+        }
+      ]
+    },
+    {
+      "route": "R06",
+      "agent": "FREE",
+      "models": [
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "max"
+        }
+      ]
+    }
+  ]
+}

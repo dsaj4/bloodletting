@@ -1,0 +1,110 @@
+'use strict'
+// No samples: filtered noise, modal glass partials and pitched envelopes.
+class Organ {
+  constructor(){this.ac=null;this.master=null;this.round=0}
+  wake(){
+    try {
+      let a=this.ac
+      if(!a){
+        a=this.ac=new AudioContext()
+        const comp=a.createDynamicsCompressor()
+        comp.threshold.value=-15;comp.ratio.value=6
+        comp.connect(a.destination)
+        this.out=comp
+        this.noise=a.createBuffer(1,a.sampleRate*2,a.sampleRate)
+        let data=this.noise.getChannelData(0)
+        for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
+      }
+      a.resume()
+      if(this.master)this.master.disconnect()
+      this.master=a.createGain();this.master.gain.value=.48
+      this.master.connect(this.out);this.round++
+      this.beat=-1;this.warning=0
+    }catch{this.ac=null}
+  }
+  tone(hz,length,amp=.12,delay=0,dest=hz,wave='sine',pan=0,rise=.006){
+    const a=this.ac;if(!a||a.state==='closed')return
+    const t=a.currentTime+delay
+    let e=a.createGain(), s=a.createStereoPanner()
+    s.pan.value=pan
+    let v
+    if(wave==='wind'){
+      v=a.createBufferSource();v.buffer=this.noise
+      let f=a.createBiquadFilter()
+      f.type='bandpass';f.Q.value=1.4
+      f.frequency.setValueAtTime(hz,t)
+      f.frequency.exponentialRampToValueAtTime(dest,t+length*.83)
+      v.connect(f);f.connect(e)
+    }else{
+      v=a.createOscillator();v.type=wave
+      v.frequency.setValueAtTime(hz,t);v.frequency.exponentialRampToValueAtTime(dest,t+length*.75)
+      v.connect(e)
+    }
+    e.gain.setValueAtTime(.00001,t)
+    e.gain.linearRampToValueAtTime(amp,t+rise)
+    e.gain.exponentialRampToValueAtTime(.00001,t+length)
+    e.connect(s);s.connect(this.master)
+    v.start(t);v.stop(t+length+.02)
+  }
+  ring(note,amp=1,pan=0,offset=0){
+    let N=[1,2.005,2.72,3.94,5.33],A=[.19,.082,.047,.026,.012]
+    for(let j=0;j<N.length;j++)this.tone(note*N[j],1.92-.3*j,A[j]*amp,offset,note*N[j]*.997,'sine',pan)
+  }
+  update(){
+    if(!this.ac || game.mode!=='play')return
+    let now=game.time
+    let beat=Math.floor(now)
+    if(this.beat!==beat){
+       this.beat=beat
+       let a=game.blood[0]<18*L?.24:.135
+       this.tone(83,.43,a,.02,41)
+       this.tone(73,.41,.62*a,.23,43)
+       this.tone(318,.29,.032,.07,175,'wind')
+       this.tone(1680,.094,.047,.03,842,'triangle')
+       if(beat%4===0) {
+          this.tone(110,4.9,.042,0,109.3,'sine',-.5,.96)
+          this.tone([164.8,146.83,130.81,138.6][(beat>>2)%4],4.9,.04,0,164.8,'sine',.51,.96)
+       }
+    }
+    if(game.warn){
+       let n=Math.ceil(game.warn*2)
+       if(n!==this.warning){this.warning=n;this.ring(n===1?329.63:220,.56,.57)}
+    }else this.warning=0
+  }
+  cue(e){
+    if(!this.ac)return
+    switch(e.type){
+      case 'start':this.ring(164.81);this.ring(329.63,.43,.2,.18);this.tone(975,.67,.17,0,204,'wind');break
+      case 'empty':this.tone(625,.41,.22,.16,170,'wind',e.id===3?.55:-.55);break
+      case 'tap':this.tone(578,.086,.105,0,359,'triangle',-.46);break
+      case 'ready':this.ring([587.33,659.25,880][e.id],.47,-.44);break
+      case 'fade':this.tone(720,.49,.047,0,221,'sine',-.45);break
+      case 'alarm':
+         this.tone(58,1.7,.18,0,116,'triangle',.54,.18);this.tone(730,1.4,.08,.01,3000,'wind',.47,.46);break
+      case 'shield':
+         this.ring(392,.82,-.66);this.ring(587.33,.65,-.33,.07);this.tone(340,1.2,.15,0,1770,'wind');break
+      case 'hammer':
+         this.tone(161,.98,.66,0,26,'sine',-.27)
+         this.tone(86,1.19,.33,0,29,'triangle')
+         this.tone(1881,.87,.33,.012,130,'wind',-.54)
+         this.tone(225,.79,.37,.038,110,'wind')
+         if(e.blocked)this.ring(392,.83,-.58,.063)
+         break
+      case 'quake':
+         this.ring(261.63,1.12,.17);this.ring(523.25,.56,.5,.08)
+         this.tone(164,.84,.38,.07,41,'triangle',.53)
+         this.tone(2000,.34,.18,.03,252,'wind',.44)
+         if(e.cancelled)this.ring(1046.5,.45,.43,.18)
+         break
+      case 'slash':
+         this.tone(302,.28,.29,0,4126,'wind',-.19)
+         this.tone(137,.4,.31,.12,36,'triangle',.53);break
+      case 'sink':this.tone(291,.6,.11,0,589);break
+      case 'won':case 'lost':
+         const notes=e.type==='won'?[261.63,329.63,392,523.25]:[220,164.81,138.59,110]
+         notes.forEach((f,j)=>this.ring(f,.89,0,.2+.19*j))
+    }
+  }
+}
+const organ=new Organ()
+

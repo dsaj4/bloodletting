@@ -1,0 +1,244 @@
+'use strict';
+
+(() => {
+  const HZ = 120;
+  const DT = 1 / HZ;
+  const warningTicks = HZ * 1.5;
+  const shieldTicks = HZ * 3;
+  const wardTicks = HZ * 3;
+  const epsilon = 1e-7;
+  const poolCapacity = 50;
+
+  const blueprints = {
+    shield: { col: 2, row: 1, rows: 1, cap: 4 },
+    blade:  { col: 1, row: 3, rows: 1, cap: 4 },
+    bell:   { col: 3, row: 3, rows: 1, cap: 4 },
+    hammer: { col: 2, row: 1, rows: 2, cap: 8 },
+  };
+  const full = cup => cup.volume >= cup.cap - epsilon;
+  const vessel = id => ({ id, ...blueprints[id], volume: 0, submerged: false, drawn: false });
+  const side = ids => ({
+    blood: 60, pool: 0, spilled: 0, shield: 0, shieldEnd: 0,
+    cups: ids.map(vessel),
+  });
+
+  class Duel {
+    constructor() {
+      this.self = side(['shield', 'blade', 'bell']);
+      this.foe = side(['hammer']);
+      this.cups = Object.fromEntries([...this.self.cups, ...this.foe.cups].map(cup => [cup.id, cup]));
+      this.tick = 0;
+      this.windup = 0;
+      this.ward = 0;
+      this.over = '';
+      this.cause = '';
+      this.effects = [];
+      this.stats = { shield: 0, blade: 0, bell: 0, spills: 0, cancels: 0 };
+    }
+
+    get time() {
+      return this.tick / HZ;
+    }
+
+    get warning() {
+      return this.windup ? (this.windup - this.tick) / HZ : 0;
+    }
+
+    get wardLeft() {
+      return Math.max(0, (this.ward - this.tick) / HZ);
+    }
+
+    emit(effect, info = {}) {
+      this.effects.push({ kind: effect, time: this.time, ...info });
+    }
+
+    checkEnd(cause) {
+      if (this.self.blood <= epsilon) {
+        this.self.blood = 0;
+        this.over = 'lost';
+        this.cause = cause;
+      } else if (this.foe.blood <= epsilon) {
+        this.foe.blood = 0;
+        this.over = 'won';
+        this.cause = cause;
+      }
+    }
+
+    damage(recipient, amount) {
+      const blocked = Math.min(amount, recipient.shield);
+      recipient.shield -= blocked;
+      recipient.blood = Math.max(0, recipient.blood - (amount - blocked));
+      return blocked;
+    }
+
+    settlePool(bottle) {
+      // The trial fixes inlet flow at 2 L/s. Tested overflow parameters are
+      // unspecified, so displaced blood is accounted for outside the vessel.
+      const overflow = Math.max(0, bottle.pool-poolCapacity);
+      bottle.spilled += overflow;
+      bottle.pool = Math.max(0, bottle.pool-overflow);
+      this.refreshBath(bottle);
+    }
+
+    refreshBath(bottle) {
+      for (const cup of bottle.cups) {
+        const lip = (5 - cup.row) * 10;
+        const base = lip - cup.rows * 10;
+        if (cup.submerged) {
+          cup.submerged = bottle.pool >= base - epsilon && bottle.pool > epsilon;
+        } else {
+          cup.submerged = bottle.pool >= lip - epsilon;
+        }
+      }
+    }
+
+    // The same topology supplies the instantaneous transfer and the renderer.
+    route(bottle, column, from, amount, view, parent = null) {
+      if (amount <= epsilon) return;
+      const cup = bottle.cups.find(item => item.col === column && item.row >= from);
+      const hairline = { column, source: parent, target: cup || null, amount };
+      if (view) view.push(hairline);
+
+      if (!cup || cup.submerged) {
+        if (!view) bottle.pool += amount;
+        return;
+      }
+
+      const missing = Math.max(0, cup.cap - cup.volume);
+      const through = view ? (full(cup) ? amount : 0) : Math.max(0, amount - missing);
+      if (!view) cup.volume = Math.min(cup.cap, cup.volume + amount);
+      if (through > epsilon) {
+        const behind = cup.row + cup.rows;
+        this.route(bottle, column - 1, behind, through / 2, view, cup);
+        this.route(bottle, column + 1, behind, through / 2, view, cup);
+      }
+    }
+
+    flowMap(bottle) {
+      const paths = [];
+      this.route(bottle, 2, 0, 2, paths);
+      return paths;
+    }
+
+    fill(bottle, amount) {
+      this.route(bottle, 2, 0, amount, null);
+      this.refreshBath(bottle);
+      const pumps = bottle.cups.filter(cup => cup.submerged && !full(cup));
+      const demand = pumps.map(cup => Math.min(cup.cap - cup.volume, cup.cap * DT / 3));
+      const total = demand.reduce((sum, amount) => sum + amount, 0);
+      const available = total > epsilon ? Math.min(1, bottle.pool / total) : 0;
+      for (const [index, cup] of pumps.entries()) {
+        const draw = demand[index] * available;
+        if (draw <= epsilon) continue;
+        bottle.pool -= draw;
+        cup.volume += draw;
+        if (full(cup)) {
+          cup.volume = cup.cap;
+          cup.drawn = true;
+        }
+      }
+      this.settlePool(bottle);
+    }
+
+    release(bottle, cup) {
+      const volume = cup.volume;
+      const drained = !cup.submerged && !cup.drawn;
+      cup.volume = 0;
+      cup.drawn = false;
+      // A previous siphon may persist through the lower hysteresis line while
+      // charging. A fresh siphon after discharge must meet the lip again.
+      cup.submerged = false;
+      if (drained) bottle.pool += volume;
+      this.emit('pour', { id: cup.id, volume: drained ? volume : 0 });
+      return drained;
+    }
+
+    maybeWarn() {
+      if (full(this.cups.hammer) && this.windup === 0) {
+        this.windup = this.tick + warningTicks;
+        this.emit('warn');
+      }
+    }
+
+    playerClick(id) {
+      if (this.over || !this.self.cups.includes(this.cups[id])) return false;
+      const cup = this.cups[id];
+      if (!full(cup)) {
+        this.emit('tap', { id });
+        return false;
+      }
+
+      const drained = this.release(this.self, cup);
+      if (id === 'shield') {
+        this.self.shield = Math.min(30, this.self.shield + 7);
+        this.self.shieldEnd = this.tick + shieldTicks;
+        this.emit('shield', { drained });
+      } else if (id === 'blade') {
+        this.damage(this.foe, 5);
+        this.stats.blade += 5;
+        this.emit('blade', { drained });
+      } else if (id === 'bell') {
+        this.damage(this.foe, 2);
+        this.stats.bell += 2;
+        const hammer = this.cups.hammer;
+        const volume = this.tick < this.ward ? 0 : Math.min(3, hammer.volume);
+        const cancelled = volume > epsilon && this.windup !== 0;
+        if (volume > epsilon) {
+          hammer.volume -= volume;
+          hammer.drawn = false;
+          this.foe.pool += volume;
+          this.ward = this.tick + wardTicks;
+          this.stats.spills += volume;
+          if (cancelled) {
+            this.windup = 0;
+            this.stats.cancels += 1;
+          }
+        }
+        this.emit('quake', { volume, cancelled, drained });
+      }
+      this.settlePool(this.self);
+      this.settlePool(this.foe);
+      this.checkEnd(id);
+      return true;
+    }
+
+    enemyRelease() {
+      this.windup = 0;
+      this.release(this.foe, this.cups.hammer);
+      const blocked = this.damage(this.self, 14);
+      this.stats.shield += blocked;
+      this.settlePool(this.foe);
+      this.emit('blow', { blocked });
+      this.checkEnd('hammer');
+    }
+
+    step() {
+      if (this.over) return;
+      this.tick += 1;
+      if (this.tick >= this.self.shieldEnd) this.self.shield = 0;
+      const selfDraw = Math.min(2 * DT, this.self.blood);
+      const foeDraw = Math.min(2 * DT, this.foe.blood);
+      this.self.blood -= selfDraw;
+      this.foe.blood -= foeDraw;
+      this.fill(this.self, selfDraw);
+      this.fill(this.foe, foeDraw);
+      this.checkEnd('flow');
+
+      if (!this.over && this.windup !== 0 && this.tick >= this.windup) {
+        this.enemyRelease();
+      }
+      if (!this.over) this.maybeWarn();
+    }
+
+    advance(targetTick) {
+      while (this.tick < targetTick && !this.over) this.step();
+    }
+  }
+
+  const api = { Duel, HZ, full };
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else window.BloodlettingRules = api;
+})();
+
+
+

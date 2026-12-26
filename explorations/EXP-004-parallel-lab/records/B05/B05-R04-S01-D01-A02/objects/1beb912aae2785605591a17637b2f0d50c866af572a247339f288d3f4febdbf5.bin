@@ -1,0 +1,323 @@
+const vertexGL=`#version 300 es
+precision highp float;
+layout(location=0)in vec3 p;
+layout(location=1)in vec3 n;
+layout(location=2)in float material;
+layout(location=3)in vec2 uv;
+out vec3 N;
+out vec3 L;
+out vec3 W;
+out vec2 UV;
+flat out int id;
+uniform mat4 model;
+uniform vec2 eye;
+uniform vec4 motion;
+uniform float time;
+void main(){
+  vec3 v=p;
+  id=int(material+.5); UV=uv;
+  if(motion.x==1.){
+    // Ventricular squeeze. The arterial roots stay tethered.
+    float k=smoothstep(-24.,19.,p.y)*motion.y;
+    v.x=v.x*(1.-.105*k)+k*1.4;
+    v.z=v.z*(1.+.11*k);
+    v.y-=k*(p.y+25.)*.077;
+  }
+  if(motion.x==2.){
+    float r=p.x/123.;
+    float wave=.56*sin(r*12.+time*4.+p.z*.085)+.31*cos(r*26.-time*6.-p.z*.11);
+    float ripples=1.38*exp(-abs(abs(p.x)-49.)*.069)*sin(p.x*.43+time*18.);
+    float shock=motion.z*(3.15*sin(6.*r-time*12.)+1.75*sin(time*10.+3.7*r));
+    float t=clamp(1.-p.y,0.,1.);
+    v.y+=t*clamp(wave+ripples*motion.w+shock,-motion.y*.8,motion.y*.82)/max(motion.y,.01);
+  }
+  if(motion.x==3.){
+    if(motion.w<.5){
+      // The pulse is a travelling surface accent only. Flux is invariant.
+      float phase=fract(time*.97-uv.y*.39+motion.z*.21);
+      float bulge=.21*(1.-smoothstep(0.,.155,abs(phase-.48)));
+      v.xz*=1.+bulge+.075*sin(time*21.-uv.y*15.);
+    }
+    v.x+=sin(time*19.-uv.y*8.+motion.z)*.38*uv.y;
+    v.z+=sin(time*16.+uv.y*6.+motion.z)*.46*uv.y;
+    v.y+=motion.w*.34*sin(time*25.+p.x*.26)*uv.y;
+  }
+  if(motion.x==4.){
+    v.y+=max(0.,1.-p.y)*(.52*sin(p.x*.37+time*5.+p.z*.08)+.2*cos(p.x*.58-time*7.)+motion.y*p.x*.16)/max(motion.z,1.);
+  }
+  mat3 basis=mat3(model);
+  N=normalize(basis*(n/max(vec3(dot(basis[0],basis[0]),dot(basis[1],basis[1]),dot(basis[2],basis[2])),vec3(.0001))));
+  L=v;W=(model*vec4(v,1.)).xyz;
+  float q=W.z/1900.;
+  gl_Position=vec4((W.x-400.+(400.-eye.x)*q)/400., (225.-W.y-(225.-eye.y)*q)/225.,-W.z/165.,1.-q);
+}`;
+const paintGL=`#version 300 es
+precision highp float;
+precision highp int;
+in vec3 N;
+in vec3 L;
+in vec3 W;
+in vec2 UV;
+flat in int id;
+out vec4 outC;
+uniform sampler2D ink;
+uniform vec2 eye;
+uniform float time;
+uniform vec4 motion;
+uniform vec3 light;
+uniform float strength;
+uniform vec2 accent;
+float rand(vec2 p){
+  vec3 x=fract(vec3(p.xyx)*vec3(.1031,.11369,.13787));
+  x+=dot(x,x.yzx+19.19);
+  return fract((x.x+x.y)*x.z);
+}
+vec3 swatch(int mat,float k){
+  return texelFetch(ink,ivec2(clamp(int(floor(k)),0,4),mat),0).rgb;
+}
+float line(float x,float w){return 1.-step(w,abs(x));}
+void main(){
+  vec2 s=floor(gl_FragCoord.xy);
+  vec3 V=normalize(vec3(eye-W.xy,1900.-W.z));
+  vec3 n=normalize(N);
+  float f=dot(n,V);
+  vec3 a=f>0.?n:-n;
+  float edge=1.-abs(f);
+  vec3 lit=normalize(vec3(-.61,-.81,.49));
+  float key=dot(a,lit);
+  float rim=dot(a,normalize(vec3(.78,.15,.26)));
+  float spec=max(dot(a,normalize(lit+V)),0.);
+  vec3 R=reflect(-V,a);
+  float h=rand(s);
+  float u=s.x-.49*s.y+.01*L.x;
+  float v=s.x+.64*s.y;
+  float hatch=1.-step(.30,fract(u/3.21));
+  float back=1.-step(.225,fract(v/3.82));
+  float alpha=1.;
+  float tone=.36+max(0.,key)*2.95+max(rim,0.)*1.16+pow(edge,3.)*.77;
+  vec3 col;
+  // The windows in the chapel are reflected in the rounded bevels.
+  float refl=R.x+.185*R.y;
+  float streak=max(max(line(refl+.61,.05),line(refl-.71,.03)),.69*line(refl-.22,.047));
+  float slot=max(line(R.y+.74,.073),line(R.y-.82,.037));
+  if(id==16||id==17||id==18){
+    float face=abs(f);
+    float band=abs(L.x+L.y*.21-21.);
+    float fine=1.-step(.12,fract((L.x+.205*L.y)*.31));
+    float side=abs(a.x);
+    float quiet=step(.77,face);
+    float facet=max(streak,slot);
+    float bri=key+rim*.31+facet*.85+edge*.65;
+    tone=1.+bri*1.9+.5*hatch-.67*back-.47*h;
+    alpha=.08+edge*edge*.72+facet*.49;
+    if(id==16){
+      float pane=max(.53*line(band-110.,1.35),max(.3*line(band-114.,3.4),.23*line(band-149.,6.7)));
+      pane*=step(.45,h)*(.4+fine*.6);
+      float run=step(.68,abs(a.y))*.14;
+      float facetLine=step(.56,abs(a.x))*(.12+hatch*.4);
+      float scratch=step(.92,face)*step(.981,h);
+      alpha*=.55*(1.-quiet*.93);
+      alpha+=quiet*(pane*.4+scratch*.053)+run+facetLine*.13;
+      if(f<0.)alpha*=.35;
+      tone+=pane*2.;
+    } else if(id==17){
+      alpha=.27+alpha*.4+.13*hatch; tone+=.28;
+    } else {
+      alpha=.023+.49*edge+.29*facet;
+      if(f<0.)alpha*=.45;
+      tone+=.28;
+    }
+    if(alpha<.024)discard;
+    col=swatch(id,tone);
+    if(tone>3.2&&h>.47)col=mix(col,vec3(.99,.967,.85),.25);
+    alpha=min(alpha,.94);
+  }else if(id==19||id==20){
+    if(id==19 && f<0.)discard;
+    float top=1.-smoothstep(0.,9.,L.y*motion.y);
+    float sw=sin(L.x*.052+L.y*.15+time*1.2)+sin(L.x*.135+L.y*.27-time*1.9);
+    float pattern=.57*sw+.19*hatch+.15*back-.23*h;
+    tone=.84+top*1.19+.37*edge+pattern;
+    alpha=.65+.1*top;
+    if(abs(L.x)>117.)tone+=.75;
+    if(L.y*motion.y<1.4 && h>.23){tone=3.84;alpha=.87;}
+    if(id==20) {
+      tone=1.39+sw*.49+step(.78,h)*1.25+edge*.68;
+      alpha=.92;
+    }
+    col=swatch(id,tone);
+    vec2 q=W.xy-vec2(207.,195.5);
+    float dial=min(length(q*vec2(1.,.87)),length(vec2(abs(q.x)-49.,q.y-98.)));
+    dial=min(dial,length((W.xy-vec2(593.,220.))*vec2(1.,.55)));
+    alpha*=.18+.82*smoothstep(23.,38.,dial);
+  }else if(id==14){
+    float flow=fract(2.69*UV.y-time*2.3+motion.z);
+    tone=1.96+key*.97+edge*.94+step(.57,flow)*.8;
+    tone+=step(.72,flow)*step(.48,sin(W.x*.7-W.y*.13+time*3.3))*.84;
+    if(key>.36&&flow>.84)tone+=.99;
+    col=swatch(14,tone);
+  }else if(id==12||id==13) {
+    float tank=cos(L.x*.15+L.y*.067+time*2.8)*.28+sin(L.x*.62+L.y*.27-time*2.)*.28;
+    tone=1.53+edge*.39+max(0.,key)*.88+tank+.66*(1.-smoothstep(0.,13.,L.y*motion.z))+step(.8,h)*.27;
+    if(id==13)tone+=.58+step(.72,h)*.62;
+    col=swatch(id,tone);
+  }else if(id>=5&&id<=8) {
+    // Muscle fibres bend with the ventricle. Two differently pitched
+    // line families are engraved into the half tones.
+    float twist=L.y*.54+L.x*.92+.013*L.y*L.y+.02*L.z*L.x;
+    float fibre=1.-step(.37,fract(twist/3.1));
+    tone=1.15+key*1.76+max(0.,rim)*1.29+edge*.76;
+    if(fibre>.5)tone-=.84;
+    if(tone<1.9)tone-=back*.55;
+    if(spec>.91)tone+=.79;
+    if(spec>.953&&h>.24)tone+=1.;
+    if(id==8)tone+=.54;
+    if(id==6)tone+=.41;
+    col=swatch(id,tone);
+    if(spec>.987&&h>.28)col=vec3(1.,.80,.62);
+    if(motion.x==1.){
+      float beat=fract(time*.97-.007*(L.y+12.)+.86);
+      float traveling=1.-smoothstep(0.,.095,abs(beat-.22));
+      if(id==8||id==6)col+=vec3(.35,.073,.027)*traveling;
+      if(id==5&&hatch>.5&&a.x<-.13)col+=vec3(.12,.049,.028)*max(0.,key);
+      col*=.46+.54*smoothstep(.0,.81,motion.z)+.085*motion.y;
+    }
+  }else{
+    float d=rand(floor(s/vec2(17.,24.)));
+    float linework=mix(hatch,back,step(.46,d)*step(.72,abs(a.x)));
+    tone+=.46+linework*.58-(1.-linework)*.51;
+    if(tone<2.1)tone-=back*.48;
+    if(id<3||id==4||id==10||id==11){
+      tone-=.38;
+      tone+=max(streak*.83,slot*.68)+pow(spec,19.)*1.36;
+    }else tone+=pow(spec,12.)*.8;
+    if(id==3)tone+=.58;
+    if(id==9)tone+=.35+step(.85,spec)*.6;
+    if(id>=21||id==15)tone+=.68;
+    col=swatch(id,tone);
+    if((id==2||id==4)&&spec>.992)col=vec3(1.,.982,.884);
+  }
+  if(strength>0.) {
+    vec3 delta=light-W;
+    float impact=1.-smoothstep(4.,96.,length(delta));
+    float glow=impact*(.24+.76*max(0.,dot(a,normalize(delta))));
+    col+=glow*strength*vec3(.84,.115,.085);
+  }
+  if(accent.y>0.) {
+    vec3 sel=swatch(int(accent.x),2.+key+step(.7,h));
+    col=mix(col,sel,clamp(accent.y*(.1+edge*.77+max(key,0.)*.43),0.,1.));
+  }
+  outC=vec4(col,alpha);
+}`;
+const rectGL=`#version 300 es
+precision highp float;
+void main() {
+  vec2 q=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
+  gl_Position=vec4(q*2.-1.,0.,1.);
+}`;
+const contourGL=`#version 300 es
+precision highp float;
+precision highp sampler2D;
+uniform sampler2D paint;
+uniform sampler2D distanceMap;
+out vec4 outC;
+void main(){
+  ivec2 uv=ivec2(gl_FragCoord.xy);
+  vec4 c=texelFetch(paint,uv,0);
+  float z=texelFetch(distanceMap,uv,0).r;
+  float t=texelFetch(distanceMap,uv+ivec2(0,1),0).r;
+  float r=texelFetch(distanceMap,uv+ivec2(1,0),0).r;
+  float b=texelFetch(distanceMap,uv-ivec2(0,1),0).r;
+  float l=texelFetch(distanceMap,uv-ivec2(1,0),0).r;
+  float nearest=min(min(t,r),min(b,l));
+  gl_FragDepth=z;
+  if(z>.999 && nearest<.95)c=vec4(.022,.017,.037,1.);
+  else if(z-nearest>.028)c.rgb*=.39;
+  else if(max(t,l)-z>.041)c.rgb+=vec3(.126,.11,.08)*min(1.,c.r+c.g+.15);
+  outC=c;
+}`;
+function makeForge(canvas) {
+  const gl=canvas.getContext('webgl2',{alpha:true,depth:true,stencil:false,antialias:false,
+    premultipliedAlpha:true, powerPreference:'low-power',preserveDrawingBuffer:false});
+  if(!gl) {
+    document.getElementById('fallback').style.display='grid';
+    throw Error('WebGL 2 unavailable');
+  }
+  const shader=(type,src)=>{
+    const q=gl.createShader(type);
+    gl.shaderSource(q,src);gl.compileShader(q);
+    if(!gl.getShaderParameter(q,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(q));
+    return q;
+  };
+  function link(vs,fs,names){
+    const p=gl.createProgram();
+    gl.attachShader(p,shader(gl.VERTEX_SHADER,vs));gl.attachShader(p,shader(gl.FRAGMENT_SHADER,fs));
+    gl.linkProgram(p);
+    if(!gl.getProgramParameter(p,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p));
+    const u={program:p};
+    for(const n of names.split(' '))u[n]=gl.getUniformLocation(p,n);
+    return u;
+  }
+  const drawing=link(vertexGL,paintGL,'model eye motion time ink light strength accent');
+  const edging=link(rectGL,contourGL,'paint distanceMap');
+  function texture(unit,w,h,fmt,layout,type,data=null) {
+    const tex=gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,tex);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D,0,fmt,w,h,0,layout,type,data);
+    return tex;
+  }
+  const pigment=inks.flatMap(s=>s.split(' ').flatMap(k=>[parseInt(k.substring(0,2),16),parseInt(k.substring(2,4),16),parseInt(k.substring(4),16),255]));
+  texture(0,5,inks.length,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(pigment));
+  const fbo=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);
+  const paper=texture(1,800,450,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,paper,0);
+  const depth=texture(2,800,450,gl.DEPTH_COMPONENT24,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,depth,0);
+  gl.enable(gl.DEPTH_TEST);
+  gl.clearColor(0,0,0,0);
+  gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+  gl.useProgram(edging.program);gl.uniform1i(edging.paint,1);gl.uniform1i(edging.distanceMap,2);
+  gl.useProgram(drawing.program);gl.uniform1i(drawing.ink,0);
+  function bake(fn) {
+    const m=new Mesh();fn(m);
+    const vao=gl.createVertexArray();gl.bindVertexArray(vao);
+    const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(m.vert),gl.STATIC_DRAW);
+    for(const [i,size,offset] of [[0,3,0],[1,3,3],[2,1,6],[3,2,7]]){
+      gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,size,gl.FLOAT,false,36,offset*4);
+    }
+    const idx=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,idx);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(m.idx),gl.STATIC_DRAW);
+    return {vao,n:m.idx.length};
+  }
+  function begin(time,ex,ey) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.useProgram(drawing.program);
+    gl.disable(gl.BLEND);gl.depthMask(true);gl.depthFunc(gl.LESS);
+    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    gl.uniform1f(drawing.time,time);
+    gl.uniform2f(drawing.eye,ex,ey);
+    gl.uniform1f(drawing.strength,0);
+  }
+  function glaze() {
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.depthFunc(gl.ALWAYS);
+    gl.useProgram(edging.program);gl.bindVertexArray(null);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+    gl.useProgram(drawing.program);gl.enable(gl.BLEND);
+    gl.depthFunc(gl.LEQUAL);gl.depthMask(false);
+  }
+  function glow(x,y,z,k){
+    gl.uniform3f(drawing.light,x,y,z);gl.uniform1f(drawing.strength,k);
+  }
+  const idle=[0,0,0,0];
+  function draw(piece,m=I,animation=idle,accent=0,level=0) {
+    gl.bindVertexArray(piece.vao);
+    gl.uniformMatrix4fv(drawing.model,false,m);
+    gl.uniform4fv(drawing.motion,animation);
+    gl.uniform2f(drawing.accent,accent,level);
+    gl.drawElements(gl.TRIANGLES,piece.n,gl.UNSIGNED_INT,0);
+  }
+  return {bake,draw,glow,begin,glaze};
+}

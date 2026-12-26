@@ -1,0 +1,197 @@
+'use strict';
+// The device is drawn on a 640×360 pixel grid. Small Chinese text gets a
+// second pass at the output resolution so strokes survive desktop scaling.
+const W=640,H=360,S=3;
+const output=document.querySelector('#monitor'), screenCtx=output.getContext('2d',{alpha:false});
+function bitmap(w=W,h=H) {
+  const el=document.createElement('canvas');
+  el.width=w; el.height=h;
+  return el;
+}
+const panel=bitmap();
+const ctx=panel.getContext('2d',{alpha:false});
+ctx.imageSmoothingEnabled=screenCtx.imageSmoothingEnabled=false;
+const art={}, labels=[];
+const {sin,cos,PI,abs,max,min,floor,ceil,round,sqrt,pow}=Math;
+const tau=PI*2;
+const clamp=(v,lo=0,hi=1)=>min(hi,max(lo,v));
+const fract=v=>v-floor(v);
+const mix=(a,b,k)=>a+(b-a)*k;
+const hash=n=>fract(sin(n*12.9898+78.233)*43758.5453123);
+const U=Fluid.U;
+const mainX=[184,456], CELL=38, topY=113, baseY=303;
+const X=[184,146,222,456], lipY=[151,227,227,151], Y=[170,246,246,189];
+const steel='#94aaa0', ash='#657f76', faint='#2b433e', milk='#e9efd4', cold='#ccfff2';
+const blood='#fa303e', hot='#ff644d', sand='#edb160', plum='#d9a6ff';
+const accent=[cold,'#ff8065','#efb2ff',hot];
+
+const rect=(x,y,w,h,color)=>{
+  ctx.fillStyle=color;
+  ctx.fillRect(round(x),round(y),round(w),round(h));
+};
+const dot=(x,y,c,n=1)=>rect(x,y,n,n,c);
+function ln(x,y,u,v,c,w=1){
+  x=round(x); y=round(y); u=round(u); v=round(v);
+  if(x===u) {rect(x,min(y,v),w,abs(v-y)+1,c);return;}
+  if(y===v) {rect(min(x,u),y,abs(u-x)+1,w,c);return;}
+  const dx=u-x,dy=v-y,n=max(abs(dx),abs(dy));
+  ctx.fillStyle=c;
+  for(let i=0;i<=n;i++)ctx.fillRect(x+round(dx*i/n),y+round(dy*i/n),w,w);
+}
+function track(points,c,w=1) {
+  for(let i=1;i<points.length;i++)ln(...points[i-1],...points[i],c,w);
+}
+function poly(points,color) {
+  const y0=round(min(...points.map(p=>p[1]))), y1=round(max(...points.map(p=>p[1])));
+  for(let y=y0;y<y1;y++) {
+    let xs=[];
+    for(let i=0;i<points.length;i++){
+      let [x1,a]=points[i], [x2,b]=points[(i+1)%points.length];
+      if((a>y)!==(b>y))xs.push(round(x1+(y-a)*(x2-x1)/(b-a)));
+    }
+    xs.sort((a,b)=>a-b);
+    for(let i=0;i<xs.length-1;i+=2)rect(xs[i],y,xs[i+1]-xs[i]+1,1,color);
+  }
+}
+function loop(x,y,r,c,f=1,from=-.25,w=1,step=1,flat=1){
+  let n=ceil(tau*r);
+  ctx.fillStyle=c;
+  for(let i=0;i<n*f;i+=step){
+    const p=tau*(from+i/n);
+    ctx.fillRect(round(x+cos(p)*r),round(y+sin(p)*r*flat),w,w);
+  }
+}
+function corners(x,y,w,h,l,c,n=1) {
+  for(const i of [0,1]) for(const j of [0,1]){
+    const xx=x+w*i, yy=y+h*j;
+    rect(xx-i*(l-1),yy,l,n,c);
+    rect(xx,yy-j*(l-1),n,l,c);
+  }
+}
+function plus(x,y,c,d=2){
+  rect(x-d,y,d*2+1,1,c);
+  rect(x,y-d,1,d*2+1,c);
+}
+function diagonal(x,y,w,h,col,spacing=4,weight=1){
+  for(let i=0;i<h;i++) for(let j=(h-i)%spacing;j<w;j+=spacing)rect(x+j,y+i,weight,1,col);
+}
+function alpha(a,draw) {
+  const was=ctx.globalAlpha;
+  ctx.globalAlpha=was*clamp(a);
+  draw();
+  ctx.globalAlpha=was;
+}
+
+const blooms=new Map();
+function bloom(x,y,rx,ry,color,strength=1){
+  if(strength<=0)return;
+  let glow=blooms.get(color);
+  if(!glow) {
+    glow=bitmap(96,96);
+    const q=glow.getContext('2d'),g=q.createRadialGradient(48,48,0,48,48,48);
+    g.addColorStop(0,color);
+    g.addColorStop(.3,color+'a4');
+    g.addColorStop(.67,color+'38');
+    g.addColorStop(1,color+'00');
+    q.fillStyle=g;
+    q.fillRect(0,0,96,96);
+    blooms.set(color,glow);
+  }
+  const prev=ctx.globalAlpha,op=ctx.globalCompositeOperation;
+  ctx.globalCompositeOperation='lighter';
+  ctx.globalAlpha=prev*clamp(strength);
+  ctx.drawImage(glow,round(x-rx),round(y-ry),round(rx*2),round(ry*2));
+  ctx.globalCompositeOperation=op;
+  ctx.globalAlpha=prev;
+}
+function stamp(pic,x,y) { ctx.drawImage(art[pic],round(x),round(y)); }
+function cellSprite(pic,id,x,y){ctx.drawImage(art[pic],id*48,0,48,84,round(x)-24,round(y),48,84);}
+function cn(str,x,y,size,col=milk,align='left',weight=700,font='DengXian',halo=true) {
+  labels.push({str,x,y,size,col,align,weight,font,halo});
+}
+function print(){
+  screenCtx.drawImage(panel,0,0,W*S,H*S);
+  for(const {str,x,y,size,col,align,weight,font,halo} of labels) {
+    screenCtx.font=weight+' '+round(size*S)+'px "'+font+'","Microsoft YaHei UI",sans-serif';
+    screenCtx.textAlign=align;
+    screenCtx.textBaseline='middle';
+    const a=round(x*S), b=round(y*S);
+    if(halo) {
+      screenCtx.fillStyle='#020908cc';
+      screenCtx.fillText(str,a,b+3);
+    }
+    screenCtx.fillStyle=col;
+    screenCtx.fillText(str,a,b);
+  }
+  labels.length=0;
+}
+// Optical-size specific plate lettering. Each row is a binary mask.
+const small={
+ '0':[7,5,5,5,7],'1':[2,6,2,2,7],'2':[7,1,7,4,7],'3':[7,1,7,1,7],
+ '4':[5,5,7,1,1],'5':[7,4,7,1,7],'6':[7,4,7,5,7],'7':[7,1,2,2,2],
+ '8':[7,5,7,5,7],'9':[7,5,7,1,7],'.':[0,0,0,0,1],':':[0,1,0,1,0],
+ '/':[1,1,2,4,4],'-':[0,0,7,0,0],'+':[0,2,7,2,0],' ':[0,0,0,0,0],
+ 'A':[2,5,7,5,5],'B':[6,5,6,5,6],'C':[7,4,4,4,7],'D':[6,5,5,5,6],
+ 'E':[7,4,6,4,7],'F':[7,4,6,4,4],'G':[7,4,5,5,7],'H':[5,5,7,5,5],
+ 'I':[7,2,2,2,7],'J':[1,1,1,5,7],'K':[5,5,6,5,5],'L':[4,4,4,4,7],
+ 'M':[5,7,7,5,5],'N':[5,7,7,7,5],'O':[7,5,5,5,7],'P':[7,5,7,4,4],
+ 'Q':[7,5,5,7,1],'R':[6,5,6,5,5],'S':[7,4,7,1,7],'T':[7,2,2,2,2],
+ 'U':[5,5,5,5,7],'V':[5,5,5,5,2],'W':[5,5,7,7,5],'X':[5,5,2,5,5],
+ 'Y':[5,5,7,2,2],'Z':[7,1,2,4,7],'%':[5,1,2,4,5],'!':[2,2,2,0,2],'s':[0,7,4,3,7],
+};
+const medium={
+ '0':[14,17,19,21,25,17,14],'1':[4,12,4,4,4,4,14],'2':[14,17,1,6,8,16,31],
+ '3':[30,1,1,14,1,1,30],'4':[2,6,10,18,31,2,2],'5':[31,16,16,30,1,1,30],
+ '6':[14,16,16,30,17,17,14],'7':[31,1,2,4,8,8,8],'8':[14,17,17,14,17,17,14],
+ '9':[14,17,17,15,1,1,14],'.':[0,0,0,0,0,0,1],':':[0,1,0,0,0,1,0],
+ '/':[1,1,2,4,8,16,16],'-':[0,0,0,31,0,0,0],'+':[0,4,4,31,4,4,0],
+ 'L':[16,16,16,16,16,16,31],'S':[15,16,16,14,1,1,30],'s':[0,0,15,16,14,1,30],
+ '%':[25,25,2,4,8,19,19],' ':[0,0,0,0,0,0,0],'!':[4,4,4,4,4,0,4]
+};
+const large={
+ '0':[60,126,231,195,195,195,195,195,195,195,231,126,60],
+ '1':[12,28,60,124,12,12,12,12,12,12,12,63,63],
+ '2':[126,255,195,195,3,7,30,60,112,224,192,255,255],
+ '3':[254,255,3,3,7,62,62,7,3,3,3,255,254],
+ '4':[6,14,30,62,118,230,198,198,255,255,6,6,6],
+ '5':[255,255,192,192,192,254,255,7,3,3,7,254,252],
+ '6':[62,126,224,192,192,252,254,199,195,195,231,126,60],
+ '7':[255,255,3,7,6,14,12,28,24,56,48,48,48],
+ '8':[60,126,231,195,231,126,126,231,195,195,231,126,60],
+ '9':[60,126,231,195,195,227,127,63,3,3,7,126,124],
+ '.':[0,0,0,0,0,0,0,0,0,0,0,3,3],':':[0,0,0,3,3,0,0,0,0,3,3,0,0],
+ '-':[0,0,0,0,0,0,255,255,0,0,0,0,0],'+':[0,0,0,24,24,24,255,255,24,24,24,0,0]
+};
+const glyphs=new Map();
+function ink(str,x,y,c=milk,face=small,scale=1,align=0,spacing=1) {
+  const size=face===small?3:face===medium?5:8;
+  str=String(str);
+  let result=0;
+  const chars=[];
+  for(const char of str){
+    const key=char+size+c;
+    let img=glyphs.get(key);
+    if(!img) {
+      const rows=face[char]||face['0'];
+      const w=char==='.'||char===':'?size===8?2:1:size;
+      img=bitmap(w,rows.length);
+      const q=img.getContext('2d');
+      q.fillStyle=c;
+      rows.forEach((v,j)=>{
+        for(let i=0;i<w;i++)if(v&(1<<(w-i-1)))q.fillRect(i,j,1,1);
+      });
+      glyphs.set(key,img);
+    }
+    chars.push(img);
+    result+=img.width*scale+spacing;
+  }
+  x=round(x-(result-spacing)*align);
+  for(const img of chars){
+    ctx.drawImage(img,x,round(y),img.width*scale,img.height*scale);
+    x+=img.width*scale+spacing;
+  }
+  return x;
+}
+const tiny=(str,x,y,c=steel,align=0)=>ink(str,x,y,c,small,1,align);
+const mono=(str,x,y,c=milk,align=0)=>ink(str,x,y,c,medium,1,align);
+

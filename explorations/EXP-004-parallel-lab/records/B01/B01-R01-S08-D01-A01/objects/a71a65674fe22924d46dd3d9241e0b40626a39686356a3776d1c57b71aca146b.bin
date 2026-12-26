@@ -1,0 +1,306 @@
+#pragma once
+// Vigil. Small orthographic software renderer.
+// Positive z faces the spectator. The camera looks down by atan(SLOPE).
+// Shader palettes are deliberately short. No antialiasing or texture imports.
+using C=uint32_t;
+constexpr int W=512, H=288, N=W*H, ZOOM=3, DW=W*ZOOM, DH=H*ZOOM;
+constexpr float PI=3.14159265359f, TAU=PI*2, SLOPE=.157f;
+template<class T> inline T smaller(T a,T b){return a<b?a:b;}
+template<class T> inline T bigger(T a,T b){return a>b?a:b;}
+template<class T> inline T clamp(T x,T a,T b){return bigger(a,smaller(b,x));}
+inline float absf(float a){return a<0?-a:a;}
+inline float sat(float a){return clamp(a,0.f,1.f);}
+inline float sq(float x){return x*x;}
+inline int ir(float x){return int(x+1000.5f)-1000;}
+inline float mix(float a,float b,float v){return a+(b-a)*v;}
+inline float frac(float x){return x-floorf(x);}
+inline float phase(float v){return .5f+.5f*sinf(v);}
+inline float smooth(float v){v=sat(v);return v*v*(3-2*v);}
+inline unsigned scramble(unsigned h){h^=h>>15;h*=0xd168aaadu;h^=h>>13;h*=0xaf723597u;return h^(h>>16);}
+inline int rnd(int x,int y=0){return int(scramble(unsigned(x)*33141u+unsigned(y)*4243u)&0x7fffffff);}
+inline float noise(int x,int y=0){return (rnd(x,y)&0xffff)/65536.f;}
+inline C rgb(int r,int g,int b){return (r<<16)|(g<<8)|b;}
+inline C tint(C a,C b,int f){
+    constexpr C rb=0xff00ff,g=0x00ff00;
+    C k=clamp(f,0,256);
+    return ((((a&rb)*(256-k)+(b&rb)*k)>>8)&rb) | ((((a&g)*(256-k)+(b&g)*k)>>8)&g);
+}
+inline C plus(C a,C b){
+    C s=(a&0xfefefe)+(b&0xfefefe);
+    C carry=s&0x1010100;
+    return ((s&0xfefefe)|(carry-(carry>>7))|(a&0x010101))&0xffffff;
+}
+inline C times(C a,int weight){return tint(0,a,weight);}
+struct V {
+    float x,y,z;
+    V operator+(V b)const{return {x+b.x,y+b.y,z+b.z};}
+    V operator-(V b)const{return {x-b.x,y-b.y,z-b.z};}
+    V operator*(float k)const{return {x*k,y*k,z*k};}
+    V operator/(float k)const{return *this*(1/k);}
+};
+inline float dot(V a,V b){return a.x*b.x+a.y*b.y+a.z*b.z;}
+inline V cross(V a,V b){return {a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};}
+inline V unit(V a){return a*(1.f/sqrtf(dot(a,a)+1e-12f));}
+inline V mix(V a,V b,float s){return a+(b-a)*s;}
+inline V scr(float x,float y,float z){return {x,y-SLOPE*z,z};}
+inline float projectY(V a){return a.y+SLOPE*a.z;}
+inline V bez(V a,V b,V c,float t){return mix(mix(a,b,t),mix(b,c,t),t);}
+inline V cubic(V a,V b,V c,V d,float t){return mix(bez(a,b,c,t),bez(b,c,d,t),t);}
+C pix[N],back[N],refr[N];
+float zbuf[N];
+inline int indexOf(int x,int y){return y*W+x;}
+inline bool inside(int x,int y){return unsigned(x)<W&&unsigned(y)<H;}
+inline C read(int x,int y){return pix[indexOf(clamp(x,0,W-1),clamp(y,0,H-1))];}
+inline void put(int x,int y,C c){if(inside(x,y))pix[indexOf(x,y)]=c;}
+inline void fade(int x,int y,C c,int a){if(inside(x,y)){auto& p=pix[indexOf(x,y)];p=tint(p,c,a);}}
+inline void add(int x,int y,C c){if(inside(x,y)){auto& p=pix[indexOf(x,y)];p=plus(p,c);}}
+inline void depth(){for(auto& p:zbuf)p=-1e6f;}
+inline void capture(){memcpy(refr,pix,sizeof(pix));}
+void box(int x,int y,int w,int h,C c,int a=256){
+    for(int j=bigger(0,y);j<smaller(y+h,H);++j)
+        for(int i=bigger(x,0);i<smaller(x+w,W);++i)fade(i,j,c,a);
+}
+void stroke(int x,int y,int u,int v,C c,int alpha=256){
+    int dx=abs(u-x), sx=x<u?1:-1,dy=-abs(v-y),sy=y<v?1:-1,e=dx+dy;
+    for(;;){fade(x,y,c,alpha);if(x==u&&y==v)break;
+        int f=e*2;if(f>=dy){e+=dy;x+=sx;}if(f<=dx){e+=dx;y+=sy;}}
+}
+void oval(int x,int y,int w,int h,C c,int a=256){
+    for(int j=-h;j<=h;j++){int d=ir(w*sqrtf(1.f-sq(j/(h+.22f))));box(x-d,y+j,2*d+1,1,c,a);}
+}
+void arc(float x,float y,float w,float h,C c,float begin=0,float span=TAU,int a=256){
+    int n=bigger(3,ir(absf(span)*bigger(w,h)*1.05f));
+    int xx=ir(x+w*cosf(begin)),yy=ir(y+h*sinf(begin));
+    for(int i=1;i<=n;++i){
+        float p=begin+span*i/n;int u=ir(x+w*cosf(p)),v=ir(y+h*sinf(p));
+        stroke(xx,yy,u,v,c,a);xx=u;yy=v;
+    }
+}
+void polyline(const V* path,int n,C col,int a=256){
+    for(int i=1;i<n;++i)stroke(ir(path[i-1].x),ir(path[i-1].y),ir(path[i].x),ir(path[i].y),col,a);
+}
+void flare(int x,int y,C c,int l=2){
+    for(int i=-l;i<=l;++i){int a=256-abs(i)*176/l;add(x,y+i,times(c,a));if(abs(i)<l)add(x+i,y,times(c,a));}
+    put(x,y,0xfff7dd);
+}
+void glow(float x,float y,float w,float h,C c,float v=1.f){
+    int y0=clamp(ir(y-h),0,H),y1=clamp(ir(y+h)+1,0,H), x0=clamp(ir(x-w),0,W),x1=clamp(ir(x+w)+1,0,W);
+    float iw=1.f/(w*w),ih=1.f/(h*h);
+    for(int j=y0;j<y1;++j){
+        float f=1-sq(j-y)*ih;
+        for(int i=x0;i<x1;++i){
+            float b=f-sq(i-x)*iw;if(b<=0)continue;
+            int a=int(256.f*v*b*b*b); if(a>1)add(i,j,times(c,a));
+        }
+    }
+}
+void diamond(int x,int y,int d,C c,bool hollow=false){
+    for(int i=-d;i<=d;i++){int r=d-abs(i);
+        if(hollow){put(x-r,y+i,c);put(x+r,y+i,c);}else box(x-r,y+i,2*r+1,1,c);}
+}
+enum Mat {BRONZE,GOLD,BRASS,STEEL,IVORY,IRON,MEAT,ARTERY,VEIN,CLOT,BLOOD,GARNET,VIOLET,WAX,OBSIDIAN,TEAL,GLASS,AMETHYST,REDGLASS,WATER,POOL,WOOD,STONE,SLATE,BLEACHED,EMBER,SILK,COBALT};
+constexpr C ramp[][8]={
+{0x160f20,0x342032,0x56303a,0x804239,0xb5623a,0xe29950,0xffcf80,0xffebb1},
+{0x221327,0x51283a,0x7d4133,0xa76538,0xd99441,0xfabb5f,0xffe590,0xfff4c7},
+{0x191327,0x3d263a,0x734142,0x915338,0xba8040,0xeba85d,0xffcf81,0xffebbc},
+{0x1b1730,0x362a4c,0x4f426c,0x655d8b,0x9388b0,0xc6b6d5,0xe1e0ff,0xfffaea},
+{0x24172c,0x472737,0x764752,0x946a67,0xc19478,0xe8c591,0xffe6b4,0xfffaef},
+{0x0f0e20,0x221728,0x34273b,0x493349,0x624459,0x775f6f,0xbc8a87,0xeec08e},
+{0x240e23,0x440c28,0x730e2a,0xa61a2d,0xd92530,0xfb4836,0xff7b52,0xffbd84},
+{0x341127,0x691335,0x9c192d,0xc82236,0xea3438,0xff5b40,0xff9c65,0xffd298},
+{0x190d24,0x2b102a,0x4a1234,0x6a1e41,0x8e284c,0xb2485b,0xe77870,0xffb29a},
+{0x1c0e24,0x360e24,0x520e29,0x790d29,0x9a132e,0xcd2630,0xf44539,0xff7a4e},
+{0x360828,0x6e0827,0x94092a,0xbe0f2f,0xe71433,0xff3541,0xff614e,0xffc38a},
+{0x1a0b24,0x440d2d,0x80152c,0xb3162d,0xe02131,0xfb4936,0xff9760,0xffdf93},
+{0x161127,0x28143f,0x422156,0x5b357d,0x8d54be,0xb677ec,0xe4b4ff,0xffebff},
+{0x2a182a,0x502539,0x7f4649,0xad6a4d,0xdb9759,0xffc269,0xffe69a,0xfff4cf},
+{0x0b0b18,0x130e20,0x1c152d,0x2c1e3c,0x422e51,0x604565,0x956b85,0xdba791},
+{0x11162c,0x1e2b40,0x224053,0x30586c,0x4d8580,0x81b9a8,0xc5ead0,0xf8ffec},
+{0x1f193b,0x2c254b,0x443a64,0x635985,0x837faf,0xb0a6d1,0xd9d9ff,0xfdf4ff},
+{0x231335,0x361c56,0x512876,0x7339a3,0x8b5ccd,0xba86ed,0xe3b5ff,0xffedff},
+{0x340b23,0x61102a,0x8e122e,0xb12634,0xdd403e,0xf65e46,0xffae69,0xffe69a},
+{0x210f28,0x46132e,0x661132,0x8d0f32,0xb41338,0xe12b44,0xff735c,0xffbe84},
+{0x150f24,0x2a1027,0x45132f,0x631830,0x84203c,0xac2541,0xd6434b,0xfb7160},
+{0x120e1d,0x2c1724,0x49202c,0x642d2e,0x8d4134,0xb5653c,0xd48c54,0xfaba68},
+{0x0b0c19,0x120f21,0x1b162b,0x231e37,0x312642,0x41304c,0x674356,0x9f6360},
+{0x0b0c17,0x151222,0x20192c,0x2e2134,0x3c2c42,0x583c4f,0x80525a,0xc9896a},
+{0x1b2239,0x34415b,0x485674,0x6989a2,0x97c7ce,0xc4efdf,0xe7fff8,0xfffff7},
+{0x400e25,0x86112a,0xbd1c29,0xe83920,0xfa6928,0xffad3a,0xffdc6c,0xfff9b5},
+{0x240e26,0x40162f,0x632039,0x87283b,0xb43641,0xd53d4c,0xe45950,0xf48b62},
+{0x101426,0x25213a,0x42345c,0x614b82,0x805faf,0xab85d3,0xdeb1fb,0xffe2ff}};
+struct Vertex{V p,n;};
+struct Light{V p;float power,invr;};
+Light lamps[8];int numLamps=0;
+void light(V p,float radius,float strength){if(numLamps<8)lamps[numLamps++]={p,strength,1.f/(radius*radius)};}
+int triCount=0,shadeCount=0;
+float lift=0;bool ash=false;
+C shade(V p,V n,Mat m,int x,int y){
+    ++shadeCount;
+    n=unit(n);
+    float key=dot(n,{-.515f,-.748f,.42f});
+    float rim=dot(n,{.9f,-.4f,-.18f});
+    float eye=dot(n,{0,-.154f,.988f});
+    float hl=dot(n,{-.286f,-.512f,.809f});
+    float right=dot(n,{.83f,-.27f,.485f});
+    float fire=0,shine=0;
+    for(int i=0;i<numLamps;++i){
+        const auto& l=lamps[i]; V d=l.p-p;float len=dot(d,d), distance=1-len*l.invr;
+        if(distance>0){
+            float k=sq(distance)*l.power;
+            d=d*(1/sqrtf(len+.0001f));
+            fire+=k*(.22f+.78f*bigger(0.f,dot(n,d)));
+            float reflected=dot(d,n*(2*eye)-V{0,-.154f,.988f});
+            shine+=k*sat((reflected-.865f)*8);
+        }
+    }
+    float edge=sat(1.f-absf(eye));
+    float a=.295f+.412f*key+.265f*bigger(0.f,rim)+.19f*edge+lift;
+    a+=.38f*fire+.35f*shine;
+    if(m==GLASS||m==REDGLASS||m==AMETHYST){
+        float face=edge*edge;
+        float streak=sat((absf(n.x)-.66f)*8.f)*sat((.9f-absf(n.x))*12.f);
+        float caustic=sat((hl-.932f)*19.f)+sat((right-.965f)*29.f);
+        float bright=face*.71f+.31f*streak+.49f*caustic+.48f*shine;
+        const int u=clamp(x+ir(4*n.x),0,W-1),v=clamp(y+ir(3*n.y),0,H-1);
+        C base=refr[v*W+u];
+        int rank=clamp(int(6*a+4*bright),0,7);
+        C edgeColor=ramp[m][rank];
+        if(fire>.33f&&m!=REDGLASS)edgeColor=tint(edgeColor,ramp[IVORY][rank],int(220*fire));
+        C out=tint(base,edgeColor,int(24+155*edge+50*absf(n.y)));
+        if(bright>.12f)out=plus(out,times(edgeColor,ir(117*bright)));
+        return out;
+    }
+    if(m==POOL||m==WATER||m==BLOOD){
+        float f=hl>.965f?.32f:(hl>.89f?.14f:0.f);
+        a+=f+(m==BLOOD?.125f:.012f)+.12f*edge;
+        if(m!=BLOOD)a+=.046f*sat(-n.y);
+    }else if(m==MEAT||m==ARTERY||m==VEIN||m==CLOT){
+        a+=hl>.964f?.285f:hl>.92f?.145f:0.f;
+        a+=right>.94f?.17f:0.f;
+        a+=.049f+.045f*edge;
+    }else if(m==WAX||m==IVORY){a+=.05f;}
+    else if(m==WOOD||m==STONE||m==SLATE||m==SILK){
+        a+=((rnd(x/5,y)&3)-1.5f)*.028f;
+    }else{
+        a+=hl>.947f?.41f:hl>.84f?.105f:0.f;
+        a+=right>.949f?.36f:0.f;
+        a+=.225f*edge;
+    }
+    int idx=clamp(int(7.5f*a),0,7);
+    C out=ramp[m][idx];
+    if(m==POOL)out=tint(refr[y*W+x],out,187);
+    if(ash)out=ramp[IRON][clamp(idx-1,0,7)];
+    return out;
+}
+void tri(Vertex a,Vertex b,Vertex c,Mat mat){
+    ++triCount;
+    float ay=projectY(a.p),by=projectY(b.p),cy=projectY(c.p);
+    float ax=a.p.x,bx=b.p.x,cx=c.p.x;
+    int x0=bigger(0,ir(smaller(ax,smaller(bx,cx)))),x1=smaller(W-1,ir(bigger(ax,bigger(bx,cx))));
+    int y0=bigger(0,ir(smaller(ay,smaller(by,cy)))),y1=smaller(H-1,ir(bigger(ay,bigger(by,cy))));
+    float dx=bx-ax, ex=cx-ax,dy=by-ay,ey=cy-ay;
+    float det=dx*ey-dy*ex;
+    if(absf(det)<1e-5f)return;
+    float r=1.f/det;dx*=r;ex*=r;dy*=r;ey*=r;
+    V dn=b.n-a.n,en=c.n-a.n;
+    float dz=b.p.z-a.p.z,ez=c.p.z-a.p.z;
+    for(int y=y0;y<=y1;++y){
+        for(int x=x0;x<=x1;++x){
+            float f=(x-ax)*ey-(y-ay)*ex,g=(y-ay)*dx-(x-ax)*dy;
+            if(f<-.0004f||g<-.0004f||f+g>1.0004f)continue;
+            int at=indexOf(x,y);float z=a.p.z+f*dz+g*ez;
+            if(z<=zbuf[at])continue;
+            V n=a.n+dn*f+en*g;
+            pix[at]=shade(scr((float)x,(float)y,z),n,mat,x,y);
+            zbuf[at]=z;
+        }
+    }
+}
+void quad(Vertex a,Vertex b,Vertex c,Vertex d,Mat m){tri(a,b,c,m);tri(a,c,d,m);}
+void plane(V a,V b,V c,V d,V n,Mat m){quad({a,n},{b,n},{c,n},{d,n},m);}
+void cuboid(V p,V size,Mat m){
+    V t=size*.5f,a{t.x,0,0},b{0,t.y,0},c{0,0,t.z};
+    plane(p-a-b+c,p+a-b+c,p+a+b+c,p-a+b+c,{0,0,1},m);
+    plane(p-a-b-c,p+a-b-c,p+a-b+c,p-a-b+c,{0,-1,0},m);
+}
+void lathe(V p,float r0,float r1,float h,Mat m,int steps=20,float deep=1,float offset=0){
+    Vertex a{},b{};
+    for(int i=0;i<=steps;++i){
+        float ang=TAU*i/steps+offset;
+        float s=sinf(ang),c=cosf(ang);
+        V d{c,0,s*deep},n=unit({h*c,r0-r1,h*s/deep});
+        Vertex t{p+d*r0,n},u{p+d*r1+V{0,h,0},n};
+        if(i)quad(a,t,u,b,m);
+        a=t;b=u;
+    }
+}
+void disk(V p,float r,float deep,Mat m,int steps=20){
+    V n{0,-1,0};
+    V a=p+V{r,0,0};
+    for(int i=1;i<=steps;++i){
+        float ang=TAU*i/steps;V b=p+V{r*cosf(ang),0,r*deep*sinf(ang)};
+        tri({p,n},{a,n},{b,n},m);a=b;
+    }
+}
+void band(V p,float r,float h,Mat m,int steps=20,float deep=1){
+    disk(p,r,deep,m,steps); lathe(p,r,r,h,m,steps,deep);
+}
+// Ellipsoid with tangent-correct normals from the inverse radius.
+void egg(V p,V radii,Mat m,float angle=0,int n=16,int slices=10){
+    Vertex lo[41],hi[41];
+    float ca=cosf(angle),sa=sinf(angle);
+    auto turn=[&](V q)->V{return {ca*q.x-sa*q.y,sa*q.x+ca*q.y,q.z};};
+    for(int j=0;j<=slices;j++){
+        float b=PI*(float(j)/slices-.5f),v=sinf(b),r=cosf(b);
+        for(int i=0;i<=n;++i){
+            float a=TAU*i/n,u=r*cosf(a),w=r*sinf(a);
+            V q=turn({radii.x*u,radii.y*v,radii.z*w});
+            V normal=turn(unit({u/radii.x,v/radii.y,w/radii.z}));
+            hi[i]={p+q,normal};
+            if(j&&i)quad(lo[i-1],lo[i],hi[i],hi[i-1],m);
+        }
+        memcpy(lo,hi,(n+1)*sizeof(Vertex));
+    }
+}
+// Parallel transported frames ensure twisting arteries, chains and liquid jets
+// stay continuous under animation, even where the tangent turns through z.
+template<class Curve,class Width> void sweep(Curve path,Width width,int count,Mat m,int n=7){
+    Vertex first[24],second[24];
+    V axis{0,0,1};
+    V prev=path(0.f),here=prev;
+    for(int j=0;j<=count;++j){
+        float f=j/float(count);
+        V next=path(smaller(1.f,(j+1.f)/count));
+        V t=unit(next-prev);
+        if(absf(dot(t,axis))>.97f)axis={1,0,0};
+        V b=unit(cross(t,axis));
+        axis=unit(cross(b,t));
+        float r=width(f);
+        for(int i=0;i<n;++i){
+            float a=TAU*i/n;
+            V norm=axis*cosf(a)+b*sinf(a);
+            second[i]={here+norm*r,norm};
+        }
+        if(j)for(int i=0;i<n;++i){int k=(i+1)%n;quad(first[i],first[k],second[k],second[i],m);}
+        memcpy(first,second,n*sizeof(Vertex));prev=here;here=next;
+    }
+}
+void cord(V a,V b,V c,V d,float start,float end,Mat m,int steps=10,int n=7){
+    sweep([&](float u){return cubic(a,b,c,d,u);},[&](float f){return mix(start,end,f);},steps,m,n);
+}
+void rod(V a,V b,float r,Mat m,int n=8){
+    sweep([&](float u){return mix(a,b,u);},[&](float){return r;},1,m,n);
+}
+void hoop(V p,V a,V b,float tube,Mat m,int steps=36,int n=6){
+    sweep([&](float u){return p+a*cosf(u*TAU)+b*sinf(u*TAU);},[&](float){return tube;},steps,m,n);
+}
+void ring(V p,float radius,float tube,Mat m,float deep=.7f,int steps=28){
+    hoop(p,{radius,0,0},{0,0,radius*deep},tube,m,steps);
+}
+void jewel(V p,float w,float h,Mat m){
+    V a=p+V{0,-h,0},b=p+V{w,0,0},c=p+V{0,h,0},d=p+V{-w,0,0},e=p+V{-.26f*w,-.25f*h,.83f*w};
+    auto facet=[&](V u,V v,V normal){tri({u,normal},{v,normal},{e,normal},m);};
+    facet(a,b,{.54f,-.51f,.64f});facet(b,c,{.54f,.42f,.72f});
+    facet(c,d,{-.45f,.36f,.81f});facet(d,a,{-.36f,-.47f,.81f});
+}
+

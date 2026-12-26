@@ -1,0 +1,337 @@
+'use strict';
+
+const byId = id => document.getElementById(id);
+const toLiters = value => value.toFixed(1);
+const remaining = value => (Math.ceil(value * 10 - 1e-6) / 10).toFixed(1);
+
+function showText(element, value) {
+  if (element.textContent !== value) element.textContent = value;
+}
+
+class GlassSound {
+  enable() {
+    if (!window.AudioContext) return;
+    this.context ??= new AudioContext();
+    if (this.context.state === 'suspended') this.context.resume().catch(() => {});
+  }
+
+  tone(frequency, end, duration, level, shape = 'sine', delay = 0) {
+    if (this.context?.state !== 'running') return;
+    const now = this.context.currentTime + delay;
+    const osc = this.context.createOscillator();
+    const envelope = this.context.createGain();
+    osc.type = shape;
+    osc.frequency.setValueAtTime(frequency, now);
+    osc.frequency.exponentialRampToValueAtTime(end, now + duration);
+    envelope.gain.setValueAtTime(0.0001, now);
+    envelope.gain.exponentialRampToValueAtTime(level, now + 0.014);
+    envelope.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    osc.connect(envelope).connect(this.context.destination);
+    osc.start(now);
+    osc.stop(now + duration + 0.03);
+  }
+
+  play(event) {
+    if (event.type === 'warning') {
+      this.tone(314, 292, 0.28, 0.042, 'triangle');
+      this.tone(525, 519, 0.33, 0.021, 'sine', 0.16);
+      this.tone(102, 84, 0.5, 0.035);
+    }
+    if (event.type === 'wardBegins') {
+      this.tone(548, 522, 0.33, 0.045);
+      this.tone(816, 808, 0.42, 0.022, 'sine', 0.047);
+    }
+    if (event.type === 'quake') {
+      this.tone(200, 108, 0.38, 0.055, 'triangle');
+      this.tone(519, 362, 0.29, 0.025, 'sine', 0.04);
+    }
+    if (event.type === 'strike' && event.from === 'hammer') {
+      this.tone(97, 44, 0.36, 0.13);
+      this.tone(event.blocked ? 477 : 185, 110, 0.18, 0.05, 'triangle', 0.09);
+    }
+    if (event.type === 'strike' && event.from === 'blade') {
+      this.tone(560, 186, 0.21, 0.055, 'triangle', 0.03);
+    }
+    if (event.type === 'tap') this.tone(180, 150, 0.065, 0.025);
+  }
+}
+
+class Table {
+  constructor() {
+    this.game = new Duel();
+    this.stage = new Stage(byId('paint'));
+    this.audio = new GlassSound();
+    this.effects = [];
+    this.hits = new Map();
+    this.hovered = '';
+    this.inspecting = false;
+    this.endTime = 0;
+    this.origin = 0;
+    this.frame = this.frame.bind(this);
+    this.createTargets();
+    this.bindEvents();
+    this.layout();
+    this.frameId = requestAnimationFrame(this.frame);
+  }
+
+  layout() {
+    const scale = Math.min(innerWidth / 1440, innerHeight / 810);
+    byId('table').style.setProperty('--scale', scale);
+  }
+
+  createTargets() {
+    for (const item of Object.values(VESSELS)) {
+      const hammer = item.id === 'hammer';
+      const board = hammer ? BOARDS.enemy : BOARDS.player;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.tabIndex = -1;
+      button.dataset.vessel = item.id;
+      button.style.left = (board.x + item.col * CELL - 1) * 3 + 'px';
+      button.style.top = (vesselTop(item) - 1) * 3 + 'px';
+      button.style.height = (CELL * item.height + 1) * 3 + 'px';
+      button.setAttribute('aria-label', item.name);
+      button.addEventListener('pointerenter', () => { this.hovered = item.id; });
+      button.addEventListener('pointerleave', () => {
+        if (this.hovered === item.id) this.hovered = '';
+      });
+      if (!hammer) {
+        button.addEventListener('click', event => {
+          if (event.button !== 0 || this.game.phase !== 'battle') return;
+          const time = performance.now();
+          this.advance(time);
+          this.game.activate(item.id);
+          this.collect(time / 1000);
+          this.checkEnd(time / 1000);
+        });
+      }
+      this.hits.set(item.id, button);
+      byId('vessels').append(button);
+    }
+  }
+
+  bindEvents() {
+    addEventListener('resize', () => this.layout());
+    byId('start').addEventListener('click', () => this.begin());
+    byId('restart').addEventListener('click', () => this.begin());
+    byId('table').addEventListener('pointerdown', event => {
+      if (event.button === 2) this.inspecting = true;
+    });
+    byId('table').addEventListener('contextmenu', event => event.preventDefault());
+    addEventListener('pointerup', event => {
+      if (event.button === 2) this.inspecting = false;
+    });
+    addEventListener('pointercancel', () => { this.inspecting = false; });
+    addEventListener('blur', () => { this.inspecting = false; });
+  }
+
+  begin() {
+    this.game = new Duel();
+    this.game.start();
+    this.effects = [];
+    this.hovered = '';
+    this.inspecting = false;
+    this.endTime = 0;
+    this.audio.enable();
+    this.audio.tone(215, 113, 0.21, 0.05, 'triangle');
+    this.origin = performance.now();
+    byId('opening').hidden = true;
+    byId('result').hidden = true;
+  }
+
+  collect(when, now = when) {
+    for (const effect of this.game.events) {
+      if (now - when >= 1.8) continue;
+      this.effects.push({ ...effect, when });
+      if (now - when < 0.22 && document.hasFocus()) this.audio.play(effect);
+    }
+    this.game.events.length = 0;
+  }
+
+  checkEnd(now) {
+    if (this.game.phase !== 'battle' && !this.endTime) this.endTime = now;
+  }
+
+  advance(now) {
+    if (this.game.phase !== 'battle') return;
+    const target = Math.floor((now - this.origin) / 1000 * HZ);
+    while (this.game.phase === 'battle' && this.game.ticks < target) {
+      this.game.step();
+      this.collect(this.origin / 1000 + this.game.seconds, now / 1000);
+    }
+    this.checkEnd(now / 1000);
+  }
+
+  paintHud(now) {
+    const { game } = this;
+    showText(byId('clock'), game.seconds.toFixed(1).padStart(4, '0'));
+    showText(byId('own-heart'), toLiters(game.player.heart));
+    showText(byId('foe-heart'), toLiters(game.enemy.heart));
+    showText(byId('own-pool'), toLiters(game.player.pool) + ' L');
+    showText(byId('foe-pool'), toLiters(game.enemy.pool) + ' L');
+    for (const [key, side] of [['own', game.player], ['foe', game.enemy]]) {
+      const element = byId(key + '-rate');
+      const overflow = rateOf(side) > BASE_RATE;
+      element.parentElement.dataset.overload = overflow;
+      showText(element.previousElementSibling, overflow ? '漫顶过载' : '心口流速');
+      showText(element, toLiters(rateOf(side)) + ' L/s');
+    }
+    showText(byId('ward'), game.player.ward ?
+      game.player.ward + ' 盾 · ' + remaining((game.player.wardUntil - game.ticks) / HZ) + ' 秒' : '');
+
+    this.paintFlow();
+    this.paintEnemy();
+    this.paintVessels();
+    this.paintCue(now);
+    this.paintDetails();
+  }
+
+  paintFlow() {
+    const { game } = this;
+    const ward = game.player.vessels[0];
+    const panel = byId('flow-title').parentElement;
+    if (game.phase === 'ready') {
+      panel.dataset.mode = '';
+      showText(byId('flow-title'), '闸门未开');
+      showText(byId('flow-note'), '开闸后恒流');
+    } else if (game.phase !== 'battle') {
+      panel.dataset.mode = '';
+      showText(byId('flow-title'), '活水已停');
+      showText(byId('flow-note'), '此局结束');
+    } else if (ward.submerged) {
+      panel.dataset.mode = 'cut';
+      showText(byId('flow-title'), '浸没抽水');
+      showText(byId('flow-note'), '底池给杯中补血');
+    } else if (isFull(ward)) {
+      panel.dataset.mode = 'split';
+      showText(byId('flow-title'), '留满分流');
+      showText(byId('flow-note'), '左右各 ' + rateOf(game.player) / 2 + ' L/s');
+    } else {
+      panel.dataset.mode = 'cut';
+      showText(byId('flow-title'), '盾杯截流');
+      showText(byId('flow-note'), '两侧来流暂停');
+    }
+  }
+
+  paintEnemy() {
+    const { game } = this;
+    const hammer = game.enemy.vessels[0];
+    const attack = game.phase === 'battle' && game.warning > 0;
+    const panel = byId('pressure');
+    if (game.phase === 'win' || game.phase === 'loss') {
+      panel.dataset.mode = '';
+      showText(byId('pressure-title'), '骨锤停摆');
+      showText(byId('pressure-value'), toLiters(hammer.water) + ' / 8 L');
+      showText(byId('pressure-note'), '');
+    } else if (attack) {
+      panel.dataset.mode = 'warn';
+      showText(byId('pressure-title'), '重击预警');
+      showText(byId('pressure-value'), remaining(game.warning) + ' s');
+      const timing = game.protection ? ' · 防震' : '';
+      showText(byId('pressure-note'), '14 点创击' + timing);
+    } else {
+      panel.dataset.mode = game.protection ? 'immune' : '';
+      showText(byId('pressure-title'), hammer.submerged ? '骨锤抽水' : '骨锤蓄力');
+      showText(byId('pressure-value'), toLiters(hammer.water) + ' / 8 L');
+      showText(byId('pressure-note'), game.protection ?
+        '防震 ' + remaining(game.protection) + ' 秒' : '蓄满后预警 1.5 秒');
+    }
+  }
+
+  paintVessels() {
+    for (const vessel of this.game.player.vessels) {
+      const element = byId(vessel.id + '-fill');
+      const active = this.game.phase === 'battle' && isFull(vessel);
+      element.parentElement.parentElement.dataset.full = active;
+      this.hits.get(vessel.id).dataset.active = active;
+      const volume = toLiters(vessel.water) + ' / ' + vessel.cap + ' L';
+      if (active) showText(element, vessel.submerged ? '浸没 · 可点' : '满杯 · 可点');
+      else showText(element, volume);
+    }
+  }
+
+  paintCue(now) {
+    const cue = byId('cue');
+    if (this.game.phase !== 'battle') {
+      cue.hidden = true;
+      return;
+    }
+    const recent = this.effects.filter(effect => now - effect.when < 1.45);
+    const event = recent.findLast(effect => (effect.type === 'quake' && effect.broke) ||
+      (effect.type === 'strike' && effect.from === 'hammer')) ??
+      recent.findLast(effect => effect.type === 'quake' || effect.type === 'wardBegins' ||
+        (effect.type === 'strike' && effect.from === 'blade'));
+    cue.hidden = !event;
+    if (!event) return;
+    if (event.type === 'wardBegins') {
+      cue.dataset.accent = 'ward';
+      showText(cue, '开盾 · 来流被截');
+    } else if (event.type === 'quake') {
+      cue.dataset.accent = 'bell';
+      const amount = Number(toLiters(event.spilled));
+      showText(cue, event.broke ? '打断 · 洒出 ' + amount + ' L' :
+        event.spilled ? '震洒 ' + amount + ' L 入敌池' : event.immune ? '骨锤仍在防震' : '骨锤尚无蓄血');
+    } else {
+      cue.dataset.accent = '';
+      const healthLoss = event.damage ? ' · 心血 −' + event.damage : '';
+      const note = event.from === 'blade' ? '血刃 · 5 点创击' :
+        event.blocked ? '护盾抵 ' + event.blocked + healthLoss : '重击' + healthLoss;
+      showText(cue, note);
+    }
+  }
+
+  paintDetails() {
+    const focused = VESSELS[this.hovered];
+    const visible = Boolean(focused && this.inspecting && this.game.phase === 'battle');
+    byId('details').hidden = !visible;
+    byId('legends').hidden = visible;
+    if (visible) {
+      const side = focused.id === 'hammer' ? this.game.enemy : this.game.player;
+      const vessel = side.vessels.find(item => item.id === focused.id);
+      const status = vessel.submerged ? '　浸没抽水' : '';
+      showText(byId('detail-title'), focused.name + '　' + focused.cap + ' L' + status);
+      showText(byId('detail-body'), focused.detail);
+    }
+  }
+
+  revealResult() {
+    const { game } = this;
+    const won = game.phase === 'win';
+    showText(byId('result-title'), won ? '取胜' : '落败');
+    showText(byId('result-cause'), game.cause);
+    const notes = [];
+    if (game.counters.blocked) notes.push(['ward', '护盾抵消 ' + game.counters.blocked]);
+    if (game.counters.blade) notes.push(['blade', '血刃创击 ' + game.counters.blade * 5]);
+    if (game.counters.bell) {
+      const bell = game.counters.breaks ? '震杯打断 ' + game.counters.breaks + ' 次' :
+        '震杯创击 ' + game.counters.bell * 2;
+      notes.push(['bell', bell]);
+    }
+    if (game.counters.hammer) notes.push(['hammer', '骨锤重击 ' + game.counters.hammer + ' 次']);
+    const recap = byId('recap');
+    recap.replaceChildren();
+    for (const [id, label] of notes) {
+      const entry = document.createElement('span');
+      entry.textContent = label;
+      entry.addEventListener('pointerenter', () => { this.hovered = id; });
+      entry.addEventListener('pointerleave', () => { this.hovered = ''; });
+      recap.append(entry);
+    }
+    byId('result').hidden = false;
+  }
+
+  frame() {
+    const clock = performance.now();
+    const now = clock / 1000;
+    this.advance(clock);
+    this.effects = this.effects.filter(effect => now - effect.when < 1.65);
+    this.stage.draw(this.game, now, this.effects, this.hovered);
+
+    this.paintHud(now);
+    if (this.endTime && now - this.endTime > 0.52 && byId('result').hidden) this.revealResult();
+    this.frameId = requestAnimationFrame(this.frame);
+  }
+}
+
+const table = new Table();
+

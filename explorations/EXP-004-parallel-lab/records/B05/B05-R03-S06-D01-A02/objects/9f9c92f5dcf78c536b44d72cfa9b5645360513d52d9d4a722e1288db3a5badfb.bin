@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>双路心血监测 · 截流与反制</title>
+<style>
+*{box-sizing:border-box}html,body{height:100%;margin:0;background:#040707;user-select:none;overflow:hidden}body{display:grid;place-items:center}canvas{display:block;width:min(100vw,177.777778vh);height:min(100vh,56.25vw);image-rendering:pixelated;touch-action:none;outline:none}
+</style>
+</head>
+<body>
+<canvas width="1280" height="720" aria-label="双瓶实时对战。点击开闸开始，左键点击发光的满杯，按住右键查看详情。"></canvas>
+<script src="flow.js"></script>
+<script src="matrix.js"></script>
+<script src="type.js"></script>
+<script src="organ.js"></script>
+<script src="tanks.js"></script>
+<script src="instruments.js"></script>
+<script src="signals.js"></script>
+<script src="acoustics.js"></script>
+<script src="player.js"></script>
+</body>
+</html>
+

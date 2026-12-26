@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bloodletting · 巨坝的 0.3 秒</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#f5cc83;--quiet:#c3b6ac;--cold:#7cd3e3;--hot:#ff9b94}
+body{background:radial-gradient(ellipse at 22% 0%,#392329,#18171b 68%);font:16px/1.6 "Microsoft YaHei",sans-serif;color:#f6eee2;margin:0;min-height:100vh}
+main{max-width:976px;margin:auto;padding:30px 26px 44px}
+header,.flex,.switch,.legend{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+header{font:600 15px/1.2 Georgia,serif;color:var(--gold);letter-spacing:.17em;padding-bottom:13px;border-bottom:1px solid #60484a}
+h1,h2{font-family:Georgia,"Songti SC",SimSun,serif}
+h1{font-size:clamp(25px,4.3vw,40px);margin:20px 0 4px;line-height:1.35}
+h2{font-size:20px;margin:0}
+p{margin:5px 0 14px}
+small,.sub{font:14px/1.6 "Microsoft YaHei",sans-serif;color:var(--quiet);letter-spacing:0}
+.switch,.legend{justify-content:flex-start;gap:8px}
+button{font:inherit;color:inherit;border-radius:7px;padding:6px 12px;border:1px solid #786664;background:#251f24;min-height:42px;cursor:pointer}
+button[aria-pressed=true]{background:var(--gold);color:#2a1b15;border-color:var(--gold)}button:focus-visible{outline:2px solid white;outline-offset:3px}
+.legend{margin:22px 0 5px;gap:16px}
+.legend b{color:var(--gold)}.legend span{font-size:14px}
+.card{border-radius:13px;border:1px solid #554247;background:#231f23e6;margin-top:10px;padding:16px 20px}
+.track{position:relative;margin:20px 5px 14px;height:32px;background:#151418;border:1px solid #4a3f43;border-radius:5px}
+.shield,.windup{position:absolute;inset-block:0}
+.shield{background:repeating-linear-gradient(135deg,#2d626f,#2d626f 6px,#295663 6px,#295663 12px)}
+.windup{background:#825d32}
+.event{position:absolute;top:-6px;height:42px;border-left:2px solid currentColor}
+.event i{font:16px/1 Georgia;position:absolute;top:13px;left:-8px;width:14px;text-align:center;text-shadow:0 1px 3px black;background:#251e24;color:inherit}
+.finish{border-left:2px dashed #c0afa5}
+.bad{color:var(--hot)}.good{color:var(--cold)}.gold{color:var(--gold)}
+.facts{display:flex;flex-wrap:wrap;gap:4px 18px;color:#ded4cd;font-size:14px}
+.note{padding:12px 17px;border-left:3px solid var(--gold);margin:20px 0;background:#2c2424}
+details{font-size:14px;color:var(--quiet)}summary{cursor:pointer}details p{margin-top:8px}
+.ticks{display:flex;justify-content:space-between;margin:0 24px;color:var(--quiet);font-size:12px}
+@media(max-width:590px){main{padding:16px 13px}.card{padding:12px}.flex,.legend{gap:6px 10px}.ticks{margin:0 16px}h2{font-size:17px}.facts{gap:2px 10px}.legend span{font-size:13px}.track{margin:14px 4px}}
+</style>
+<main>
+<header>BLOODLETTING <small>第 3 层　/　圣坛巨坝　·　实测对照</small></header>
+<h1>多给 0.3 秒，谁占了便宜？</h1>
+<p>三条时间线从第 8 秒开始。只改敌方护盾炉的预警时长，或让己方血刃等盾消失再出手。</p>
+<div class="flex">
+ <div class="switch" id="gap" aria-label="每隔多久检查可释放的炉"><button data-v="400">每 400 毫秒检查</button><button data-v="200">每 200 毫秒检查</button></div>
+ <div class="switch" id="delay" aria-label="对照的预警时长"><button data-v="1.35">对照 1.35 秒</button><button data-v="1.5">对照 1.50 秒</button></div>
+</div>
+<div class="legend"><span><b>▰</b> 大坝预警</span><span class="good">▨ 敌盾有效</span><span>◆ 血刃首次释放</span><span>✳ 碎铃首次打断</span><span>┆ 战斗结束</span></div>
+<div class="ticks"><span>8 秒</span><span>10</span><span>12</span><span>14</span><span>16</span><span>18</span><span>20 秒</span></div>
+<div id="results" aria-live="polite"></div>
+<details><summary>固定的条件与数据来源</summary>
+<p>种子 5，1B → 2C → 3B，入场 38.50 L。碎铃 (3,5)，血刃 (1,1)，骨锤 (2,3) 横放，护盾杯 (4,2)。坐标从左下角数起。每次检查至多释放一炉，创击高的先点。碎铃等到有敌方预警已持续至少 1.1 秒时才考虑释放。第三条另让独立血刃在敌盾有效时等一等。</p>
+<p>展示首次预警、首次实际起盾与消失、血刃第一次出手、首次打断和战斗结束。画面从第 8 秒开始，读数以文字为准。预警 1.50 秒是本版大坝的原值。其他时长只在独立对照中试算。12 组数据由 T-042 脚本复核，不代表真人通关概率。</p>
+</details>
+</main>
+<script id="rows" type="application/json">{"200/1.2/0":[8.875,10.075,13.075,13,0,5,null,17.214,0],"200/1.2/1":[8.875,10.075,13.075,13.2,5,0,null,17.214,0],"200/1.35/0":[8.875,null,null,13,5,0,10.2,16.4,0],"200/1.35/1":[8.875,null,null,13,5,0,10.2,16.4,0],"200/1.5/0":[8.875,null,null,13,5,0,10.2,16.4,0],"200/1.5/1":[8.875,null,null,13,5,0,10.2,16.4,0],"400/1.2/0":[8.875,10.075,13.075,13.2,5,0,null,18,2.5],"400/1.2/1":[8.875,10.075,13.075,13.2,5,0,null,18,2.5],"400/1.35/0":[8.875,10.225,13.225,13.2,0,5,18.4,19.25,0],"400/1.35/1":[8.875,10.225,13.225,13.6,5,0,null,18,2.5],"400/1.5/0":[8.875,10.375,13.375,13.2,0,5,18.4,19.25,0],"400/1.5/1":[8.875,10.375,13.375,13.6,5,0,null,18,2.5]}</script>
+<script>
+const rows=JSON.parse(document.getElementById('rows').textContent);
+const settings={gap:400,delay:1.5};
+const pct=x=>((x-8)/12*100).toFixed(3)+'%';
+const bar=(x,y,style)=>'<div class="'+style+'" style="left:'+pct(x)+';width:'+((y-x)/12*100)+'%"></div>';
+const pin=(x,char,style)=>'<div class="event '+style+'" style="left:'+pct(x)+'">'+(char?'<i>'+char+'</i>':'')+'</div>';
+function timeline(title,period,save){
+ const [warn,start,end,blade,hit,blocked,interrupt,stop,hp]=rows[[settings.gap,period,+save].join('/')];
+ const time=x=>x.toFixed(3).replace(/0+$/,'').replace(/\.$/,'')+' 秒';
+ const status=hp?'胜 · 余 '+hp+' L':'败';
+ const graph=bar(warn,start??interrupt,'windup')+(start?bar(start,end,'shield'):'')+
+  pin(blade,'◆',hit?'good':'bad')+(interrupt?pin(interrupt,'✳','gold'):'')+pin(stop,'','finish');
+ return '<section class="card"><div class="flex"><h2>'+title+'　'+period.toFixed(2)+' 秒预警</h2>'+
+ '<b class="'+(hp?'good':'bad')+'">'+status+'　'+time(stop)+'</b></div>'+
+ '<div class="track" aria-hidden="true">'+graph+'</div><div class="facts"><span>'+
+ (end?'敌盾 '+time(start)+' 至 '+time(end):'起盾前已打断')+'</span><span class="'+(hit?'good':'bad')+'">血刃 '+time(blade)+
+ (hit?' 命中 '+hit:' 被挡 '+blocked)+'</span><span>'+(interrupt?time(interrupt)+' 打断':'未打断')+'</span></div></section>';
+}
+function draw(){
+ for(const id of ['gap','delay'])for(const b of document.getElementById(id).children){
+  b.setAttribute('aria-pressed',settings[id]===+b.dataset.v);
+  b.onclick=()=>{settings[id]=+b.dataset.v;draw()};
+ }
+ const long=settings.delay;
+ const note=settings.gap===400?
+ '第二条多了一次打断，发生在第 18.4 秒。第一条在第 18 秒就赢了。关键差异更早，敌盾延后消失，挡住了第 13.2 秒的 5 点攻击。第三条只把血刃推迟到第 13.6 秒，胜负又翻了回来。':
+ '把检查间隔改为 200 毫秒后，较长预警允许碎铃在第 10.2 秒提前打断。但这一摆法三次都失败。打断确实发生了，无法单凭这一次打断判定整局更容易。';
+ document.getElementById('results').innerHTML=timeline('甲 · 原点法',1.2,false)+timeline('乙 · 原点法',long,false)+timeline('丙 · 等盾消失',long,true)+'<div class="note">'+note+'</div>';
+}
+draw();
+</script>
+</html>

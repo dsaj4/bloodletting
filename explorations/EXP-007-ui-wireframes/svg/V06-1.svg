@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" stroke-linecap="round" stroke-linejoin="round" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" role="img" aria-label="手、路径和对象分开反馈 · 指向门锁">
+<title>手、路径和对象分开反馈 · 指向门锁</title>
+<rect x="0" y="0" width="960" height="540" rx="0" fill="#191919" />
+<g id="场景层次" >
+<path d="M0 0H960V540H0Z" fill="#343434" />
+<path d="M0 0H179L236 191 336 290 181 373 0 444ZM960 0H804L733 194 624 273 767 321 960 383Z" fill="#262626" />
+<path d="M0 409L336 262 625 262 960 400V540H0Z" fill="#525252" />
+<path d="M198 329L769 329" fill="none" stroke="#737373" stroke-width="1" />
+<path d="M60 387L889 387" fill="none" stroke="#737373" stroke-width="1" />
+</g>
+<g id="锁与门" >
+<rect x="423" y="4" width="188" height="342" rx="3" fill="#525252" stroke="#737373" stroke-width="1" />
+<rect x="455" y="59" width="117" height="72" rx="4" fill="#262626" stroke="#989898" stroke-width="1" />
+<path d="M513 73l22 22 -22 22 -22 -22Z" fill="#bdbdbd" />
+<path d="M380 110L513 225 677 107M402 102L513 205 655 104" fill="none" stroke="#989898" stroke-width="7" />
+<rect x="492" y="213" width="39" height="57" rx="9" fill="none" stroke="#dedede" stroke-width="6" />
+<rect x="477" y="239" width="71" height="63" rx="8" fill="#dedede" stroke="#fafafa" stroke-width="4" />
+<ellipse cx="513" cy="264" rx="10" ry="10" fill="#151515" />
+<path d="M513 270L513 285" fill="none" stroke="#151515" stroke-width="8" />
+</g>
+<g id="两角资源" >
+<ellipse cx="36" cy="434" rx="34" ry="34" fill="#151515" stroke="#989898" stroke-width="2" />
+<ellipse cx="36" cy="434" rx="27" ry="27" fill="#dedede" />
+<text x="36" y="434" font-size="23" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="#151515" >2</text>
+<rect x="14" y="473" width="42" height="51" rx="4" fill="#525252" stroke="#bdbdbd" stroke-width="1" />
+<path d="M36 488l9 9 -9 9 -9 -9Z" fill="#dedede" />
+<ellipse cx="922" cy="434" rx="34" ry="34" fill="#151515" stroke="#989898" stroke-width="2" />
+<ellipse cx="922" cy="434" rx="27" ry="27" fill="#989898" />
+<text x="922" y="434" font-size="23" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="#151515" >25</text>
+<rect x="900" y="473" width="42" height="51" rx="4" fill="#525252" stroke="#bdbdbd" stroke-width="1" />
+<path d="M922 488l9 9 -9 9 -9 -9Z" fill="#dedede" />
+<rect x="908" y="345" width="34" height="48" rx="5" fill="#151515" stroke="#bdbdbd" stroke-width="1" />
+<path d="M925 359l10 10 -10 10 -10 -10Z" fill="#bdbdbd" />
+</g>
+<g id="手牌-344" transform="translate(344 489) rotate(-6)">
+<rect x="-72" y="0" width="144" height="210" rx="9" fill="#989898" stroke="#151515" stroke-width="3" />
+<rect x="-72" y="0" width="144" height="24" rx="9" fill="#bdbdbd" stroke="#343434" stroke-width="1" />
+<ellipse cx="-59" cy="13" rx="14" ry="14" fill="#dedede" stroke="#151515" stroke-width="2" />
+<text x="-59" y="13" font-size="14" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="#151515" >1</text>
+<path d="M0 59l24 24 -24 24 -24 -24Z" fill="#525252" />
+<text x="0" y="141" font-size="15" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="#151515" >道具</text>
+<rect x="-52" y="168" width="101.64999999999999" height="3" rx="1" fill="#525252" />
+<rect x="-52" y="180" width="83.46000000000001" height="3" rx="1" fill="#525252" />
+<rect x="-52" y="192" width="94.16" height="3" rx="1" fill="#525252" />
+</g>
+<g id="手牌-475" transform="translate(475 455) rotate(0)">
+<rect x="-72" y="0" width="144" height="210" rx="9" fill="#989898" stroke="#151515" stroke-width="3" />
+<rect x="-72" y="0" width="144" height="24" rx="9" fill="#bdbdbd" stroke="#343434" stroke-width="1" />
+<ellipse cx="-59" cy="13" rx="14" ry="14" fill="#dedede" stroke="#151515" stroke-width="2" />
+<text x="-59" y="13" font-size="14" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="#151515" >1</text>
+<path d="M0 59l24 24 -24 24 -24 -24Z" fill="#525252" />
+<text x="0" y="141" font-size="15" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="#151515" >道具</text>
+<rect x="-52" y="168" width="101.64999999999999" height="3" rx="1" fill="#525252" />
+<rect x="-52" y="180" width="83.46000000000001" height="3" rx="1" fill="#525252" />
+<rect x="-52" y="192" width="94.16" height="3" rx="1" fill="#525252" />
+</g>
+<g id="手牌-622" transform="translate(622 327) rotate(3)">
+<rect x="-72" y="0" width="144" height="210" rx="9" fill="#dedede" stroke="#151515" stroke-width="3" />
+<rect x="-72" y="0" width="144" height="24" rx="9" fill="#bdbdbd" stroke="#343434" stroke-width="1" />
+<ellipse cx="-59" cy="13" rx="14" ry="14" fill="#dedede" stroke="#151515" stroke-width="2" />
+<text x="-59" y="13" font-size="14" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="#151515" >1</text>
+<path d="M0 59l24 24 -24 24 -24 -24Z" fill="#525252" />
+<text x="0" y="141" font-size="15" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="#151515" >钥匙</text>
+<rect x="-52" y="168" width="101.64999999999999" height="3" rx="1" fill="#525252" />
+<rect x="-52" y="180" width="83.46000000000001" height="3" rx="1" fill="#525252" />
+<rect x="-52" y="192" width="94.16" height="3" rx="1" fill="#525252" />
+</g>
+<g id="连线" >
+<path d="M615 435L514 268" fill="none" stroke="#fafafa" stroke-width="5" stroke-dasharray="10 11"/>
+<ellipse cx="514" cy="268" rx="6" ry="6" fill="#fafafa" />
+</g>
+</svg>

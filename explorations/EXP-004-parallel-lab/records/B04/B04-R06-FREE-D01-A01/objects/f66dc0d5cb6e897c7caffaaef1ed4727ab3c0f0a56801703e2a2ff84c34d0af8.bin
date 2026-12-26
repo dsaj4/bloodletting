@@ -1,0 +1,363 @@
+/* 浏览器入口。战斗按实际经过时间推进，演出从结算事件读取。 */
+(() => {
+  'use strict';
+
+  const { Battle, HZ, CAP, WARNING, inUnit, isFull } = Duel;
+  const $ = (id) => document.getElementById(id);
+  const stage = $('stage');
+  const view = new Apparatus($('scene'));
+  const gate = $('gate');
+  const startButton = $('begin');
+  const warningPanel = $('bridge');
+  const warningBar = $('warning-track');
+  const warningTimer = $('warning-counter');
+  const noteBox = $('battle-note');
+  const soundButton = $('audio-toggle');
+  const inspectPanel = $('inspect');
+  const data = {
+    shield: '4 L。获得 7 盾，持续 3 秒。<br>留满向两侧分流，点空后两路断流。',
+    knife: '4 L。对敌心造成 5 点创击。<br>活水状态下排空入己方底池。',
+    bell: '4 L。对敌心造成 2 点创击。<br>震洒骨锤 3 L 至敌池，并打断预警。',
+    hammer: '8 L。满杯后预警 1.5 秒。<br>随后攻心 14 点，并排入敌方底池。'
+  };
+
+  const vital = {};
+  for (const id of ['player', 'enemy']) {
+    vital[id] = {
+      heart: $(id + '-heart'), gauge: $(id + '-gauge'),
+      pool: $(id + '-pool'), poolGauge: $(id + '-pool-gauge')
+    };
+  }
+
+  const vessels = {};
+  for (const id of Object.keys(data)) {
+    vessels[id] = {
+      shape: $(id + '-cup'),
+      label: $(id + '-value'),
+      value: $(id + '-value').firstChild
+    };
+  }
+
+  let duel = new Battle();
+  let liveSince = 0;
+  let note = null;
+  let effects = [];
+  let audio = null;
+  let sound = true;
+  let heldRight = false;
+
+  function updateViewport() {
+    stage.style.setProperty('--scale', Math.min(innerWidth / 1280, innerHeight / 720));
+  }
+  window.addEventListener('resize', updateViewport);
+  updateViewport();
+
+  function unlockAudio() {
+    if (!sound) return;
+    if (!audio && window.AudioContext) audio = new AudioContext();
+    if (audio?.state === 'suspended') audio.resume().catch(() => {});
+  }
+
+  function tone(base, floor, duration, strength, delay = 0, wave = 'sine') {
+    if (!audio || !sound || audio.state !== 'running') return;
+    const source = audio.createOscillator();
+    const envelope = audio.createGain();
+    const t = audio.currentTime + delay;
+    source.type = wave;
+    source.frequency.setValueAtTime(base, t);
+    source.frequency.exponentialRampToValueAtTime(floor, t + duration);
+    envelope.gain.setValueAtTime(.00001, t);
+    envelope.gain.exponentialRampToValueAtTime(strength, t + .027);
+    envelope.gain.exponentialRampToValueAtTime(.00001, t + duration);
+    source.connect(envelope);
+    envelope.connect(audio.destination);
+    source.start(t);
+    source.stop(t + duration + .02);
+  }
+
+  function voice(event) {
+    if (event.type === 'warning') {
+      tone(523, 428, .27, .036, 0, 'triangle');
+      tone(623, 466, .29, .029, .17, 'triangle');
+    }
+    if (event.type === 'shield') {
+      tone(416, 617, .22, .052, 0, 'triangle');
+      tone(623, 722, .27, .037, .095);
+    }
+    if (event.type === 'release') {
+      if (event.id === 'hammer') {
+        tone(120, 32, .48, .15);
+        tone(224, 49, .31, .064, 0, 'triangle');
+      }
+      if (event.id === 'knife') tone(432, 139, .24, .058, 0, 'triangle');
+      if (event.id === 'bell') {
+        tone(240, 73, .32, .070);
+        tone(764, 372, .37, .038, .02, 'triangle');
+      }
+    }
+    if (event.type === 'knock') tone(354, 179, .093, .023, 0, 'triangle');
+    if (event.type === 'finish' && event.phase === 'won') {
+      tone(392, 398, .65, .056);
+      tone(523, 531, .50, .062, .12);
+      tone(784, 786, .44, .035, .23);
+    }
+    if (event.type === 'finish' && event.phase === 'lost') tone(182, 44, .75, .094);
+  }
+
+  function feedback(message, tone, time, duration = 2.2) {
+    note = { message, tone, until: time + duration };
+  }
+
+  function popSignals(time) {
+    for (const signal of duel.signals) {
+      const when = liveSince / 1000 + signal.tick / HZ;
+      if (signal.type === 'finish') {
+        showOutcome();
+      }
+      const age = time - when;
+      if (age <= 1.35) effects.push({ ...signal, started: when });
+      if (age <= .22) voice(signal);
+      if (age > 2.2) continue;
+
+      if (signal.type === 'shield') {
+        const source = duel.player.cups[0].submerged ? '盾杯抽取底池' : '两路暂时断流';
+        feedback('护盾展开 · ' + source, 'shield', when);
+      }
+      if (signal.type === 'spill') {
+        const amount = inUnit(signal.amount);
+        const action = signal.interrupted ? '重击已打断' : '骨锤蓄流受阻';
+        feedback(action + ' · 敌池 +' + Number(amount.toFixed(1)) + ' L', 'quake', when);
+      }
+      if (signal.type === 'quakeBlocked') {
+        feedback(signal.guarded ? '骨锤防连震 · 心伤已结算' : '空锤无可震洒', 'quake', when);
+      }
+      if (signal.type === 'hit' && signal.side === 'player') {
+        const blocked = signal.blocked ? '盾抵 ' + signal.blocked + ' · ' : '';
+        feedback(blocked + '心血 −' + Number(signal.harm.toFixed(1)), 'strike', when);
+      }
+      if (signal.type === 'knock' && age <= .22) {
+        const button = vessels[signal.id].shape;
+        button.animate(
+          [{ opacity: 1, backgroundColor: '#00000000' }, { opacity: .65, backgroundColor: '#b8c7d135' }, { opacity: 1, backgroundColor: '#00000000' }],
+          { duration: 170 }
+        );
+      }
+    }
+    duel.signals.length = 0;
+  }
+
+  function advanceTo(now) {
+    if (duel.phase !== 'live') return;
+    const target = Math.floor((now - liveSince) * HZ / 1000 + .000001);
+    while (duel.tick < target && duel.phase === 'live') duel.step();
+    if (duel.signals.length) popSignals(now / 1000);
+  }
+
+  function number(node, value) {
+    if (node.textContent !== value) node.textContent = value;
+  }
+
+  function switchHidden(node, hidden) {
+    if (node.hidden !== hidden) node.hidden = hidden;
+  }
+
+  function renderStatus(time) {
+    const live = duel.phase === 'live';
+    const warning = live && duel.warningUntil > 0;
+    const shield = duel.player.cups[0];
+    const split = live && !shield.submerged && isFull(shield);
+    const enemyGuard = (duel.guardUntil - duel.tick) / HZ;
+    const shieldSeconds = (duel.player.shieldExpiry - duel.tick) / HZ;
+
+    number($('elapsed'), (duel.tick / HZ).toFixed(1).padStart(4, '0'));
+    for (const id of ['player', 'enemy']) {
+      const side = duel[id];
+      const ui = vital[id];
+      number(ui.heart, inUnit(side.heart).toFixed(1));
+      number(ui.pool, inUnit(side.pool).toFixed(1));
+      ui.gauge.style.width = 100 * side.heart / CAP + '%';
+      ui.poolGauge.style.width = 2 * inUnit(side.pool) + '%';
+
+      for (const cup of side.cups) {
+        const ui = vessels[cup.id];
+        const ready = isFull(cup);
+        const volume = inUnit(cup.amount).toFixed(1);
+        if (ui.value.nodeValue !== volume + ' ') ui.value.nodeValue = volume + ' ';
+        const flag = String(ready && live);
+        if (ui.shape.dataset.full !== flag) ui.shape.dataset.full = flag;
+        if (ui.label.dataset.full !== flag) ui.label.dataset.full = flag;
+        if (side === duel.player) {
+          const label = cup.name + '，' + volume + ' L' + (ready && live ? '，已蓄满' : '');
+          if (ui.shape.getAttribute('aria-label') !== label) ui.shape.setAttribute('aria-label', label);
+        }
+      }
+    }
+
+    switchHidden($('left-stream'), !split);
+    switchHidden($('right-stream'), !split);
+    switchHidden($('guard-time'), !live || enemyGuard <= 0);
+    if (enemyGuard > 0) number($('guard-time'), '防连震 ' + enemyGuard.toFixed(1) + ' 秒');
+    switchHidden($('shield-time'), !live || duel.player.shield <= 0);
+    if (duel.player.shield > 0) number($('shield-time'), duel.player.shield + ' 盾 · ' + shieldSeconds.toFixed(1) + ' 秒');
+    number($('route-tip'), live
+      ? (split ? '分流中 · 左右各 1.0 L/s' : (shield.submerged ? '盾杯从底池抽水' : '盾杯截留来流 · 两侧暂停供血'))
+      : '盾杯满后向两侧供血');
+
+    const bellFull = isFull(duel.player.cups[2]);
+    const bellTip = live && bellFull
+      ? (enemyGuard > 0 ? '骨锤防连震 · 震杯仍可创击' : '震杯已满 · 预警时可打断')
+      : '预警时点满震杯 · 震洒 3 L';
+    number($('bell-tip'), bellTip);
+    switchHidden(warningPanel, !live);
+    if (live) {
+      const danger = String(warning);
+      if (warningPanel.dataset.danger !== danger) warningPanel.dataset.danger = danger;
+      switchHidden(warningTimer, !warning);
+      switchHidden(warningBar, !warning);
+      const readyToBreak = bellFull && enemyGuard <= 0;
+      let options = '等待杯口蓄满';
+      if (duel.player.shield > 0) options = '护盾已展开';
+      if (isFull(shield)) options = '可点盾杯抵挡';
+      if (readyToBreak) options = isFull(shield) ? '可震洒 · 可开盾' : '可点震杯打断';
+      if (warning) {
+        const remaining = duel.warningUntil - duel.tick;
+        number($('warning-time'), (remaining / HZ).toFixed(2));
+        warningBar.firstElementChild.style.width = 100 * remaining / WARNING + '%';
+      }
+      number($('warning-title'), warning ? '骨锤重击' : '骨锤蓄流');
+      number($('warning-note'), warning ? options : '蓄满后公开预警');
+    }
+    const showingNote = live && note && time < note.until;
+    switchHidden(noteBox, !showingNote);
+    if (showingNote) {
+      number(noteBox, note.message);
+      noteBox.dataset.tone = note.tone;
+    }
+  }
+
+  function showOutcome() {
+    const lost = duel.phase === 'lost';
+    gate.dataset.end = 'true';
+    $('gate-title').textContent = lost ? '落败' : '胜利';
+    const causes = {
+      tie: '双心同刻归零',
+      flow: lost ? '己方心血流尽' : '敌方心血流尽',
+      hammer: '骨锤耗尽己方心血',
+      knife: '血刃耗尽敌方心血',
+      bell: '震杯耗尽敌方心血'
+    };
+    $('gate-copy').textContent = causes[duel.resultCause];
+    const stats = duel.stats;
+    const statLine = $('outcome-stats');
+    statLine.replaceChildren();
+    const entries = [
+      ['shield', '护盾拦下 ' + stats.blocked + ' 点'],
+      ['bell', '震洒打断 ' + stats.interrupted + ' 次'],
+      ['knife', '血刃出击 ' + stats.knife + ' 次']
+    ];
+    for (const [id, label] of entries) {
+      const tag = document.createElement('span');
+      tag.tabIndex = 0;
+      tag.dataset.recap = id;
+      tag.textContent = label;
+      statLine.append(tag);
+    }
+    statLine.hidden = false;
+    startButton.firstElementChild.textContent = '重开一局';
+    gate.hidden = false;
+    startButton.focus({ preventScroll: true });
+  }
+
+  function start() {
+    duel = new Battle();
+    effects = [];
+    note = null;
+    heldRight = false;
+    gate.hidden = true;
+    inspectPanel.hidden = true;
+    for (const ui of Object.values(vessels)) delete ui.shape.dataset.review;
+    startButton.blur();
+    unlockAudio();
+    tone(196, 247, .34, .049);
+    tone(294, 310, .30, .040, .13);
+    liveSince = performance.now();
+    duel.start();
+    renderStatus(liveSince / 1000);
+  }
+
+  function inspect(hit) {
+    if (!hit || !heldRight || duel.phase !== 'live') {
+      inspectPanel.hidden = true;
+      return;
+    }
+    const id = hit.dataset.vessel;
+    $('inspect-name').textContent = Duel.SPECS[id].name;
+    $('inspect-desc').innerHTML = data[id];
+    inspectPanel.hidden = false;
+  }
+
+  function frame(now) {
+    advanceTo(now);
+    const time = now / 1000;
+    effects = effects.filter((effect) => time - effect.started <= 1.35);
+    renderStatus(time);
+    view.draw(duel, time, effects);
+    requestAnimationFrame(frame);
+  }
+
+  startButton.addEventListener('click', start);
+  soundButton.addEventListener('click', () => {
+    sound = !sound;
+    soundButton.setAttribute('aria-pressed', String(sound));
+    const label = sound ? '关闭声音' : '开启声音';
+    soundButton.setAttribute('aria-label', label);
+    soundButton.title = label;
+    unlockAudio();
+  });
+
+  stage.addEventListener('contextmenu', (event) => event.preventDefault());
+  stage.addEventListener('pointerdown', (event) => {
+    const hit = event.target.closest('[data-vessel]');
+    if (event.button === 2) {
+      heldRight = true;
+      inspect(hit);
+      return;
+    }
+    if (event.button !== 0 || !hit || duel.phase !== 'live') return;
+    if (hit.dataset.vessel === 'hammer') return;
+    const now = performance.now();
+    advanceTo(now);
+    duel.click(hit.dataset.vessel);
+    popSignals(now / 1000);
+    renderStatus(now / 1000);
+  });
+  stage.addEventListener('pointermove', (event) => {
+    if (heldRight) inspect(event.target.closest('[data-vessel]'));
+  });
+  window.addEventListener('pointerup', (event) => {
+    if (event.button !== 2) return;
+    heldRight = false;
+    inspect(null);
+  });
+  window.addEventListener('blur', () => {
+    heldRight = false;
+    inspect(null);
+  });
+
+  const recap = $('outcome-stats');
+  function recapLight(event) {
+    const target = event.target.closest('[data-recap]');
+    if (target) vessels[target.dataset.recap].shape.dataset.review = 'true';
+  }
+  function recapFade(event) {
+    const target = event.target.closest('[data-recap]');
+    if (target) delete vessels[target.dataset.recap].shape.dataset.review;
+  }
+  recap.addEventListener('pointerover', recapLight);
+  recap.addEventListener('pointerout', recapFade);
+  recap.addEventListener('focusin', recapLight);
+  recap.addEventListener('focusout', recapFade);
+
+  requestAnimationFrame(frame);
+})();
+

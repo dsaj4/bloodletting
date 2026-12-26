@@ -1,0 +1,72 @@
+{
+  "receipt": {
+    "id": "B04-R03-FREE-D01-A01",
+    "commonId": "49d97d964e907cc2349bfbe6d58be414b68bb299d793c366d93104d8835a2cbd",
+    "inputId": "0beb81ecf3806a64c0e4ec4c8a3be19cdf75a6b906399884643a25cd8044190c",
+    "mode": "interactive",
+    "status": "submitted",
+    "owner": "B04-R03-FREE-D01-A01",
+    "actualInputs": "BRIEF.txt；input 内的 GDD、规则 01–07、HRT-0001、BTL-0001、四个 VSL 器皿条目与 events.json。",
+    "commands": "用本机浏览器直接打开 src/index.html，点「开闸」。Windows 离线运行。",
+    "environment": "原生 Canvas 2D 像素绘制、HTML/CSS 和浏览器 Web Audio。图形与音色在源件内绘制和合成。使用本机 Microsoft Edge 实机预览，Node.js 24 读取和核对数值。",
+    "minutes": 22,
+    "observations": [],
+    "limitations": "本试配按 2.0 L/s 恒定供水，底池以 50 L 封顶并表现外溢。规则 05 的漫顶附加流速与等效失血系数待定。",
+    "entry": "src/index.html",
+    "files": [
+      "src/apparatus.js",
+      "src/arena.css",
+      "src/arena.js",
+      "src/index.html",
+      "src/motion.js",
+      "src/sim.js",
+      "src/vessels.js",
+      "evidence/preview.png"
+    ],
+    "preview": "evidence/preview.png",
+    "failure": ""
+  },
+  "files": [
+    {
+      "name": "src/apparatus.js",
+      "digest": "6d6e7b4e79b0c8b5d11c68407bc14f3f5c321d47920d2804479d62355639c3b9",
+      "size": 12546
+    },
+    {
+      "name": "src/arena.css",
+      "digest": "c230485861f367e02e2b5d53b915b0b5626177fdefd4412f1856ae765b8a81f2",
+      "size": 10507
+    },
+    {
+      "name": "src/arena.js",
+      "digest": "bb5d9fb1b9c4819caf21e240558d99ea9dafb5062a72a6f4d514faff8a2b95a4",
+      "size": 12661
+    },
+    {
+      "name": "src/index.html",
+      "digest": "7ef99db510a8ddf4a9477f889c2bcf419be568160a99d5c9fb6c9f4ec4bbc70b",
+      "size": 5002
+    },
+    {
+      "name": "src/motion.js",
+      "digest": "a0f0966dba9b2e6e31294e34117fe1fb75274a7e1dafa82e07c3bc03cfbb3113",
+      "size": 10212
+    },
+    {
+      "name": "src/sim.js",
+      "digest": "b154acffc4b8ad943e3dd79100397a293c57d7ff55102f437fd08b9e29e40335",
+      "size": 7137
+    },
+    {
+      "name": "src/vessels.js",
+      "digest": "410ea2f14d579d42a37f953553423fb170054d29077da1925f6a0547ad3dbe65",
+      "size": 12569
+    },
+    {
+      "name": "evidence/preview.png",
+      "digest": "8ac2cefd5ce9f2f728fcfe2f031d01aa19d78b6a1c810940681336291754ecd4",
+      "size": 201911
+    }
+  ],
+  "collectedAt": "2026-12-12T09:07:45.556Z"
+}

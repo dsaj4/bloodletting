@@ -1,0 +1,219 @@
+/* 120 Hz. Each liter is 360 units, so 2 L/s and a 3 s fill both step exactly. */
+(function (root) {
+  'use strict';
+
+  const HZ = 120;
+  const L = 360;
+  const SOURCE = 2 * L / HZ;
+  const HEALTH = 60 * L;
+  const BOTTLE = 50 * L;
+  const ROW = 10 * L;
+  const WARN = 1.5 * HZ;
+  const BRIEF = 3 * HZ;
+
+  const fields = {
+    shield: {id: 'shield', col: 2, row: 1, rows: 1, cap: 4 * L},
+    blade:  {id: 'blade',  col: 1, row: 3, rows: 1, cap: 4 * L},
+    quake:  {id: 'quake',  col: 3, row: 3, rows: 1, cap: 4 * L},
+    hammer: {id: 'hammer', col: 2, row: 1, rows: 2, cap: 8 * L}
+  };
+
+  function vessel(id) {
+    return {...fields[id], water: 0, submerged: false, drawnFull: false};
+  }
+
+  function bottle(name, ids) {
+    return {
+      name, hp: HEALTH, pool: 0, overflow: 0,
+      guard: 0, guardEnds: 0, pots: ids.map(vessel)
+    };
+  }
+
+  function create() {
+    return {
+      frame: 0, status: 'running', cause: '',
+      player: bottle('player', ['shield', 'blade', 'quake']),
+      enemy: bottle('enemy', ['hammer']),
+      enemyDue: 0, protectedUntil: 0, events: [],
+      stats: {absorbed: 0, bladeDamage: 0, quakeDamage: 0, interrupted: 0}
+    };
+  }
+
+  function full(pot) {
+    return pot.water >= pot.cap;
+  }
+
+  function addPool(side, amount) {
+    side.pool += amount;
+    // The comparison input fixes the 2 L/s source and gives no overtop coefficients.
+    // Keep the physical vessel capacity and account for expelled excess explicitly.
+    if (side.pool > BOTTLE) {
+      side.overflow += side.pool - BOTTLE;
+      side.pool = BOTTLE;
+    }
+  }
+
+  function submersion(side) {
+    for (const pot of side.pots) {
+      const top = (5 - pot.row) * ROW;
+      const bottom = (5 - pot.row - pot.rows) * ROW;
+      pot.submerged = pot.submerged
+        ? side.pool >= bottom && side.pool > 0
+        : side.pool >= top;
+    }
+  }
+
+  // Routing drives both water accounting and the visible stream paths.
+  // The stream always reaches the lip of its recipient. A submerged lip drains to the pool.
+  function route(side, amount, commit) {
+    const paths = [];
+    function fall(col, below, rate, from, direction) {
+      if (rate <= 0) return;
+      const pot = side.pots.find(p => p.col === col && p.row >= below);
+      const to = pot && !pot.submerged ? pot.id : 'pool';
+      if (!commit) paths.push({from, to, col, direction, rate});
+      if (to === 'pool') {
+        if (commit) addPool(side, rate);
+        return;
+      }
+      const space = pot.cap - pot.water;
+      const captured = commit ? Math.min(rate, space) : space > 0 ? rate : 0;
+      if (commit) pot.water += captured;
+      const spill = (rate - captured) / 2;
+      fall(col - 1, pot.row + pot.rows, spill, pot.id, -1);
+      fall(col + 1, pot.row + pot.rows, spill, pot.id, 1);
+    }
+    fall(2, 0, amount, 'heart', 0);
+    return paths;
+  }
+
+  function paths(side) {
+    return side.hp > 0 ? route(side, SOURCE, false) : [];
+  }
+
+  function drawPool(side) {
+    let demand = 0;
+    const pumps = [];
+    for (const pot of side.pots) {
+      if (!pot.submerged || full(pot)) continue;
+      const rate = Math.min(pot.cap - pot.water, pot.cap / BRIEF);
+      pumps.push({pot, rate});
+      demand += rate;
+    }
+    if (!demand || side.pool <= 0) return;
+    const ratio = Math.min(1, side.pool / demand);
+    for (const {pot, rate} of pumps) {
+      const drawn = rate * ratio;
+      pot.water += drawn;
+      if (full(pot)) pot.drawnFull = true;
+    }
+    side.pool = Math.max(0, side.pool - demand * ratio);
+  }
+
+  function drain(side) {
+    const out = Math.min(side.hp, SOURCE);
+    side.hp -= out;
+    route(side, out, true);
+    submersion(side);
+    drawPool(side);
+    submersion(side);
+  }
+
+  function finish(game, cause) {
+    if (game.player.hp > 0 && game.enemy.hp > 0) return false;
+    game.status = game.player.hp <= 0 ? 'lost' : 'won';
+    game.cause = game.player.hp <= 0 && game.enemy.hp <= 0 ? 'tie' : cause;
+    return true;
+  }
+
+  function hit(game, source, target, points) {
+    const mass = points * L;
+    const blocked = Math.min(mass, target.guard);
+    const old = target.hp;
+    target.guard -= blocked;
+    target.hp = Math.max(0, target.hp - (mass - blocked));
+    const damage = old - target.hp;
+    game.events.push({type: 'hit', source, side: target.name, blocked, damage, attempted: mass});
+    return {blocked, damage};
+  }
+
+  function empty(game, side, pot) {
+    const volume = pot.water;
+    const consumed = pot.submerged || pot.drawnFull;
+    pot.water = 0;
+    pot.drawnFull = false;
+    if (!consumed) addPool(side, volume);
+    game.events.push({type: 'release', side: side.name, id: pot.id, volume, consumed});
+  }
+
+  function tick(game) {
+    game.frame += 1;
+    if (game.player.guard && game.frame >= game.player.guardEnds) {
+      game.player.guard = 0;
+      game.events.push({type: 'guard-end'});
+    }
+
+    drain(game.player);
+    drain(game.enemy);
+    if (finish(game, 'drained')) return;
+
+    const hammer = game.enemy.pots[0];
+    if (game.enemyDue && game.frame >= game.enemyDue) {
+      game.enemyDue = 0;
+      empty(game, game.enemy, hammer);
+      game.stats.absorbed += hit(game, 'hammer', game.player, 14).blocked;
+      submersion(game.enemy);
+      finish(game, 'hammer');
+    } else if (!game.enemyDue && full(hammer)) {
+      game.enemyDue = game.frame + WARN;
+      game.events.push({type: 'warning'});
+    }
+  }
+
+  function advance(game, frame) {
+    while (game.frame < frame && game.status === 'running') tick(game);
+  }
+
+  function play(game, id) {
+    if (game.status !== 'running') return false;
+    const pot = game.player.pots.find(p => p.id === id);
+    if (!pot) return false;
+    if (!full(pot)) {
+      game.events.push({type: 'empty', id});
+      return false;
+    }
+
+    empty(game, game.player, pot);
+    if (id === 'shield') {
+      game.player.guard = Math.min(30 * L, game.player.guard + 7 * L);
+      game.player.guardEnds = game.frame + BRIEF;
+      game.events.push({type: 'guard', amount: game.player.guard});
+    } else if (id === 'blade') {
+      game.stats.bladeDamage += hit(game, 'blade', game.enemy, 5).damage;
+    } else {
+      const hammer = game.enemy.pots[0];
+      if (hammer.water > 0 && game.frame >= game.protectedUntil) {
+        const spilled = Math.min(3 * L, hammer.water);
+        hammer.water -= spilled;
+        hammer.drawnFull = false;
+        addPool(game.enemy, spilled);
+        game.protectedUntil = game.frame + BRIEF;
+        const interrupted = Boolean(game.enemyDue);
+        game.enemyDue = 0;
+        if (interrupted) game.stats.interrupted += 1;
+        game.events.push({type: 'spill', spilled, interrupted});
+      } else {
+        game.events.push({type: 'no-spill', protected: game.frame < game.protectedUntil});
+      }
+      game.stats.quakeDamage += hit(game, 'quake', game.enemy, 2).damage;
+    }
+    submersion(game.player);
+    submersion(game.enemy);
+    finish(game, 'strike');
+    return true;
+  }
+
+  const Battle = {HZ, L, SOURCE, HEALTH, BOTTLE, WARN, BRIEF, fields, create, paths, full, advance, play};
+  if (typeof module === 'object') module.exports = Battle;
+  else root.Battle = Battle;
+}(globalThis));

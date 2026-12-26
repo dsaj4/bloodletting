@@ -1,0 +1,344 @@
+"""The noctuary. All set dressing and atmospheric fields are drawn here."""
+from foundry import *
+W=480;H=270
+
+def inked_arc(d,bbox,c,a=0,b=360,w=1):
+    d.arc(bbox,a,b,fill=col(c),width=w)
+def diamond(d,x,y,r,c):
+    poly(d,c,x,y-r,x+r,y,x,y+r,x-r,y)
+def chain(d,x,top,n,s=0,light=False):
+    for i in range(n):
+        y=top+i*4
+        x1=x+int(1.7*sin(i*.16+s))
+        if i%2==0:
+            d.rounded_rectangle((x1-1,y,x1+1,y+5),radius=1,outline=col('8f4e48' if light else '50304a'))
+            line(d,'e5a764' if light else '764358',x1-1,y+1,x1-1,y+2)
+        else:
+            line(d,'8c5242' if light else '573349',x1,y,x1,y+5)
+            dot(d,'c38752' if light else '764259',x1,y)
+def arch(a,cx,top,r,bottom,c,c1,c2,k=.68):
+    d=ImageDraw.Draw(a);right=[]
+    for n in range(55):
+        t=n/54*pi/2
+        x=r*(1-(1-sin(t))**1.4)
+        y=(1-cos(t)+k*sin(t))*r
+        right.append((cx+round(x),top+round(y)))
+    l=[(2*cx-x,y) for x,y in right]
+    if c:d.polygon([(cx-r,bottom)]+l[::-1]+right+[(cx+r,bottom)],fill=col(c))
+    d.line(l+[(cx-r,bottom)],fill=col(c1));d.line(right+[(cx+r,bottom)],fill=col(c2))
+def tracery(a,cx,y):
+    d=ImageDraw.Draw(a)
+    arch(a,cx,y-10,34,201,'21172e','21172e','342039')
+    arch(a,cx,y-7,32,198,'221830','36213a','473042')
+    arch(a,cx,y-4,30,198,'181027','191227','1c132b')
+    arch(a,cx,y,27,196,'312040','443050','473253')
+    halo(a,cx,y+59,35,'4d3378',.88,2.2)
+    for k in [-1,1]:
+        arch(a,cx+k*12,y+24,10,206,'312449','5c4169','3a2850',1.35)
+        halo(a,cx+k*12,y+52,11,'775688',.56,4)
+        for j in range(3):
+            line(d,'594064',cx+k*12-9,y+53+j*18,cx+k*12+9,y+53+j*18)
+        for i in range(5):
+            line(d,'382348',cx+k*12-8,y+51+i*11,cx+k*12+8,y+64+i*11)
+            line(d,'382348',cx+k*12+8,y+51+i*11,cx+k*12-8,y+64+i*11)
+    oval(d,'694562',cx,y+24,6,8,'251830')
+    for k in range(4):
+        oval(d,'302045',cx+round(3*sin(k*pi/2)),y+24+round(4*cos(k*pi/2)),2,3)
+    diamond(d,cx,y+24,2,'966683')
+    line(d,'1b1128',cx,y+33,cx,178,w=3)
+def shelf(d,x0,x1,y):
+    box(d,'100b1e',x0,y-2,x1,y+7)
+    box(d,'372034',x0,y,x1,y+3)
+    line(d,'6f3e42',x0,y,x1,y)
+    line(d,'25162a',x0,y+1,x1,y+1)
+    line(d,'4c2c37',x0+2,y+4,x1-2,y+4)
+def phial(d,x,y,w,h,tint,j):
+    # Tiny potion silhouettes for the recessed wall shelves.
+    b,p=(('462336','7b4043'),('302241','5a3c61'),('271a30','4e324c'),('171729','342944'))[tint]
+    body=int(h*(.47+j*.06))
+    oval(d,b,x,y-body//2,w,body//2,'100e20')
+    if j%2==0:
+        box(d,b,x-w+1,y-body//2,x+w-1,y-1)
+    box(d,b,x-w//3,y-h,x+w//3,y-body//2)
+    line(d,p,x-w+1,y-body//2,x-w//2,y-body+1)
+    line(d,p,x-w//2,y-h+2,x+w//2,y-h+2)
+    line(d,'171122',x-w//3,y-h,x+w//3,y-h)
+    line(d,p,x-w//2,y-2,x,y-2)
+    dot(d,p,x-w//3,y-h+4)
+def scriptorium():
+    a=flat((W,H),'120d20');d=ImageDraw.Draw(a);rng=random.Random(10011)
+    for y in range(-5,212,17):
+        x=rng.randint(-32,0)
+        while x<W:
+            w=rng.randint(22,42)
+            c=rng.choice(['21152a','1b1127','181027','21152b','27172c'])
+            poly(d,c,x+2,y,x+w-2,y,x+w-1,y+3,x+w-1,y+14,x+w-3,y+15,x+1,y+15,x,y+12,x,y+2)
+            line(d,'291a34',x+3,y,x+w-5,y)
+            line(d,'0f0b1b',x+2,y+16,x+w-3,y+16)
+            x+=w
+    # Recessed twin chapels. Narrow windows in the spaces between the piers.
+    for x in [7,240,473]:
+        tracery(a,x,-19)
+    for x in [132,348]:
+        arch(a,x,-69,99,204,'110d21','332038','271a36',.51)
+        arch(a,x,-64,96,204,'281935','513047','38203d',.51)
+        arch(a,x,-60,93,204,'1b1129','3f2943','251b37',.51)
+        arch(a,x,-54,90,204,'130e21','5f3442','583254',.51)
+        arch(a,x,-49,87,204,'1a122a','261831','291833',.51)
+        halo(a,x,72,92,'412144',.44,1.45)
+        for off in [-78,-52,-26,0,26,52,78]:
+            arch(a,x+off,22+abs(off)//9,11,205,None,'261a31','281b36',.74)
+    # Carved columns and shelving, with intentionally asymmetric contents.
+    for x in [35,204,276,445]:
+        box(d,'110c20',x-9,-1,x+9,207)
+        box(d,'2f1a32',x-7,0,x+7,211)
+        for u in [-7,-3,3,6]:
+            line(d,'46283b',x+u,0,x+u,199)
+            line(d,'201329',x+u+1,0,x+u+1,199)
+        for y in [30,43,167]:
+            shelf(d,x-9,x+9,y)
+    for side in (-1,1):
+        x=40 if side<0 else 440
+        for y in [58,102,146,194]:
+            shelf(d,x-45,x+45,y)
+            xx=x-43
+            while xx<x+40:
+                r=rng.randint(3,8)
+                if rng.random()<.62:
+                    phial(d,xx+r,y-3,r,rng.randint(15,38),rng.randrange(4),rng.randrange(4))
+                else:
+                    for j in range(2):
+                        bx=xx+j*(r+1)
+                        h=rng.randint(16,31);s=rng.randint(0,4)
+                        c=rng.choice(['321934','291833','251730','402237'])
+                        poly(d,c,bx,y-3,bx+r,y-3,bx+r+s,y-h,bx+s,y-h)
+                        line(d,'663446',bx+2,y-7,bx+r-1,y-7)
+                        line(d,'573046',bx+s+1,y-h+4,bx+s+r-1,y-h+4)
+                xx+=2*r+3
+    shelf(d,203,277,99);shelf(d,205,275,150);shelf(d,207,275,198)
+    for x,y,w,h,t,j in [(225,147,6,30,0,1),(238,147,5,24,3,3),(252,147,8,36,1,0),(230,195,8,32,1,0),(246,195,7,34,0,1)]:phial(d,x,y,w,h,t,j)
+    for cx in [0,480]:
+        side=1 if cx==0 else -1
+        poly(d,'240f21',cx,0,cx+side*81,0,cx+side*24,43,cx+side*6,50,cx+side*17,95,cx,105)
+        for i in range(7):
+            st=70-i*10
+            c=['421728','31152c','411a2b','511e2e'][i%4]
+            poly(d,c,cx+side*st,0,cx+side*(st-7),0,cx+side*(13-i),45,cx+side*(22-i*2),34)
+        for i,c in [(3,'774143'),(8,'46212d'),(12,'5d2434')]:
+            line(d,c,cx+side*i,46,cx+side*(i-2),58,cx+side*(i+5),87)
+        line(d,'af6743',cx,48,cx+side*14,43,cx+side*17,40)
+        line(d,'683234',cx,50,cx+side*13,46,cx+side*31,51)
+        diamond(d,cx+side*29,53,3,'804039');diamond(d,cx+side*29,52,1,'cc7948')
+    for x,n in ((25,10),(43,12),(218,7),(260,9),(456,8)):
+        chain(d,x,-4,n)
+        y=n*4
+        diamond(d,x+1,y+2,4,'653843');diamond(d,x+1,y+2,2,'231633')
+    for x in [31,448,233]:
+        halo(a,x,159 if x!=233 else 184,62,'902d28',.37)
+    # Warm rim with a purple reflected field behind the glass.
+    for x in (132,348):
+        halo(a,x,46,80,'681a33',.54)
+        halo(a,x,135,95,'372048',.43,.97)
+        halo(a,x-24,205,74,'582035',.35)
+    return a
+
+def dial(d,x,y):
+    for k in range(2):
+        rad=26+k*2
+        inked_arc(d,(x-rad,y-rad,x+rad,y+rad),['704044','47223a'][k])
+    for i in range(48):
+        a=i*2*pi/48
+        if cos(a)<-.72:continue
+        r=29+i%2+(3 if i%6==0 else 0)
+        c='c97646' if i%6==0 else ('714042' if i%2==0 else '5b2d3a')
+        line(d,c,x+round(sin(a)*25),y-round(cos(a)*25),x+round(sin(a)*r),y-round(cos(a)*r))
+        if i%6==0:diamond(d,x+round(sin(a)*r),y-round(cos(a)*r),1,'ecac5d')
+def board():
+    a=flat((W,H),'00000000');d=ImageDraw.Draw(a)
+    rnd=random.Random(1926)
+    # Long fibers, clipped runs and foreshortened edges in each plank.
+    for k,(y,y2) in enumerate([(202,211),(212,224),(225,240),(241,253)]):
+        box(d,'230f1b',0,y,W,y2)
+        box(d,['522333','602b32','6d302e','5d252c'][k],0,y+1,W,y2-1)
+        line(d,'a55036',0,y+1,W,y+1)
+        for i in range(75):
+            x=rnd.randrange(-40,479)
+            yy=rnd.randrange(y+2,y2)
+            l=rnd.randint(4,33)
+            c=rnd.choice(['7a3730','843633','3b1e27','55202a','46202a','6a252a'])
+            line(d,c,x,yy,x+l,yy+(1 if rnd.random()<.16 else 0))
+        x=rnd.randint(14,165)
+        for i in range(3):
+            line(d,'24131f',x,y,x+(x-240)//17,y2)
+            x+=rnd.randint(132,210)
+        line(d,'371626',0,y2,W,y2)
+    for x in (98,240,413):halo(a,x,236,93,'8c3d3c',.3,.25)
+    for x in (132,348):
+        # Elliptical contact shadows and warm reflections along the base.
+        for r,h,c in [(105,9,'56232a'),(99,8,'371928'),(89,6,'271527'),(83,5,'190e1f')]:
+            oval(d,c,x,235,r,h)
+        for i in range(19):
+            xx=x+rnd.randint(-80,60)
+            y=249-rnd.randrange(7)
+            line(d,rnd.choice(['6a3040','8f4239','3b1c24','934738']),xx,y,xx+rnd.randint(3,20),y)
+    # Front lip of the writing desk.
+    box(d,'130d1c',0,249,W,270)
+    for y,c in [(247,'411d28'),(248,'a05237'),(249,'673127'),(250,'321629'),(251,'1b1120'),(267,'281626'),(268,'593027'),(269,'150c1b')]:line(d,c,0,y,W,y)
+    for i in range(108):
+        x=rnd.randrange(-10,479)
+        y=rnd.randrange(252,267)
+        line(d,rnd.choice(['170d20','1c0f20','1e0f1e','140b1d']),x,y,x+rnd.randint(4,34),y)
+    for x in [8,472]:
+        diamond(d,x,259,5,'593127')
+        diamond(d,x,259,4,'2c1826')
+        diamond(d,x,259,2,'aa6841')
+        dot(d,'efb56e',x,258)
+    return a
+
+
+def book(a,x,y,w,h,binding='693044',shift=3):
+    d=ImageDraw.Draw(a)
+    poly(d,'160c1c',x-1,y,x+w+1,y,x+w+shift+1,y-h-4,x+shift,y-h-4)
+    box(d,binding,x,y-h+1,x+w,y-1)
+    line(d,'be603e',x,y-h,x+w,y-h)
+    box(d,'a45d42',x+4,y-h+2,x+w-3,y-3)
+    line(d,'df9255',x+4,y-h+2,x+w-5,y-h+2)
+    line(d,'643243',x+6,y-h+3,x+w-7,y-h+3)
+    line(d,'703336',x+7,y-3,x+w-3,y-3)
+    line(d,'bd7342',x+w-1,y-h+1,x+w-1,y-2)
+    for u in (x+1,x+3):line(d,'8c4040',u,y-h+1,u,y-2)
+    dot(d,'ef9457',x+2,y-2)
+def candle(a,x,y,r,h,plate=True):
+    q=Press(42,h+33,.155)
+    c=21
+    if plate:
+        q.lathe(c,h+7,0,[(-5,r+1),(-4,r+7),(-3,r+8),(-2,r+8),(0,r+3),(3,r),(4,r+5),(5,r+6),(6,r+6)],'bronze',.81)
+        q.lathe(c,h+7,0,[(-4,r+7),(-3,r+9),(-2,r+8)],'brass',.81)
+        q.lathe(c,h+7,0,[(2,r+1),(3,r+4),(4,r+6)],'brass',.8)
+        over(a,outline(q.render(),'170f20'),x-21,y-7)
+    d=ImageDraw.Draw(a)
+    # Beeswax is translucent at the flame but deep brown on the unlit side.
+    # Each runnel is tucked under its predecessor with a one-pixel cast shadow.
+    rng=random.Random(1771+x*11+y)
+    wax=ramp('411928 552033 772e32 983934 b75433 d8763c f49847 ffb954 ffd570 fff19d')
+    box(d,'3e1a2b',x-r-1,y,x+r+1,y+h)
+    oval(d,'632133',x,y+h,r+1,3)
+    for j in range(h+2):
+        v=j/h
+        for i in range(-r,r+1):
+            u=i/r
+            warm=3.1*math.exp(-j*.116)
+            val=round(5.6-1.6*v+warm-2.94*(u+.29)**2+.14*cos(i*.73)+.32*cos(i*2.73))
+            val+=int(i==-r or (i==r and j<h*.7))
+            if j>h-2:val-=1
+            dot(d,tuple(wax[min(9,max(0,val))].astype(int)),x+i,y+j)
+    for i in range(-r+1,r,2):
+        v=rng.randint(1,10)
+        l=int((.13+v**1.58*.015)*h)
+        if i>r/2:l=min(l,13)
+        w=rng.choice([0,0,1])
+        u=i+x
+        line(d,'71252f',u+1,y+1,u+1,y+l+1,w=2+w)
+        line(d,'b45734',u,y+1,u,y+l,w=2+w)
+        line(d,'eb9148',u-1,y+1,u-1,y+l-1)
+        line(d,'f8ad54',u-1,y+2,u-1,y+int(.55*l))
+        line(d,'ffd470',u-1,y+1,u-1,y+min(8,l-1))
+        if l>10:
+            oval(d,'762736',u,y+l,1+w,2)
+            oval(d,'d8773e',u-1,y+l-1,1,2)
+            line(d,'ffb964',u-2,y+l-2,u-2,y+l-1)
+            dot(d,'ffcc76',u-1,y+l)
+    for i in range(7):
+        u=x+rng.randint(-r+2,r-1)
+        v=y+h-rng.randint(0,3)
+        oval(d,'842d30',u,v,2,1)
+        line(d,'cd673a',u-1,v-1,u+1,v)
+        dot(d,'ee9753',u-1,v-1)
+    oval(d,'ffcc64',x,y,r+1,max(1,r//3))
+    oval(d,'ff9c35',x,y-1,r-1,max(1,r//4))
+    line(d,'fff498',x-r+1,y,x+r-1,y+1)
+    line(d,'733834',x,y,x-1,y-4,w=2)
+    dot(d,'2e1531',x-1,y-4)
+    halo(a,x,y+3,r*2.72,'be3702',.39,1.43,add=True)
+def mortar(a,x,y):
+    q=Press(50,40,.175)
+    q.lathe(25,0,0,[(14,12),(14.5,15.5),(15,16),(17,16),(19,14),(25,12),(29,8),(30,7),(31,10),(33,10),(34,9)],'bronze')
+    q.lathe(25,0,0,[(16,15),(17,16),(18,15)],'brass')
+    q.lathe(25,0,0,[(28,8),(29,9),(30,8)],'brass')
+    q.pipe([(42,1,-19,2),(41,3,-16,3.1),(39,6,-11,2),(30,15,0,3),(27,17,-5,4)],'bone')
+    z=outline(q.render(),'140a1d')
+    over(a,z,x-25,y-34)
+def hourglass():
+    q=Press(44,56,.18)
+    for flip in [False,True]:
+        y=6 if not flip else 44
+        for k in (-1,1):
+            q.lobe((22+11*k,y,0),(3,3,3),'brass')
+        q.lathe(22,y,0,[(-3,11),(-2,13),(-1,13),(0,14),(1,14),(2,12),(3,11)],'bronze')
+        q.lathe(22,y,0,[(-1,13),(0,14),(1,13)],'brass')
+    for k in (-1,1):
+        q.lathe(22+k*11,0,1,[(7,2),(11,2),(12,1),(23,1),(25,1.7),(27,1),(38,1),(41,2),(43,2)],'brass')
+    q.lathe(22,0,0,[(8,8),(12,8),(16,7),(20,5),(25,1.5),(30,5),(34,7),(39,8),(43,8)],'vial')
+    res=q.render()
+    rear=q.render(True)
+    over(rear,res)
+    m=rear.getchannel('A').point(lambda x:255 if x>56 else 0)
+    rim=flat(rear.size,'190c21')
+    rim.putalpha(ImageChops.subtract(m.filter(ImageFilter.MaxFilter(3)),m))
+    return over(rim,rear)
+CANDLES=[(13,160,7,59,True),(30,182,6,44,True),(6,202,5,31,True),
+         (458,145,7,63,True),(474,165,6,50,True),(453,196,5,31,True),
+         (239,176,6,42,True)]
+def room():
+    a=scriptorium()
+    d=ImageDraw.Draw(a)
+    for x in (132,348):dial(d,x,28)
+    over(a,board())
+    for x in (17,240,463):
+        halo(a,x,224,56,'f56220',.45,.32,add=True)
+        halo(a,x,239,62,'e25e23',.51,.12,add=True)
+    book(a,-14,245,57,8,'4d233a')
+    book(a,-9,236,56,8,'692634')
+    book(a,215,245,51,8,'432039')
+    book(a,221,236,42,9,'823334',-4)
+    book(a,436,229,65,9,'592639')
+    book(a,445,219,56,8,'3a1f36')
+    rng=random.Random(7)
+    for x,y in [(43,245),(205,245),(271,246),(438,242)]:
+        for i in range(15):
+            u,v=x+rng.randint(-14,12),y+rng.randint(-3,1)
+            line(d,'371523',u,v,u+rng.randrange(3),v)
+            dot(d,'f29d4b' if i%4==0 else '9b4635',u,v-1)
+    for x,y,r,h,plate in CANDLES:
+        halo(a,x,y-7,51,'bd431d',.61,1.32,16,True,2.36)
+        halo(a,x,y-8,25,'da6014',.60,1.14,12,True,1.5)
+    for x,y,r,h,plate in CANDLES:
+        candle(a,x,y,r,h,plate)
+    mortar(a,472,244)
+    # Quill and folded paper at the front edge.
+    poly(d,'331626',51,246,72,239,95,243,97,248,57,248)
+    poly(d,'a4573c',52,246,70,239,93,242,98,247,58,247)
+    line(d,'e79652',53,246,71,240,90,242)
+    for i in (0,3,6,9):line(d,'643032',64+i,245,73+i,242)
+    line(d,'331629',42,245,60,222)
+    for i in range(3,18):
+        ln=round(sin((i-3)*pi/15)*5)
+        if i in (6,11):ln-=1
+        line(d,'643944',43+i,244-i,43+i,244-i-ln)
+        line(d,'a15f51',44+i,243-i,44+i+ln,243-i-1)
+    line(d,'edaa66',43,244,60,224)
+    # Chains that support the central timepiece.
+    for s in (-1,1):chain(d,240+10*s,-3,5,1 if s==1 else 4,True)
+    return a
+if __name__=='__main__':
+    import models
+    a=room()
+    over(a,hourglass(),218,10)
+    for cx,side in [(132,1),(348,-1)]:
+        b,f=models.window(side)
+        over(a,b,cx-95,45)
+        over(a,f,cx-95,45)
+        over(a,models.fittings(side),cx-95,45)
+        over(a,models.heart(.25,side),cx-27,2)
+    save(a,'world',3)
+

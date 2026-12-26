@@ -1,0 +1,78 @@
+{
+  "receipt": {
+    "id": "B03-R04-S08-D01-A01",
+    "commonId": "82e415b81215d162e1205dc88bf8be5c76e7291e2fe544ac7e428c458a1de3bf",
+    "inputId": "d6ce7a3d87d1ae6fa9018998bc3799e745aa97c86f462ab693502255efd71408",
+    "mode": "interactive",
+    "status": "submitted",
+    "owner": "B03-R04-S08-D01-A01",
+    "actualInputs": "BRIEF.txt 与随包 input 中的总纲、规则、器物定义、S08 文字及 events.json。美术几何、材质和音效由源件生成。",
+    "commands": "Windows 下双击 build/index.html，或在 Microsoft Edge 中打开该文件。",
+    "environment": "Windows、Microsoft Edge、WebGL 1 和 Web Audio API。像素画布 512×288，预览 1536×864。",
+    "minutes": 31,
+    "observations": [],
+    "limitations": "积血达到 50 L 时保持瓶容上限和题面 2 L/s。规则 05 将漫顶增速与溢血伤害系数留待标定。",
+    "entry": "build/index.html",
+    "files": [
+      "build/index.html",
+      "src/app.js",
+      "src/gl.js",
+      "src/props.js",
+      "src/scene.js",
+      "src/set.js",
+      "src/sim.js",
+      "src/style.css",
+      "evidence/preview.png"
+    ],
+    "preview": "evidence/preview.png",
+    "failure": ""
+  },
+  "files": [
+    {
+      "name": "build/index.html",
+      "digest": "779973aaf242f8573eb63451401f69a4926cf1b29caaebced98458eb95f52974",
+      "size": 5203
+    },
+    {
+      "name": "src/app.js",
+      "digest": "6fe3071cf6f41d525e73377d7a5fde5af13867a1fec7313a7307895e4ba12a5d",
+      "size": 14993
+    },
+    {
+      "name": "src/gl.js",
+      "digest": "044b25ed6d90715115a7c8869f4f16719c0c5f6ea953e28b8cee042ee5244116",
+      "size": 19391
+    },
+    {
+      "name": "src/props.js",
+      "digest": "dd021e4ff948f329939037d28c4ade2e02681376648a90e1eb481dcb4df14151",
+      "size": 13773
+    },
+    {
+      "name": "src/scene.js",
+      "digest": "c19052a05e4ec487848473086c3da77a368495024cf619c2a1451907b8032e03",
+      "size": 20679
+    },
+    {
+      "name": "src/set.js",
+      "digest": "27808065790bd6f635e8fba43cded858b62e65004e0bd077bf72952c9f963eec",
+      "size": 17407
+    },
+    {
+      "name": "src/sim.js",
+      "digest": "985625dea42a5d68fad7b47d228b172cbe779b3e4889a0f3d69d0e4bbc9a08c5",
+      "size": 7191
+    },
+    {
+      "name": "src/style.css",
+      "digest": "0240d3290b1cd8d3e3162c65ba77173078a31586055c1f37181fa82b765514a8",
+      "size": 11016
+    },
+    {
+      "name": "evidence/preview.png",
+      "digest": "f904691ca97b310dedd00934ce088416bc5cef1400aef5d1d0319c896785d0f0",
+      "size": 329556
+    }
+  ],
+  "collectedAt": "2026-12-12T08:55:45.119Z"
+}

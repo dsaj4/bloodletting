@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" stroke-linecap="round" stroke-linejoin="round" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" role="img" aria-label="桌面上每个方向都有用途 · 俯视对位">
+<title>桌面上每个方向都有用途 · 俯视对位</title>
+<rect x="0" y="0" width="960" height="540" rx="0" fill="#191919" />
+<g id="牌列-上" >
+<path d="M214 20H350L334 243H174Z" fill="#343434" stroke="#737373" stroke-width="1.5" />
+<path d="M268 107.02l24.48 24.48 -24.48 24.48 -24.48 -24.48Z" fill="#525252" />
+<path d="M356 20H492L500 243H340Z" fill="#343434" stroke="#737373" stroke-width="1.5" />
+<path d="M422 107.02l24.48 24.48 -24.48 24.48 -24.48 -24.48Z" fill="#525252" />
+<path d="M498 20H634L666 243H506Z" fill="#343434" stroke="#737373" stroke-width="1.5" />
+<path d="M576 107.02l24.48 24.48 -24.48 24.48 -24.48 -24.48Z" fill="#525252" />
+<path d="M640 20H776L832 243H672Z" fill="#343434" stroke="#737373" stroke-width="1.5" />
+<path d="M730 107.02l24.48 24.48 -24.48 24.48 -24.48 -24.48Z" fill="#525252" />
+</g>
+<g id="牌列-下" >
+<path d="M173 274H333.5L316.25 520H137Z" fill="#343434" stroke="#737373" stroke-width="1.5" />
+<path d="M239.9375 368.11l28.89 28.89 -28.89 28.89 -28.89 -28.89Z" fill="#525252" />
+<path d="M339.5 274H500L501.5 520H322.25Z" fill="#dedede" stroke="#fafafa" stroke-width="1.5" />
+<path d="M415.8125 355.27000000000004l28.89 28.89 -28.89 28.89 -28.89 -28.89Z" fill="#525252" />
+<text x="415.8125" y="438.73" font-size="20" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="#151515" >出手牌</text>
+<path d="M506 274H666.5L686.75 520H507.5Z" fill="#343434" stroke="#737373" stroke-width="1.5" />
+<path d="M591.6875 368.11l28.89 28.89 -28.89 28.89 -28.89 -28.89Z" fill="#525252" />
+<path d="M672.5 274H833L872 520H692.75Z" fill="#343434" stroke="#737373" stroke-width="1.5" />
+<path d="M767.5625 368.11l28.89 28.89 -28.89 28.89 -28.89 -28.89Z" fill="#525252" />
+</g>
+<text x="497" y="42" font-size="20" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#fafafa" >对位提示</text>
+</svg>

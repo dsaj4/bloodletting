@@ -1,0 +1,97 @@
+/* Small live score. All samples are generated locally on the first click. */
+class Choir {
+  constructor(){ this.ctx=null; }
+  open(){
+    if (this.ctx) {this.ctx.resume();return;}
+    try {
+      let c=this.ctx=new AudioContext({latencyHint:'interactive'});
+      this.output=c.createGain();
+      this.output.gain.value=.38;
+      const comp=c.createDynamicsCompressor();
+      comp.threshold.value=-19;comp.ratio.value=5;comp.attack.value=.004;
+      this.output.connect(comp).connect(c.destination);
+      const n=Math.ceil(c.sampleRate*1.4);
+      this.noise=c.createBuffer(1,n,c.sampleRate);
+      const ch=this.noise.getChannelData(0);
+      for(let i=0;i<n;i++)ch[i]=Math.random()*2-1;
+      let tail=c.createDelay();
+      tail.delayTime.value=.17;
+      const feedback=c.createGain(), damp=c.createBiquadFilter();
+      feedback.gain.value=.14;damp.frequency.value=1700;
+      this.output.connect(tail).connect(damp).connect(feedback).connect(this.output);
+      c.resume();
+    }catch(_){this.ctx=null;}
+  }
+  note(freq,end,dur,amp,delay=0,kind='sine',attack=.005) {
+    const c=this.ctx;if(!c)return;
+    const t=c.currentTime+delay;
+    let source=c.createOscillator(),v=c.createGain();
+    source.type=kind;
+    source.frequency.setValueAtTime(freq,t);
+    source.frequency.exponentialRampToValueAtTime(end,t+dur*.94);
+    v.gain.setValueAtTime(.0001,t);
+    v.gain.exponentialRampToValueAtTime(amp,t+attack);
+    v.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    source.connect(v).connect(this.output);source.start(t);source.stop(t+dur+.01);
+  }
+  rustle(freq,end,dur,amp,delay=0,q=.9) {
+    const c=this.ctx;if(!c)return;
+    let n=c.createBufferSource(),b=c.createBiquadFilter(),v=c.createGain();
+    let t=c.currentTime+delay;
+    n.buffer=this.noise;
+    b.type='bandpass';b.Q.value=q;
+    b.frequency.setValueAtTime(freq,t);
+    b.frequency.exponentialRampToValueAtTime(end,t+dur);
+    v.gain.setValueAtTime(.0001,t);
+    v.gain.exponentialRampToValueAtTime(amp,t+.012);
+    v.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    n.connect(b).connect(v).connect(this.output); n.start(t);n.stop(t+dur);
+  }
+  chime(f,a=.22,d=.65,offset=0) {
+    [1,2.003,3.21,4.046,5.77].forEach((n,i)=>{
+      this.note(f*n*1.004,f*n,d/(1+i*.41),a/(1+i*1.7),offset);
+    });
+  }
+  beat(danger) {
+    const gain=danger?.26:.14;
+    this.note(103,41,.19,gain);
+    this.rustle(380,85,.13,.09);
+    this.note(89,46,.16,gain*.76,.158);
+  }
+  event(e){
+    switch(e.name) {
+      case 'open':
+        this.chime(220,.21,1.4);
+        this.chime(329.63,.15,1.2,.11); this.chime(440,.09,.96,.26);
+        this.rustle(170,1100,.62,.15); break;
+      case 'full':
+        this.chime([660,523.25,783.99][e.id],.093,.72,.035*e.id);break;
+      case 'tap':this.chime(361,.07,.134);break;
+      case 'warn':
+        this.note(92,138,.98,.19,0,'triangle',.076);this.chime(110,.21,1.1);
+        this.rustle(137,550,1.1,.24,0,2.1);break;
+      case 'pour':
+        this.rustle(680,125,.43,.24);this.note(226,60,.28,.19);break;
+      case 'guard':
+        this.chime(659.26,.15,1.1);
+        this.chime(987.76,.14,.98,.09);
+        this.rustle(480,2400,.41,.15);break;
+      case 'strike':
+        this.rustle(2300,102,.48,.76,.04);this.note(186,35,.52,.61,.045,'triangle');
+        this.note(82,26,.76,.55,.065);
+        if(e.stopped)this.chime(437,.25,.63,.06);
+        break;
+      case 'cut':
+        this.rustle(3900,540,.21,.45);this.note(740,62,.19,.16,.013,'triangle');
+        this.rustle(1200,156,.34,.32,.14);break;
+      case 'ring':
+        this.chime(277.18,.32,1.12);this.chime(419,.19,1.34,.042);
+        this.note(125,55,.76,.4,.11);this.rustle(1400,237,.6,.39,.13);
+        break;
+      case 'dip':this.note(410,840,.28,.09);this.rustle(400,80,.67,.12);break;
+      case 'end':
+        (e.won?[220,329.63,440,554.37]:[164.81,130.81,110,82.4]).forEach((n,i)=>this.chime(n,.21,1.85,i*.145+.12));
+        break;
+    }
+  }
+}

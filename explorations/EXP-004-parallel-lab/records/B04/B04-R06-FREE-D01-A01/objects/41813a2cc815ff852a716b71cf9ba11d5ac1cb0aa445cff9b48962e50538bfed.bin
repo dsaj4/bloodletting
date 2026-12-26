@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>截流与反制</title>
+  <link rel="stylesheet" href="stage.css">
+  <script defer src="duel.js"></script>
+  <script defer src="apparatus.js"></script>
+  <script defer src="play.js"></script>
+</head>
+<body>
+  <main id="stage" aria-label="截流与反制，双瓶实时对抗">
+    <canvas id="scene" width="1280" height="720" aria-hidden="true"></canvas>
+
+    <header class="top">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"></span><h1>截流与反制</h1></div>
+      <div class="clock" aria-label="战斗计时"><time id="elapsed">00.0</time><small>秒</small></div>
+      <div class="controls">
+        <span class="mouse-mark" aria-hidden="true"></span><span>左键激活满杯</span>
+        <span class="separator"></span><span>右键长按查看</span>
+        <button id="audio-toggle" class="sound" title="关闭声音" aria-label="关闭声音" aria-pressed="true"><i></i><i></i><i></i><i></i></button>
+      </div>
+    </header>
+
+    <section class="vital player-vital" aria-label="己方心血">
+      <span class="vital-name"><i></i>己方心血</span>
+      <strong><span id="player-heart">60.0</span><small>L</small></strong>
+      <div class="vital-scale"><span id="player-gauge"></span></div>
+      <span class="vital-flow">单口流速 <b>2.0</b> L/s</span>
+      <span id="shield-time" class="shield-time" hidden></span>
+    </section>
+
+    <section class="vital enemy-vital" aria-label="敌方心血">
+      <span class="vital-name"><i></i>敌方心血</span>
+      <strong><span id="enemy-heart">60.0</span><small>L</small></strong>
+      <div class="vital-scale"><span id="enemy-gauge"></span></div>
+      <span class="vital-flow">单口流速 <b>2.0</b> L/s</span>
+    </section>
+
+    <div id="inspect" class="inspect" hidden>
+      <strong id="inspect-name"></strong>
+      <p id="inspect-desc"></p>
+    </div>
+
+    <div class="apparatus-fields" aria-label="器物">
+      <button id="shield-cup" class="cup shield" data-vessel="shield" aria-label="凝血护盾杯"></button>
+      <button id="knife-cup" class="cup knife" data-vessel="knife" aria-label="分流血刃杯"></button>
+      <button id="bell-cup" class="cup bell" data-vessel="bell" aria-label="震响碎铃杯"></button>
+      <div id="hammer-cup" class="cup hammer" data-vessel="hammer" aria-label="重击骨锤"></div>
+
+      <span id="shield-value" class="fill-label shield-label">0.0 <small>/ 4 L</small></span>
+      <span id="knife-value" class="fill-label knife-label">0.0 <small>/ 4 L</small></span>
+      <span id="bell-value" class="fill-label bell-label">0.0 <small>/ 4 L</small></span>
+      <span id="hammer-value" class="fill-label hammer-label">0.0 <small>/ 8 L</small></span>
+      <span id="guard-time" class="guard-time" hidden></span>
+      <span id="left-stream" class="side-rate" hidden>1.0 <i>L/s</i></span>
+      <span id="right-stream" class="side-rate mirror" hidden>1.0 <i>L/s</i></span>
+    </div>
+
+    <div class="pool player-pool">
+      <span>底池</span><div class="pool-scale"><i id="player-pool-gauge"></i></div>
+      <output><b id="player-pool">0.0</b> L</output>
+    </div>
+    <div class="pool enemy-pool">
+      <span>底池</span><div class="pool-scale"><i id="enemy-pool-gauge"></i></div>
+      <output><b id="enemy-pool">0.0</b> L</output>
+    </div>
+
+    <section id="bridge" class="bridge" aria-label="重击意图" hidden>
+      <span id="warning-axis" class="axis">攻心 · 14</span>
+      <strong id="warning-title">骨锤蓄流</strong>
+      <div id="warning-counter" class="intent-count" hidden><b id="warning-time">1.50</b><small>秒</small></div>
+      <div id="warning-track" class="intent-track" hidden><i></i></div>
+      <p id="warning-note">蓄满后公开预警</p>
+    </section>
+    <div id="battle-note" class="battle-note" aria-live="polite" hidden></div>
+
+    <section id="gate" class="gate" aria-labelledby="gate-title">
+      <h2 id="gate-title">双瓶对决</h2>
+      <p id="gate-copy">两颗心同时供血。<br>让敌方心血先归零。</p>
+      <div id="outcome-stats" class="outcome-stats" hidden></div>
+      <button id="begin"><span>开闸</span><i aria-hidden="true">↗</i></button>
+    </section>
+
+    <footer class="tactics" aria-label="操作提示">
+      <div class="tactic tactic-route">
+        <span class="tactic-icon" aria-hidden="true">⑃</span>
+        <div><strong>留满分流</strong><span id="route-tip">盾杯满后向两侧供血</span></div>
+      </div>
+      <div class="tactic tactic-shield">
+        <span class="tactic-icon" aria-hidden="true"><i></i></span>
+        <div><strong>开盾截流</strong><span id="shield-tip">点满盾杯 · 获得 7 盾，持续 3 秒</span></div>
+      </div>
+      <div class="tactic tactic-bell">
+        <span class="tactic-icon" aria-hidden="true"><i></i></span>
+        <div><strong>震洒断击</strong><span id="bell-tip">预警时点满震杯 · 震洒 3 L</span></div>
+      </div>
+    </footer>
+  </main>
+</body>
+</html>

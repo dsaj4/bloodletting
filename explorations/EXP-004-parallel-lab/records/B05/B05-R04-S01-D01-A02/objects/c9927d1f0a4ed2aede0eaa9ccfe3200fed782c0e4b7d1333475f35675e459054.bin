@@ -1,0 +1,150 @@
+// Procedural organ, glass and percussion. There are no sound files or
+// network requests. A suspended audio device never stalls the game clock.
+'use strict';
+function makeMusic(){
+  let ac,master,room,noise,beat=-1,lastWarning=-1;
+  const clampHz=h=>clamp(h,18,15500);
+  function voice(hz,to,length,amp,delay=0,wave='sine',pos=0,attack=.006,bus=master){
+    if(!ac||ac.state==='closed')return;
+    const t=ac.currentTime+delay,osc=ac.createOscillator(),gain=ac.createGain();
+    const pan=ac.createStereoPanner();
+    pan.pan.value=pos;
+    osc.type=wave;
+    osc.frequency.setValueAtTime(clampHz(hz),t);
+    osc.frequency.exponentialRampToValueAtTime(clampHz(to),t+length*.84);
+    gain.gain.setValueAtTime(.00001,t);
+    gain.gain.exponentialRampToValueAtTime(amp,t+min(length*.18,attack));
+    gain.gain.exponentialRampToValueAtTime(.00004,t+length);
+    osc.connect(gain);gain.connect(pan);pan.connect(bus);
+    osc.start(t);osc.stop(t+length+.01);
+    osc.onended=()=>{pan.disconnect();gain.disconnect()};
+  }
+  function rush(hz,to,q,amp,length,delay=0,pos=0){
+    if(!ac)return;
+    const t=ac.currentTime+delay,n=ac.createBufferSource(),g=ac.createGain();
+    const filt=ac.createBiquadFilter(),pan=ac.createStereoPanner();
+    n.buffer=noise;filt.type='bandpass';filt.Q.value=q;
+    filt.frequency.setValueAtTime(hz,t);filt.frequency.exponentialRampToValueAtTime(to,t+length);
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(amp,t+.008);
+    g.gain.exponentialRampToValueAtTime(.00001,t+length);
+    pan.pan.value=pos;n.connect(filt);filt.connect(g);g.connect(pan);pan.connect(master);
+    n.start(t);n.stop(t+length);
+    n.onended=()=>{n.disconnect();filt.disconnect();g.disconnect();pan.disconnect()};
+  }
+  function glass(f,p=.12,d=.74,x=0,start=0){
+    const partials=[1,2.014,2.818,4.71,5.89];
+    for(let i=0;i<partials.length;i++){
+      const h=partials[i]*f;
+      voice(h*1.006,h,d/(1+i*.23),p/(1+i*1.2),start,'sine',x);
+    }
+  }
+  function chord(root,intervals,amp,delay,length=2.5){
+    intervals.forEach((semi,i)=>{
+      const f=root*pow(2,semi/12);
+      voice(f,f*.997,length,amp/(1+i*.32),delay+i*.074,'triangle',i%2?.24:-.24,.14);
+      voice(f*2.01,f*2,length*.9,amp*.44/(1+i*.51),delay+i*.081,'sine',i%2?.39:-.39,.28);
+    });
+  }
+  function open(){
+    beat=-1;lastWarning=-1;
+    if(!ac){
+      try{
+        const Audio=window.AudioContext||window.webkitAudioContext;
+        if(!Audio)return;
+        ac=new Audio({latencyHint:'interactive'});
+        const soft=ac.createDynamicsCompressor();
+        soft.threshold.value=-17;soft.knee.value=19;soft.ratio.value=4;
+        soft.attack.value=.01;soft.release.value=.21;
+        master=ac.createGain();master.gain.value=.48;
+        master.connect(soft);soft.connect(ac.destination);
+        room=ac.createDelay(1);room.delayTime.value=.169;
+        const returnGain=ac.createGain(),echo=ac.createBiquadFilter();
+        returnGain.gain.value=.19;echo.type='lowpass';echo.frequency.value=1860;
+        master.connect(room);room.connect(echo);echo.connect(returnGain);
+        returnGain.connect(room);returnGain.connect(soft);
+        noise=ac.createBuffer(1,ac.sampleRate*1.5,ac.sampleRate);
+        const d=noise.getChannelData(0),rand=rng(33107);
+        for(let j=0;j<d.length;j++)d[j]=2*rand()-1;
+      }catch{ac=null;return}
+    }
+    if(ac.state==='suspended')ac.resume().catch(()=>{});
+    glass(293.665,.11,1.65);
+    glass(440,.07,1.27,.32,.11);
+    rush(690,175,.81,.29,.69);
+    voice(130,61,.73,.25,.03,'triangle');
+  }
+  function event(kind,i,a,b){
+    if(!ac)return;
+    const x=i===3?.46:-.45;
+    if(kind==='tap')glass([381,458,577][i],.053,.18,x);
+    if(kind==='full'){
+      glass([587.33,698.46,880][i],.092,.66,x);
+      glass([880,1046,1318][i],.031,.53,x,.045);
+    }
+    if(kind==='burst'){
+      rush(1800,241,.7,.21,.33,.02,x);
+      for(let j=0;j<5;j++)voice(347+j*89,281+j*71,.13,.037,.12+j*.037,'sine',x);
+    }
+    if(kind==='shield'){
+      chord(293.66,[0,7,12],.085,.013,1.12);
+      glass(1174.66,.092,.82,x,.05);
+      rush(450,1750,1.32,.19,.48,0,x);
+    }
+    if(kind==='warn'){
+      glass(146.83,.14,1.18,x);
+      voice(97,72,.57,.17,.015,'triangle',x);
+      lastWarning=-1;
+    }
+    if(kind==='hit'){
+      if(i===3){
+        voice(112,33,.53,.44,.014,'triangle',-.4);
+        rush(950,76,.72,.54,.53,.014,-.36);
+        if(b>0){glass(391.99,.19,1.2,-.45,.027);glass(526,.095,.81,-.4,.085)}
+        else voice(223,49,.24,.12,0,'sine',-.36);
+      }else if(i===1){
+        voice(1348,192,.27,.092,0,'sine',.3);
+        rush(4900,870,.67,.32,.21,.035,.19);
+        voice(143,63,.33,.21,.083,'triangle',.4);
+      }else{
+        glass(329.63,.128,1.68,-.38);glass(343.33,.088,1.44,.38,.023);
+      }
+    }
+    if(kind==='quake'){
+      voice(81,32,.75,.32,.014,'sine',.36);
+      voice(215,75,.54,.14,.009,'triangle',.26);
+      rush(1215,225,.8,.36,.45,.035,.5);
+      if(b)for(let j=0;j<5;j++)glass(1360-j*89,.045,.28,j%2?.26:.59,.07+j*.019);
+    }
+    if(kind==='wet'){rush(200,1160,.66,.14,.51,.03,x);glass(220,.06,.61,x)}
+    if(kind==='win'){chord(146.83,[0,7,12,16,19],.127,.09,2.96);glass(880,.066,1.78,.03,.49)}
+    if(kind==='lose'){chord(73.41,[0,7,12,13],.14,.09,2.66);voice(145,32,1.62,.16,.49,'sine')}
+  }
+  function tick(v){
+    if(!ac||v.phase!=='fight')return;
+    const {t,g}=v;
+    const id=floor(t*.97+.83);
+    if(id!==beat){
+      beat=id;
+      const low=g.me.life<16*Battle.L;
+      const amp=low?.24:.16;
+      voice(87,42,.21,amp,.002,'sine',-.25);
+      voice(103,54,.16,amp*.57,.172,'sine',-.31);
+      rush(217,83,.89,.078,.16);
+      if(id%3===0){
+        const bass=[73.416,65.406,58.27,55,73.416,82.407,87.30,55];
+        chord(bass[(id/3)%bass.length],[0,7,12,15],.042,.1,3.55);
+      }
+    }
+    if(g.warn){
+      const ticks=g.warn-g.ticks,mark=ticks<=30?3:ticks<=60?2:ticks<=120?1:0;
+      if(mark!==lastWarning){
+        if(mark>0) {
+          glass(178+mark*41,.079,.37,.35);
+          voice(97+mark*12,71,.23,.12,0,'triangle',.4);
+        }
+        lastWarning=mark;
+      }
+    }
+  }
+  return {open,event,tick};
+}

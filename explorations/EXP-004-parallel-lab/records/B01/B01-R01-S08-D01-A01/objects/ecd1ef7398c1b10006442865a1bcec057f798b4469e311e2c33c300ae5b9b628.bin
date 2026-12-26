@@ -1,0 +1,144 @@
+#pragma once
+// Effects read the time of a committed action. None of these trajectories
+// delays, schedules, or repeats the corresponding damage.
+void dash(V a,V b,C c,int alpha,int width){
+    for(int i=-width;i<=width;++i)stroke(ir(a.x),ir(a.y)+i,ir(b.x),ir(b.y)+i,c,alpha);
+}
+void starburst(float x,float y,float age,float ttl,C color,int seed,int n=21,float reach=38){
+    if(age>=ttl)return;
+    float v=age/ttl;
+    for(int i=0;i<n;++i){
+        float q=noise(seed+7,i)*TAU+v*.15f;
+        float length=(.38f+noise(seed+2,i))*reach;
+        float u=(.17f+.83f*(1-sq(1-v)))*length;
+        int a=ir(x+u*cosf(q)),b=ir(y+u*sinf(q)+v*v*length*.25f);
+        int alpha=ir(228*sat(1-v*v));
+        int r=ir((1-v)*length*.14f);
+        stroke(a,b,a-ir(cosf(q)*r),b-ir(sinf(q)*r),color,alpha);
+        if(i%2==0)add(a,b,times(0xffe198,alpha));
+        if(i%4==0)glow(a,b,4,4,color,.41f*(1-v));
+    }
+}
+void shot(const Game& g,Event e,bool quake=false){
+    float age=g.age(e),duration=quake?.59f:.51f;
+    if(age>duration)return;
+    float v=age/duration,t=sat(v*1.82f);
+    V a,b,c,d;
+    if(e==SLAM){
+        a={357,135,0};b={307,20,0};c={238,10,0};d={152,34,0};
+    }else if(e==PARRY){
+        a={145,123,0};b={181,88,0};c={186,45,0};d={158,24,0};
+    }else if(e==CUT){
+        a={121,185,0};b={187,55,0};c={246,15,0};d={357,29,0};
+    }else if(quake){
+        a={181,182,0};b={248,175,0};c={291,141,0};d={361,136,0};
+    }else{
+        a={181,182,0};b={210,81,0};c={299,68,0};d={361,39,0};
+    }
+    C head=quake?0xffc6ff:e==PARRY?0xccffff:0xffd373;
+    C edge=quake?0x8439dc:e==PARRY?0x299ef9:0xbc0d26;
+    C core=quake?0xd581ff:e==PARRY?0x87f9ff:0xff5946;
+    auto path=[&](float u,int lane){
+        V p=cubic(a,b,c,d,u);
+        float bend=sinf(u*PI);
+        if(quake)p.y+=bend*(8+3*lane)*sinf(u*43.f-t*16.f+lane*3.14f);
+        else p.y+=lane*3.f*bend;
+        return p;
+    };
+    int alpha=ir(256.f*sat(2*(1-v)));
+    float start=sat(v*1.87f-.55f);
+    for(int i=0;i<(quake?2:1);++i){
+        V old=path(0,i);
+        for(int j=1;j<=130;++j){
+            float u=float(j)/130;
+            V now=path(u,i);
+            int a=ir(alpha*sat((u-start)*3.7f)*sat((t-u)*32.f+1));
+            if(u<=t&&a>0){
+                dash(old,now,edge,a,quake?1:e==SLAM?3:2);
+                if(!i)dash(old,now,core,a,0);
+                if(!(j%6))glow(now.x,now.y,9,9,core,.31f*a/255.f);
+                if(!(j%7)){
+                    int x=ir(now.x)+rnd(j,4)%7-3,y=ir(now.y)+rnd(j,6)%11-5;
+                    fade(x,y,head,a);
+                }
+            }
+            old=now;
+        }
+    }
+    V tip=path(t,0);
+    glow(tip.x,tip.y,20,16,core,.75f*alpha/255.f);
+    if(v<.65f){oval(ir(tip.x),ir(tip.y),3,2,head);flare(ir(tip.x),ir(tip.y),head,5);}
+    if(t>=1)starburst(d.x,d.y,age-.55f*duration,duration*.48f,core,5+e,20,26);
+}
+void impacts(const Game& g){
+    if(g.phase!=DUEL)return;
+    shot(g,SLAM);shot(g,PARRY);shot(g,CUT);shot(g,RING,true);shot(g,RING);
+    if(g.age(SPILL)<.69f){
+        float v=g.age(SPILL)/.69f;
+        int x=X[MAUL],y=Y[MAUL];
+        for(int i=0;i<3;++i){
+            float p=sat(v*1.28f-.12f*i);
+            float w=19+72*(1-sq(1-p));
+            if(p>.001f){
+                arc(x,y,w,w*.64f,0xcb69ff,.44f+v*PI,4.64f,ir((1-p)*202));
+                arc(x,y,w*.7f,w*1.09f,0x7a53e0,.27f-v*TAU,4.1f,ir((1-p)*169));
+            }
+        }
+        glow(x,y,79,71,0x8d34f2,.6f*(1-v));
+        starburst(x,y,g.age(SPILL),.69f,0xd5a1ff,13,27,57);
+        if(g.age(CRACK)<.69f)starburst(x,y,g.age(CRACK),.51f,0xff703f,2,22,45);
+    }
+    if(g.age(PARRY)<.58f){
+        float v=g.age(PARRY)/.58f;
+        starburst(X[0],Y[0],g.age(PARRY),.52f,0x84e7ff,45);
+        glow(CX[0],32,41,41,0x68c8ff,.5f*(1-v));
+        arc(CX[0],32,26+v*12,30+v*9,0xacf3ff,-PI*.5f,TAU,ir((1-v)*200));
+    }
+    if(g.age(BLOCK)<.58f){
+        float v=g.age(BLOCK)/.58f;
+        starburst(CX[0],32,g.age(BLOCK),.58f,0xa8ecff,45,26,32);
+        arc(CX[0],32,30+v*12,30+v*12,0x87e4ff,-PI*.5f,TAU*(1-v),ir((1-v)*211));
+    }
+    float pulse=sat(1-g.age(SLAM)*2.9f);
+    if(pulse>0)glow(CX[0],32,52,49,0xff240f,pulse*.82f);
+    for(int i=0;i<3;++i){
+        float age=(g.t-g.ready[i])/float(rate);
+        if(g.full(i)&&age<.42f)starburst(X[i],Y[i],age,.42f,aura[i],34+i,17,27);
+    }
+    if(g.age(WARN)<.4f)starburst(X[3],Y[3],g.age(WARN),.4f,0xff7344,15,19,43);
+}
+void rippleDetail(const Game& g){
+    // Ember reflections and prismatic seams in front of the unlit grid.
+    for(int k=0;k<2;++k){
+        int m=CX[k];
+        for(int s:SIGNS){
+            int x=m+s*84;
+            int y=k?143:128;
+            bool outside=(k==(s>0));
+            if(!outside)y=181;
+            float u=flicker(k*3+(s>0));
+            glow(x,y-4,6,29,0xffb876,.54f*u);
+            glow(x,y,14,48,0xec5035,.19f*u);
+            for(int i=0;i<4;++i){
+                int h=ir(24*u)-i*4;
+                box(x-s*i,y-h/2,1,h,0xffbd7d,i==1?136:57);
+            }
+            for(int i=0;i<4;++i){
+                int yy=89+i*32+rnd(i,k)%14;
+                int r=rnd(i+2,s)%4;
+                box(x-s*5,yy,1,1+r,0xd9dfff,68);
+                box(x-s*6,yy+r+1,1,4+r,0xd9dfff,43);
+            }
+            int jump=ir((1-phase(k*4+tm*1.3f+s*.9f))*2);
+            if(jump==0)flare(m+s*66,75,0xbabfff,2);
+        }
+        float t=frac(tm*.093f+k*.58f);
+        for(int j=0;j<14;++j){
+            int x=m+ir((noise(j,k)-.5f)*150.f),y=85+int(143*frac(t+noise(j,k+6)));
+            if(abs(x-m)<38)continue;
+            int a=ir(35*phase(tm+j));
+            fade(x,y,0xffd4ff,a);fade(x+1,y+1,0x9b8ae0,a);
+        }
+    }
+}
+

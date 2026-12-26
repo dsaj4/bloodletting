@@ -1,0 +1,257 @@
+{
+  "receipt": {
+    "id": "B01-R01-S01-D01-A01",
+    "commonId": "09fad2e0019a0d2ee9499b3dcee22d4cdf052d8e0ad81d1b3e76fcd6ccd43bdc",
+    "inputId": "8bab33b0b2efc7e091e0b30e97a5e9ce5354639c3a75a7be11e6afd4c1eb8df8",
+    "mode": "interactive",
+    "status": "submitted",
+    "owner": "/root/s01",
+    "actualInputs": "input/events.json，input/GDD.txt，input/S01.txt，input/rule-03.txt、input/rule-05.txt、input/rule-06.txt、input/rule-07.txt，input/rule-01.txt、input/rule-02.txt、input/rule-04.txt 的相关标题或片段，input/HRT-0001.txt，input/BTL-0001.txt，input/VSL-0001.txt，input/VSL-0002.txt，input/VSL-0004.txt，input/VSL-0005.txt。无外来美术或录音。",
+    "commands": "在作品根目录执行 build/Vein.exe。复建 src/build.cmd。实测 build/Vein.exe --verify，build/Vein.exe --captures，build/Vein.exe --smoke，build/Vein.exe --bench 180，src/record.cmd。详见 src/README.txt。",
+    "environment": "Windows x64，Intel Core Ultra 7 255HX，NVIDIA GeForce RTX 5060 Laptop 8151 MiB，616.56，OpenGL 4.6。Zig 0.14.1 C++17、系统 Win32/GDI+/WinMM、GLSL 1.20。编码用已有 FFmpeg 8.1.1。像素层 800×450，1600×900 合成。180 帧含 glFinish、无交换均 2.255 ms，P95 3.013 ms。",
+    "minutes": 31,
+    "observations": [
+      {
+        "id": "E01",
+        "result": "静置。2 秒盾满，左右各 1 L/s。4 秒亮锤，4.8 秒双方各 50.4 L，两侧各 2.8 L，敌池 1.6 L，预警剩 0.7 秒，见 evidence/preview.png。"
+      },
+      {
+        "id": "E02",
+        "result": "4.5 秒开盾，盾量 7，池 4 L，截流。5.5 秒两侧各 2.5 L，抵挡 7，己方心血 42 L，敌池 11 L。另以真实窗口消息开盾并重开通过，见 evidence/log-smoke.txt。"
+      },
+      {
+        "id": "E03",
+        "result": "按统筹勘误符合。5.5 秒承受 14，9.5 秒二次预警。10 秒点震铃，敌锤 5 L、敌池 15 L、防震 3 秒。10.2 秒血刃，合计扣敌心血 7。11 秒敌锤为 7 L，旧击未发生。11.5 秒重满再次预警，13 秒新击后我方 6 L。见 evidence/log-events.txt 和 evidence/counter.png。"
+      },
+      {
+        "id": "E04",
+        "result": "静置于 16 秒流干失败。另局 4 和 11 秒点盾，8、14、17 秒依次点铃再点刃，19.5 秒我方余 7 L 获胜。1000 局随机输入 945 胜 55 负，守恒断言零失败，非平衡测试。"
+      }
+    ],
+    "limitations": "E03 按统筹勘误执行，冻结输入原文保留。采用未定测试口径，浸没按 3 秒空杯抽速比例补齐，加盾上限 30 并刷新 3 秒。限定冻结战斗，无地图整备。液体视觉为解析曲面与粒子，未做流体动力学求解。性能不含交换和录制。短片为固定时点操作的原生后缓冲重放，窗口消息测试为自动化，未做人类试玩或听感评审。",
+    "entry": "build/Vein.exe",
+    "files": [
+      "build/Vein.exe",
+      "evidence/block.png",
+      "evidence/counter.png",
+      "evidence/defeat.png",
+      "evidence/duel.mp4",
+      "evidence/log-bench.txt",
+      "evidence/log-build.txt",
+      "evidence/log-encode.txt",
+      "evidence/log-events.txt",
+      "evidence/log-film.txt",
+      "evidence/log-media.txt",
+      "evidence/log-render.txt",
+      "evidence/log-run.txt",
+      "evidence/log-smoke.txt",
+      "evidence/preview.png",
+      "evidence/second.png",
+      "evidence/shield.png",
+      "evidence/siphon.png",
+      "evidence/start.png",
+      "evidence/victory.png",
+      "src/battle.hpp",
+      "src/build.cmd",
+      "src/check.hpp",
+      "src/cups.hpp",
+      "src/effects.hpp",
+      "src/engrave.hpp",
+      "src/flow.hpp",
+      "src/heart.hpp",
+      "src/hud.hpp",
+      "src/letters.hpp",
+      "src/main.cpp",
+      "src/README.txt",
+      "src/record.cmd",
+      "src/reliquary.hpp",
+      "src/sound.hpp",
+      "src/stage.hpp"
+    ],
+    "preview": "evidence/preview.png",
+    "failure": ""
+  },
+  "files": [
+    {
+      "name": "build/Vein.exe",
+      "digest": "fad3e39e4a60a9c85b81fcb70b8da277834469edbe0c1172bd5bd5b480214317",
+      "size": 252416
+    },
+    {
+      "name": "evidence/block.png",
+      "digest": "075107fdac37c4a131db26611f01b688a0bcff2b65204668b1d2037efe6f9ff2",
+      "size": 842009
+    },
+    {
+      "name": "evidence/counter.png",
+      "digest": "f1fbb7b40ee9cd116fa7fd32465e0a6d610fed8bfcbe31fa7d8e8126055f6ea5",
+      "size": 854066
+    },
+    {
+      "name": "evidence/defeat.png",
+      "digest": "0cc8c88a6e6b914835929686bd045bce55f584937b6631ac4f0777537e3943b4",
+      "size": 777782
+    },
+    {
+      "name": "evidence/duel.mp4",
+      "digest": "6e9f5398d9194ef16ee8a70efd6d978fa43f6dcd17d0b328cc803631e2247569",
+      "size": 7895958
+    },
+    {
+      "name": "evidence/log-bench.txt",
+      "digest": "7b2b369d93a2d6fb8786403348809b5cac679c6d609a8580615942fa9e31671e",
+      "size": 228
+    },
+    {
+      "name": "evidence/log-build.txt",
+      "digest": "a44012745aa5e10e9681de03397a62e6a379093d83ef4137ef82ad437c3c1eb0",
+      "size": 410
+    },
+    {
+      "name": "evidence/log-encode.txt",
+      "digest": "ccea4c0e3efa93e3ccc8916bcfe75b4ac1f48fe9bcbdedc01ee9029e1128c110",
+      "size": 162
+    },
+    {
+      "name": "evidence/log-events.txt",
+      "digest": "1106d3269d9443ee6bcbd3369d35d51b27fddece401160d1ae434b15504e9530",
+      "size": 4166
+    },
+    {
+      "name": "evidence/log-film.txt",
+      "digest": "d889f779fcca745229338b10bf103c51f2f13ecbdafd5c66a306ec45120b61da",
+      "size": 228
+    },
+    {
+      "name": "evidence/log-media.txt",
+      "digest": "1a28932d779eb4cbefa3dd2c32151be0ecade824387a33faad4c1db922d0e60a",
+      "size": 290
+    },
+    {
+      "name": "evidence/log-render.txt",
+      "digest": "fbe93d43528caa30c9c22390ba6ecb90011178c2cc6da1c90ffae781df89ec43",
+      "size": 535
+    },
+    {
+      "name": "evidence/log-run.txt",
+      "digest": "02d2df08252048d2daf6f5565fdef606009c52cbda6362a4d52b447250c4039b",
+      "size": 2084
+    },
+    {
+      "name": "evidence/log-smoke.txt",
+      "digest": "22f6c9714a125f8b945d13aefb660b6b455b61106aca92c51380bc182e82fa7d",
+      "size": 1391
+    },
+    {
+      "name": "evidence/preview.png",
+      "digest": "cb458d98086a361e070eea757712854d8bad9fbd2e5509c763cf425290e9a501",
+      "size": 791611
+    },
+    {
+      "name": "evidence/second.png",
+      "digest": "0148c8e2c3431e405390bca489b4d3e4f92cee718957c77e2512b2ac5604a460",
+      "size": 833005
+    },
+    {
+      "name": "evidence/shield.png",
+      "digest": "517e18caa884ff3241681918d97b4e5055fbe218d40aa39c5bfc7d63c9a041d6",
+      "size": 804702
+    },
+    {
+      "name": "evidence/siphon.png",
+      "digest": "a1628521f1febba64199778bce38a80757353b5253a661b5d188eeddec5c2a18",
+      "size": 817056
+    },
+    {
+      "name": "evidence/start.png",
+      "digest": "d5bfde117d2148a72ae49ca89c5a93c41fae5215d175a9ab1629430e06666050",
+      "size": 736118
+    },
+    {
+      "name": "evidence/victory.png",
+      "digest": "1c4d7c00a688181d6e742471282325b8a77c0d705fac0a7f7171bff0535e7b78",
+      "size": 787130
+    },
+    {
+      "name": "src/battle.hpp",
+      "digest": "dc578340ae3c2e74bf9233fa562092d5a77fe902af3435d205a06d126f41a960",
+      "size": 4815
+    },
+    {
+      "name": "src/build.cmd",
+      "digest": "4a0ed8e9ec7dbb1c0ed45f9ac160683a8b6e3757feb1f633b03d97d4e63bf984",
+      "size": 745
+    },
+    {
+      "name": "src/check.hpp",
+      "digest": "ef0b15d382b8294e460f1e5b824efc8dd78acdfe8c867fd8a3f4007a25ada27b",
+      "size": 2846
+    },
+    {
+      "name": "src/cups.hpp",
+      "digest": "bced2acdf5bea14c190ae9a960236f8f9b8822e58df562290a93369332f8a5a3",
+      "size": 10616
+    },
+    {
+      "name": "src/effects.hpp",
+      "digest": "19747eeadfae7fa1b2af5420e4444e7cb1ec7292cb259e72e046a2ffbf82c894",
+      "size": 4272
+    },
+    {
+      "name": "src/engrave.hpp",
+      "digest": "05c83ce6a2b07c0ae9291f745b12ef24453120ae10b942fe88d9cb7eaca7ee48",
+      "size": 17537
+    },
+    {
+      "name": "src/flow.hpp",
+      "digest": "5b44d5341b8bca2a1f3d251cb6064dfcd743c8c544634d8545035ffe8684410c",
+      "size": 5953
+    },
+    {
+      "name": "src/heart.hpp",
+      "digest": "ac9dca65dd984f77bfeab43b2077e7107a577adfbabc53d734150435318a1310",
+      "size": 3581
+    },
+    {
+      "name": "src/hud.hpp",
+      "digest": "2be6e26bd41e9f106174503bf8efb1eb99ac6a14c6e590300ec7323a68f407d0",
+      "size": 12286
+    },
+    {
+      "name": "src/letters.hpp",
+      "digest": "d6e30aee4e20fdb1bf7232aa29d069cede3e54307d29eaf50b22d605f0547068",
+      "size": 3943
+    },
+    {
+      "name": "src/main.cpp",
+      "digest": "1c7c58a968676e31390f7669229f64af4797db1fd230d722a62332d51bb7570d",
+      "size": 10421
+    },
+    {
+      "name": "src/README.txt",
+      "digest": "b8821829bb602aa44272a0106709bffd9b0f85dd3ecd808b3c9b38a370c9d51b",
+      "size": 4175
+    },
+    {
+      "name": "src/record.cmd",
+      "digest": "386120fb29ff715bfbccdad64515f05bba75be8aa4bc78e9085ac85465485387",
+      "size": 855
+    },
+    {
+      "name": "src/reliquary.hpp",
+      "digest": "5c48d75031c1f37f79a3d2f3767b206c26b2f54e4613f1661e197784d5e79628",
+      "size": 10657
+    },
+    {
+      "name": "src/sound.hpp",
+      "digest": "b711f18015d2ed27d75066abbe101b6bdeafe637505f230b9670f9b4c59ef840",
+      "size": 5011
+    },
+    {
+      "name": "src/stage.hpp",
+      "digest": "d30b22b8eb06492d4ad4256d6055fa3e1b313c0c461f9b783eedeee137bd7cea",
+      "size": 2245
+    }
+  ],
+  "collectedAt": "2026-12-12T06:45:45.522Z"
+}

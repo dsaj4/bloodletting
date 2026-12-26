@@ -1,0 +1,520 @@
+'use strict';
+function enamel(x,y,kind,k){
+  at(x,y,1,()=>{
+    if(kind==='drop'){
+      poly([0,-6,-4,0,-4,3,-2,5,1,5,4,3,4,0],k);
+      path([-2,0,-1,-2,0,-4],'ffe1be');dot(-2,2,cream);
+      span(-1,4,1,'ab1636');
+    } else if(kind==='guard'){
+      poly([-5,-3,0,-5,5,-3,4,2,0,6,-4,2],k);
+      poly([-4,-2,0,-4,3,-2,3,1,0,4,-3,1],'273654');
+      poly([-2,-2,0,-3,0,3,-2,1],k);
+      dot(-3,-3,cream);
+    } else if(kind==='heart'){
+      poly([0,-2,2,-4,4,-4,6,-2,6,0,0,6,-6,0,-6,-2,-4,-4,-2,-4],k);
+      path([-4,-2,-3,-3,-2,-3],'ffe2b8');
+      path([-3,2,0,5,4,1],'ad1235');
+    } else if(kind==='time'){
+      ring(0,0,5,5,k);span(-1,-7,1,k);dot(0,-6,k);
+      path([0,-3,0,0,2,2],'fff1c5');
+      dot(3,-4,k);
+    }
+  });
+}
+function lifeGauge(cx,fraction,value,age,T,foe){
+  const active=fraction>.0,low=fraction<.29;
+  at(cx,0,1,()=>{
+    bevel(-32,0,65,50,5,'1a1124',.77);
+    span(-27,0,27,'281928');
+    for(let d of [-1,1])at(0,0,d,()=>{
+      path([11,10,19,10,22,7,27,7],'a6633f');
+      path([17,12,22,12,26,9,28,9],'703548');
+      gem(27,7,2,2,brass);dot(27,7,cream);
+      dot(20,8,'ffc574');
+      path([29,11,31,14,31,34,28,35],'744038');
+      col(30,18,24,'95503d');col(30,14,16,'d57b4b');
+      dot(30,28,'b46546');
+    });
+    label(foe?'敌方':'己方',0,2,foe?'ffac91':'ffe2a7',12);
+    const num=max(0,value).toFixed(value>0&&value<.05?2:1);
+    digits(num,-4,18,age<.32?'ff8976':low?'ff6872':'fff1ca',true,2,.5);
+    digits('L',22,25,brass,true);
+    bevel(-30,35,61,9,3,'130f21');
+    bevel(-29,36,59,7,2,'a25f46');
+    bevel(-28,37,57,5,2,'32152b');
+    const count=round(fraction*55);
+    if (active) {
+      const n=max(1,count);
+      rect(-27,38,n,4,'971333');
+      rect(-27,38,n,2,foe?'eb3243':'ed2649');
+      rect(-26,38,n-1,1,foe?'ff986a':'ff96a3');
+      col(-28+n,38,40,'ffcd8d');
+      if(age<.35)rect(-27,38,n,3,'ffeed0',sat(1-age/.35));
+    }
+    for(let i=-2;i<=2;i++){
+      const x=i*11;
+      if(i===0)continue;
+      dot(x-6,37,brass);col(x-6,38,41,'2f1026',.58);
+    }
+    for(let d of [-1,1]){
+      gem(d*30,39,3,4,'542c34');gem(d*30,39,2,3,'c87b40');dot(d*30-1,38,'ffde81');
+    }
+    if(active&&low)light(0,31,33,18,'ff1b35',.11+.075*sin(T*13));
+    if(active) {
+      let n=round((T*.82%1)*(count-1));
+      span(-27+n,38,-27+min(count-1,n+2),cream,.62);
+    }
+  });
+}
+function instrument(g,cx,isOther,T) {
+  const j=isOther?g.foe:g.me,hit=T-SEC(j.hit);
+  lifeGauge(cx+(isOther?67:-67),j.hp/(60*L),liter(j.hp),hit,T,isOther);
+  const guard=isOther?0:g.shield;
+  const shieldTime=SEC(g.shieldTo-g.t);
+  cardiac(cx,T,j.hp,hit,guard,shieldTime/3,!isOther&&g.alarm&&g.phase==='fight');
+  at(cx+(isOther?-57:57),0,1,()=>{
+    bevel(-20,5,42,40,6,'120d20',.74);
+    enamel(-12,15,'drop',ruby);
+    digits('2L/s',6,12,'ffe1cd',true,1,.5);
+    span(-14,23,15,'68403f');gem(0,23,2,1,brass);
+    enamel(-12,32,'guard',guard?skyBlue:'a297bd');
+    digits(guard,4,29,guard?frost:'bcb4cb',true,1,.5);
+    if(guard){
+      const t=max(0,shieldTime);
+      digits(t.toFixed(1)+'s',0,41,'b4f9ff',false,1,.5);
+      span(-16,38,16,'26485e');span(-16,38,-16+32*sat(t/3),skyBlue);
+      light(0,33,22,16,'448bec',.23);
+    }
+  });
+}
+function skull(x,y,lit) {
+  at(x,y,1,()=>{
+    // Bone death's-head, three teeth and two wing-shaped fissures.
+    const k=lit?'ffdda1':'b4764b',b=lit?'fa7e4f':'784041';
+    poly([-9,1,-10,-4,-7,-9,-3,-11,3,-11,7,-9,10,-5,10,1,6,5,5,10,-5,10,-6,5],'34142a');
+    poly([-8,0,-9,-4,-7,-8,-3,-10,3,-10,7,-8,9,-4,8,1,5,4,4,8,-4,8,-5,4],b);
+    poly([-8,-3,-6,-8,-1,-10,4,-9,7,-6,7,-1,5,3,3,4,3,7,-3,7,-4,3,-7,1],k);
+    for(let d of [-1,1])at(0,0,d,()=>{
+      poly([1,0,6,-3,6,0,4,2,2,2],'3c1023');
+      dot(4,0,lit?'ff1032':'8b3340');
+      col(2,6,8,'643037');
+      if(lit)path([7,-3,6,-2,3,-1],'f59454');
+    });
+    gem(0,3,1,2,'631327');
+    path([-4,-9,-2,-7,-3,-5,-1,-3],b);
+    if (lit)span(0,-8,3,'fff5ce');
+  });
+}
+function looming(g,T){
+  const q=(g.strikeAt-g.t)/WINDUP;
+  const beat=.5+.5*sin(T*17);
+  at(RIGHT,132,1,()=>{
+    // An actual winding-down tell encircles the raised hammer.
+    light(0,-3,62,75,'ce1020',.17+.12*beat);
+    for(let d of [-1,1])at(0,0,d,()=>{
+      path([19,-29,23,-24,23,21,18,27],'c73632');
+      for(let i=0;i<10;i++) {
+        let y=20-i*5;
+        const lit=i<ceil(q*10);
+        const c=lit?'ff6042':'672336';
+        path([19,y+1,21,y+2,21,y-1,19,y-2],c);
+        dot(20,y-1,lit?'ffda72':'94404b');
+      }
+      path([17,27,12,31,6,31],'ff6d45');
+      path([16,-28,13,-33,6,-34],'ff573a');
+      for(let j=0;j<5;j++){
+        let f=(T*1.07+j*.216+d*.58)%1;
+        let x=round(15+6*sin(j*7+f*2));
+        let y=29-f*74;
+        col(x,y,y+2,'ff5227',.8-.6*f);dot(x,y,'ffefad',.8-.6*f);
+      }
+    });
+    bracket(25,32,'ff8244',round(2*beat),6);
+    at(0,-43,1,()=>{
+      poly([-9,5,0,-9,9,5],'42172a');
+      poly([-8,4,0,-8,8,4],'ffb663');
+      poly([-6,3,0,-6,6,3],'ac132a');
+      rect(-1,-4,2,4,'ffd980');span(-1,2,0,'fff4b1');
+    });
+  });
+  at(256,134,1,()=>{
+    light(0,0,53,73,'c61412',.23+.07*beat);
+    // Tapered lacquered votive hung on two brass chains.
+    for(let d of [-1,1]) {
+      chain(18*d,-69,33,true);
+      gem(d*18,-39,3,5,'4c1927');
+      gem(d*18,-39,2,3,'e67837');
+    }
+    poly([-23,-35,-18,-39,-9,-39,0,-45,9,-39,18,-39,23,-35,23,30,18,36,0,48,-18,36,-23,30],'221223');
+    poly([-21,-34,-17,-37,-7,-37,0,-41,7,-37,17,-37,21,-34,21,30,16,35,0,45,-16,35,-21,30],'af4930');
+    poly([-19,-34,0,-40,19,-34,19,30,0,42,-19,30],'4f1428');
+    rect(-18,-30,37,59,'350f24');
+    for(let d of [-1,1])at(0,0,d,()=>{
+      path([0,-40,9,-37,17,-37,21,-34,21,30,15,35,0,45],'ff9b50');
+      path([19,-28,19,-33,16,-35,8,-35],sun);
+      path([19,25,19,30,12,35,7,37],'ef6435');
+      for(let i=0;i<6;i++){
+        let m=28-10*i;
+        col(21,m-6,m,q>(i/6)?'ffc459':'662039');
+      }
+      poly([8,-36,18,-40,27,-47,26,-39,21,-35,25,-35,23,-31,9,-28],'522032');
+      path([10,-35,19,-39,26,-45,25,-39,19,-35,10,-33],'e58240');
+      path([10,-34,17,-37,24,-42],'ffb56a');
+      path([9,-31,20,-33,23,-34,20,-31,14,-29],'b84330');
+      dot(24,-41,cream);
+    });
+    light(0,-32,30,29,'f11c15',.31+.1*beat);
+    skull(0,-34,true);
+    label('重击',0,-22,'ffd398',14);
+    enamel(-8,0,'heart','ff3449');
+    digits(14,5,-3,'ffe0be',true,1,.5);
+    span(-15,8,15,'9f3042');span(-8,8,8,'ff7842');
+    digits((ceil(SEC(g.strikeAt-g.t)*10-.00001)/10).toFixed(1),-2,13,'fff6c5',true,2,.5,'830f30');
+    digits('s',13,22,'ffa155');
+    const qy=round(1.6*beat);
+    path([-6,31+qy,0,35+qy,6,31+qy],'ff7138');
+    path([-3,31+qy,0,33+qy,3,31+qy],sun);
+    if (q<.32)light(0,4,31,57,'f5462c',beat*.32);
+  });
+}
+function hourGlass(x,y,T,progress){
+  at(x,y,1,()=>{
+    for(let d of [-1,1]) {
+      path([d*9,-12,d*8,-6,d*2,0,d*8,6,d*9,12],'936d76');
+      path([d*8,-12,d*7,-6,d*1,0,d*7,6,d*8,12],'cbacc6');
+      col(d*11,-12,12,'83423d');col(d*12,-12,12,'dc9451');
+      col(d*11,-6,5,'f3b761');
+    }
+    for(let i=0;i<10;i++){
+      if(i<(1-progress)*10)span(-min(6,i),-i,min(6,i),'ebb85f');
+      if(i<progress*9)span(-min(6,10-i),11-i,min(6,10-i),'e5a250');
+    }
+    for(let i=0;i<3;i++)dot(0,round((T*15+i*3)%9),'ffd480');
+    for(let i of [-14,12]){
+      bevel(-14,i,29,4,1,'432134');
+      span(-13,i,13,'99533a');span(-11,i,11,'f9c77b');
+      span(-12,i+1,12,'ba7038');span(-10,i+2,10,'73403a');
+    }
+    dot(-5,-7,cream);dot(6,8,cream);
+    light(0,0,18,18,'c26c2a',.19);
+  });
+}
+function clockFace(g,T){
+  at(256,197,1,()=>{
+    bevel(-26,-8,53,16,6,'251729');
+    bevel(-25,-7,51,14,5,'855044');
+    bevel(-24,-6,49,12,4,'191227');
+    span(-17,-7,17,'d7995a');
+    enamel(-15,0,'time','c78457');
+    digits(SEC(g.t).toFixed(1)+'s',6,-3,'fdd99e',true,1,.5);
+  });
+}
+function medallion(g,T) {
+  if(g.phase==='fight'&&g.alarm)looming(g,T);
+  else if (g.phase==='fight'){
+    const recent=g.quake?SEC(g.t-g.quake.t):Infinity;
+    const struck=SEC(g.t-g.cups[3].last);
+    if(recent<1.2){
+      light(256,132,34,45,'883ffc',.34);
+      emblem(2,true,256,118);
+      const q=g.quake;
+      label(q.interrupted?'打断':q.spilled?'震洒':q.immune?'防震':'空锤',256,137,'e6b8ff',14);
+      if(q.spilled)digits('-'+q.spilled.toFixed(1)+'L',256,156,'f4d6ff',true,1,.5);
+    } else if(struck<1.02) {
+      if(g.lastDeflect===g.cups[3].last){
+        light(256,134,32,40,'40c8ff',.27);
+        emblem(0,true,256,127);
+        label('格挡',256,140,skyBlue,14);
+      } else {
+        light(256,134,30,40,'d91126',.41);skull(256,128,true);
+        label('命中',256,141,'ff946d',14);
+      }
+    } else {
+      chargeOrnament(g,T,false);
+    }
+  }
+  if(g.phase==='fight')clockFace(g,T);
+}
+
+// The desk is the control legend, inspect surface and combat record. It does
+// not occupy any of the four glass targets, even while the right button is held.
+const BEGIN=[256,185,52,16],AGAIN=[455,265,44,15];
+const names=['盾杯','血刃','碎铃','骨锤'];
+const catalog=['凝血护盾杯','分流血刃杯','震响碎铃杯','重击骨锤'];
+const slotX=[6,104,196,322,409];
+function inButton(x,y,b){return abs(x-b[0])<=b[2]&&abs(y-b[1])<=b[3]}
+function token(x,y,id,lit,focus,T) {
+  at(x,y,1,()=>{
+    const k=lit?accents[id]:'995136';
+    oval(0,1,15,15,'130d21');
+    ring(0,0,14,14,'623336');ring(0,0,13,13,'a75f39');
+    arc(0,0,13,13,-PI,-.8,'f2b858');
+    ring(0,0,11,11,'4d283c');
+    if(lit) {
+      light(0,0,20,19,k,.22+.09*sin(T*7));
+      ring(0,0,13,13,k);
+      arc(0,0,13,13,T*4,T*4+1.4,trim[id]);
+    }
+    if(focus)ring(0,0,15,15,cream);
+    if(id===3)skull(0,0,true);else emblem(id,lit,0,0);
+  });
+}
+function brassButton(box,txt,over,T){
+  const [x,y,w,h]=box;
+  at(x,y,1,()=>{
+    const p=.58+.42*sin(T*4.5);
+    light(0,0,w+26,h+20,'ff7c1c',over?.35:.08+.06*p);
+    bevel(-w-2,-h-1,2*w+5,2*h+6,7,'1b0c1e');
+    bevel(-w,-h,2*w+1,2*h+1,6,'80422e');
+    bevel(-w+1,-h+1,2*w-1,2*h-1,6,over?cream:brass);
+    bevel(-w+2,-h+2,2*w-3,2*h-3,6,'61302e');
+    bevel(-w+4,-h+3,2*w-7,2*h-5,5,over?'b64b2b':'8b3030');
+    bevel(-w+5,-h+4,2*w-9,2*h-8,5,over?'963229':'67202d');
+    span(-w+9,-h,w-9,'ffda85');span(-w+11,-h+3,w-11,'e98343');
+    span(-w+8,h-2,w-8,'92432a');
+    for(let d of [-1,1])at(0,0,d,()=>{
+      gem(w-2,0,8,11,'391527');gem(w-2,0,6,9,'b96932');
+      gem(w-2,0,4,7,'fed16e');gem(w-2,0,3,5,'a61331');dot(w-3,-1,cream);
+      line(w-5,-8,w-12,-12,'ffb046');
+      path([w-11,4,w-14,2,w-16,0,w-14,-2,w-11,-4],brass);
+      dot(w-12,0,'ffde77');
+    });
+    if(over)light(0,0,w,h,'ff9a2b',.23);
+    else light(0,0,w,h,'ff7809',.095*p);
+    label(txt,0,-8,'fff0ad',16,.5,false,'521525');
+    if(p>.66)crossStar(round((T*24)%(1.6*w)-w*.8),-h,1,cream,p);
+  });
+}
+function desk() {
+  rect(0,249,W,39,'100d19');
+  ramp(0,253,W,33,'2d1829','1b1221',10);
+  span(0,249,511,'1e0d1e');span(0,250,511,'874530');span(0,251,511,'d08749');
+  span(0,252,511,'512532');span(0,285,511,'543039');span(0,287,511,'a85630');
+  for(let d of [-1,1])at(d===1?0:511,0,d,()=>{
+    path([0,265,3,258,8,254,29,254],'985339');
+    path([0,279,5,284,22,284],'643637');
+    gem(4,255,2,2,brass);dot(4,254,sun);
+    for(let i=0;i<8;i++){
+      let x=i*32+12;
+      span(x,251,x+18,brass);
+      span(x+14,250,x+20,'daa55b');
+    }
+  });
+}
+function separator(x){
+  col(x,256,281,'140e1c');col(x+1,256,281,'5e3440');
+  gem(x,269,2,4,'9b5a3d');
+  dot(x,268,'ffbd62');
+  for(let y of [256,282])gem(x,y,1,1,'84503f');
+}
+function mouseMark(x,y,second){
+  at(x,y,1,()=>{
+    bevel(-4,-6,9,13,3,'cab2ab');
+    bevel(-3,-5,7,11,2,'332035');
+    rect(second?1:-3,-4,3,4,'ffe18b');
+    dot(second?1:-1,-5,cream);
+    span(-3,0,3,'997766');col(0,-5,-1,'997766');
+  });
+}
+function commands(g,T,hover,look) {
+  desk();
+  if(look>=0){
+    const id=look,c=g.cups[id],w=c.wet;
+    token(25,269,id,c.full,true,T);
+    label(catalog[id],48,255,trim[id],12,0);
+    label(reading(c)+' / '+liter(c.cap)+' L',126,255,cream,12,0);
+    const mode=w?'浸没抽水 · 触发消耗':('活水 · 触发泄入底池 '+liter(c.cap)+' L');
+    label(mode,219,255,'e7b676',12,0);
+    const phrases=[
+      '护盾 +7，持续 3 秒。叠加至 30，刷新时限。'+(w?'当前直接抽取底池。':'留满分流，开盾截流 2 秒。'),
+      '立即斩击敌心，造成 5 点伤害。'+(w?'浸没时，空杯从底池抽满需 3 秒。':'留满时，来流继续向左右溢出。'),
+      '攻心 2 点，震洒敌锤最多 3 L。可打断预警，受震后 3 秒防连震。',
+      '蓄满后预警 1.5 秒，再攻心 14 点。震洒可打断，重满后重新预警。'
+    ];
+    label(phrases[id],48,271,'f2d9bb',12,0);
+    if(g.phase==='fight')label('松开右键收起',494,255,'b9a1b3',12,1);
+    return;
+  }
+  const effects=['+7盾 3秒','攻心 5','攻心2·震洒3L'];
+  for(let id=0;id<3;id++){
+    const x=slotX[id],c=g.cups[id];
+    const tx=x+35;
+    token(x+17,269,id,c.full,hover===id,T);
+    label(names[id],tx,255,trim[id],12,0);
+    if(c.full) {
+      for(let i=0;i<4;i++){
+        rect(tx+28+i*6,259,5,4,accents[id]);
+        span(tx+28+i*6,259,tx+32+i*6,trim[id]);
+      }
+    } else {
+      // Four brass notches make one litre each.
+      for(let i=0;i<4;i++) {
+        const f=sat(liter(c.v)-i);
+        rect(tx+28+i*6,259,5,4,'67404c');
+        rect(tx+28+i*6,259,round(5*f),4,accents[id]);
+        if (f>0) span(tx+28+i*6,259,tx+27+i*6+round(5*f),trim[id]);
+      }
+    }
+    label(effects[id],tx,271,'f7ce92',12,0);
+    separator(slotX[id+1]-3);
+  }
+  let text='',tint='ffe4b7';
+  if(g.phase==='ready')text='先流干者败 · 留满可分流';
+  else if(g.cups[0].wet)text='盾杯浸没 · 改抽底池';
+  else if(g.cups[1].wet&&g.cups[2].wet)text='下杯浸没 · 抽底快充';
+  else if(g.split) {
+    if(g.alarm&&g.cups[2].full&&g.resistTo<=g.t){text='点铃打断 · 开盾截流2秒';tint='efc0ff'}
+    else if(g.alarm)text='留满分流 · 开盾截流2秒';
+    else text='留满分流 · 两侧各 1 L/s';
+  }
+  else if(g.cups[0].uses) {
+    text='开盾截流 · '+(ceil(20*(1-g.cups[0].fraction)-.000001)/10).toFixed(1)+' 秒后恢复';tint=skyBlue;
+  }
+  else text='盾杯蓄血 · 留满即分流';
+  if(g.phase==='fight'&&g.quake&&SEC(g.t-g.quake.t)<1.2){
+    const q=g.quake;
+    text=q.spilled?(q.interrupted?'打断重击 · ':'震洒 · ')+'敌池 +'+q.spilled.toFixed(1)+' L':
+      (q.immune?'敌锤防震 · 仅攻心 2':'敌锤已空 · 仅攻心 2');
+    tint=lilac;
+  }
+  label(text,417,255,tint,12);
+  mouseMark(345,277,false);
+  label('点满杯',356,271,'c6aec2',12,0);
+  mouseMark(413,277,true);
+  label('按住看详情',423,271,'c6aec2',12,0);
+}
+function opening(g,T,over) {
+  light(256,140,41,54,'4b233f',.46);
+  chargeOrnament(g,T,true);
+  label('心血对决',256,148,'ffe6ab',12);
+  brassButton(BEGIN,'开 战',over,T);
+}
+function verdict(g){
+  if(g.phase==='lost')return g.cause==='hammer'?'骨锤击穿心脏':g.foe.hp===0?'双方同时流干':'己方心血流尽';
+  return g.cause==='blade'?'血刃击穿敌心':g.cause==='bell'?'碎铃击穿敌心':'敌方心血流尽';
+}
+function numberText(n){return Number.isInteger(n)?String(n):n.toFixed(n<.05?2:1)}
+function reviewPanel(g,T,review,over){
+  const win=g.phase==='won',a=g.stats;
+  reliquary(g,T);
+  const c=win?'ffda82':'ff776e';
+  ramp(0,211,W,37,'211226','160f20',17,.94);
+  span(0,211,511,brass);span(0,213,511,'693244');
+  light(40,229,52,23,win?'d77c20':'bd1131',.31);
+  label(win?'胜 利':'战 败',39,221,c,16);
+  label(verdict(g),81,224,'ffe1ae',12,0);
+  label(SEC(g.t).toFixed(1)+' 秒',169,224,'e4a575',12,0);
+  separatorTop(227,217);
+  let tip;
+  if(!win&&!g.cups[0].uses)tip='试试在重击倒计时亮起后开盾。';
+  else if(!a.broken)tip='等重击亮起再敲铃，能中断这次预警。';
+  else if(!win&&g.cups[0].uses>g.cups[1].uses+2)tip='试留盾杯分流，让下方两杯尽早蓄满。';
+  else if (!win)tip='下杯浸没后，开盾也能继续抽水。';
+  else tip='再战一局，试试更早出手能否取胜。';
+  label(tip,242,224,'e2bc98',12,0);
+  desk();
+  let terms=['格挡 '+numberText(a.blocked),'伤害 '+numberText(a.blade),'伤'+numberText(a.bell)+' · 打断'+a.broken,'受伤'+numberText(a.damage)];
+  for(let i=0;i<4;i++) {
+    let x=slotX[i];
+    token(x+16,269,i,g.cups[i].uses>0,review===i,T);
+    label(names[i]+' ×'+g.cups[i].uses,x+34,255,trim[i],12,0);
+    label(terms[i],x+34,271,review===i?cream:'cea686',12,0);
+    if(i<3)separator(slotX[i+1]-3);
+  }
+  brassButton(AGAIN,'再 战',over,T);
+}
+function separatorTop(x,y){
+  col(x,y,y+21,'84514b');
+  gem(x,y+11,2,3,brass);
+}
+
+// The reliquary closes on a whole or split garnet. The affected cabinet's
+// candles, heart, glass levels and last shield are still visible around it.
+function reliquary(g,T) {
+  const won=g.phase==='won',t=max(0,T-SEC(g.t));
+  const pulse=sin(T*3.7),v=round(exp(-4.8*t)*sin(15*t)*9);
+  const hue=won?'ffc15d':'ed284a';
+  at(256,134+v,1,()=>{
+    const edge=won?'f6af58':'9e6787';
+    light(0,0,39,56,hue,.085+.04*pulse);
+    for(let d of [-1,1]) {
+      chain(d*16,-66,48,won);
+      gem(d*16,-21,3,6,'422037');
+      gem(d*16,-21,2,4,edge);
+    }
+    oval(0,0,23,25,'1c1127');
+    ring(0,0,22,24,'663145');
+    ring(0,0,20,22,edge);
+    oval(0,0,19,21,'381326');
+    for(let i=0;i<30;i++){
+      const a=i*TAU/30,xx=cos(a),yy=sin(a);
+      line(16*xx,17*yy,18*xx,20*yy,edge,.69);
+    }
+    for(let d of [-1,1])at(0,0,d,()=>{
+      const gold=won?'e19544':'77405c';
+      for(let i=2;i>=0;i--){
+        const h=-3+i*7,l=28-i*2;
+        const tip=h+(won?-10:8);
+        poly([11,h,18,h-3,l,tip-3,l-2,tip+4,16,h+5,12,h+5],'35162a');
+        poly([13,h,19,h-1,l-1,tip,l-4,tip+4,16,h+4],gold);
+        path([13,h,17,h,22,h-1,l-1,tip],won?'ffe594':'bb7790');
+        path([16,h+4,21,h+2,l-4,tip+4],won?'985035':'502c4e');
+      }
+      path([3,-23,6,-28,10,-25,14,-29,12,-21],edge);
+      gem(12,-23,2,3,gold);
+    });
+    if(won){
+      poly([-10,-20,-11,-28,-4,-24,0,-32,4,-24,11,-28,10,-20],'d98636');
+      path([-10,-26,-8,-21,-4,-23,0,-29,4,-23,9,-21,10,-26],sun);
+      span(-8,-20,8,cream);gem(0,-22,2,3,'ce1834');
+      crossStar(0,-31,2,'fff8cb');
+    }
+    light(0,0,19,22,hue,.32);
+    const strain=won?0:2;
+    for(let d of [-1,1])at(d*strain,won?0:(d===1?3:-1),d,()=>{
+      poly([0,-5,4,-10,10,-9,13,-5,13,-1,8,6,0,13],'5a1031');
+      poly([0,-4,5,-9,9,-8,12,-5,12,-1,7,5,0,12],won?'f23346':'882343');
+      poly([0,-1,6,-8,10,-6,9,-1,0,9],won?'ff6e54':'af3150');
+      path([2,-6,5,-9,10,-8,12,-5],won?cream:'ec7981');
+      path([12,-2,11,1,8,5,2,11],won?'ac1636':'571332');
+      if(!won)path([0,-5,2,-2,0,2,3,5,0,10],'ff826e');
+      else if(d===-1)span(5,-7,8,'fff7c0');
+    });
+    if(won){
+      crossStar(-6,-6,2,'fff5bb');
+      for(let i=0;i<17;i++){
+        const p=(T*.42+i*.786)%1,x=27*sin(18*i);
+        const y=47-86*p;
+        if(abs(x)<21&&abs(y)<21)continue;
+        if(i%4===0)crossStar(x,y,1,'ffdaa0',sin(PI*p));else dot(x,y,sun,sin(PI*p));
+      }
+    } else {
+      const q=(T*.69)%1;
+      oval(1,17+q*q*22,1,2,'e3384f',1-q);
+      dot(0,16+q*q*22,'ffafa2',1-q);
+    }
+    gem(0,25,4,5,'542133');gem(0,25,2,4,edge);
+  });
+}
+function chargeOrnament(g,T,wait) {
+  const y=wait?121:139;
+  for(const d of [-1,1]){
+    const x=256+15*d;
+    chain(x,72,y-85);
+    gem(x,y-12,2,4,'684453');
+    gem(x,y-12,1,2,'eca766');
+  }
+  at(256,y,1,()=>{
+    light(0,0,29,37,'d97345',.12);
+    oval(0,0,19,22,'1b1229',.83);
+    ring(0,0,19,22,'714556');
+    for(let d of [-1,1])at(0,0,d,()=>{
+      path([1,-22,8,-20,16,-13,19,-4],'b86d4b');
+      path([2,21,7,20,14,15,17,11],'9c5345');
+      gem(19,0,3,6,'744241');gem(19,0,2,4,brass);dot(19,-2,cream);
+    });
+    gem(0,-22,3,4,'a9614b');gem(0,-22,1,2,'fa9c4e');
+    gem(0,22,3,4,'8f4441');gem(0,22,1,2,'e88e47');
+    hourGlass(0,0,T,wait?(T*.17)%1:g.cups[3].fraction);
+  });
+}

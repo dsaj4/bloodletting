@@ -1,0 +1,344 @@
+/* Real input and a fixed simulation clock drive the apparatus. */
+(() => {
+  'use strict';
+
+  const $ = (name) => document.getElementById(name);
+  const stage = $('stage');
+  const scene = Motion.create($('world'));
+  const startButton = $('start');
+  const targets = Array.from(document.querySelectorAll('[data-vessel]'));
+  const help = {
+    shield: ['凝血护盾杯','消耗满杯 4 L，获得 7 点护盾','持续 3 秒，可叠至 30。活水截在盾杯，左右暂时停流。'],
+    blade: ['分流血刃杯','消耗满杯 4 L，攻击敌方心血 5 点','留满时，新流入的血水继续从两侧分走。'],
+    quake: ['震响碎铃杯','消耗满杯 4 L，攻击敌方心血 2 点','优先震洒预警中的器皿 3 L。受震器皿保护 3 秒。'],
+    hammer: ['重击骨锤','蓄满 8 L，预警 1.5 秒后造成 14 点伤害','预警期间仍向两侧分流。被震洒后，重满才重新预警。']
+  };
+
+  let game=Battle.create();
+  let phase='idle';
+  let started=0;
+  let notice=null;
+  let inspect='';
+  let highlight='';
+  let soundContext;
+  const misc = {
+    blade: [250,380,.18],
+    guard: [420,620,.16],
+    quake: [160,85,.28],
+    hammer: [117,38,.33],
+    warning: [132,177,.25],
+    empty: [190,124,.06]
+  };
+
+  function playSound(name) {
+    const pitch=misc[name];
+    if (!pitch || !soundContext || soundContext.state!=='running') return;
+    const at=soundContext.currentTime;
+    const oscillator=soundContext.createOscillator();
+    const volume=soundContext.createGain();
+    oscillator.type=name==='hammer' || name==='warning'?'triangle':'sine';
+    oscillator.frequency.setValueAtTime(pitch[0],at);
+    oscillator.frequency.exponentialRampToValueAtTime(pitch[1],at+pitch[2]);
+    volume.gain.setValueAtTime(.0001,at);
+    volume.gain.exponentialRampToValueAtTime(name==='empty'?.018:.08,at+.018);
+    volume.gain.exponentialRampToValueAtTime(.0001,at+pitch[2]+.025);
+    oscillator.connect(volume);
+    volume.connect(soundContext.destination);
+    oscillator.start(at);
+    oscillator.stop(at+pitch[2]+.03);
+  }
+
+  function limit() {
+    stage.style.setProperty('--stage-scale',Math.min(innerWidth/1280,innerHeight/720));
+  }
+  window.addEventListener('resize',limit);
+  limit();
+
+  function num(mass) {
+    return (Math.floor(mass / Battle.L * 10 + 1e-7)/10).toFixed(1);
+  }
+
+  function hp(mass) {
+    return mass>0 ? Math.max(.1,mass/Battle.L).toFixed(1) : '0.0';
+  }
+
+  function setText(id,value) {
+    const element=$(id);
+    const text=String(value);
+    if(element.textContent!==text) element.textContent=text;
+  }
+
+  function width(id,ratio) {
+    const element=$(id);
+    const amount=Math.max(0,Math.min(100,ratio*100)).toFixed(2)+'%';
+    if(element.style.width!==amount) element.style.width=amount;
+  }
+
+  function showNotice(kind,value,caption,now,life) {
+    notice={kind,value,caption,until:now+life};
+  }
+
+  function absorbEvents(now) {
+    for(const event of game.events.splice(0)) {
+      Motion.stamp(scene,event,now);
+      if(event.type==='warning') {
+        playSound('warning');
+        setText('announce','敌方重击预警，1.5 秒后落下。');
+      } else if(event.type==='empty') {
+        playSound('empty');
+      } else if(event.type==='guard') {
+        playSound('guard');
+        showNotice('guard','护盾展开','水流重回盾杯，左右暂停',now,1.32);
+        setText('announce','已开盾，分流暂停。');
+      } else if(event.type==='spill') {
+        playSound('quake');
+        showNotice('break',event.interrupted?'重击中断':'重锤失水',
+          '敌方底池 +'+num(event.spilled)+' L',now,1.43);
+        setText('announce',event.interrupted?'已打断重击。':'已震洒敌方蓄水。');
+      } else if(event.type==='no-spill') {
+        playSound('quake');
+        showNotice('break',event.protected?'骨锤受保护':'骨锤已排空','震杯仍造成 2 点创击',now,1.07);
+      } else if(event.type==='hit' && event.source==='hammer') {
+        playSound('hammer');
+        const blocked=event.blocked/Battle.L;
+        const damage=event.damage/Battle.L;
+        const loss = damage ? '心血 −'+Number(damage.toFixed(2)) : '心血无损';
+        showNotice(blocked?'guard':'hit','重击落下',blocked?'挡下 '+blocked+' · '+loss:loss,now,1.31);
+        setText('announce','重击落下，'+(blocked?'挡下 '+blocked+'。':'')+loss+'。');
+      } else if(event.type==='hit' && event.source==='blade') {
+        playSound('blade');
+      }
+    }
+  }
+
+  function renderVitals() {
+    const t=Math.floor(game.frame / (Battle.HZ/10));
+    const mins=String(Math.floor(t/600)).padStart(2,'0');
+    const secs=String(Math.floor(t/10)%60).padStart(2,'0');
+    setText('clock',mins+':'+secs+'.'+(t%10));
+
+    const rate=phase==='ended'?'停流':phase==='idle'?'额定 2.0 L/s':'流速 2.0 L/s';
+    setText('own-rate',rate);
+    setText('foe-rate',rate);
+    setText('own-hp',hp(game.player.hp));
+    setText('foe-hp',hp(game.enemy.hp));
+    width('own-meter',game.player.hp/Battle.HEALTH);
+    width('foe-meter',game.enemy.hp/Battle.HEALTH);
+    setText('own-pool',num(game.player.pool));
+    setText('foe-pool',num(game.enemy.pool));
+    $('guard').hidden=!game.player.guard;
+    if(game.player.guard) {
+      setText('guard-points',game.player.guard/Battle.L);
+      setText('guard-time',(Math.ceil((game.player.guardEnds-game.frame)/12)/10).toFixed(1)+' 秒');
+    }
+
+    const protection=game.protectedUntil-game.frame;
+    $('protection').hidden=phase!=='playing' || protection<=0;
+    if(protection>0) setText('protection-time',(Math.ceil(protection/12)/10).toFixed(1)+' 秒');
+
+    const shield=game.player.pots[0];
+    const fork=$('fork');
+    fork.hidden=phase==='ended';
+    if(phase==='idle') {
+      fork.dataset.mode='closed';
+      setText('fork-state','闭闸');
+      setText('fork-rate','2.0 L/s');
+    } else if(shield.submerged) {
+      fork.dataset.mode='draw';
+      setText('fork-state','浸没抽水');
+      setText('fork-rate','活水直入底池');
+    } else if(Battle.full(shield)) {
+      fork.dataset.mode='open';
+      setText('fork-state','左右分流');
+      setText('fork-rate','各 1.0 L/s');
+    } else {
+      fork.dataset.mode='closed';
+      setText('fork-state','盾杯截流');
+      setText('fork-rate','左右暂歇');
+    }
+
+    const all=[...game.player.pots,...game.enemy.pots];
+    all.forEach((pot,i)=>{
+      const full=Battle.full(pot);
+      const label=$(pot.id+'-volume');
+      const filled=num(pot.water)+' / '+pot.cap/Battle.L;
+      if(label.textContent!==filled) label.textContent=filled;
+      label.dataset.full=String(full);
+      label.dataset.draw=String(pot.submerged);
+      const node=targets[i];
+      if(i<3) {
+        node.disabled=phase!=='playing';
+        node.dataset.ready=String(full && phase==='playing');
+        node.setAttribute('aria-disabled',String(!full || phase!=='playing'));
+      }
+    });
+  }
+
+  function renderIntent(now) {
+    const hammer=game.enemy.pots[0];
+    const meter=$('intent');
+    let kind='charge', heading='重击', value='蓄势', caption='蓄满 8 L 开始预警';
+    let ratio=hammer.water/hammer.cap;
+    if(phase==='idle') {
+      value='待开闸';
+      caption='重击瞄准己方心脏';
+    } else if(phase==='ended') {
+      value='停摆';
+      caption='活水已停止';
+      ratio=0;
+    } else if(game.enemyDue) {
+      const seconds=(game.enemyDue-game.frame)/Battle.HZ;
+      heading='重击将至';
+      kind='warning';
+      value=(Math.ceil(seconds*10)/10).toFixed(1)+' s';
+      caption='14 点攻心'+(game.player.guard?' · 护盾 '+game.player.guard/Battle.L:'');
+      ratio=seconds/1.5;
+    } else if(notice && now<notice.until) {
+      ({kind,value,caption}=notice);
+      heading=kind==='break'?'震杯':kind==='guard' && value==='护盾展开'?'盾杯':'敌方重击';
+      ratio=(notice.until-now)/1.45;
+    }
+    meter.dataset.kind=kind;
+    setText('intent-heading',heading);
+    setText('intent-value',value);
+    setText('intent-caption',caption);
+    width('intent-meter',ratio);
+  }
+
+  function showDetails(id) {
+    inspect=id;
+    if(!id || phase!=='playing') {
+      $('detail').hidden=true;
+      return;
+    }
+    const [name,line,extra]=help[id];
+    setText('detail-name',name);
+    setText('detail-line',line);
+    setText('detail-extra',extra);
+    $('detail').hidden=false;
+  }
+
+  function finish() {
+    phase='ended';
+    highlight='';
+    showDetails('');
+    const won=game.status==='won';
+    const deadReasons={
+      tie:'双方心血同刻归零，本局判负。',
+      drained:won?'敌方心血随注水流尽。':'己方心血随注水流尽。',
+      hammer:'己方心血被骨锤击空。',
+      strike:'主动攻心耗尽了对手的心血。'
+    };
+    setText('dialogue-title',won?'敌心停摆':'己心停摆');
+    setText('dialogue-text',deadReasons[game.cause]);
+    setText('start-label','再开一局');
+    const blank=$('tallies');
+    blank.replaceChildren();
+    const stats=game.stats;
+    const items=[
+      ['shield','盾杯吸收 '+Number((stats.absorbed/Battle.L).toFixed(2))+' 点伤害'],
+      ['blade','血刃造成 '+Number((stats.bladeDamage/Battle.L).toFixed(2))+' 点伤害'],
+      ['quake','震杯打断 '+stats.interrupted+' 次 · 造成 '+Number((stats.quakeDamage/Battle.L).toFixed(2))+' 点伤害']
+    ];
+    for(const [id,label] of items){
+      const row=document.createElement('span');
+      row.textContent=label;
+      row.addEventListener('pointerenter',()=>{highlight=id;});
+      row.addEventListener('pointerleave',()=>{highlight='';});
+      blank.append(row);
+    }
+    blank.hidden=false;
+    $('veil').hidden=false;
+    $('veil').classList.add('ended');
+    startButton.focus({preventScroll:true});
+    setText('announce',(won?'胜利。':'战败。')+deadReasons[game.cause]);
+  }
+
+  function begin() {
+    game=Battle.create();
+    Motion.clear(scene);
+    phase='playing';
+    started=performance.now();
+    notice=null;
+    highlight='';
+    showDetails('');
+    $('veil').hidden=true;
+    $('veil').classList.remove('ended');
+    try {
+      soundContext ||= new AudioContext();
+      if(soundContext.state==='suspended') soundContext.resume().catch(()=>{});
+    } catch {
+      soundContext=undefined;
+    }
+    setText('announce','开闸。左右心脏开始供水。');
+    renderVitals();
+    renderIntent(started/1000);
+  }
+
+  function advance(time) {
+    if(phase!=='playing') return;
+    const frame=Math.floor(Math.max(0,time-started)*Battle.HZ/1000 + 1e-7);
+    Battle.advance(game,frame);
+    absorbEvents(time/1000);
+    if(game.status!=='running') finish();
+  }
+
+  startButton.addEventListener('click',begin);
+  for(const point of targets) {
+    const id=point.dataset.vessel;
+    point.addEventListener('pointerenter',()=>{if(phase==='playing') highlight=id;});
+    point.addEventListener('pointerleave',()=>{if(phase==='playing') highlight='';});
+    point.addEventListener('pointerdown',event=>{
+      if(event.button===2) {
+        event.preventDefault();
+        showDetails(id);
+      }
+    });
+    if (id==='hammer') continue;
+    point.addEventListener('click',event=>{
+      if(phase!=='playing' || event.button!==0 || event.detail===0) return;
+      const arrival=Math.max(started,Math.min(performance.now(),event.timeStamp || performance.now()));
+      advance(arrival);
+      if(phase!=='playing') return;
+      Battle.play(game,id);
+      const now=performance.now()/1000;
+      absorbEvents(now);
+      if(game.status!=='running') finish();
+      renderVitals();
+      renderIntent(now);
+      paint(now);
+    });
+  }
+
+  window.addEventListener('pointerup',event=>{
+    if(event.button===2 && inspect) showDetails('');
+  });
+  window.addEventListener('blur',()=>{
+    if(inspect) showDetails('');
+    if(phase==='playing') highlight='';
+  });
+  stage.addEventListener('contextmenu',event=>event.preventDefault());
+
+  function paint(now) {
+    const hovered=game.player.pots.find(pot=>pot.id===highlight);
+    const marked=phase==='ended' || (hovered && Battle.full(hovered)) ? highlight : '';
+    Motion.render(scene,game,now,{idle:phase==='idle',highlight:inspect || marked});
+  }
+
+  let visualEnd;
+  function draw(time) {
+    advance(time);
+    renderVitals();
+    renderIntent(time/1000);
+    if (phase==='ended') visualEnd ??= time;
+    else visualEnd=undefined;
+    // Leave the marks of the final impact on the apparatus, then let the rig settle.
+    const visual=visualEnd===undefined?time:Math.min(time,visualEnd+800);
+    paint(visual/1000);
+    requestAnimationFrame(draw);
+  }
+  renderVitals();
+  renderIntent(0);
+  paint(0);
+  requestAnimationFrame(draw);
+})();

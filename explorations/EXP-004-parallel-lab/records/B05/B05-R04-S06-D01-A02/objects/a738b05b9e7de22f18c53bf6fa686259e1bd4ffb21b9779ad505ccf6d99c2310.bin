@@ -1,0 +1,414 @@
+"use strict";
+// Fixed camera set. Parts are modelled as separate solids so their contours
+// and highlights can cross and change with the eye position or an impact.
+const ALLOY=0x53736d, PALE=0xaec7b8, GREEN=0x263f3c, BRASS=0xbf8650, INK=0x0c181a;
+function bolt(m,x,y,z,r=5,color=ALLOY) {
+  m.set(0x0c181b).prism(oval(x,y,r+1.6,r+1.6,8),z,2);
+  m.set(color).prism(oval(x,y,r,r,8,.39),z+2,3,min(r*.32,1.2));
+  if(r>=4)m.set(0x0c1216,M.MATT).face(around(oct(0,0,r*1.46,1.8),x,y,(x+y)*.4),z+4);
+}
+function stage(m) {
+  m.set(0x0a1516,M.BACK).block(640,360,-263,1550,1040,4);
+  // A dormant subframe visible down the slot between both bottles.
+  m.set(0x0d1b1b,M.MATT).block(640,411,-168,104,563,16,16);
+  for(let side=0;side<2;side++){
+    const x=CENTER[side],sgn=side===0?1:-1;
+    const hose=(path,r,col,div=3)=>m.set(col,M.PIPE).tube(path.map(([dx,y,z])=>[x+sgn*dx,y,z]),r,8,div);
+    for(let i=0;i<3;i++) {
+      let X=640+sgn*(21+i*12);
+      m.set(i===2?0x121f1d:0x253732,M.PIPE).block(X,398,-132,8,530,12,3,1);
+      for(let y of [245,395,525])m.set(0x1f312f,M.PIPE).block(X,y,-119,12,23,8,2,1);
+    }
+    hose([[18,68,-90],[22,16,-88],[61,-4,-104],[155,-23,-100]],8,0x485649);
+    hose([[-366,476,-84],[-285,466,-79],[-264,416,-78],[-286,356,-84],[-262,293,-75],[-221,277,-38]],8,0x37594f);
+    hose([[-360,529,-116],[-287,501,-98],[-278,380,-88],[-224,316,-86]],4,0x435648);
+    hose([[-357,218,-94],[-300,215,-89],[-272,235,-54],[-231,237,-40]],12,0x30443b);
+    hose([[-384,190,-113],[-281,192,-104],[-241,206,-93]],4,0x676b4a);
+    hose([[31,62,-61],[69,56,-49],[86,81,-44],[82,126,-64],[122,178,-93],[220,208,-81]],6,0x475b4a);
+    hose([[-18,35,-84],[-69,39,-60],[-88,98,-52],[-126,161,-95],[-206,169,-120]],5,0x364941);
+    hose([[-37,87,-73],[-66,109,-65],[-65,153,-53],[-112,178,-64],[-221,185,-82]],3,0x496553);
+    hose([[-350,619,-28],[-295,613,-22],[-260,585,-16],[-222,580,-24]],9,0x33413b);
+    hose([[231,284,-63],[255,286,-59],[271,319,-93],[281,376,-110],[310,398,-119]],5,0x334b3e);
+    hose([[228,556,-76],[261,541,-81],[260,499,-80],[321,443,-129]],6,0x39483a);
+    // Insulated guides, suspended manifold and side contacts.
+    for(let s of [-1,1]) {
+      const q=x+s*67;
+      m.set(0x1c302b).block(q,87,-61,19,86,16,5,3);
+      m.set(0x2d443d).block(q,64,-48,24,20,21,4,2);
+      m.set(0x39534a).block(q,121,-45,22,18,21,4,2);
+      bolt(m,q,65,-36,4);
+      bolt(m,q,120,-33,4);
+      m.set(0x10201c,M.MATT).block(q,94,-40,11,28,3);
+      for(let k=0;k<5;k++)m.set(0x43645b,M.MATT).block(q+1,84+k*5,-38,7,2,2);
+    }
+    m.set(0x263631,M.PIPE).block(x,53,-71,125,26,24,7,2);
+    m.set(0x242f2c,M.PIPE).block(x,143,-63,121,19,20,5,3);
+    for(let q of [-1,1]) {
+      let ax=x+q*50;
+      m.set(0x273c35).block(ax,10,-83,9,87,12,3,1);
+      m.set(ALLOY).block(ax,29,-79,13,8,16,2,2);
+    }
+    for(let k=0;k<5;k++) {
+      const y=195+k*107;
+      m.set(0x203431,M.PIPE).block(x-sgn*304,y,-90,116,16,20,4,2);
+      m.set(0x465347,M.PIPE).block(x-sgn*304,y+7,-79,117,4,9);
+      m.set(0x121c1a,M.MATT).block(x-sgn*340,y-7,-60,51,18,12,3,2);
+    }
+    m.set(0x1d302e,M.PIPE).block(x-sgn*300,379,-89,27,445,14,5,3);
+    m.set(0x445347,M.PIPE).block(x-sgn*292,379,-71,4,462,12);
+  }
+  for(let t of [172,223,394,513,619]) {
+    m.set(0x132421,M.PIPE).block(640,t,-93,190,16,14,4,3);
+    m.set(0x32443a,M.PIPE).block(640,t-5,-82,136,4,3);
+    m.set(0x263c37,M.PIPE).block(640,t,-76,52,26,8,6,3);
+    for(let s of [-1,1])bolt(m,640+s*16,t,-70,3,0x47584d);
+  }
+}
+function organ(m,g,x,side) {
+  m.bone=side+1;
+  const blood=(path,c,div=4,mat=M.HEART,seg=12)=>{
+    m.set(c,mat).tube(path.map(([u,y,z,r])=>[x+u,y,z,r]),1,seg,div,true);
+  };
+  // Rear arch, ostia and descending vessels.
+  blood([[-22,85,-22,15],[-16,55,-16,18],[8,39,-10,14],[31,47,-17,14],[41,87,-32,11]],0xc6c3b4);
+  for(const path of [
+    [[-10,44,-14,8],[-10,26,-9,7],[-17,12,-5,6]],
+    [[4,45,-11,8],[5,29,-11,6],[6,15,-10,6]],
+    [[16,48,-11,8],[20,30,-11,7],[28,19,-13,6]]
+  ])blood(path,0xd5a99a);
+  blood([[-21,105,1,21],[-39,72,-5,13],[-40,51,-2,10],[-36,23,3,11]],0x9d7ea3);
+  blood([[-8,81,-13,13],[23,70,-21,14],[52,54,-13,10],[65,54,-13,9]],0xe7a6a0);
+  blood([[14,80,-9,11],[44,83,-18,9],[64,73,-18,7]],0xac848b);
+  // Asymmetric ventricular profiles converge on a single outflow.
+  m.set(0xfce1d5,M.HEART).lathe(x,0,2,[
+    [54,7,8,-11,-6],[58,24,19,-8,-2],[68,40,32,-5,1],
+    [80,48,42,-1,3],[94,49,44,4,4],[108,44,41,9,5],[119,36,33,13,6],
+    [134,25,23,15,7],[144,15,15,14,8],[151,5,6,11,7]
+  ],20,true,.10);
+  m.set(0xd8b4b0,M.HEART).lathe(x,0,0,[
+    [56,5,6,-27,10],[63,19,19,-31,12],[75,26,25,-31,14],[89,25,27,-31,14],
+    [104,22,22,-24,14],[116,13,17,-13,16],[128,7,10,1,14]
+  ],14,true,.31);
+  m.set(0xffaba9,M.HEART).pearl(x+32,70,13,24,23,20,13,9,true);
+  m.set(0xc98c91,M.HEART).pearl(x-39,73,13,19,18,22,12,7,true);
+  blood([[11,82,23,13],[-4,71,18,12],[-13,49,18,12],[-9,34,6,11],[5,32,-6,12],[22,49,-16,11]],0xf5c9b3);
+  blood([[-15,87,27,14],[-15,67,28,13],[6,56,19,12],[21,52,15,11],[35,41,16,9]],0xc5b2b3);
+  blood([[-20,72,29,10],[-28,57,20,10],[-50,49,13,8]],0x8f89b1);
+  // Dark sulci with raised, branching coronary vessels.
+  const channels=[
+    [[-27,67,36,4],[-16,74,42,4],[3,78,45,4],[13,89,50,3.3],[11,107,47,2.8],[18,125,38,2.2],[17,138,29,1]],
+    [[6,82,47,3],[25,78,39,3],[39,76,35,2],[48,80,30,1]],
+    [[12,95,49,2.5],[23,99,46,2],[30,113,39,1.8],[39,117,33,.6]],
+    [[-9,76,43,3],[-18,84,43,2.5],[-25,99,40,2],[-20,111,34,1]],
+    [[11,106,47,2.5],[1,114,43,2],[1,126,35,1.5],[10,135,30,.6]],
+    [[-18,84,43,2.3],[-33,85,43,2.5],[-47,91,35,1.5]],
+    [[24,79,40,2.5],[33,88,41,2],[44,94,35,1.2]]
+  ];
+  for(const branch of channels){
+    blood(branch,0x5e435d,3,M.HEART,7);
+    blood(branch.map(([x,y,z,r])=>[x-1.5,y-1.1,z+1.9,r*.60]),0xf9c493,3,M.SKIN,6);
+  }
+  for(const [dx,y,z,r] of [[-36,23,3,10],[-17,12,-5,5],[6,15,-10,5],[28,19,-13,5],[35,41,16,8],[-50,49,13,7]]){
+    m.set(0xffbc9e,M.HEART).lathe(x+dx,y,z,[[-3,r+1],[-1,r+2],[2,r+1]],10);
+    m.set(0x510819,M.MATT).lathe(x+dx,y-3.5,z,[[-1,r-1],[0,r-1]],10);
+  }
+  m.bone=0;
+  // Sealed neck, yoke and glass metering nozzle.
+  m.set(0x34463d).lathe(x,0,-3,[[138,20],[143,25],[153,25],[158,18]],12);
+  m.set(0xfff2e2,M.BLOOD).lathe(x,0,5,[[139,9],[148,12],[155,9],[182,6.2],[194,4.1]],10);
+  for(let k=0;k<2;k++)
+    m.set(k?0x93805c:0x59796a).lathe(x,0,6,[[148+k*9,22],[150+k*9,23],[154+k*9,22],[156+k*9,18]],12);
+  for(let s of [-1,1]){
+    g.set(0x9abbb2,M.ICE).tube([[x+16*s,160,3],[x+13*s,175,5],[x+8*s,189,5]],3.7,7,2,false);
+    m.set(0x34473e).block(x+s*24,154,7,8,19,18,2,1);
+    bolt(m,x+s*24,153,18,3,0x6a8070);
+  }
+  m.set(0x89a59b).lathe(x,0,9,[[174,13],[176,15],[180,15],[182,11],[189,9],[191,11],[194,10]],12);
+}
+function bottle(m,g,x,side) {
+  const h=400;
+  const glassRing=(w,t,r,z)=>{
+    const loop=oct(x,h,w,t,r).map(([px,py])=>[px,py,z]);
+    const base=loop[0][1];
+    loop.splice(1,0,...[-94,-65,-54,-30,30,54,65,94].map(dx=>[x+dx,base-(abs(dx)<65?7:0),abs(dx)<35?-21:z]));
+    return loop;
+  };
+  // Recessed, ruled back wall. Grid points are through-glass fiducials.
+  m.set(0x162825,M.MATT).block(x,h+16,-95,443,446,13,31);
+  m.set(0x11201f,M.TANK).block(x,h+15,-80,434,431,8,22);
+  for(let i=1;i<5;i++){
+    const X=x+(i-2.5)*STEP,y=CEILING+STEP*i;
+    m.set(0x203633,M.MATT).block(X,h+9,-57,1.7,416,2);
+    m.block(x,y+9,-57,420,1.7,2);
+    for(let j=1;j<5;j++){
+      const Y=CEILING+STEP*j+9;
+      m.set(0x3a5149,M.MATT).block(X,Y,-55,2,11,2);
+      m.block(X,Y,-55,11,2,2);
+    }
+  }
+  // Outer return, unpolished ground edge, and double-ground inner chamfer.
+  const rings=[
+    [424,424,13,-46,0x6d958d],
+    [444,444,20,-54,0x40665f],
+    [456,454,25,-42,0x739588],
+    [456,454,25,34,0x465f5e],
+    [453,451,25,46,0x92ada3],
+    [446,445,20,52,0xb5d8c6],
+    [437,439,16,53,0x577b76],
+    [429,431,13,49,0x52736f],
+    [421,421,10,39,0xadc1b0],
+    [420,420,10,-31,0x395452],
+    [424,424,13,-46,0x5a746a]
+  ];
+  for(let i=1;i<rings.length;i++){
+    g.set(rings[i][4],M.ICE).band(glassRing(...rings[i-1]),glassRing(...rings[i]));
+  }
+  // Axial calibration marks and return strips.
+  for(let s of [-1,1]){
+    for(const [tw,dx] of [[13,178],[4,162]]) {
+      m.set(0x263a35,M.MATT).block(x+s*dx,213,-52,tw,2,4);
+    }
+    m.set(0x3e5b56,M.MATT).block(x+s*218,400,-35,17,415,19,6,1);
+    m.set(0x6d887e).block(x+s*225,400,0,3,397,58);
+    for(const [y,len] of [[231,36],[264,12],[360,48],[451,19],[540,56]]) {
+      m.set(0x819f92,M.GLOW).block(x+s*218,y,55,2,len,2);
+    }
+    m.set(0x749385,M.GLOW).block(x+s*156,183,50,61,2,2);
+    m.set(0x536e65,M.GLOW).block(x+s*138,613,51,110,2,2);
+    // Tank brackets have several genuine depths; they sit in front of the wall.
+    for(let sign of [-1,1]) {
+      const X=x+s*221,Y=400+sign*205;
+
+      // split the concave jaw at the bend
+      const section=(P,Z,D,C)=>m.set(C).prism(around(P,X,Y,0,s,sign),Z,D,1.8);
+      section([[-1,-30],[12,-30],[19,-22],[19,8],[4,17],[-1,4]],25,88,0x385049);
+      section([[18,7],[-2,31],[-42,31],[-48,25],[-48,15],[-6,15]],42,52,0x597067);
+      section([[-4,1],[13,4],[13,13],[-5,26],[-13,18]],69,7,0x7a8d79);
+      bolt(m,X+4*s,Y+11*sign,75,7,0x708778);
+      bolt(m,X-30*s,Y+22*sign,70,4,0x43544d);
+      m.set(0x94683a).block(X+10*s,Y-17*sign,71,12,4,3);
+    }
+    for(let y of [273,525]) {
+      m.set(0x354d46).block(x+s*230,y,0,20,28,82,5,2);
+      m.set(0x788a72).block(x+s*230,y,42,19,19,5,4,1);
+      bolt(m,x+s*231,y,46,5,0x384842);
+    }
+  }
+  // Open neck saddle and heavy footing.
+  m.set(0x263b37).block(x,173,-61,144,16,36,5,2);
+  for(let s of [-1,1]){
+    m.set(0x618278).block(x+s*54,175,23,46,16,35,5,2);
+    m.set(0x25332e).block(x+s*53,174,45,28,8,4);
+    for(let i=0;i<3;i++)m.set(0xa49366).block(x+s*(45+i*8),175,48,4,6,1);
+    m.set(0x3f574e).block(x+s*132,630,0,115,25,93,5,3);
+    m.set(0x1d302a).block(x+s*132,633,50,131,19,6,5,2);
+    for(let i=0;i<15;i++)m.set(0x445d52,M.MATT).block(x+s*(85+i*7),631,55,3,11,2);
+  }
+  m.set(0x30453f).block(x,632,24,205,34,62,7,3);
+  m.set(0x0d1919,M.MATT).block(x,633,58,190,28,4,3,1);
+  for(let q of [-1,1])bolt(m,x+q*88,632,64,3,0x556e60);
+}
+function vessel(m,g,id) {
+  const {x,y,h}=positions[id];
+  const long=id===3,bell=id===2;
+  const t=y-h/2+3,b=y+h/2-4;
+  const tint=[0xc2f1e4,0xb7aea4,0xa195c0,0xb7a392][id];
+  const metal=[0x8faea1,0x977a6c,0xcd8853,0x8a7461][id];
+  m.bone=g.bone=id+3;
+  // A cup is a hollow cut crystal trough, its front wall held away from its back.
+  const w=long?82:80;
+  m.set(bell?0x352444:0x243733,M.MATT).block(x,y,-13,w-8,h-13,9,9);
+  m.set(0x192622,M.MATT).block(x,y,-6,w-16,h-21,5,8);
+  let rim=(rw,rh,cr,z)=>oct(x,y,rw,rh,cr).map(([X,Y])=>[X,Y,z]);
+  const layers=[[w-8,h-12,9,-22],[w,h-5,11,-14],[w,h-5,11,22],[w-5,h-9,10,30],[w-13,h-15,9,33],[w-18,h-22,8,22],[w-18,h-22,8,-18]];
+  for(let i=1;i<layers.length;i++)g.set(i===3?tint:i%2?0x9fb1aa:0x587973,M.ICE).band(rim(...layers[i-1]),rim(...layers[i]));
+  for(let s of [-1,1]){
+    const X=x+s*35;
+    m.set(metal).block(X,t+6,0,17,11,62,3,2);
+    m.set(metal).block(X,b-6,0,15,14,57,4,2);
+    m.set(0x233531).block(X,t+7,32,11,6,3,1);
+    m.set(tint,M.GLOW).block(X,y-h*.19,32,2,h*.24,3);
+    if(long){
+      for(let yy of [-23,26]){
+        m.set(0x6a6258).block(X,y+yy,7,15,10,57,2,1);
+        bolt(m,X,y+yy,37,3,0xbba58b);
+      }
+    }
+  }
+  m.set(0x30433b).block(x,b,-1,w-15,12,53,4,1);
+  m.set(metal).block(x,b-1,30,w-24,8,7,2,1);
+  m.set(0x142120,M.MATT).block(x,b+1,35,w-34,3,2);
+  m.set(metal).block(x,t+1,-21,w-10,5,16,2,1);
+  m.set(0xafe3d2,M.GLOW).block(x-10,t+1,28,32,2,3);
+  if(id===0){
+    const face=[[-24,-14],[0,-23],[24,-14],[22,8],[15,16],[0,27],[-15,16],[-22,7]];
+    const body=(scale,z,depth,color,bevel,tip=0,mat=M.STEEL)=>m.set(color,mat).prism(around(face,x,y-2,0,scale),z,depth,bevel,tip);
+    body(1.10,31,9,0x1f3536,2);
+    body(1,38,10,0xc9dfcb,3,5,M.BONE);
+    body(.78,44,7,0x47746b,2,7);
+    body(.60,47,6,0x95b6a0,2,6,M.BONE);
+    m.set(0x355451).prism(around([[0,-12],[5,0],[0,14],[-4,0]],x,y-2),56,3,1);
+    m.set(0xe8f4da,M.GLOW).block(x-9,y-9,56,5,3,2);
+  } else if(id===1){
+    const edge=(p,z,d,col,bev=0,mat=M.STEEL)=>m.set(col,mat).prism(around(p,x,y-4,.60),z,d,bev);
+    edge([[-5,10],[5,10],[5,30],[-5,30]],33,9,0x282027,2);
+    edge([[-10,10],[-10,-16],[0,-33],[10,-16],[10,10]],34,11,0x42131b,2);
+    edge([[-8,9],[-8,-14],[0,-30],[8,-14],[8,9]],41,7,0xffded2,2,M.BONE);
+    edge([[0,-28],[8,-14],[8,8],[0,9]],46,4,0xc44038);
+    edge([[-18,6],[0,10],[18,6],[14,14],[-14,14]],45,9,0xc49a60,2);
+    edge([[0,3],[7,11],[0,18],[-7,11]],50,5,0xac2024,1);
+    edge([[-7,24],[7,24],[6,31],[-6,31]],37,8,0xd7b37d,2);
+  } else if(id===2){
+    m.set(0x543244).block(x,y+3,19,82,13,23,3,2);
+    m.set(0xb87943).block(x,y+3,28,82,6,7,2,1);
+    m.set(0xcc9964).lathe(x,0,35,[[y-20,5],[y-18,12],[y-12,16],[y+4,19],[y+9,24],[y+12,24],[y+15,20]],12);
+    m.set(0x594135).lathe(x,0,35,[[y+5,21],[y+8,22]],12);
+    m.set(0xffc576,M.BONE).pearl(x,y+17,36,6,7,6,8,4);
+    m.set(0xdfb278).rim(oval(x,y-21,8,8,10),oval(x,y-21,4,4,10),38,5);
+    m.set(0x3b2234,M.MATT).tube([[x+5,y-15,50],[x-1,y-5,53],[x+4,y,55],[x-2,y+13,59]],1.9,5,1,false);
+    for(let s of [-1,1])m.set(0xb48753).pearl(x+s*30,y+7,34,4,7,5);
+  } else {
+    m.weight=1;
+    const hammer=(poly,z,d,c,bevel=0,material=M.BONE)=>m.set(c,material).prism(around(poly,x,y,-.22),z,d,bevel);
+    hammer(oct(0,12,18,95,4),30,14,0x221b1c,2,M.STEEL);
+    hammer(oct(0,12,12,91,4),38,7,0xe7cf9d,2);
+    hammer(oct(0,29,14,35,2),40,8,0x6c4235,1,M.STEEL);
+    for(let j=0;j<4;j++)hammer(oct(0,17+j*8,16,4),46,4,0x997257,1,M.STEEL);
+    hammer(oct(0,54,21,13,3),41,10,0xd9c192,2);
+    hammer(oct(0,-12,60,32,6),33,20,0x341720,4,M.STEEL);
+    hammer(oct(0,-13,54,24,5),44,13,0xefd9af,3);
+    for(let s of [-1,1]){
+      hammer(oct(s*24,-13,15,37,4),45,15,0xf7e5c3,3);
+      hammer(oct(s*14,-13,5,30,2),49,9,0x885443,1,M.STEEL);
+    }
+    hammer(oct(0,-13,21,22,4),51,8,0xb99f81,2);
+    hammer([[0,-21],[7,-13],[0,-5],[-7,-13]],56,4,0x8e2822,1,M.STEEL);
+    m.weight=0;
+  }
+  m.bone=g.bone=0;
+}
+function assemble(m,g){
+  stage(m);
+  for(let s=0;s<2;s++){
+    bottle(m,g,CENTER[s],s);
+    organ(m,g,CENTER[s],s);
+  }
+  for(let id=0;id<4;id++){vessel(m,g,id);escutcheons(m,g,id)}
+  for(let i=0;i<2;i++)glassWorks(m,g,CENTER[i],i);
+  linkRack(m);
+}
+
+// The four instruments have different stops, vents and locking clips.
+// The warning ram and its guide rails are mechanically separate.
+function escutcheons(m,g,id) {
+  const c=positions[id],x=c.x,y=c.y;
+  m.bone=g.bone=id+3;
+  const metal=[0xa5c9b9,0x8e6c61,0xcb8f55,0x947f6f][id];
+  const glass=[0xb9e5dd,0xc1998a,0xb6a2df,0xae9183][id];
+
+  for(let s of [-1,1]){
+    const decorate=(profile,z,t,color,d=1.3,mat=M.STEEL)=>{
+      m.set(color,mat).prism(around(profile,x,y,0,s,1),z,t,d);
+    };
+    const tall=id===3?42:0;
+    const edge=x+s*35;
+    // Slotted mouths and the cream-colored flycut on the front of each lip.
+    decorate([[24,-38-tall],[39,-43-tall],[46,-42-tall],[43,-35-tall],[29,-32-tall]],10,26,metal);
+    m.set(0x16201e,M.MATT).block(x+s*39,y-38-tall,26,8,5,2);
+    m.set(glass,M.GLOW).block(x+s*38,y-41-tall,26,12,2,1);
+    for(let j=0;j<(id===3?9:4);j++){
+      const Y=y-16-tall+j*13;
+      m.set(0xc8d3bd,M.ETCH).block(x+31*s,Y,30,j%2?6:4,1.85,2);
+    }
+    if(id===0) {
+      decorate([[25,33],[36,23],[43,23],[40,35],[20,43],[13,39]],31,12,0x557873,.9);
+      decorate([[3,34],[19,32],[34,24],[28,34],[0,45]],40,8,metal,1.1);
+      decorate([[26,-31],[37,-36],[34,-21],[29,-17]],33,7,0x6f9081);
+      bolt(m,edge,y+30,38,3,0xabbca4);
+      m.set(0xacc8af,M.BONE).block(x+18*s,y-14,46,3,5,2);
+    } else if(id===1) {
+      decorate([[19,31],[41,21],[33,32],[19,41],[13,40]],36,7,0xb68f79,1.8);
+      decorate([[34,-8],[39,-13],[40,24],[35,31]],34,10,0x573b37,.6);
+      m.set(0x7a2327,M.MATT).block(edge+s*2,y+8,41,3,14,2);
+      decorate([[24,-39],[45,-44],[39,-27],[28,-30]],28,16,0x9b7f70);
+      bolt(m,x+34*s,y-33,37,3,0xcc9676);
+    } else if(id===2) {
+      decorate([[32,-32],[39,-34],[43,-19],[38,-1],[31,-8]],24,11,0x674378);
+      decorate([[32,5],[40,5],[43,20],[32,32],[28,30]],24,11,0x503468);
+      m.set(0xa58cce,M.GLOW).block(edge+3*s,y-15,31,2,14,3);
+      m.set(0x8a63aa,M.GLOW).block(edge+2*s,y+18,35,2,12,3);
+      m.set(0xd19656).lathe(x+32*s,y+4,38,[[-7,3],[-3,5],[4,5],[8,7],[10,7]],8);
+      m.set(0xfac37b,M.BONE).pearl(x+32*s,y+16,38,2.6,3.7,3.8,6,3);
+    } else {
+      decorate([[18,-82],[35,-85],[46,-79],[42,-67],[32,-61],[23,-66]],27,14,0x8b6450,1.9);
+      decorate([[18,78],[32,62],[40,62],[44,73],[35,83],[15,84]],32,12,0x937964,1.75);
+      m.set(0x4d4940).block(x+39*s,y,9,7,131,27,3,1);
+      for(let k of [-1,1]){
+        const Y=y+k*71;
+        bolt(m,x+s*34,Y,39,5,0x9d8c73);
+        m.set(0x332a2a).block(x+s*31,y+k*46,26,6,18,14,2,1);
+        for(let v=0;v<3;v++)m.set(0xd7b577).block(x+s*32,y+k*46+5*(v-1),35,6,2,2);
+      }
+      m.weight=1;
+      const tile=(poly,z,color,size)=>m.set(color).prism(around(poly,x,y,-.22,s,1),z,size,1.05);
+      tile([[18,-28],[26,-31],[31,-26],[28,-21],[20,-21]],53,0xab9270,5);
+      tile([[20,-4],[29,-5],[32,0],[25,4],[20,2]],53,0x796a53,4);
+      tile([[14,-27],[17,-26],[17,0],[13,2]],56,0x673324,4);
+      tile([[1,13],[8,11],[7,13],[1,17]],49,0xc29561,3);
+      m.weight=0;
+    }
+  }
+  m.bone=g.bone=0;
+}
+function glassWorks(m,g,x,side) {
+  // Long cool reflections terminate in clipped steps, not in a full outline.
+  for(const s of [-1,1]){
+    const near=x+s*211,far=x+s*222;
+    g.set(0x93b7ae,M.ICE).tube([[near,208,35],[near,587,35]],3.3,6,1,false);
+    g.set(0x6b8983,M.ICE).tube([[far,214,45],[far,583,45]],4.8,8,1,false);
+    for(let [y,len] of [[243,55],[306,36],[395,12],[493,38],[561,53]]){
+      const q=y+6*s+side*8;
+      m.set(s<0?0xd6eddf:0x94b8b2,M.GLOW).block(near+2*s,q,46,2,len,2);
+      m.set(0x4e6c67,M.GLOW).block(near-3*s,q+6,45,2,len*.46,2);
+    }
+    for(let v=0;v<4;v++){
+      const X=x+s*197, Y=274+v*84;
+      m.set(0x3b5650,M.ETCH).block(X,Y,-11,21,1.55,2);
+      for(let k=0;k<3;k++)m.block(X+s*3,Y+21+21*k,-11,11,1.55,2);
+    }
+    // Small reflected double lines near the shoulder and the floor.
+    const P=(profile,z,color)=>m.set(color,M.GLOW).face(around(profile,x,0,0,s,1),z);
+    P([[176,188],[194,188],[208,199],[208,206],[192,192],[176,191]],40,0x88a79b);
+    P([[185,191],[192,191],[202,201],[199,202]],41,0x91b4ac);
+    P([[179,605],[194,605],[202,598],[207,597],[197,608],[180,608]],46,0x849e91);
+    m.set(0x91ada7,M.GLOW).block(x+s*116,181,52,45,2,1);
+    // Riveted side clamps couple the glass to the isolator rails.
+    for(let Y of [305,490]){
+      m.set(0x263d35).block(x+229*s,Y,5,7,24,11,2,1);
+      m.set(0x647465).block(x+230*s,Y-8,27,7,4,31);
+      m.set(0x647465).block(x+230*s,Y+8,27,7,4,31);
+    }
+    for(let k=0;k<10;k++) {
+      const X=x+s*(63+k*10);
+      m.set(k%2?0x374f46:0x273b37,M.ETCH).block(X,601,-43,2,k%2?8:14,3);
+    }
+  }
+}
+function linkRack(m) {
+  // A dark central patch bay carries flight and progress feedback.
+  for(let y of [244,438,568]){
+    m.set(0x23362e).block(640,y,-75,39,44,39,7,3);
+    m.set(0x182823,M.MATT).block(640,y,-55,28,35,7,4,2);
+    m.set(0x0c1716,M.MATT).block(640,y,-51,20,28,5,2);
+    for(let i=0;i<3;i++)m.set(0x43584a,M.MATT).block(640,y-9+9*i,-47,13,5,3);
+  }
+  m.set(0x324139).block(640,338,-76,48,113,50,8,3);
+  m.set(0x0d1918).block(640,338,-50,36,104,9,6,1);
+  for(let i=0;i<8;i++){
+    m.set(0x31463b,M.MATT).block(640,303+10*i,-45,25,5,4,1,1);
+  }
+  for(let s of [-1,1]) {
+    for(let i=0;i<2;i++)bolt(m,640+11*s,293+i*88,-38,3,0x6f715a);
+    m.set(0x755a36,M.PIPE).tube([[640+24*s,240,-61],[640+33*s,254,-60],[640+38*s,332,-61],[640+40*s,369,-54],[640+24*s,424,-66]],3,6,4);
+  }
+}

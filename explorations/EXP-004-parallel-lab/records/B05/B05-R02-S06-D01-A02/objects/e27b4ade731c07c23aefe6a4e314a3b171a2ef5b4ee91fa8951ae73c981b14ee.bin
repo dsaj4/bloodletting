@@ -1,0 +1,234 @@
+"""Four small physical glass chambers and embossed inserts. The inserts
+are separate plates, free to oscillate, cock or strike inside their case."""
+from relief import *
+from glass import FERRO, stroke
+
+def prism(m,outline,z,depth,bevel=2,mat=1,tilt=(0,0),fold=0):
+    # Beveled polygonal extrusion. Signed distance from each face supplies
+    # the front fillet. The optional longitudinal ridge splits the two facets.
+    x,y=m.x-24,m.y
+    dist=np.full_like(m.z,1e6)
+    inside=np.zeros_like(dist,bool)
+    for a,b in zip(outline,outline[1:]+outline[:1]):
+        dx,dy=b[0]-a[0],b[1]-a[1]
+        if not (dx or dy): continue
+        u,v=x-a[0],y-a[1]
+        f=clip((u*dx+v*dy)/(dx*dx+dy*dy))
+        dist=np.minimum(dist,(u-f*dx)**2+(v-f*dy)**2)
+        if dy: inside ^= ((a[1]>y)!=(b[1]>y))&(u<dx*v/dy)
+    dist=np.sqrt(dist)
+    q=clip((bevel-dist)/bevel)
+    front=z+depth*np.sqrt(1-q*q)+tilt[0]*x+tilt[1]*y-np.abs(x)*fold
+    m.merge(np.where(inside|(dist<.14),front,-128),mat)
+
+def cup(index):
+    g=Mold(48,84)
+    x,y=g.x-24,g.y
+    h=38 if index<3 else 76
+    bend=(3.6,1,1.7,2.8)[index]*clip((y-h+12)/8)**1.3
+    bend+=np.where((y>7)&(y<10),.75,0)
+    if index==2: bend+=np.abs(y-20)*.09
+    a=np.abs(x)
+    wide=(18,17,18,17)[index]
+    q=clip((a-wide+6+bend)/6)
+    mask=(a<=wide-bend)&(y>=5)&(y<h)
+    g.merge(np.where(mask,3+6*np.sqrt(1-q*q),-128),1)
+    def lathe(profile,z,mat,offset=0,base=0):
+        v=np.interp(y-offset,[r[0] for r in profile],[r[1] for r in profile])
+        inside=(y>=profile[0][0]+offset)&(y<=profile[-1][0]+offset)&(a<=v)
+        g.merge(np.where(inside,z+6*np.sqrt(1-clip((a-v+5)/5)**2)+base,-128),mat)
+    lathe([(3,17),(4,20),(5,20),(6,19),(7,17),(8,16)],6,2)
+    lathe([(0,14),(1,17),(2,16),(3,11)],7,2,h-4)
+    lathe([(0,9),(1,7),(2,4)],8,3,h-2)
+    for sg in (-1,1):
+        g.bulb(24+sg*18,5,10,3.4,2.5,3,3)
+        g.bulb(24+sg*15,h-3,10,2.4,2.35,3,3)
+        if index==2:
+            for u in [12,19,26]:
+                g.bulb(24+sg*16,u,9,3,2.75,3,3)
+        if index==3:
+            for u in [15,56,61]:
+                g.bulb(24+sg*16,u,10,2,1.9,3,3)
+            g.tube([(24+sg*18,10,7,1.6),(24+sg*18,64,7,1.6)],3)
+    tints=['101c24 273e4b 4c6e77 7fa19f b6d8c5 e8f9dc ffffee',
+           '210e17 532333 864342 b67859 e7b680 ffe5af fff9df',
+           '160f21 362a48 5e4474 916491 c893b1 f2ced6 fffcf5',
+           '1a1116 553133 836056 b49076 d9ca9c f8efcf fffdf0']
+    glass=g.metal(tints[index],.015)
+    metal=g.metal(FERRO,-.01)
+    brass=g.metal('140e10 473022 815435 b4814a ebb875 ffeeb0',-.07)
+    cols=np.where((g.mat==3)[...,None],brass,glass)
+    cols=np.where((g.mat==2)[...,None],glass,cols)
+    window=(a<=13)&(y>=7)&(y<h-4)
+    trans=np.where(window,clip((a-10)/6)*.41,.98)
+    front=image(np.dstack([cols,(g.mat>0)*trans*255]))
+    back=outline(g.plate(metal),'050708')
+    l,b,p=stroke(back)
+    b(10,5,38,h-5,('13252c','2a131c','1d1729','2b1719')[index])
+    b(13,7,35,h-6,'0d1015')
+    b(9,5,39,6,'160c11')
+    l([(11,4),(37,4)],'a1866d')
+    l([(10,3),(38,3)],'4b4741')
+    l([(12,7),(12,h-8)],'58363b')
+    l([(37,7),(37,h-7)],'17141a')
+    l,b,p=stroke(front)
+    # Hand-inked rolled lips with a dark opening and two spill notches.
+    b(9,4,39,5,'232224')
+    b(11,4,37,4,'425350')
+    b(7,6,41,6,('cadbca','e1b598','d9b6c6','eee3bc')[index])
+    b(6,5,10,5,'828c7b')
+    b(38,5,42,5,'826a55')
+    b(12,5,36,5,'101213')
+    b(9,6,15,6,'fff5de')
+    b(17,6,18,6,'ffffed')
+    b(32,6,36,6,'fff9dd')
+    b(8,8,9,16,'9bafa7')
+    b(8,9,8,12,'edffe7')
+    b(10,10,10,13,'f8ffe7')
+    b(10,16,10,17,'a3b5aa')
+    b(38,h-14,38,h-8,'ddb99c')
+    b(39,h-12,39,h-9,'f6efc4')
+    b(10,h-4,38,h-4,'514443')
+    b(14,h-3,34,h-3,'a39e85')
+    b(15,h-3,19,h-3,'f0ebc8')
+    b(23,h-2,25,h-2,'7a593f')
+    for sg in [-1,1]:
+        a=24+sg*16
+        b(a-1,h-5,a+1,h-3,'4d382d')
+        p(a-1,h-5,'f5d982')
+        p(a,h-4,'c88d53')
+        p(24+sg*19,5,'edd99d')
+        if index==3:
+            for u in (15,32,48,60):
+                b(a-1,u,a+1,u+2,'43342b')
+                b(a-2,u,a+2,u,'bc9e6d')
+                p(a-1,u,'f6ecc5')
+            b(a-1,20,a-1,26,'a89b83')
+            b(a,43,a,47,'eeceae')
+        if index==2:
+            for u in (12,19,26):
+                b(a-1,u-1,a+1,u+1,'956334')
+                p(a-1,u-1,'ffe996')
+                p(a,u+1,'fcaa51')
+                p(a,u,'2f1d23')
+        if index==1:
+            l([(a,21),(a+sg*2,18),(a+sg*2,23),(a,29)],'ac6450')
+            l([(a,23),(a+sg*2,21)],'ffce8e')
+    return back,front
+
+def shield():
+    g=Mold(48,84)
+    path=[(0,10),(4,12),(10,13),(10,19),(8,25),(5,28),(0,32),(-6,28),(-9,24),(-10,19),(-10,13),(-5,12)]
+    prism(g,path,2,3,2,fold=.28)
+    prism(g,[(0,13),(7,15),(6,22),(4,25),(0,28),(-5,24),(-7,15)],5,2,1,2,fold=.42)
+    c=g.metal('27343b 43514d 827a5e c9ad76 ffe5a2 fff5d5 fffff4',.2)
+    d=g.metal('283644 446177 72959f b9dbd3 e8f9e8 ffffea fffff4',.08)
+    out=outline(g.plate(np.where((g.mat==2)[...,None],d,c)),'11161d')
+    l,b,p=stroke(out)
+    l([(15,14),(20,13),(23,11)],'ffffee')
+    l([(16,15),(17,22),(20,25),(23,27)],'476477')
+    l([(25,28),(29,24),(31,20)],'57747c')
+    l([(24,14),(24,26)],'ffffea')
+    l([(19,18),(29,18)],'fffed9')
+    l([(18,14),(22,13)],'fffdd9')
+    l([(29,15),(31,15)],'f5e9c6')
+    p(25,19,'526c71')
+    p(25,20,'526c71')
+    return out
+
+def edge():
+    g=Mold(48,84)
+    prism(g,[(-4,27),(-4,21),(-1,16),(8,8),(6,18),(4,22),(1,26)],2,3,1.7,fold=.15)
+    prism(g,[(-9,22),(-7,23),(-3,24),(5,25),(8,24),(6,28),(2,28),(-4,27),(-8,26)],5,2,1.5,2)
+    g.tube([(22,27,4,2),(20,32,5,1.6)],2)
+    a=g.metal('4e1424 8a2630 ca4338 ff8d62 ffc99b ffeecc ffffef',.22)
+    b=g.metal('261211 70402e ae683e efb269 ffe6a2 fff4c4',.05)
+    out=outline(g.plate(np.where((g.mat==1)[...,None],a,b)),'260913')
+    l,b,p=stroke(out)
+    l([(22,24),(27,17),(31,11)],'fff7db')
+    l([(23,24),(27,19),(29,15)],'f5322c')
+    l([(21,22),(23,17),(28,13)],'ff7656')
+    l([(20,24),(26,26)],'ffe496')
+    p(22,26,'b42b27')
+    p(31,10,'fffde2')
+    p(19,32,'ffcc81')
+    return out
+
+def chime():
+    g=Mold(48,84)
+    x,y=g.x-24,g.y
+    r=np.interp(y,[10,13,14,18,22,25,26,27],[1,2,4,6,7,10,10,9])
+    d=r*r-x*x
+    g.merge(np.where((d>=0)&(y>=10)&(y<=27),np.sqrt(np.maximum(0,d))*.76,-128),1)
+    g.bulb(24,12,4,2.5,2.5,2.5,1)
+    g.bulb(24,28,2,2.5,2.5,2.4,1)
+    out=outline(g.plate(g.metal('391f26 77412c a75d31 e6964c f5bb64 ffdf91 fff3c0 fffde0',.06)),'1b0d1b')
+    l,b,p=stroke(out)
+    l([(15,25),(33,25)],'79392d')
+    l([(15,26),(33,26)],'ffd681')
+    l([(22,15),(20,18),(19,21)],'fff2ae')
+    l([(27,19),(25,21),(27,22),(24,26)],'492033')
+    l([(24,12),(24,13)],'632f2d')
+    for sg in (-1,1):
+        x=24+sg*9
+        l([(x,15),(x+sg*2,18),(x+sg*2,21)],'ffd59b')
+        p(x+sg,23,'ec857f')
+    return out
+
+def mallet():
+    g=Mold(48,84)
+    # Knapped ivory head with a counterweight, leather ties and four bosses.
+    g.tube([(24,23,0,3.3),(24,34,3,2.8),(24,51,3,3.2),(24,57,3,2.8)],1,.05)
+    g.bulb(24,59,3,5.5,4,3,2)
+    g.bulb(24,63,4,3,2.5,3,1)
+    for n in (34,38,42,46,50,54):
+        g.tube([(21,n,6,1.2),(27,n-1,5,1.25)],2)
+    prism(g,[(-10,13),(-6,14),(-4,12),(5,12),(6,14),(10,13),(11,27),(5,26),(3,30),(-3,30),(-5,26),(-10,27)],3,4,3,1,(.15,-.05))
+    for sg in (-1,1):
+        for y in (15,24):
+            g.bulb(24+sg*9,y,6,3.8,4.8,4,1)
+        g.bulb(24+sg*9,20,5,3.3,6.5,4,1)
+        prism(g,[(sg*7,14),(sg*5,14),(sg*5,26),(sg*7,26)],10,1.5,1.5,2)
+    g.bulb(24,20,7,5.4,6,3,2)
+    g.bulb(24,20,9,3.8,4,3,1)
+    g.bulb(24,30,6,5,2.1,2,2)
+    b=g.metal('443338 695142 9b7959 d0ae78 eed99c fff4c5 ffffe1',.16)
+    c=g.metal('241516 47302b 7c4734 ad6940 d58e48 ffc76c fff4c4',.04)
+    out=outline(g.plate(np.where((g.mat==1)[...,None],b,c)),'230d18')
+    l,b,p=stroke(out)
+    l([(13,14),(14,12),(16,12)],'fffcdc')
+    l([(12,22),(12,25)],'ffefd1')
+    l([(19,15),(19,25)],'6e4a36')
+    l([(29,15),(29,25)],'624333')
+    l([(21,12),(26,12)],'ffface')
+    l([(22,19),(23,21),(23,22)],'42302b')
+    l([(26,19),(25,21),(25,22)],'42302b')
+    p(24,23,'6d3928')
+    l([(32,15),(34,14),(35,15)],'fff0cc')
+    l([(23,33),(23,34)],'fff2c6')
+    p(24,58,'ffe6ad');p(25,59,'211318')
+    return out
+
+if __name__=='__main__':
+    backs=Image.new('RGBA',(192,84))
+    fronts=Image.new('RGBA',(192,84))
+    cores=Image.new('RGBA',(192,84))
+    for i,core in enumerate((shield,edge,chime,mallet)):
+        b,f=cup(i)
+        backs.alpha_composite(b,(48*i,0))
+        fronts.alpha_composite(f,(48*i,0))
+        cores.alpha_composite(core(),(48*i,0))
+    backs.save(BUILD/'cells.png')
+    fronts.save(BUILD/'rims.png')
+    cores.save(BUILD/'inserts.png')
+    import sys
+    if '--proof' in sys.argv:
+        bg=Image.new('RGBA',(192,84),'#0c1515')
+        bg.alpha_composite(backs)
+        d=ImageDraw.Draw(bg)
+        for i in range(4):
+            d.rectangle((11+i*48,6+i%3*5,37+i*48,71 if i==3 else 33),fill='#d40827')
+        bg.alpha_composite(cores)
+        bg.alpha_composite(fronts)
+        bg.resize((1344,588),Image.Resampling.NEAREST).save(BUILD.parent/'tmp'/'cases.png')
+

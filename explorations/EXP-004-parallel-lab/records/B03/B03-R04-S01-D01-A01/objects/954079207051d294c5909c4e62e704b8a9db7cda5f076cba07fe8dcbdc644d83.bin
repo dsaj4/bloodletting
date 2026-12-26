@@ -1,0 +1,222 @@
+'use strict';
+
+(() => {
+  const STEP = 1 / 120;
+  const HEART = 60;
+  const FLOW = 2;
+  const POOL = 50;
+  const SHIELD = 7;
+  const SHIELD_TIME = 3;
+  const QUAKE = 3;
+  const PROTECTION = 3;
+  const WARNING = 1.5;
+  const EMPTY_DRAW_TIME = 3;
+  const EPSILON = 1e-8;
+
+  const equipment = {
+    shield: { name: '凝血护盾杯', col: 2, row: 1, rows: 1, capacity: 4 },
+    blade: { name: '分流血刃杯', col: 1, row: 3, rows: 1, capacity: 4 },
+    bell: { name: '震响碎铃杯', col: 3, row: 3, rows: 1, capacity: 4 },
+    hammer: { name: '重击骨锤', col: 2, row: 1, rows: 2, capacity: 8 }
+  };
+
+  function makeBottle(id, keys) {
+    return {
+      id, heart: HEART, pool: 0, shield: 0, shieldUntil: 0,
+      cups: keys.map(key => ({
+        ...equipment[key], key, water: 0, submerged: false, drawnFull: false,
+        warning: null, protectedUntil: 0
+      }))
+    };
+  }
+
+  function full(cup) {
+    return cup.water >= cup.capacity - EPSILON;
+  }
+
+  function updateSubmersion(bottle) {
+    for (const cup of bottle.cups) {
+      const top = (5 - cup.row) * 10;
+      const bottom = (5 - cup.row - cup.rows) * 10;
+      if (cup.submerged && (bottle.pool < bottom - EPSILON || bottle.pool <= EPSILON)) {
+        cup.submerged = false;
+      }
+      if (!cup.submerged && bottle.pool >= top - EPSILON) {
+        cup.submerged = true;
+      }
+    }
+  }
+
+  // Keep the picture and the volume solver on the same routing tree.
+  // A tracing pass receives segments and leaves the bottle untouched.
+  function route(bottle, volume, trace) {
+    function follow(col, row, amount, source, branch) {
+      if (amount <= EPSILON) return;
+      const cup = bottle.cups.find(item => item.col === col && item.row >= row);
+      if (trace) trace({ col, source, branch, cup: cup && !cup.submerged ? cup : null, rate: amount, wall: col < 0 || col > 4 });
+      if (!cup || cup.submerged) {
+        if (!trace) bottle.pool += amount;
+        return;
+      }
+      const caught = trace ? (full(cup) ? 0 : amount) : Math.min(amount, cup.capacity - cup.water);
+      if (!trace) cup.water += caught;
+      const spill = (amount - caught) / 2;
+      if (spill > EPSILON) {
+        follow(col - 1, cup.row + 1, spill, cup, -1);
+        follow(col + 1, cup.row + 1, spill, cup, 1);
+      }
+    }
+    follow(2, 0, volume, null, 0);
+  }
+
+  function siphon(bottle) {
+    updateSubmersion(bottle);
+    const draws = bottle.cups.filter(cup => cup.submerged && !full(cup)).map(cup => ({
+      cup, quantity: Math.min(cup.capacity - cup.water, cup.capacity * STEP / EMPTY_DRAW_TIME)
+    }));
+    const demand = draws.reduce((total, draw) => total + draw.quantity, 0);
+    if (demand > EPSILON) {
+      const fraction = Math.min(1, bottle.pool / demand);
+      for (const { cup, quantity } of draws) {
+        cup.water += quantity * fraction;
+        if (full(cup)) cup.drawnFull = true;
+      }
+      bottle.pool -= demand * fraction;
+    }
+    bottle.pool = Math.min(POOL, Math.max(0, bottle.pool));
+    updateSubmersion(bottle);
+  }
+
+  class Battle {
+    constructor(onEvent = () => {}) {
+      this.onEvent = onEvent;
+      this.reset();
+    }
+
+    reset() {
+      this.ticks = 0;
+      this.phase = 'waiting';
+      this.cause = '';
+      this.player = makeBottle('player', ['shield', 'blade', 'bell']);
+      this.enemy = makeBottle('enemy', ['hammer']);
+      this.stats = { shield: 0, blade: 0, bell: 0, blocked: 0, cancelled: 0, hits: 0 };
+    }
+
+    get time() { return this.ticks * STEP; }
+    get hammer() { return this.enemy.cups[0]; }
+
+    paths(id) {
+      const segments = [];
+      if (this.phase === 'running') route(this[id], FLOW, segment => segments.push(segment));
+      return segments;
+    }
+
+    begin() {
+      this.reset();
+      this.phase = 'running';
+      this.onEvent({ type: 'start', at: 0 });
+    }
+
+    event(type, fields = {}) {
+      this.onEvent({ type, at: this.time, ...fields });
+    }
+
+    damage(target, amount) {
+      const blocked = Math.min(target.shield, amount);
+      const damage = amount - blocked;
+      target.shield -= blocked;
+      target.heart = Math.max(0, target.heart - damage);
+      if (target === this.player) this.stats.blocked += blocked;
+      return { blocked, damage };
+    }
+
+    finish(cause) {
+      if (this.player.heart <= EPSILON) this.phase = 'lost';
+      else if (this.enemy.heart <= EPSILON) this.phase = 'won';
+      else return false;
+      this.cause = cause;
+      this.event('finish', { phase: this.phase, cause });
+      return true;
+    }
+
+    drain(bottle, cup) {
+      const drawn = cup.submerged || cup.drawnFull;
+      if (!drawn) bottle.pool = Math.min(POOL, bottle.pool + cup.water);
+      cup.water = 0;
+      cup.drawnFull = false;
+      updateSubmersion(bottle);
+      return drawn;
+    }
+
+    click(key) {
+      if (this.phase !== 'running') return false;
+      const cup = this.player.cups.find(item => item.key === key);
+      if (!cup) return false;
+      if (!full(cup)) {
+        this.event('tap', { key });
+        return false;
+      }
+      const split = key === 'shield' && !cup.submerged;
+      const drawn = this.drain(this.player, cup);
+      this.stats[key]++;
+      if (key === 'shield') {
+        this.player.shield = Math.min(HEART / 2, this.player.shield + SHIELD);
+        this.player.shieldUntil = this.time + SHIELD_TIME;
+        this.event('shield', { key, drawn, split });
+      } else if (key === 'blade') {
+        this.event('blade', { key, drawn, ...this.damage(this.enemy, 5) });
+      } else if (key === 'bell') {
+        const hammer = this.hammer;
+        const protectedNow = hammer.protectedUntil > this.time + EPSILON;
+        const spilled = protectedNow ? 0 : Math.min(QUAKE, hammer.water);
+        const interrupted = spilled > EPSILON && hammer.warning !== null;
+        if (spilled > EPSILON) {
+          hammer.water -= spilled;
+          hammer.drawnFull = false;
+          this.enemy.pool = Math.min(POOL, this.enemy.pool + spilled);
+          hammer.protectedUntil = this.time + PROTECTION;
+          hammer.warning = null;
+          updateSubmersion(this.enemy);
+        }
+        if (interrupted) this.stats.cancelled++;
+        this.event('bell', {
+          key, drawn, spilled, interrupted, protectedNow, ...this.damage(this.enemy, 2)
+        });
+      }
+      this.finish('strike');
+      return true;
+    }
+
+    step() {
+      if (this.phase !== 'running') return;
+      this.ticks++;
+      if (this.time >= this.player.shieldUntil - EPSILON) this.player.shield = 0;
+
+      for (const bottle of [this.player, this.enemy]) {
+        const spent = Math.min(bottle.heart, FLOW * STEP);
+        bottle.heart -= spent;
+        route(bottle, spent);
+        siphon(bottle);
+      }
+      const hammer = this.hammer;
+      const releaseDue = full(hammer) && hammer.warning !== null && this.time >= hammer.warning - EPSILON;
+      if (releaseDue) {
+        const drainedPlayer = this.player.heart <= EPSILON;
+        const drawn = this.drain(this.enemy, hammer);
+        hammer.warning = null;
+        this.stats.hits++;
+        this.event('impact', { drawn, ...this.damage(this.player, 14) });
+        this.finish(drainedPlayer ? 'drained' : 'hammer');
+        return;
+      }
+      if (this.finish('drained')) return;
+
+      if (full(hammer) && hammer.warning === null) {
+        hammer.warning = this.time + WARNING;
+        this.event('warning');
+      }
+    }
+  }
+
+  window.BloodBattle = { Battle, STEP, HEART, FLOW, POOL, WARNING, equipment, full };
+})();

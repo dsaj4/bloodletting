@@ -1,0 +1,198 @@
+'use strict';
+/* 像素刻版工具。整幅铜版宽 640 格，透明图层只覆盖有刻痕处。
+   ABGR little-endian 直接写回 ImageData，不使用矢量抗锯齿。 */
+const W=640,H=360, CX=[166,474], CELL=42, TOP=95, FLOOR=TOP+CELL*5;
+const {sin,cos,PI,sqrt,floor,ceil,abs,round,min,max,hypot,pow}=Math;
+const TAU=PI*2;
+const clamp=(a,lo=0,hi=1)=>a<lo?lo:a>hi?hi:a;
+const lerp=(a,b,t)=>a+(b-a)*t;
+const ease=t=>t*t*(3-2*t);
+function rng(seed=73){
+ return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}
+}
+function rgb(r,g,b){return (255<<24)|(b<<16)|(g<<8)|r;}
+const hex=s=>rgb(parseInt(s.slice(0,2),16),parseInt(s.slice(2,4),16),parseInt(s.slice(4,6),16));
+const scale=s=>s.split(/\s+/).map(hex);
+const [black,ink,pitch,white]=scale('060509 0b0a10 15121b fff6dc');
+const metal=scale('0a090e 211f2a 393641 53505a 757079 999597 bab6af d9d6c8 f1ecda fff9e2');
+const bone=scale('100c10 30242b 4f3c3e 675354 87706a a58e7c c5ae95 e5d3b2 ffeac3 fffadf');
+const gold=scale('130e12 3c2825 5c3926 855433 b67a42 d59e51 ebbb6a ffda8b ffefb4 fffada');
+const glass=scale('08090e 181924 2e2d3c 4a4b5d 63677a 838b9b a3b0bd c2d2d9 dfe8e9 f7fffa');
+const violet=scale('0b0911 231a32 3a284f 5b3e72 855496 a169c3 c591e5 e4b8ff f1ddff fff5ff');
+const red=scale('10080e 310b16 530d1d 7d1021 a61125 d41c26 f13831 ff6551 ff9d78 ffe4b0');
+function mix(a,b,t){
+ if(t<=0)return a;if(t>=1)return b;
+ return rgb(lerp(a&255,b&255,t)|0,lerp(a>>>8&255,b>>>8&255,t)|0,lerp(a>>>16&255,b>>>16&255,t)|0);
+}
+function tint(a,b,t){return rgb(min(255,(a&255)+t*(b&255))|0,min(255,(a>>>8&255)+t*(b>>>8&255))|0,min(255,(a>>>16&255)+t*(b>>>16&255))|0);}
+function bez(p,t){
+ let u=1-t;
+ if(p.length===6)return [u*u*p[0]+2*u*t*p[2]+t*t*p[4],u*u*p[1]+2*u*t*p[3]+t*t*p[5]];
+ return [u*u*u*p[0]+3*u*u*t*p[2]+3*u*t*t*p[4]+t*t*t*p[6],u*u*u*p[1]+3*u*u*t*p[3]+3*u*t*t*p[5]+t*t*t*p[7]];
+}
+function pl(x,y,a,dx=1,dy=1){return a.map((v,i)=>i%2?y+v*dy:x+v*dx);}
+class Plate {
+ constructor(w=W,h=H){
+   this.w=w;this.h=h;this.im=new ImageData(w,h);this.d=new Uint32Array(this.im.data.buffer);
+ }
+ put(x,y,c){x=round(x);y=round(y);if(x>=0&&y>=0&&x<this.w&&y<this.h)this.d[x+y*this.w]=c;}
+ at(x,y){return this.d[round(x)+round(y)*this.w];}
+ add(x,y,c,t){x=round(x);y=round(y);if(x<0||x>=this.w||y<0||y>=this.h)return;let i=x+y*this.w;this.d[i]=tint(this.d[i],c,t);}
+ blend(x,y,c,t){x=round(x);y=round(y);if(x<0||x>=this.w||y<0||y>=this.h)return;let i=x+y*this.w;this.d[i]=mix(this.d[i],c,t);}
+ box(x,y,w,h,c){
+   let l=max(0,round(x)),r=min(this.w,round(x+w)),b=min(this.h,round(y+h));
+   if(r>l)for(let j=max(0,round(y));j<b;j++)this.d.fill(c,j*this.w+l,j*this.w+r);
+ }
+ line(x,y,X,Y,c){
+   if(!Number.isFinite(x+y+X+Y))throw Error('Invalid stroke '+[x,y,X,Y]);
+   x=round(x);y=round(y);X=round(X);Y=round(Y);
+   let dx=abs(X-x),dy=-abs(Y-y),sx=x<X?1:-1,sy=y<Y?1:-1,err=dx+dy;
+   for(;;){
+     if(x>=0&&x<this.w&&y>=0&&y<this.h)this.d[x+y*this.w]=c;
+     if(x===X&&y===Y)break;
+     const z=err*2;if(z>=dy){err+=dy;x+=sx;}if(z<=dx){err+=dx;y+=sy;}
+   }
+ }
+ path(a,c,close=false){
+   for(let i=2;i<a.length;i+=2)this.line(a[i-2],a[i-1],a[i],a[i+1],c);
+   if(close)this.line(a[0],a[1],a[a.length-2],a[a.length-1],c);
+ }
+ poly(a,fill,edge){
+   let low=this.h, high=-1;
+   for(let i=1;i<a.length;i+=2){low=min(low,a[i]);high=max(high,a[i]);}
+   for(let y=max(0,ceil(low));y<min(this.h,ceil(high));y++){
+     const hits=[];
+     for(let i=0,j=a.length-2;i<a.length;j=i,i+=2){
+       let t=a[i+1],u=a[j+1];
+       if((t<=y&&u>y)||(t>y&&u<=y))hits.push(round(a[i]+(a[j]-a[i])*(y-t)/(u-t)));
+     }
+     hits.sort((a,b)=>a-b);
+     for(let i=1;i<hits.length;i+=2)this.box(hits[i-1],y,hits[i]-hits[i-1]+1,1,fill);
+   }
+   if(edge!==undefined)this.path(a,edge,true);
+ }
+ curve(a,c,n=30){
+   let x=a[0],y=a[1];
+   for(let i=1;i<=n;i++){
+     const p=bez(a,i/n);this.line(x,y,p[0],p[1],c);x=p[0];y=p[1];
+   }
+ }
+ arc(x,y,w,h,c,start=0,end=TAU,dash=0){
+   let n=ceil(abs(end-start)*max(w,h)*1.3);
+   for(let i=0;i<=n;i++){
+     if(dash&&(floor(i/dash)&1))continue;
+     let a=lerp(start,end,i/n);this.put(x+w*cos(a),y+h*sin(a),c);
+   }
+ }
+ oval(x,y,w,h,c,edge){
+   h=max(1,round(h));
+   for(let i=-h;i<=h;i++){
+     let r=round(w*sqrt(1-(i/h)**2));this.box(x-r,y+i,2*r+1,1,c);
+   }
+   if(edge!==undefined)this.arc(x,y,w,h,edge);
+ }
+ glow(x,y,w,h,c,t=1){
+   let l=max(0,round(x-w)),r=min(this.w,round(x+w)),b=min(this.h,round(y+h));
+   for(let j=max(0,round(y-h));j<b;j++){
+     let by=1-((j-y)/h)**2,ix=j*this.w+l;
+     for(let i=l;i<r;i++,ix++){
+       let k=by-((i-x)/w)**2;
+       if(k>0)this.d[ix]=tint(this.d[ix],c,t*k*k*k);
+     }
+   }
+ }
+ paste(src,x=0,y=0,mask=true){
+   x=round(x);y=round(y);
+   for(let j=max(-y,0);j<min(this.h-y,src.h);j++){
+     let from=max(-x,0)+src.w*j,to=min(this.w-x,src.w)+src.w*j,k=(j+y)*this.w+x+max(-x,0);
+     if(!mask)this.d.set(src.d.subarray(from,to),k);
+     else for(;from<to;from++,k++){let c=src.d[from];if(c)this.d[k]=c;}
+   }
+ }
+}
+function flare(p,x,y,s,c=white,c2=metal[5]){
+ p.line(x-s,y,x+s,y,c2);p.line(x,y-s-1,x,y+s+1,c2);
+ if(s>=3){p.line(x-1,y-1,x+1,y+1,c2);p.line(x-1,y+1,x+1,y-1,c2);}
+ p.line(x,y-1,x,y+1,c);p.put(x-1,y,c);p.put(x+1,y,c);
+}
+function gem(p,x,y,w,h,t=red){
+ p.poly([x,y-h,x+w,y,x,y+h,x-w,y],t[2],black);
+ p.poly([x,y-h+1,x+w-1,y,x-w+1,y],t[5]);
+ p.poly([x-w+1,y,x,y,x,y+h-1],t[4]);
+ p.line(x,y-h+1,x-w+1,y,t[7]);p.line(x,y+h-1,x+w-1,y,t[4]);
+ p.line(x,y-h+2,x-1,y,t[8]);p.put(x-1,y-1,t[9]);
+}
+function teeth(p,x,y,r,start,end,N,len,c){
+ for(let i=0;i<=N;i++){
+   let a=lerp(start,end,i/N),l=len*(i%5===0?1:.45);
+   p.line(x+r*cos(a),y+r*sin(a),x+(r+l)*cos(a),y+(r+l)*sin(a),c);
+ }
+}
+function notch(p,x,y,w,h,cut,col,edge){
+ p.poly([x-w+cut,y-h,x+w-cut,y-h,x+w,y-h+cut,x+w,y+h-cut,x+w-cut,y+h,x-w+cut,y+h,x-w,y+h-cut,x-w,y-h+cut],col,edge);
+}
+const marks={
+ '0':['01110','11001','11001','11001','11001','11001','01110'],
+ '1':['00100','11100','01100','01100','01100','01100','11111'],
+ '2':['01110','10011','00011','00110','01100','11001','11111'],
+ '3':['11110','00011','00011','01110','00011','00011','11110'],
+ '4':['00010','00110','01010','10010','11111','00110','00111'],
+ '5':['11111','11000','11110','00011','00011','10011','01110'],
+ '6':['00111','01100','11000','11110','11001','11001','01110'],
+ '7':['11111','10001','00011','00010','00110','00110','00110'],
+ '8':['01110','11001','11001','01110','10011','10011','01110'],
+ '9':['01110','10011','10011','01111','00011','00110','11100'],
+ '.':['00','00','00','00','00','11','11'], ':':['00','11','11','00','11','11','00'],
+ '+':['00000','00100','00100','11111','00100','00100','00000'],
+ '-':['0000','0000','0000','1111','0000','0000','0000'],
+ '/':['0001','0001','0010','0010','0100','1000','1000'],
+ 'L':['1110','0100','0100','0100','0100','0101','1111'],
+ 's':['0000','0000','0111','1000','0110','0001','1110'],
+ ' ':['00','00','00','00','00','00','00']
+};
+function number(p,x,y,text,c=white,s=1,align=.5,shadow=true){
+ const digits=[...String(text)].map(z=>marks[z]||marks[' ']);
+ let w=digits.reduce((n,d)=>n+d[0].length+1,-1)*s;
+ x=round(x-align*w);y=round(y);
+ for(const d of digits){
+   for(let j=0;j<7;j++)for(let i=0;i<d[j].length;i++)if(d[j][i]==='1'){
+     if(shadow)p.box(x+i*s+1,y+j*s+1,s,s,black);
+     p.box(x+i*s,y+j*s,s,s,Array.isArray(c)?c[min(9,8-floor(j*.4))]:c);
+   }
+   x+=(d[0].length+1)*s;
+ }
+ return w;
+}
+
+
+// 刻版大号数字。每行十六进制掩码，九格宽，左右保留一格字腔。
+const tallMarks={
+ '0':[0x07c,0x0ce,0x187,0x183,0x183,0x183,0x183,0x183,0x183,0x183,0x1c3,0x0e6,0x07c],
+ '1':[0x018,0x038,0x0f8,0x038,0x038,0x038,0x038,0x038,0x038,0x038,0x038,0x038,0x0fe],
+ '2':[0x07c,0x0fe,0x187,0x183,0x003,0x007,0x00e,0x01c,0x030,0x060,0x0c1,0x1ff,0x1ff],
+ '3':[0x07c,0x0fe,0x183,0x003,0x007,0x00e,0x03c,0x00e,0x007,0x003,0x183,0x1ce,0x0fc],
+ '4':[0x006,0x00e,0x01e,0x036,0x026,0x046,0x086,0x106,0x1ff,0x1ff,0x006,0x006,0x01f],
+ '5':[0x0ff,0x0ff,0x0c0,0x0c0,0x0f8,0x0fe,0x007,0x003,0x003,0x003,0x183,0x1c6,0x0fc],
+ '6':[0x01e,0x070,0x0c0,0x1c0,0x180,0x1bc,0x1e6,0x183,0x183,0x183,0x1c3,0x0e6,0x07c],
+ '7':[0x1ff,0x1ff,0x103,0x006,0x006,0x00c,0x00c,0x018,0x038,0x038,0x038,0x038,0x038],
+ '8':[0x07c,0x0ce,0x183,0x183,0x1c6,0x0ec,0x078,0x0de,0x187,0x183,0x183,0x0e6,0x07c],
+ '9':[0x07c,0x0ce,0x187,0x183,0x183,0x183,0x0cf,0x07b,0x003,0x007,0x006,0x01c,0x0f0],
+ '.':[0,0,0,0,0,0,0,0,0,0,2,7,2],'-':[0,0,0,0,0,0,63,63,0,0,0,0,0]
+};
+function carved(p,x,y,val,col=metal){
+ let str=String(val);
+ const width=d=>d==='.'?3:d==='-'?6:9;
+ let w=[...str].reduce((a,d)=>a+width(d)+2,-2);
+ x=round(x-w*.5);y=round(y);
+ for(const d of str){
+   let glyph=tallMarks[d],gw=width(d);
+   for(let row=0;row<13;row++)for(let i=0;i<gw;i++){
+     const k=1<<(gw-i-1);if(!(glyph[row]&k))continue;
+     const q=!(glyph[row-1]&k)||!(glyph[row]&(k<<1))?1:0;
+     let u=[7,8,8,8,7,7,6,6,6,6,7,7,5][row]+q;
+     p.put(x+i+1,y+row+1,black);p.put(x+i,y+row,Array.isArray(col)?col[u]:col);
+   }
+   x+=gw+2;
+ }
+}
+

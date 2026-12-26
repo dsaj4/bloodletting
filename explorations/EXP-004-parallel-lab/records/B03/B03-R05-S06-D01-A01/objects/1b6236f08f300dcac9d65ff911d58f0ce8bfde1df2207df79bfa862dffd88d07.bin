@@ -1,0 +1,601 @@
+(() => {
+  "use strict";
+
+  const WIDTH = 1440;
+  const HEIGHT = 810;
+  const X = { player: 496, enemy: 944 };
+  const GRID_TOP = 300;
+  const CELL = 60;
+  const FLOOR = GRID_TOP + CELL * 5;
+  const HEART_Y = 184;
+  const { dot, noise, heart, canvas } = window.SpatialInk;
+  const { full } = window.HYDROLOGY;
+
+  const accent = {
+    shield: { low: "#5c6149", high: "#f5dca7", hot: "#fff1c7" },
+    blade: { low: "#6a3b31", high: "#ec815c", hot: "#ffc19b" },
+    bell: { low: "#504057", high: "#c48da9", hot: "#eed0d5" },
+    hammer: { low: "#6a5141", high: "#ec985d", hot: "#ffdc9f" },
+  };
+
+  function poly(pen, points, color, outline, weight = 1) {
+    pen.beginPath();
+    points.forEach(([px, py], index) => {
+      if (index === 0) pen.moveTo(px, py);
+      else pen.lineTo(px, py);
+    });
+    pen.closePath();
+    if (color) {
+      pen.fillStyle = color;
+      pen.fill();
+    }
+    if (outline) {
+      pen.strokeStyle = outline;
+      pen.lineWidth = weight;
+      pen.stroke();
+    }
+  }
+
+  function line(pen, points, color, weight = 1) {
+    pen.beginPath();
+    points.forEach(([px, py], index) => {
+      if (index === 0) pen.moveTo(px, py);
+      else pen.lineTo(px, py);
+    });
+    pen.strokeStyle = color;
+    pen.lineWidth = weight;
+    pen.stroke();
+  }
+
+  function rect(pen, left, top, width, height, color) {
+    pen.fillStyle = color;
+    pen.fillRect(left, top, width, height);
+  }
+
+  function at(path, x, y = 0) {
+    return path.map(([px, py]) => [px + x, py + y]);
+  }
+
+  function cross(pen, x, y, color, extent = 4) {
+    rect(pen, x - extent, y, extent * 2 + 1, 1, color);
+    rect(pen, x, y - extent, 1, extent * 2 + 1, color);
+  }
+
+  function makeBackdrop() {
+    const image = canvas(WIDTH, HEIGHT);
+    const pen = image.getContext("2d");
+    rect(pen, 0, 0, WIDTH, HEIGHT, "#080b09");
+    const base = pen.createRadialGradient(720, 416, 90, 720, 418, 726);
+    base.addColorStop(0, "#171b15");
+    base.addColorStop(0.62, "#111611");
+    base.addColorStop(1, "#0b100c");
+    rect(pen, 33, 25, 1374, 758, base);
+
+    for (const center of Object.values(X)) {
+      const field = pen.createRadialGradient(center, 397, 42, center, 402, 276);
+      field.addColorStop(0, "#30332b88");
+      field.addColorStop(0.52, "#242a2170");
+      field.addColorStop(1, "#1e261a00");
+      rect(pen, center - 286, 103, 572, 580, field);
+      const upper = pen.createRadialGradient(center, 172, 3, center, 188, 148);
+      upper.addColorStop(0, "#762a1d27");
+      upper.addColorStop(0.48, "#4d201824");
+      upper.addColorStop(1, "#26181000");
+      rect(pen, center - 153, 95, 306, 248, upper);
+    }
+
+    for (let y = 96; y < 677; y += 4) {
+      rect(pen, 34, y, 1372, 1, y % 12 === 0 ? "#0609064d" : "#0a10093d");
+    }
+
+    for (let i = 0; i < 4600; i += 1) {
+      const y = Math.floor(94 + 580 * noise(i * 0.47));
+      const x = Math.floor(40 + 1360 * noise(i * 0.75 + 5));
+      const rough = x < 300 || x > 1140 || y < 112 || y > 645;
+      if (!rough && i % 4 !== 0) continue;
+      const bright = i % 13 === 0;
+      rect(pen, x, y, bright ? 2 : 1, 1, bright && rough ? "#89957b28" : "#6e80682f");
+    }
+
+    for (const center of Object.values(X)) {
+      for (const y of [150, 184, 246, 289, 603, 646]) {
+        line(pen, [[center - 195, y + 0.5], [center + 195, y + 0.5]], "#7b896321");
+      }
+      line(pen, [[center + 0.5, 102], [center + 0.5, 666]], "#8e926d20");
+      for (const x of [center - 191, center + 191]) {
+        for (const y of [146, 246, 319, 600, 647]) {
+          cross(pen, x, y, "#65725a61");
+        }
+      }
+    }
+
+    const axis = 720;
+    for (let y = 110; y < 664; y += 17) {
+      const major = y % 5 === 0;
+      rect(pen, axis, y, 1, major ? 5 : 2, major ? "#62715a88" : "#42513d79");
+      if (major) rect(pen, axis - 5, y, 11, 1, "#65705251");
+    }
+    for (const [y, depth] of [[183, 27], [431, 17], [639, 23]]) {
+      line(pen, [[axis - depth, y + 0.5], [axis + depth, y + 0.5]], "#5b684f6d");
+      cross(pen, axis, y, "#a5a2858c", 7);
+    }
+
+    rect(pen, 34, 26, 1372, 65, "#10150fee");
+    rect(pen, 34, 678, 1372, 104, "#10150fed");
+    rect(pen, 34, 92, 1372, 1, "#41493a");
+    rect(pen, 34, 678, 1372, 1, "#5e634d");
+    rect(pen, 34, 682, 1372, 1, "#242c22");
+    rect(pen, 34, 764, 1372, 1, "#2b3327");
+    rect(pen, 34, 25, 1372, 1, "#41493a");
+    rect(pen, 33, 25, 1, 758, "#41493a");
+    rect(pen, 1406, 25, 1, 758, "#41493a");
+    rect(pen, 34, 782, 1372, 1, "#41493a");
+
+    for (const x of [34, 1405]) {
+      for (const y of [25, 92, 678, 782]) {
+        const dir = x < 100 ? 1 : -1;
+        rect(pen, x + (dir < 0 ? -21 : 0), y - 1, 22, 3, "#92917a");
+        if (y === 25 || y === 782) rect(pen, x, y === 25 ? y : y - 12, 2, 13, "#92917a");
+      }
+    }
+
+    for (const x of [60, 1147]) {
+      for (const y of [127, 280, 481, 629]) {
+        rect(pen, x, y, 206, 1, "#394639");
+        rect(pen, x, y - 1, 13, 2, "#6e795c");
+        rect(pen, x + 202, y, 4, 1, "#7d8167");
+      }
+    }
+
+    return image;
+  }
+
+  const contour = [
+    [-43, 235], [43, 235], [43, 251], [60, 267], [128, 267],
+    [154, 284], [168, 309], [168, 610], [155, 634], [131, 646],
+    [-132, 646], [-155, 634], [-168, 610], [-168, 309], [-154, 284],
+    [-128, 267], [-62, 267], [-43, 251],
+  ];
+  const cavity = [
+    [-32, 249], [33, 249], [48, 269], [62, 277], [124, 277], [145, 293],
+    [155, 315], [155, 601], [143, 621], [126, 628], [-127, 628], [-143, 621],
+    [-155, 601], [-155, 315], [-145, 293], [-124, 277], [-62, 277], [-48, 269],
+  ];
+
+  function bolt(pen, x, y) {
+    rect(pen, x - 4, y - 4, 10, 10, "#1a201a");
+    rect(pen, x - 4, y - 4, 8, 6, "#424e41");
+    rect(pen, x - 2, y - 2, 6, 2, "#80816a");
+    rect(pen, x - 2, y, 4, 2, "#161c17");
+  }
+
+  function silhouette(pen, x) {
+    const shadow = pen.createRadialGradient(x, 640, 12, x, 640, 195);
+    shadow.addColorStop(0, "#020503d8");
+    shadow.addColorStop(1, "#02050300");
+    rect(pen, x - 181, 614, 380, 46, shadow);
+
+    poly(pen, at(contour, x + 12, -10), "#202c24", "#5a6656", 2);
+    poly(pen, at([[155,286],[170,275],[180,298],[180,600],[168,624],[155,634],[167,609],[167,311]], x),
+      "#39483e", "#788473", 1);
+    poly(pen, at([[128,267],[140,257],[169,275],[156,285]], x), "#566353", "#444e40", 1);
+    poly(pen, at(contour, x), "#272f26", "#657563", 2);
+
+    const wall = pen.createLinearGradient(x - 155, 0, x + 155, 0);
+    wall.addColorStop(0, "#364338");
+    wall.addColorStop(0.055, "#27382c");
+    wall.addColorStop(0.17, "#1b241b");
+    wall.addColorStop(0.55, "#121a13");
+    wall.addColorStop(0.83, "#1b251c");
+    wall.addColorStop(0.94, "#29382e");
+    wall.addColorStop(1, "#404e40");
+    poly(pen, at(cavity, x), wall, "#0d140e", 2);
+
+    const basin = pen.createLinearGradient(0, 283, 0, 630);
+    basin.addColorStop(0, "#acb39c12");
+    basin.addColorStop(0.17, "#a1a68e04");
+    basin.addColorStop(0.71, "#a1a78c00");
+    basin.addColorStop(1, "#72876a2d");
+    poly(pen, at(cavity, x), basin);
+
+    for (let index = 0; index <= 5; index += 1) {
+      const y = GRID_TOP + index * CELL;
+      const col = x + (index - 2.5) * CELL;
+      rect(pen, col, GRID_TOP, 1, CELL * 5, "#798c6e36");
+      rect(pen, x - 150, y, 300, index % 5 === 0 ? 2 : 1, "#89977640");
+      for (let point = 0; point <= 5; point += 1) {
+        rect(pen, col - 1, GRID_TOP + point * CELL - 1, 3, 3, "#8f997558");
+      }
+    }
+
+    for (let i = 0; i < 430; i += 1) {
+      const px = Math.floor(x - 146 + noise(i) * 290);
+      const py = Math.floor(295 + noise(i * 0.42 + 62) * 326);
+      if (i % 3 === 0 && Math.abs(px - x) < 83) continue;
+      rect(pen, px, py, 1, 1, i % 19 === 0 ? "#a59d752e" : "#72876b28");
+    }
+
+    poly(pen, at([[-45,234],[45,234],[45,245],[36,253],[-36,253],[-45,246]], x), "#303a31", "#7c816a", 2);
+    poly(pen, at([[-36,235],[-29,230],[29,230],[36,235],[23,241],[-23,241]], x), "#10140f", "#b3ad8a", 2);
+    rect(pen, x - 15, 239, 30, 6, "#1a1812");
+    rect(pen, x - 41, 247, 12, 4, "#a5a586");
+    rect(pen, x + 28, 247, 12, 4, "#657a69");
+
+    poly(pen, at([[-145,634],[145,634],[154,642],[154,651],[140,658],[-140,658],[-154,650],[-154,642]], x),
+      "#2a352b", "#626e5c", 2);
+    rect(pen, x - 124, 643, 248, 7, "#141c15");
+    rect(pen, x - 80, 644, 160, 3, "#1e291f");
+    for (const dx of [-136, -114, 114, 136]) bolt(pen, x + dx, 645);
+  }
+
+  function makeGlass() {
+    const image = canvas(WIDTH / 2, HEIGHT / 2);
+    const pen = image.getContext("2d");
+    pen.setTransform(0.5, 0, 0, 0.5, 0, 0);
+    silhouette(pen, X.player);
+    silhouette(pen, X.enemy);
+    return image;
+  }
+
+  function foreground(pen, x) {
+    line(pen, at([[-161,310],[-149,286],[-126,273],[-62,273],[-47,260]], x), "#a1a8957a", 3);
+    line(pen, at([[-157,321],[-157,576]], x), "#a3ab855b", 4);
+    line(pen, at([[-152,315],[-152,548]], x), "#72887160", 2);
+    line(pen, at([[157,323],[157,603],[143,623],[124,631],[-123,631]], x), "#afb19475", 3);
+    line(pen, at([[163,344],[163,587]], x), "#657b6d", 2);
+    line(pen, at([[-158,582],[-158,604],[-139,625],[-111,632]], x), "#7b8c79", 3);
+    rect(pen, x - 164, 327, 4, 85, "#bed0a52c");
+    rect(pen, x - 159, 337, 4, 26, "#bfcc9a64");
+    rect(pen, x + 153, 535, 4, 54, "#b3bd8f42");
+    rect(pen, x + 157, 553, 2, 27, "#d5d9af60");
+    rect(pen, x - 83, 629, 43, 2, "#d5d9af70");
+    rect(pen, x + 65, 629, 68, 2, "#d5d9af43");
+    for (let i = 0; i < 6; i += 1) {
+      const y = GRID_TOP + i * CELL;
+      rect(pen, x - 164, y, 16, 2, "#a5aa89b6");
+      rect(pen, x + 146, y, 16, 2, "#a5aa89a0");
+      if (i < 5) for (let j = 1; j <= 4; j += 1) {
+        rect(pen, x - 162, y + j * 12, 6, 1, "#77896b9e");
+        rect(pen, x + 153, y + j * 12, 6, 1, "#77896b81");
+      }
+    }
+  }
+
+  function cupPlace(cup, side) {
+    const x = X[side] + (cup.col - 2) * CELL;
+    return { x, top: GRID_TOP + cup.row * CELL + 5, bottom: GRID_TOP + (cup.row + cup.rows) * CELL - 6 };
+  }
+
+  function poolSurface(amount) {
+    return FLOOR - Math.min(amount, 50) * CELL / 10;
+  }
+
+  function pool(pen, x, amount, time, rumble) {
+    if (amount < 0.04) return;
+    const surface = poolSurface(amount);
+    const depth = Math.min(13, amount * 4);
+    const crest = Math.sin(time * 3.2) * Math.min(2, amount);
+    const wave = rumble * 6;
+    const left = surface + crest + wave;
+    const right = surface - crest - wave * 0.5;
+
+    const reflection = pen.createLinearGradient(0, FLOOR, 0, 625);
+    reflection.addColorStop(0, "#9c3b3345");
+    reflection.addColorStop(1, "#60212400");
+    poly(pen, at([[-151,FLOOR],[151,FLOOR],[143,619],[126,625],[-126,625],[-143,619]], x), reflection);
+
+    const fill = pen.createLinearGradient(0, surface - depth, 0, FLOOR + 1);
+    fill.addColorStop(0, "#c0473530");
+    fill.addColorStop(0.32, "#6428269a");
+    fill.addColorStop(1, "#2b1822a0");
+    poly(pen, at([[-152,left],[-116,left-1],[-62,surface+3],[38,surface+1],[102,right+2],[152,right],
+      [152,FLOOR+1],[-152,FLOOR+1]], x), fill);
+    poly(pen, at([[-152,left],[-134,left-depth],[-81,surface-depth+1],[-8,surface-depth-2],
+      [84,surface-depth+2],[139,right-depth],[152,right],[99,right+2],[48,surface+1],
+      [-68,surface+3],[-117,left-1]], x), "#a63a333f", "#b44c405f", 1);
+    line(pen, at([[-151,left],[-113,left-1],[-67,surface+3],[44,surface+1],[98,right+2],[152,right]], x), "#ed745981", 2);
+    for (let i = 0; i < 78; i += 1) {
+      const offset = -142 + noise(i * 0.19 + 518) * 284;
+      const dx = offset + Math.sin(i * 4 + time * 1.8) * (2 + rumble * 8);
+      const z = noise(i * 0.83 + 78);
+      const top = surface - depth * z + wave * -dx / 140;
+      const py = top + 2 + noise(i * 0.51) * Math.max(0, FLOOR - top - 1);
+      if (py > FLOOR) continue;
+      pen.globalAlpha = 0.30 + noise(i * 3) * 0.25;
+      dot(pen, x + dx, py, "fluid", i % 11 === 0 ? 4 : 1 + (i % 3), 0, 2);
+    }
+    pen.globalAlpha = 1;
+    rect(pen, x - 152, FLOOR + 1, 304, 2, "#17090b72");
+  }
+
+  function cupProfile(cup, place) {
+    const { top, bottom } = place;
+    if (cup.key === "hammer") {
+      return [[-23,top],[-15,top-5],[17,top-5],[25,top+5],[25,bottom-13],
+        [18,bottom-4],[10,bottom],[ -13,bottom],[-24,bottom-10]];
+    }
+    if (cup.key === "shield") {
+      return [[-26,top+1],[-18,top-4],[17,top-4],[26,top+1],[22,bottom-13],
+        [15,bottom-3],[6,bottom],[-7,bottom],[-18,bottom-6],[-22,bottom-15]];
+    }
+    if (cup.key === "bell") {
+      return [[-21,top],[-13,top-4],[13,top-4],[21,top], [21,top+10],[25,top+16],
+        [25,bottom-8],[15,bottom],[-15,bottom],[-25,bottom-8],[-25,top+16],[-21,top+10]];
+    }
+    return [[-26,top],[-20,top+6],[-13,top-1],[15,top-1],[20,top+6],[27,top],
+      [24,bottom-14],[16,bottom-3],[-17,bottom-3],[-24,bottom-13]];
+  }
+
+  function brew(pen, cup, place, time, wet) {
+    const { x, top, bottom } = place;
+    const depth = Math.max(0, cup.volume / cup.capacity);
+    const y = bottom - 3 - depth * (bottom - top - 7);
+    const shift = Math.cos(time * 7.1 + x * 0.15) * Math.min(1.4, depth * 2.8);
+    const light = pen.createLinearGradient(0, y - 2, 0, bottom);
+    const underwater = cup.submerged || cup.bottomCharged;
+    light.addColorStop(0, underwater ? "#da823d" : "#a64034");
+    light.addColorStop(0.37, underwater ? "#a94b37" : "#812e2a");
+    light.addColorStop(1, "#32171c");
+    poly(pen, at([[-25,y+shift],[-15,y-1],[4,y+1],[17,y-1.5],[27,y-shift],[27,bottom],[-27,bottom]], x), light);
+    poly(pen, at([[-25,y+shift],[-17,y-5],[13,y-5],[24,y-shift], [10,y+1],[-15,y+2]], x), "#f8785847");
+    line(pen, at([[-24,y+shift],[-15,y+1.3],[2,y+2.4],[17,y+1],[23,y-shift]], x),
+      underwater ? "#ffd18c" : "#f68965", 2);
+    for (let i = 0; i < 25; i += 1) {
+      const px = x + (noise(i * 1.17 + 13) - 0.5) * 47;
+      const yy = y + 2 + noise(i * 2.1 + x * 0.72) * Math.max(1, bottom - y - 4);
+      if (yy > bottom) continue;
+      const fade = 0.23 + Math.sin(time * 2.9 + i * 6) * 0.12;
+      pen.globalAlpha = fade + (wet ? 0.09 : 0);
+      dot(pen, px, yy, "fluid", (i % 5) + 1, 0, 2);
+    }
+    pen.globalAlpha = 1;
+  }
+
+  function crest(pen, key, x, y, ready) {
+    if (key === "shield") {
+      const face = [[-12,-11],[12,-11],[13,0],[9,8],[1,14],[-8,10],[-13,4]];
+      poly(pen, at(face, x + 2, y + 3), "#241e16", "#4d4935", 2);
+      poly(pen, at(face, x, y), ready ? "#e4cc9f" : "#8d8c71", ready ? "#ffecc4" : "#b6b69a", 1);
+      poly(pen, at([[-9,-7],[8,-7],[10,-2],[6,6],[0,10],[-5,6],[-9,0]], x, y), "#535342");
+      poly(pen, at([[-2,-7],[3,-7],[3,6],[0,10],[-2,8]], x, y), ready ? "#f5d9a2" : "#bbb699");
+      rect(pen, x - 5, y - 3, 12, 2, "#d0c8a2");
+    } else if (key === "blade") {
+      const face = [[-12,10],[-7,0],[1,-12],[13,-15],[8,-7],[8,-1],[3,2],[3,6],[-4,12],[-9,14]];
+      poly(pen, at(face, x + 2, y + 3), "#281614", "#543229", 2);
+      poly(pen, at(face, x, y), ready ? "#dd8f69" : "#a66f53", "#dba381", 1);
+      poly(pen, at([[-11,9],[-3,2],[3,-9],[13,-15],[4,-4],[-1,4],[-3,10],[-8,12]], x, y), "#f5af82");
+      rect(pen, x - 12, y + 8, 8, 3, "#b54b37");
+    } else if (key === "bell") {
+      poly(pen, at([[-12,8],[-10,-1],[-7,-9],[0,-12],[6,-9],[10,-2],[12,8],[7,12],[-8,12]], x, y),
+        "#432924", "#3c211f", 3);
+      poly(pen, at([[-11,6],[-9,-1],[-6,-8],[0,-11],[6,-8],[9,-1],[11,6],[6,10],[-7,10]], x, y),
+        ready ? "#c58252" : "#8d6144", "#d8a273", 1);
+      rect(pen, x - 13, y + 5, 26, 3, "#d39c6e");
+      rect(pen, x - 7, y - 4, 4, 8, "#e9b17a");
+      rect(pen, x - 1, y + 10, 4, 4, "#dd8f66");
+      rect(pen, x + 4, y - 6, 4, 9, "#774454");
+      rect(pen, x - 23, y + 3, 7, 3, "#b28353");
+      rect(pen, x + 16, y + 3, 7, 3, "#b28353");
+    } else {
+      const bone = [[-15,-31],[-10,-35],[-5,-32],[9,-33],[15,-28],[17,-20],[12,-14],
+        [5,-16],[6,9],[4,20],[6,30],[-2,33],[-8,30],[-7,19],[-5,7],[-7,-14],
+        [-13,-14],[-17,-20]];
+      poly(pen, at(bone, x + 3, y + 2), "#2b2118", "#382824", 3);
+      poly(pen, at(bone, x, y), "#c8ad84", ready ? "#ffdfaa" : "#d6bb90", 2);
+      const marrow = [[-14,-26],[-5,-24],[4,-26],[7,-20],[1,-17],[1,1],[-2,18],[-3,26],[-6,25],[-3,10],[-3,-16],[-10,-18]];
+      poly(pen, at(marrow, x, y), "#aa866d");
+      line(pen, at([[-12,-30],[-7,-29],[-3,-27],[8,-29],[12,-25]], x), "#f3dab0", 2);
+      line(pen, at([[2,-16],[2,5],[0,23]], x), "#f7d6a0", 2);
+      rect(pen, x + 8, y - 24, 5, 4, "#86654f");
+      rect(pen, x - 11, y - 26, 3, 4, "#f9dfa9");
+    }
+  }
+
+  function brackets(pen, x, y, width, height, color, length = 9, thickness = 2) {
+    const left = x - width / 2;
+    const right = x + width / 2;
+    for (const py of [y, y + height]) {
+      rect(pen, left, py, length, thickness, color);
+      rect(pen, right - length, py, length, thickness, color);
+    }
+    for (const [px, py] of [[left,y],[right-thickness,y],[left,y+height-length],[right-thickness,y+height-length]]) {
+      rect(pen, px, py, thickness, length, color);
+    }
+  }
+
+  function cupArt(pen, cup, key, time, state) {
+    const { marked, warning, shake, knock } = state;
+    const place = cupPlace(cup, key);
+    place.x += shake;
+    const { x, top, bottom } = place;
+    const theme = accent[cup.key];
+    const ready = full(cup);
+    const glow = 0.65 + Math.sin(time * 9 + x * 0.025) * 0.23;
+    const profile = cupProfile(cup, place);
+    const rear = cup.key === "hammer" ? "#594836" : theme.low;
+
+    if (ready || marked || knock) {
+      const pulse = ready ? glow : 0.32;
+      const halo = pen.createRadialGradient(x, (top + bottom) / 2, 8, x, (top + bottom) / 2, cup.key === "hammer" ? 82 : 55);
+      halo.addColorStop(0, (knock ? "#90624c" : theme.high) + "5a");
+      halo.addColorStop(1, theme.low + "00");
+      pen.globalAlpha = pulse;
+      rect(pen, x - 82, top - 36, 164, bottom - top + 72, halo);
+      pen.globalAlpha = 1;
+    }
+
+    poly(pen, at(profile, x + 5, -4), rear, "#77806a9e", 1);
+    poly(pen, at(profile, x + 3, 3), "#080d0bd1");
+    poly(pen, at(profile, x), "#252a21", ready ? theme.high : "#67735f", 2);
+
+    pen.save();
+    poly(pen, at(profile, x));
+    pen.clip();
+    rect(pen, x - 19, top + 4, 38, bottom - top - 6, "#171b13");
+    if (cup.volume > 0.013) brew(pen, cup, place, time, warning);
+    rect(pen, x - 23, top, 5, bottom - top, ready ? theme.high + "3f" : "#82937944");
+    rect(pen, x + 19, top + 4, 3, bottom - top, "#c5c7aa53");
+    rect(pen, x - 4, top + 3, 8, 2, "#b2ac8a5d");
+    rect(pen, x - 22, bottom - 6, 43, 4, "#17171480");
+    crest(pen, cup.key, x, (top + bottom) / 2 + 1, ready);
+    pen.restore();
+
+    const rim = ready ? theme.hot : "#b2b3958d";
+    if (cup.key === "blade") {
+      line(pen, [[x-25,top],[x-20,top+6],[x-13,top],[x+14,top],[x+20,top+6],[x+26,top]], rim, 2);
+    } else {
+      line(pen, [[x-22,top],[x-16,top-3],[x+15,top-3],[x+22,top]], rim, 2);
+    }
+    rect(pen, x - 21, top + 7, 3, 11, "#e1d9b490");
+    rect(pen, x + 19, bottom - 16, 4, 8, "#dcc4a769");
+
+    if (ready || marked || knock || cup.submerged) {
+      const color = knock ? "#e28f71" : marked || warning ? theme.hot : cup.submerged ? "#ffaf64" : theme.high;
+      pen.globalAlpha = marked || warning || knock ? 1 : ready ? glow : 0.62;
+      brackets(pen, x, top - 8, warning ? 66 : 62, bottom - top + 15, color, ready ? 11 : 7, 2);
+      if (cup.submerged && !ready) rect(pen, x - 24, bottom + 3, 48 * cup.volume / cup.capacity, 2, "#ffbc6d");
+      pen.globalAlpha = 1;
+    }
+  }
+
+  function mix(start, end, t) {
+    return start + (end - start) * t;
+  }
+
+  function streamPoint(path, t) {
+    const { from, to } = path;
+    const turn = Math.min(1, t * 3.1);
+    const curve = turn * turn * (3 - 2 * turn);
+    const delta = Math.sin(t * Math.PI) * (from.x === to.x ? 0.65 : 1.15);
+    return { x: mix(from.x, to.x, curve) + delta, y: mix(from.y, to.y, t) };
+  }
+
+  function pathFor(channel, side) {
+    const center = X[side.key];
+    const col = Math.max(-0.63, Math.min(4.63, channel.col));
+    const fromCup = channel.origin ? cupPlace(channel.origin.cup, side.key) : null;
+    const from = fromCup ?
+      { x: fromCup.x + channel.origin.direction * 21, y: fromCup.top + 1 } :
+      { x: center, y: 252 };
+    const toCup = channel.target ? cupPlace(channel.target, side.key) : null;
+    const to = toCup ?
+      { x: toCup.x, y: toCup.top + 11 + (1 - channel.target.volume / channel.target.capacity) * 13 } :
+      { x: center + (col - 2) * CELL, y: Math.max(from.y + 3, poolSurface(side.pool)) };
+    return { from, to };
+  }
+
+  function stream(pen, channel, side, time) {
+    const path = pathFor(channel, side);
+    const length = path.to.y - path.from.y;
+    const wide = channel.rate >= 1.9;
+    const trail = [];
+    for (let i = 0; i <= 12; i += 1) {
+      const p = streamPoint(path, i / 12);
+      trail.push([p.x, p.y]);
+    }
+    line(pen, trail, "#5e241c98", wide ? 10 : 7);
+    line(pen, trail, "#b035297e", wide ? 5 : 3);
+    line(pen, trail, "#ee6544ad", wide ? 2.5 : 1.5);
+
+    const particles = Math.max(4, Math.round(length * channel.rate / 8.3));
+    const phase = time * (415 / Math.max(62, length));
+    for (let i = 0; i < particles; i += 1) {
+      const age = (i / particles + phase * (0.84 + noise(i * 2 + 13) * 0.32)) % 1;
+      const point = streamPoint(path, age ** 1.08);
+      const spread = Math.sin(age * Math.PI) * (wide ? 5.8 : 4.3);
+      const z = noise(i * 1.7 + channel.col * 5);
+      const horizontal = (z - 0.5) * spread + Math.sin(i * 1.9 + time * 6) * 1.65;
+      const vertical = (noise(i * 0.9) - 0.5) * (2.7 + 3.4 * z);
+      const shade = i % 11 === 0 ? 7 : Math.floor(2 + z * 4);
+      pen.globalAlpha = 0.47 + z * 0.42;
+      dot(pen, point.x + horizontal, point.y + vertical, "fluid", shade, z > 0.86 ? 1 : 0, 2);
+    }
+
+    const catchPoint = path.to;
+    for (let i = 0; i < 7; i += 1) {
+      const age = (i / 7 + time * 3.7) % 1;
+      const sign = i % 2 ? 1 : -1;
+      const xx = catchPoint.x + sign * age * (6 + noise(i * 1.7) * 14);
+      const yy = catchPoint.y - Math.sin(age * Math.PI) * (7 + noise(i * 0.11) * 8);
+      pen.globalAlpha = (1 - age) * 0.72;
+      dot(pen, xx, yy, "fluid", 3 + i % 3, 0, 2);
+    }
+    pen.globalAlpha = 1;
+  }
+
+  function mount(pen, x, side, time, state) {
+    const upper = HEART_Y - 7;
+    const age = state.heartHit;
+    const shade = state.low ? "#c85e49" : "#aeb39a";
+    line(pen, [[x-103,upper+14],[x-86,upper+14],[x-76,upper+4],[x-50,upper+4]], "#414e3e", 3);
+    line(pen, [[x+109,upper-6],[x+84,upper-6],[x+74,upper+4],[x+51,upper+4]], "#617060", 2);
+    rect(pen, x - 106, upper + 11, 9, 6, shade);
+    rect(pen, x + 103, upper - 9, 8, 6, "#737f67");
+    rect(pen, x + 114, upper - 9, 4, 6, age > 0 ? "#ee8a62" : "#ab8f5d");
+    rect(pen, x - 75, upper + 2, 25, 6, "#687569");
+    rect(pen, x + 48, upper + 2, 24, 6, "#4d594f");
+    line(pen, [[x-31,211],[x-18,225],[x-18,236],[x+18,236],[x+18,224],[x+32,212]], "#85775b", 4);
+    line(pen, [[x-31,213],[x-17,228],[x+16,228],[x+31,212]], "#afa685", 2);
+    rect(pen, x - 6, 231, 12, 18, "#4c251c");
+
+    heart(pen, side.key, x, HEART_Y, time, side.heart / 60, age);
+    if (side.shield > 0) {
+      const lifetime = state.shieldTime / 3;
+      const band = [[-76,169],[-66,145],[-42,129],[-16,124],[16,124],[42,129],[66,145],[76,169]];
+      line(pen, at(band, x), "#e8c79064", 4);
+      line(pen, at([[-73,186],[-68,211],[-51,229],[-26,237],[27,237],[50,229],[67,211],[73,186]], x), "#e8c79087", 3);
+      rect(pen, x - 37, 244, 74, 3, "#725a43");
+      rect(pen, x - 37, 244, 74 * lifetime, 3, "#f5d9a2");
+      for (let i = 0; i < 15; i += 1) {
+        const angle = (i * 1.31 + time * 0.75) % (2 * Math.PI);
+        const radius = 73 + Math.sin(i * 4.3 + time * 3) * 4;
+        dot(pen, x + Math.cos(angle) * radius, HEART_Y + Math.sin(angle) * radius * 0.77, "halo", 4 + i % 3, 0, 2);
+      }
+    }
+  }
+
+  const backdrop = makeBackdrop();
+  const glass = makeGlass();
+  const layer = canvas(WIDTH / 2, HEIGHT / 2);
+  const brush = layer.getContext("2d");
+  brush.setTransform(0.5, 0, 0, 0.5, 0, 0);
+  brush.imageSmoothingEnabled = false;
+
+  function draw(pen, match, time, states) {
+    brush.clearRect(0, 0, WIDTH, HEIGHT);
+    brush.drawImage(glass, 0, 0, WIDTH, HEIGHT);
+
+    for (const side of [match.player, match.enemy]) {
+      const center = X[side.key];
+      const state = states[side.key];
+      pool(brush, center, side.pool, time, state.waterHit);
+      if (states.started) {
+        for (const channel of match.flows(side)) stream(brush, channel, side, time);
+      }
+
+      for (const cup of side.cups) {
+        const warning = cup.key === "hammer" && match.warningRemaining > 0;
+        const pending = warning ? Math.sin(time * (11 + 8 * (1 - match.warningRemaining))) * 1.1 : 0;
+        cupArt(brush, cup, side.key, time, {
+          marked: state.mark === cup.key,
+          warning,
+          shake: pending + (cup.key === "hammer" ? state.waterHit * Math.sin(time * 66) * 6 : 0),
+          knock: state.knock === cup.key,
+        });
+      }
+      foreground(brush, center);
+      mount(brush, center, side, time, state);
+    }
+
+    pen.drawImage(backdrop, 0, 0);
+    pen.imageSmoothingEnabled = false;
+    pen.drawImage(layer, 0, 0, WIDTH, HEIGHT);
+    pen.imageSmoothingEnabled = true;
+  }
+
+  window.Instrument = Object.freeze({
+    WIDTH, HEIGHT, X, GRID_TOP, CELL, FLOOR, HEART_Y,
+    accent, rect, poly, line, cross, brackets, cupPlace, poolSurface, draw,
+  });
+})();
+

@@ -1,0 +1,30 @@
+@echo off
+setlocal
+cd /d "%~dp0.."
+if not exist logs mkdir logs
+if not exist cache mkdir cache
+if not exist cache\check mkdir cache\check
+set "TEMP=%CD%\cache"
+set "TMP=%TEMP%"
+set "DEMO=4.5:shield 8:blade 10.8:bell 12:blade 12.3:shield 18:blade 18.2:bell"
+if not exist build\Vesper.exe exit /b 2
+build\Vesper.exe --test logs\duel.txt
+if errorlevel 1 exit /b 1
+build\Vesper.exe --smoke logs\buttons.txt
+if errorlevel 1 exit /b 1
+build\Vesper.exe --frame 4.8 cache\check\preview.png 2>logs\frames.txt
+if errorlevel 1 exit /b 1
+build\Vesper.exe --frame 4.8 cache\check\guard.png 4.5:shield 2>>logs\frames.txt
+if errorlevel 1 exit /b 1
+build\Vesper.exe --frame 5.7 cache\check\block.png 4.5:shield 2>>logs\frames.txt
+if errorlevel 1 exit /b 1
+build\Vesper.exe --frame 10.4 cache\check\counter.png 10:bell 10.2:blade 2>>logs\frames.txt
+if errorlevel 1 exit /b 1
+build\Vesper.exe --frame 16 cache\check\loss.png 2>>logs\frames.txt
+if errorlevel 1 exit /b 1
+build\Vesper.exe --frame 19 cache\check\pumps.png %DEMO% 2>>logs\frames.txt
+if errorlevel 1 exit /b 1
+build\Vesper.exe --frame 20.5 cache\check\win.png %DEMO% 2>>logs\frames.txt
+if errorlevel 1 exit /b 1
+echo Verification complete. See logs and cache\check.
+exit /b 0

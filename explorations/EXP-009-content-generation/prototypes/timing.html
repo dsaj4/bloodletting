@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file: data: blob:; connect-src 'none'; style-src 'self' file: 'unsafe-inline'; object-src 'none'">
+<base href="../../../prototypes/first-playable/">
+<title>同一面盾 · Bloodletting</title>
+<link rel="stylesheet" href="../../explorations/EXP-009-content-generation/prototypes/first-hit.css">
+<style>
+main{max-width:1120px}
+h1{margin:18px 0 6px}
+#picks,#results{margin-top:18px}
+.shot{display:block;width:100%;aspect-ratio:16/9;margin:10px 0 12px;border-radius:6px;border:1px solid var(--edge)}
+.grid>.block{min-width:0}
+#picks .choices{margin-top:14px}
+#picks button{flex:1;white-space:nowrap;padding-inline:8px}
+button[aria-pressed=true]{border-color:var(--mint);background:#22413c;color:#cdf7ea}
+button.minor{font-size:14px}
+#case{background:#2a1e21;color:var(--ink);padding:6px 8px;border:1px solid var(--edge);font-size:15px;border-radius:4px}
+#slider{width:100%;height:24px}
+#controls{margin-top:14px;display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+#controls label{flex:1;min-width:min(240px,100%)}
+#controls label:last-child{flex:0 1 auto}
+#results .block{padding:16px}
+#results h3{margin-top:12px}
+#results table{font-size:14px;margin:6px 0 10px}
+#results th,#results td{text-align:right;padding:6px}
+#results th:first-child,#results td:first-child{text-align:left}
+.yours{background:#34443f70;color:var(--mint)}
+.trace{font-size:14px;margin-top:12px;color:#ddd1c4}
+.trace span{display:block;border-left:2px solid #997a57;padding:2px 0 2px 10px}
+.trace span.enemy{border-color:#c46e6b}
+#ledger td:first-child small{display:block}
+#ledger .entry{font-size:14px}
+#links{font-size:14px}
+output{color:var(--mint);font-weight:600}
+@media(max-width:820px){.grid{grid-template-columns:1fr}}
+@media(max-width:600px){
+#results .block{padding:12px}
+#results th,#results td{padding:6px 2px;font-size:12px}
+#ledger small,#ledger td.entry{font-size:12px}
+#ledger td:first-child{max-width:6em}#ledger .wide{display:none}
+}
+</style>
+</head>
+<body>
+<main>
+<header><div class="brand"><i></i>BLOODLETTING</div><label>对照局　<select id="case" aria-label="选择对照局"></select></label></header>
+<canvas id="scene" width="1600" height="900" hidden></canvas>
+<div class="row"><h1>同一面盾，几时开？</h1><span class="tag" id="step">第一幕　/　两次选择</span></div>
+<section id="prompt">
+<p>战斗来到第 4 秒。中间的刃杯和盾杯已经蓄满，合放时创击 5，护盾 7，持续 3 秒。右边的骨锤还在等水。</p>
+<p class="note" id="info">准备战场中…</p>
+<div id="picks" class="grid"></div>
+<div class="row pane"><span id="count" aria-live="polite">先分别选择两场战斗的第一击。</span><button id="check" class="primary" disabled>揭开两场战报</button></div>
+</section>
+<section id="results" hidden>
+<div class="row"><p id="answer" aria-live="polite"></p><button class="minor" id="again">重新选</button></div>
+<div id="controls" class="pane">
+<label>尝试另一个起手时点　<output id="sec" for="slider"></output>
+<input id="slider" type="range" min="4" max="8.5" step="0.05" value="6.5"></label>
+<label><input id="priority" type="checkbox"> 后续同时亮，先点有盾的一炉</label>
+<small>拖动只改变首击最早允许的秒数。脚本等到下一次操作机会才会点。默认后续优先高创击，表里高亮的是你的选择。</small>
+</div>
+<div id="duels" class="grid"></div>
+<section id="ledger" class="pane">
+<h2>把两战连起来，前一战多留的血去哪了？</h2>
+<p class="note">下面另跑固定打法。两战之间经过商店和营地，试试把静养换成强化。上方滑块和优先顺序只管单场复盘。</p>
+<fieldset style="margin-top:12px"><legend>路上如何安排</legend>
+<div class="choices">
+<label><input type="radio" name="plan" value="heal" checked>营地静养</label>
+<label><input type="radio" name="plan" value="forge">营地强化锤</label>
+<label><input type="radio" name="plan" value="paid">商店花 6 金强化锤，再静养</label>
+</div></fieldset>
+<div id="road" aria-live="polite"></div>
+</section>
+<div class="note" id="links">想看另外几局，可在右上角切换。2768 看营地，2824 看优先顺序，3160 看换阵的代价。切换后保留复盘模式。</div>
+</section>
+<footer>EXP–009　/　离线推演　·　战报采用原型规则与预设点击，未计真人操作。</footer>
+</main>
+<script src="src/cards.js"></script>
+<script src="src/engine.js"></script>
+<script src="src/art.js"></script>
+<script src="../../explorations/EXP-009-content-generation/prototypes/timing-play.js"></script>
+<script src="../../explorations/EXP-009-content-generation/prototypes/timing-data.js"></script>
+<script src="../../explorations/EXP-009-content-generation/prototypes/timing-ui.js"></script>
+</body>
+</html>

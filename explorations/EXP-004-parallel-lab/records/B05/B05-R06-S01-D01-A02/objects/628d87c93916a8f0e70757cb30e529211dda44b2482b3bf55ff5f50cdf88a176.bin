@@ -1,0 +1,724 @@
+'use strict';
+const {L,HZ,Match,full}=Blood;
+const acolyte=[glass,ruby,purple,ruby];
+const hot=['#b7f1ff','#ff6f4f','#efa0ff','#ff5334'];
+const cold=['#7aaccb','#b73a38','#9552a8','#bd3836'];
+let supportMarks;
+function vesselGeometry(i) {
+  const high=i===3;
+  const h=high?41:20;
+  return {h,lip:-h+2,base:h-3,inside:2*h-8};
+}
+function surfaceOf(m,i) {
+  const {h,inside}=vesselGeometry(i), c=m.cups[i];
+  return cupY[i]+h-4-round(inside*c.q/c.cap);
+}
+function trace(m,name,i=-1) {
+  for(let k=m.events.length-1;k>=0;k--){
+    const e=m.events[k];
+    if(e.type===name && (i===-1||i===e.i)) return e;
+  }
+}
+function age(t,e) {return e?t-e.t:1e4;}
+function splash(x,y,t,d,w=1,p=ruby) {
+  if(!d) return;
+  for(let j=0;j<d;j++){
+    const u=fract(t*2.35+j*.371+x*.091);
+    const a=x+(j%2?-1:1)*w*(1+u*(5+2*sin(j*.67)));
+    const b=y-(u-u*u)*w*(16+13*sin(j*x))-1;
+    line(a,b,a+.4,b+1,p[j%3===1?6:5]);
+    if(j%3===0)pix(a,b,p[7]);
+  }
+}
+function stream(x,y,end,rate,t,seed) {
+  y=round(y);end=round(end);
+  if(end<=y) return;
+  const p=ruby;
+  const r=rate===2?2:rate===1?1:0;
+  const length=end-y;
+  rect(x-r-1,y,r*2+3,length,p[1]);
+  rect(x-r,y,r*2+1,length,p[4]);
+  if(r===2){rect(x,y,2,length,p[3]);rect(x-1,y,1,length,p[5]);}
+  if(r===1){rect(x+1,y,1,length,p[3]);rect(x-1,y,1,length,p[5]);}
+  // Wavering stream edges. Highlight packets accelerate as they fall.
+  for(let j=0;j<=length;j++){
+    const f=6.3*(sqrt(j+24)-sqrt(24))*.113-t*3.13+seed;
+    const g=sin(f*TAU)+.53*sin(f*3.7*PI);
+    if(g>.31)pix(x-r,y+j,p[g>1.28?7:6]);
+    if(g<-.72)pix(x+r+1,y+j,p[4]);
+    if(g>1.04)pix(x-r-1,y+j,p[5]);
+    if(g<-.8&&r>0)pix(x,y+j,p[5]);
+    if(r>0&&g>.76)pix(x+r,y+j,p[5]);
+    if(!r&&g<-.5)pix(x,y+j,p[5]);
+    if(r===2&&g<-.9)pix(x-2,y+j,p[3]);
+    if(sin(f*3)>0.94)pix(x+1,y+j,p[6]);
+  }
+  for(let j=0;j<ceil(length/23);j++){
+    let u=fract(t*(1.3+rate*.17)+j*.343+seed*2);
+    let yy=mix(y,end,u*(.6+.4*u));
+    const xx=x+(j%2?1:-1)*(r+1.8+1.3*sin(j+seed+u*4));
+    rect(xx,yy,1,1+2*u,p[5]);
+    pix(xx,yy,p[7]);
+  }
+  oval(x,y,r+1,2,p[4]);pix(x-r,y,p[7]);
+  for(let j=0;j<ceil(length/42);j++){
+    const u=fract(t*1.33+j*.318+seed*.78);
+    const xx=x+(j%2===0?-1:1)*(r+1+3*u*(1-u));
+    const yy=mix(y,end,u*.5+.5*u*u);
+    if(u>.12&&u<.87){
+      oval(xx,yy,1,2,p[3]);pix(xx,yy,p[6]);pix(xx,yy-1,p[7]);
+    }
+  }
+  oval(x,end,r+2,1,p[5]);pix(x-r,end-1,p[7]);
+  splash(x,end,t,r*2+3,.82);
+}
+function spillway(x,y,dir,rate,t) {
+  const p=ruby;
+  at(x,y,()=>{
+    const a=[15,1,21,0,28,1,34,3,38,6,41,10,42,15];
+    path(a,p[1],rate>=1?6:4);
+    path(a,p[3],rate>=1?4:3);
+    path(a,p[5],rate>=1?2:1);
+    stroke('16 0 21 -1 28 0 34 2 38 5 41 9 41 13',p[6]);
+    for(let k=0;k<4;k++){
+      const u=fract(t*2.1+k*.25);
+      const a=1-u;
+      const X=18*a*a+82*a*u+42*u*u,Y=-1*a*a-4*a*u+15*u*u;
+      line(X,Y,X+1-u,Y+u,p[k%2?7:8]);
+      if(k%2)pix(X+.75,Y+4,p[5]);
+    }
+    // Heavy drops falling off the lower edge of each pouring lip.
+    for(let k=0;k<3;k++){
+      const f=fract(t*1.13+k*.36+dir*.51);
+      const X=round(25+13*f+k*3),Y=round(5+(28+k*3)*f*f);
+      if(k===0&&f<.69){
+        oval(X,Y,1,2,p[3]);line(X,Y-2,X,Y,p[5]);pix(X-1,Y,p[7]);
+      }else if(f<.83){
+        line(X,Y,X,Y+1,p[5]);pix(X,Y,p[6]);
+      }
+    }
+  },dir<0);
+}
+function fountain(x,end,t) {
+  stream(x,79,end,2,t,x*.3);
+  rect(x-2,80,1,3,ruby[7]);pix(x+1,83,ruby[6]);
+  // The glass taper traps one bright bubble with every pulse.
+  const beat=systole(t);
+  glow(x,83,11,12,ruby[4],.17+.15*beat);
+}
+function wetDraw(c,x,y,t) {
+  if(!c.wet||full(c)) return;
+  const p=gold;
+  for(let i=0;i<10;i++){
+    const u=fract(t*1.12+i*.1);
+    const dx=((i%2)*2-1)*(7+sin(t*7+i)*3)*(1-.75*u);
+    let yy=y+40-20*u;
+    rect(x+dx,yy,1,2,p[i%3?4:7]);
+  }
+  at(x,y+22,()=>both(()=>{
+    stroke('0 -3 4 0 4 1 0 -1',p[6]);
+  }));
+}
+function plumbing(m,t,quiet) {
+  const {cups}=m;
+  const poolP=BOTTOM-m.p.pool/L*STEP/10,poolE=BOTTOM-m.e.pool/L*STEP/10;
+  if(quiet) {
+    for(const i of [0,3]){
+      const x=cupX[i],y=TOP+STEP+3;
+      line(x,80,x,y,ash[6],1,5);
+      bothPreview(x,y,i===0?TOP+3*STEP:300,ash[5]);
+    }
+    bothPreview(cupX[1],TOP+STEP*3+3,BOTTOM-4,ash[3]);
+    bothPreview(cupX[2],TOP+STEP*3+3,BOTTOM-4,ash[3]);
+    return;
+  }
+  for(const i of [0,3]) {
+    const x=cupX[i],p=i===0?poolP:poolE;
+    if(cups[i].wet) fountain(x,p,t);
+    else {
+      fountain(x,surfaceOf(m,i),t);
+      if(!full(cups[i]))continue;
+      const y=surfaceOf(m,i);
+      for(const dir of [-1,1]){
+        spillway(x,y,dir,1,t);
+        const child=(dir===-1?1:2);
+        const end=i===3||cups[child].wet?p:surfaceOf(m,child);
+        stream(x+STEP*dir,y+14,end,1,t,x*.123+dir);
+      }
+    }
+  }
+  const streams=new Map();
+  if(m.split)for(let i of [1,2]){
+    if(full(cups[i]) && !cups[i].wet){
+      const x=cupX[i],y=surfaceOf(m,i);
+      for(let dir of [-1,1]){
+        spillway(x,y,dir,.5,t);
+        const key=x+dir*STEP;
+        streams.set(key,(streams.get(key)||0)+.5);
+      }
+    }
+  }
+  for(let [x,rate] of streams) stream(x,TOP+STEP*3+19,poolP,rate,t,x*.11);
+  cups.forEach((c,i)=>wetDraw(c,cupX[i],cupY[i],t));
+}
+function bothPreview(x,y,end,col) {
+  at(x,y,()=>both(()=>{
+    path([17,0,26,0,34,3,40,9,42,15,42,end-y-3],col,1,6);
+    path([39,end-y-7,42,end-y-3,45,end-y-7],col);
+  }));
+}
+function liquidTable(m,enemy,t,visual) {
+  const s=enemy?m.e:m.p;
+  if(s.pool<=0)return;
+  const x0=enemy?RIGHT:LEFT;
+  const h=s.pool/L*STEP/10;
+  const level=BOTTOM-h, q=clamp(h*.34,.14,1);
+  const strikes=m.events.filter(e=>visual-e.t<2 && !(e.wet) &&
+    (enemy?e.type==='smash'||(e.type==='bell'&&e.spill):['blade','shield','bell'].includes(e.type)));
+  let ripples=strikes.map(e=>({x:(enemy?RIGHT:cupX[e.i]),t:visual-e.t,amplitude:e.type==='smash'?9:5}));
+  const feeds=enemy?(m.warning?[RIGHT-42,RIGHT+42]:[]):[LEFT-84,LEFT,LEFT+84].filter((v,i)=>
+    m.split&&(i!==2&&full(m.cups[1]) || i!==0&&full(m.cups[2])));
+  const waterAt=x=>{
+    let w=.6*sin(x*.141-t*2.73)+.38*sin((x-x0)*.29+t*4.16);
+    for(const r of ripples){
+      const dx=abs(x-r.x),u=r.t-dx*.005;
+      if(u>0)w+=r.amplitude*exp(-u*3.8-dx*.009)*sin(13*u);
+    }
+    for(const f of feeds) {
+      const dx=abs(x-f);
+      if(dx<23)w+=exp(-dx*.11)*(2*cos(t*14-dx*.6)-1);
+    }
+    return min(BOTTOM-1,round(level+q*w));
+  };
+  const y0=floor(level),v=fr=>fract(fr);
+  const xs=x0-105;
+  clip(xs,TOP,211,210,()=>{
+    // Separate back and front edges of the meniscus. The glass grid stays visible.
+    for(let x=xs;x<=xs+210;x++){
+      const l=waterAt(x);
+      rect(x,l,1,BOTTOM-l,'#6b0d27a1');
+      rect(x,l-1,1,2,'#c52944');
+      if(sin(x*.133+t*3)+sin(x*.57-t*2)>-.4)pix(x,l-1,'#ff685f');
+      if(l<BOTTOM-3)pix(x,l+2,'#a62038');
+    }
+    for(let j=1;j<9;j++)rect(xs,y0+4+j*5,211,max(0,BOTTOM-y0-j*5),'#14081411');
+    for(let k=0;k<39;k++){
+      const x=xs+6+fract(.672*k)*193+2*sin(k*39+t*1.3);
+      let y=level+fract(k*.427-t*.1)*h;
+      if(y-level>3 && x<xs+202){
+        const w=2+6*v(k*.11);
+        rect(x,y,w,1,k%3===0?'#f8484d59':'#20081549');
+        if(k%6===0 && h>18)arc(x,y,1,1,'#d43b475f');
+      }
+    }
+    if(h>=2)rect(xs,BOTTOM-2,211,1,'#e8324868');
+    // Bright bevel where the meniscus crawls up the bottle.
+    for(const side of [-1,1]){
+      let x=x0+side*104;
+      line(x,y0-2,x,y0+6,ruby[6]);
+      line(x-side,y0,x-side*5,y0,ruby[7]);
+    }
+    for(const r of ripples) {
+      if(r.t<.55) {
+        const k=r.t/.55;
+        for(let j=0;j<16;j++){
+          const x=r.x+sin(j*.79)*k*32, y=y0-k*(1-k)*(42+35*sin(j*2));
+          rect(x,y,1,2,ruby[j%2?6:4]);
+        }
+      }
+    }
+  });
+}
+function pour(m,visual) {
+  for(let e of m.events){
+    const dt=visual-e.t;
+    if(dt<0||dt>.54)continue;
+    let sides=[];
+    if(e.i<3 && !e.wet && ['blade','shield','bell'].includes(e.type))sides.push(e.i);
+    if(e.type==='smash' && !e.wet)sides.push(3);
+    if(e.type==='bell' && e.spill)sides.push(4);
+    for(let i of sides){
+      const x=i>=3?RIGHT:cupX[i],y=cupY[min(i,3)]+(i>=3?35:16);
+      const goal=BOTTOM-(i>=3?m.e:m.p).pool/L*STEP/10;
+      for(let j=0;j<24;j++){
+        const u=(dt-j*.008)/.32;
+        if(u<0||u>1)continue;
+        const s=(j%2?1:-1),sx=x+(i===4?s*20:0);
+        const dx=s*u*(7+9*cos(j*.2))+(i===4?u*s*18:0);
+        const yy=mix(y,goal,u*u);
+        const r=round((1-u)*3)+1;
+        oval(sx+dx,yy,r,r*2,ruby[j%4===1?5:3]);
+        line(sx+dx-r,yy-r,sx+dx-r,yy+r,ruby[6]);
+      }
+    }
+  }
+}
+
+// Vessel construction. The artist's local axis is through the middle of a tile.
+function vesselEdge(i,h) {
+  if(i===0)return [-18,4-h,-17,5,-14,12,-9,16,0,19,9,16,14,12,17,5,18,4-h];
+  if(i===1)return [-18,4-h,-17,10,-12,16,-6,16,-2,19,2,19,6,16,12,16,17,10,18,4-h];
+  if(i===2)return [-18,4-h,-15,-7,-18,3,-14,12,-7,17,0,19,7,17,14,12,18,3,15,-7,18,4-h];
+  return [-18,4-h,-17,-29,-19,-24,-17,-16,-17,25,-19,29,-16,36,-9,39,0,40,9,39,16,36,19,29,17,25,17,-16,19,-24,17,-29,18,4-h];
+}
+function vesselBack(i) {
+  const {h}=vesselGeometry(i);
+  const edge=vesselEdge(i,h);
+  const p=i===2?purple:glass;
+  shape(edge,p[0],black,5);
+  shape(edge,i===2?'#24142e':'#151522',p[3]);
+  const k=h===41?1:0;
+  rect(-12,4-h,25,2*h-13,k?'#300f1b':'#1d1623');
+  both(()=>{
+    rect(11,4-h,3,2*h-14,p[2]);
+    line(12,5-h,12,h-8,p[3]);
+    for(let y=6-h;y<=h-9;y+=4)line(15,y,13,y+2,p[3]);
+    rect(8,7-h,1,2*h-15,'#241b2b');
+    line(3,h-6,10,h-8,p[4]);
+  });
+  oval(0,3-h,18,3,p[0]);arc(0,3-h,18,3,p[4],PI,TAU);
+}
+function vesselShell(i) {
+  const {h,lip}=vesselGeometry(i);
+  const p=i===2?purple:glass, metal=i===2?gold:silver;
+  const edge=vesselEdge(i,h);
+  path(edge,p[4],3);path(edge,p[1]);
+  both(()=>{
+    const e=edge.slice(0,ceil(edge.length/4)*2);
+    for(let k=0;k<e.length;k+=2){e[k]-=1;e[k+1]+=1;}
+    path(e,p[6]);
+    rect(15,lip+5,1,7,p[5]);rect(14,lip+7,1,3,p[8]);
+    if(i!==2) {
+      rect(16,lip+5,1,12,p[6]);rect(16,lip+9,1,4,p[8]);
+      rect(14,lip+12,1,6,p[4]);
+      rect(15,h-13,1,4,p[7]);
+    }
+    if(i===0){
+      stroke('17 4 14 10 7 15 0 17',metal[5]);
+      stroke('17 6 13 13 7 16 2 17',metal[7]);
+      stroke('13 11 9 13 5 13',metal[7]);
+      stroke('20 -6 20 0 17 3',metal[4]);
+    } else if(i===1) {
+      shape('9 14 13 8 15 3 20 0 18 10 13 16 7 17',metal[2],metal[6]);
+      stroke('13 11 17 5 19 2',metal[8]);
+      line(9,14,13,12,metal[5]);pin(11,14,1,ruby);
+      line(3,15,9,15,metal[5]);
+    } else if(i===2) {
+      path([15,-11,12,-7,15,-2,13,4,15,6],p[5]);
+      stroke('14 2 18 0 20 2 17 5 14 4',metal[5]);
+      line(10,9,14,7,metal[6]);
+      pin(17,7,2,metal);pin(14,11,2,metal);
+      line(6,15,12,12,metal[6]);
+    } else {
+      rect(15,-13,1,37,p[5]);rect(15,-9,1,7,p[8]);rect(15,13,1,8,p[7]);
+      for(let y=-21;y<=22;y+=9) {
+        line(16,y,13,y,p[6]);pix(13,y+1,p[2]);
+      }
+      shape('10 30 15 25 20 22 19 29 21 34 15 39 5 40 2 37 9 37',metal[2],metal[5]);
+      stroke('20 23 17 31 19 34 15 37 8 39',metal[7]);
+      stroke('12 30 10 35 15 33',metal[6]);
+      pin(15,32,2,metal);
+      shape('14 -28 18 -34 22 -31 21 -25 17 -20 14 -24',metal[3],black);
+      stroke('15 -28 18 -32 21 -30 20 -27 18 -24',metal[6]);
+      pin(18,-28,2,metal);
+    }
+    // notched glass lip and a short, toothed spout
+    shape([2,lip+3,12,lip+2,16,lip,20,lip,23,lip+2,18,lip+3,16,lip+6,8,lip+5,2,lip+4],p[1],black);
+    path([4,lip+3,13,lip+2,17,lip,21,lip],metal[7]);
+    line(7,lip+4,16,lip+3,p[5]);line(10,lip+2,13,lip+2,p[8]);
+    line(17,lip+4,21,lip+2,metal[4]);pin(16,lip+3,1,metal);
+    pin(0,h-2,2,metal);
+  });
+}
+function cast() {
+  cutScene();
+  supportMarks=Array.from({length:4},(_,i)=>({
+    back:bake(53,91,()=>at(26,45,()=>vesselBack(i))),
+    face:bake(53,91,()=>at(26,45,()=>vesselShell(i))),
+    icon:bake(43,59,()=>at(21,29,()=>[shieldMark,bladeMark,bellMark,hammerMark][i](i===2?purple:silver,i===2||i===0?gold:ruby)))
+  }));
+}
+function liquid(c,i,t) {
+  const {h,inside}=vesselGeometry(i),r=c.q/c.cap;
+  const height=round(inside*r),y=h-4-height;
+  if(height===0)return;
+  const p=ruby;
+  for(let x=-14;x<=14;x++){
+    let d=round(sin(x*.34+t*5)+.51*sin(x*.57+t*9));
+    const cap=y+(full(c)?d*.4:d),end=h-4-round(max(abs(x)-8,0)*(i===1?.44:.93));
+    if(end<cap)continue;
+    rect(x,cap,1,end-cap+1,p[3]);
+    rect(x,cap,1,round((end-cap)*.58),p[4]);
+    if(abs(x)<12)rect(x,cap,1,round((end-cap)*.33),p[5]);
+    if(full(c)&&i!==2)rect(x,cap+1,1,round((end-cap)*.54),p[5]);
+    if(abs(x)===12)rect(x,cap+2,1,max(0,end-cap-4),p[5]);
+    pix(x,cap,p[6]);if(sin(t*3+x*.6)>.26)pix(x,cap,p[7]);
+  }
+  if(full(c)){
+    both(()=>{
+      path([0,4-h,8,4-h,12,3-h,18,4-h],p[6]);
+      line(4,3-h,9,3-h,p[7]);
+    });
+  }
+  for(let n=0;n<9;n++){
+    const x=round(sin(n*542+2)*12);
+    const k=fract(n*.317+t*.45);
+    pix(x,y+(1-k)*max(0,height-4)+1,p[k>.7?7:5]);
+  }
+}
+function petals(i,t,wet,ring) {
+  const p=wet?gold:acolyte[i];
+  const col=wet?gold[6]:hot[i];
+  const pulse=.5+.5*sin(t*6.27);
+  const rr=24+2*pulse;
+  if(ring){
+    arc(0,0,25,25,p[3]);
+    arc(0,0,25,25,gold[7],-PI/2,-PI/2+TAU*ring,2);
+  }
+  for(let j=0;j<4;j++){
+    const a=(j+.5)*PI/2;
+    arc(0,0,rr,rr,p[5],a-.31,a+.31);
+    arc(0,0,rr+2,rr+2,p[3],a-.18,a+.18);
+    const x=round(rr*cos(a)),y=round(rr*sin(a));
+    if(!ring)diamond(x,y,1,1,p[7]);
+  }
+  if(ring)return;
+  for(let j=0;j<10;j++){
+    const k=fract(t*.83+j*.241),a=j*2.29+t*.24;
+    const x=(21+k*10)*cos(a),y=(20+k*8)*sin(a)-4*k;
+    pix(x,y,p[k>.56?4:7]);
+    if(j%4===0&&k>.28&&k<.62)star(x,y,1,p[6]);
+  }
+  for(let side of [-1,1]){
+    const x=side*(26+round(pulse*2));
+    shape([x,0,x+side*4,-3,x+side*3,0,x+side*4,3],col,black);
+    pix(x,0,white);pix(x+side,0,col);
+  }
+}
+function warningHalo(m,t) {
+  const k=m.warning/1.5;
+  if(!k)return;
+  const p=ruby;
+  const u=1-k,rr=51;
+  glow(0,0,84,91,p[2],.72+.17*sin(u*15));
+  glow(0,0,52,59,p[4],.6);
+  // Ratchet teeth disappearing as the blow approaches.
+  for(let i=0;i<76;i++){
+    const a=i*TAU/76-PI/2,bright=i/76<k;
+    const f=i%19===0?13:i%4===0?7:3;
+    const cc=bright?p[i%4?5:7]:p[2];
+    line(cos(a)*(rr+3),sin(a)*(rr+3),cos(a)*(rr+3+f),sin(a)*(rr+3+f),cc);
+    if(i%4===0) {
+      const b=a+u*.32;
+      line(35*cos(b),35*sin(b),47*cos(b),47*sin(b),p[2]);
+    }
+  }
+  arc(0,0,rr,rr,p[2],0,TAU,2);
+  arc(0,0,rr-3,rr-3,p[3]);
+  arc(0,0,rr+1,rr+1,p[4],.12,.88);
+  const end=-PI/2+TAU*k;
+  arc(0,0,rr,rr,p[6],-PI/2,end,3);arc(0,0,rr-1,rr-1,p[7],-PI/2,end);
+  arc(0,0,rr-4,rr-4,p[5],-PI/2,end);
+  const hx=cos(end)*rr,hy=sin(end)*rr;
+  glow(hx,hy,13,13,p[6],.78);
+  star(hx,hy,3,white);
+  both(()=>{
+    shape('57 0 67 -6 64 0 67 6',p[4],p[2]);
+    line(57,0,65,0,p[7]);pix(60,1,p[6]);
+    path([67,-4,72,-1,77,0,72,1,67,4],p[5]);
+    pin(64,0,2,gold);
+    stroke('25 -23 28 -16 28 16 25 23',p[4]);
+    line(27,-7,27,7,p[6]);
+    for(let j=0;j<9;j++){
+      const f=fract(t*1.24+j*.273);
+      const x=23+f*19,y=(j-4)*7+sin(j)*7-f*10;
+      line(x,y,x+1,y-2,p[f<.5?6:4]);
+    }
+  });
+}
+function grip(i,mode) {
+  const h=vesselGeometry(i).h, s=26;
+  const p=mode===1?gold:glass;
+  both(()=>{
+    for(let y of [-1,1]){
+      path([s-7,y*(h+2),s-2,y*(h+2),s,y*h,s,y*(h-6)],p[7]);
+      pix(s-2,y*h,p[8]);
+    }
+  });
+}
+function vessel(m,i,t,visual,hover=-1,lit=-1) {
+  const c=m.cups[i], ready=full(c),warn=i===3&&m.warning>0&&(!m.outcome||visual-m.time<.5);
+  const p=acolyte[i],pulse=.5+.5*sin(t*6.27);
+  const knock=age(visual,trace(m,'tap',i));
+  const tapped=knock<.19?sin(knock*70)*1.65*(1-knock/.19):0;
+  const bell=trace(m,'bell');
+  const shock=age(visual,bell);
+  const rattle=i===3&&shock<.32&&bell.spill?sin(shock*98)*4*(1-shock/.32):0;
+  at(cupX[i]+tapped+rattle,cupY[i],()=>{
+    if(warn)warningHalo(m,t);
+    if(ready&&i<3)glow(0,0,39,39,cold[i],.61+pulse*.27);
+    if(c.wet)glow(0,0,31,i===3?52:31,gold[3],.35);
+    if(i===lit)glow(0,0,46,i===3?76:44,gold[6],.49);
+    if(i===3&&m.protect>m.t){
+      const k=(m.protect-m.t)/(3*HZ);
+      arc(0,0,32,45,purple[5],-PI*.5,-PI*.5+TAU*k,1,4);
+      both(()=>pin(30,0,2,purple));
+    }
+    const sprite=supportMarks[i];
+    blit(sprite.back,-26,-45);
+    // A stream remains visible in the clear neck above the actual fill.
+    const live=!m.outcome||visual-m.time<.54;
+    const inflow=live&&!c.wet&&!ready&&(i===3||i===0||m.split);
+    if(inflow && (m.t>0||m.stats.used[i])){
+      const {h}=vesselGeometry(i);
+      const yy=surfaceOf(m,i)-cupY[i];
+      if(yy>6-h)stream(0,3-h,yy,i===3||i===0?2:1,t,cupX[i]*.33);
+    }
+    liquid(c,i,t);
+    const y=i===3?6-round((c.q/c.cap)*11)+(warn?round(sin(visual*30)):0):0;
+    const jit=i===2&&ready?round(sin(visual*35)*.81):0;
+    blit(sprite.icon,-21+jit,-29+y);
+    blit(sprite.face,-26,-45);
+    const rim=3-vesselGeometry(i).h;
+    if(inflow&&m.t>0) {
+      rect(-2,rim-3,5,6,ruby[3]);rect(-1,rim-4,2,8,ruby[5]);
+      rect(-1,rim,1,3,ruby[7]);
+      if(!ready&&c.q>0)splash(0,surfaceOf(m,i)-cupY[i],t,3,.66);
+    }else if(live&&ready&&!c.wet&&(i===3||i===0||m.split)){
+      splash(0,rim-1,t,7,1.08);
+      line(-5,rim,4,rim,ruby[6]);pix(-3,rim-1,ruby[8]);
+    }
+    if(ready||c.wet){
+      const color=c.wet?gold:acolyte[i],{h}=vesselGeometry(i);
+      alpha(ready?.77+pulse*.23:.82,()=>path(vesselEdge(i,h),color[ready?7:5]));
+      both(()=>{
+        rect(6,-h+4,13,1,ready?color[8]:color[6]);
+        line(18,-h+4,21,-h+2,color[6]);
+        if(ready)star(17,-h+4,pulse>.7?2:1,color[8]);
+      });
+      if(i<3)petals(i,t,c.wet,ready?0:c.q/c.cap);
+      else if(c.wet&&!ready)arc(0,0,28,45,gold[6],-PI*.5,-PI*.5+TAU*c.q/c.cap,2);
+    }
+    if(hover===i||lit===i)grip(i,ready||lit===i?1:0);
+    if(knock<.22)alpha(1-knock/.22,()=>arc(0,0,17+knock*48,17+knock*48,silver[7]));
+  });
+}
+
+function animatedHeart(m,enemy,t,visual,idle) {
+  const x=enemy?RIGHT:LEFT, hp=(enemy?m.e:m.p).hp/L;
+  const beat=systole(t+(enemy?.24:0)), hurt=enemy?['blade','bell']:['smash'];
+  const hit=m.events.findLast(e=>hurt.includes(e.type));
+  const dt=age(visual,hit),front=dt-.21;
+  const recoil=front>0?sin(front*28)*exp(-front*9)*(enemy?4:-7)*(hit?.loss?1:.45):0;
+  const death=hp===0 && age(visual,trace(m,'over'))>.27;
+  at(x,0,()=>{
+    if(!death){
+      glow(0,34,45,44,ruby[4],.12+.2*beat);
+      if(!enemy&&m.warning&&!idle&&atImpact(m)<14){
+        const u=1-m.warning/1.5;
+        for(let i=0;i<4;i++){
+          const a=PI*.5*i-.27;
+          arc(0,36,34,34,ruby[4],a,a+.54);
+          arc(0,36,36,36,ruby[6],a+u*.15,a+.54-u*.15);
+        }
+        glow(0,38,45,48,ruby[4],.08*(1+sin(u*u*32)));
+      }
+    }
+    if(!enemy && m.guard>0) {
+      const k=clamp((m.until-m.t)/(3*HZ));
+      glow(0,36,50,46,glass[5],.46);
+      arc(0,36,35,35,glass[3],0,TAU,2);
+      arc(0,36,35,35,glass[7],-PI*.5,-PI*.5+TAU*k,2);
+      both(()=>{
+        shape('0 2 13 5 28 9 36 9 34 35 29 47 21 57 0 70', '#b2d9ff1f',null);
+        stroke('0 2 13 5 28 9 36 9 34 35 29 47 21 57 0 70',glass[7]);
+        stroke('3 5 27 11 33 11 31 35 26 47 17 56 5 65',glass[5]);
+        line(27,12,32,12,glass[8]);pin(32,12,2,gold);
+      });
+    }
+    at(recoil,abs(recoil)*.4+(death?3:0),()=>{
+      if(death) pen.filter='grayscale(100%) brightness(54%)';
+      blit(heartFrames[death?8:round(clamp(beat)*8)],-36,-1);
+      if(death)pen.filter='none';
+    });
+    if(front>0 && front<.36){
+      const a=front/.36;
+      const p=hit.loss?ruby:glass;
+      glow(0,35,48,48,p[6],.64*(1-a));
+      alpha(1-a,()=>{
+        for(let j=0;j<28;j++){
+          const b=2.353*j,r=(13+(j%7)*7)*sqrt(a);
+          const xx=r*cos(b),yy=36+r*sin(b)+a*a*12;
+          line(xx,yy,xx+3*cos(b),yy+3*sin(b),p[j%2?7:4],j%3===0?2:1);
+        }
+        if(hit.loss) {
+          const sx=enemy?1:-1;
+          line(-sx*29,65,32*sx,7,ruby[6],4);
+          line(-sx*27,64,30*sx,8,white,2);
+          line(-sx*21,67,31*sx,16,ruby[7]);
+        }
+      });
+    }
+  });
+}
+function trajectory(e,dt) {
+  const i=e.i,guard=e.type==='shield';
+  const strike=e.type==='smash',x0=cupX[i],y0=cupY[i]-8;
+  const x1=guard||strike?LEFT:RIGHT,y1=35;
+  const bends=guard?[x0-28,y0-38,x0+37,79]:
+        strike?[x0-66,63,x1+96,-9]:[x0+162,y0-58,x1-127,-8];
+  const point=u=>{
+    const s=1-u,a=s*s*s,b=3*s*s*u,c=3*s*u*u,d=u*u*u;
+    return [x0*a+bends[0]*b+bends[2]*c+x1*d,y0*a+bends[1]*b+bends[3]*c+y1*d];
+  };
+  const p=guard?glass:ruby;
+  const f=dt/.235,tail=clamp(f-.93),head=clamp(f);
+  const parts=floor((head-tail)*56);
+  if(!parts)return;
+  const data=[];
+  for(let k=0;k<=parts;k++)data.push(...point(mix(tail,head,k/parts)));
+  const x=data[data.length-2],y=data[data.length-1];
+  alpha(.7,()=>path(data,p[1],strike?8:5));
+  path(data,p[4],strike?4:2);
+  path(data.slice(floor(parts*.32)*2),p[6],2);
+  path(data.slice(floor(parts*.71)*2),p[8],1);
+  glow(x,y,20,17,p[6],.72);
+  for(let j=0;j<parts;j+=3) {
+    pix(data[j*2]+sin(j)*3,data[j*2+1]+7*cos(j*.67),p[5]);
+  }
+  if(f<1){
+    star(x,y,strike?5:3,p[8]);
+    if(strike) {
+      diamond(x,y,8,4,p[7],p[4]);
+      diamond(x,y,4,2,white,p[8]);
+    }
+  }
+}
+function toll(e,dt) {
+  const k=dt/.48;
+  const wave=u=>[cupX[2]+(RIGHT-cupX[2])*u,239+sin(PI*u)*22-63*u*u];
+  if(k<=1) {
+    const a=max(0,2*k-1),b=min(1,2*k);
+    for(let n=0;n<3;n++){
+      const d=[];
+      for(let j=0;j<=56;j++){
+        const u=mix(a,b,j/56),[x,y]=wave(u);
+        d.push(x,y+sin(u*TAU*6-k*14+n*PI*.5)*sin(u*PI)*9);
+      }
+      path(d,purple[2+n],4-n);
+      path(d,purple[6],1);
+    }
+    const [x,y]=wave(b);
+    glow(x,y,21,25,purple[5],.6);star(x,y,3,purple[8]);
+  }
+  if(e.interrupt && dt<.64) {
+    const k=dt/.64;
+    alpha(1-k,()=>{
+      for(let j=0;j<38;j++){
+        const a=TAU*j/38,dx=cos(a),dy=sin(a);
+        const r=51+(14+j%5*8)*sqrt(k),x=RIGHT+r*dx,y=cupY[3]+r*dy+k*k*51;
+        const p=j%3?ruby:purple;
+        shape([x,y,x+dy*3-dx*2,y-dx*3-dy*2,x+dx*6,y+dy*6],p[5],p[6]);
+      }
+      arc(RIGHT,cupY[3],51+k*27,51+k*27,purple[6],0,TAU,1,4);
+    });
+  }
+}
+function feedback(m,visual) {
+  for(const e of m.events){
+    const dt=visual-e.t;
+    if(dt<0||dt>.7)continue;
+    if(e.type==='ready'||e.type==='submerge'){
+      const k=dt/.7,i=e.i;
+      const p=e.type==='submerge'?gold:acolyte[i];
+      alpha((1-k)*.72,()=>{
+        const r=17+sqrt(k)*21;
+        arc(cupX[i],cupY[i],r,i===3?r*1.35:r,p[7],0,TAU,1,3);
+      });
+    }
+    if(e.type==='bell')toll(e,dt);
+    if(['smash','shield','blade','bell'].includes(e.type)) {
+      if(dt<.47)trajectory(e,dt);
+      if(dt<.35){
+        const a=dt/.35,x=cupX[e.i],y=cupY[e.i],p=acolyte[e.i];
+        alpha(1-a,()=>{
+          glow(x,y,36,36,p[7],.77);
+          for(let j=0;j<14;j++){
+            const f=j*TAU/14,dx=cos(f),dy=sin(f),r=22+sin(a*PI*.5)*(10+j%4*4);
+            line(x+r*dx,y+r*dy,x+(r-5)*dx,y+(r-5)*dy,p[6]);
+          }
+        });
+      }
+      // Cut the feed visibly at both spill lips while a shield forms.
+      if(e.type==='shield'&&dt<.48&&!e.wet){
+        const a=dt/.48;
+        alpha(1-a,()=>at(LEFT,cupY[0]-10,()=>both(()=>{
+          const y=6+24*a;
+          line(32,y-6,45,y+5,glass[7],2);
+          line(32,y+5,45,y-6,glass[7],2);
+          line(36,y-2,41,y+2,white);
+        })));
+      }
+    }
+    if(e.type==='vanish'||e.blocked) {
+      const k=dt/.7;
+      alpha(1-k,()=>{
+        for(let j=0;j<17;j++){
+          const a=j*TAU/17,r=34+sin(k*1.7)*17;
+          const x=LEFT+r*cos(a),y=36+r*sin(a)+k*k*55;
+          shape([x,y,x+sin(a*4)*5,y+2,x+cos(a)*3,y+7],glass[4],glass[7]);
+        }
+      });
+    }
+  }
+}
+function lights(m,t) {
+  for(let i=0;i<45;i++){
+    const x=fract(i*.76927)*W+sin(i+t*.36)*3;
+    const y=fract(i*.69354-t*.017)*332;
+    alpha(.17+.36*max(0,sin(t*1.63+i*7.55)),()=>pix(x,y,i%4?ash[4]:gold[6]));
+  }
+  for(let x of [LEFT,RIGHT]){
+    const k=fract((t+(x===RIGHT?1.35:0))*.171);
+    if(k<.1){
+      const y=108+sin(k*16)*78;
+      star(x-111,y,round(2.2*sin(k*31.4)),glass[8]);
+    }
+  }
+  const warn=m.warning>0;
+  if(warn) {
+    const k=1-m.warning/1.5;
+    glow(MID,164,25,35,ruby[3],.24+.47*k);
+    diamond(MID,164,3,8,ruby[4]);
+    line(MID-2,159,MID-2,165,ruby[7]);
+    const y=238+37*k;
+    oval(MID,y,2,3,ruby[4]);pix(MID-1,y,ruby[7]);
+    glow(MID,y,10,11,ruby[5],.42);
+  }
+}
+function drawWorld(m,t,visual,quiet,hover,lit) {
+  // Only a local impact recoils. Cup hit boxes remain in the same grid cell.
+  blit(backdrop);
+  liquidTable(m,false,t,visual);
+  liquidTable(m,true,t,visual);
+  const stopped=m.outcome?clamp((visual-m.time-.18)/.46):0;
+  if(stopped<1)alpha(1-stopped,()=>plumbing(m,t,quiet));
+  pour(m,visual);
+  blit(shell);
+  at(0,0,()=>flames(t,0));at(639,0,()=>flames(t,3),true);
+  at(MID,0,()=>sands(t,m.time));
+  for(const b of [false,true])animatedHeart(m,b,t,visual,quiet);
+  for(let i=0;i<4;i++)vessel(m,i,t,visual,hover,lit);
+  lights(m,t);
+  feedback(m,visual);
+  if(stopped>0) {
+    // Etch the final state into the plate. Hovering the tally relights the
+    // exact vessel, even if its icon had just gone dark on release.
+    alpha(stopped*(lit===-1?.23:.43),()=>rect(0,75,W,232,black));
+    if(lit>=0) {
+      const i=lit,h=vesselGeometry(i).h;
+      glow(cupX[i],cupY[i],40,h+18,gold[5],.26);
+      vessel(m,i,t,visual,-1,lit);
+    }
+  }
+}

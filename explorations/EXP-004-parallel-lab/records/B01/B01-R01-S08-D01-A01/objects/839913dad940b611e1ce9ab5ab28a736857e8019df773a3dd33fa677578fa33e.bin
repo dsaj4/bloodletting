@@ -1,0 +1,247 @@
+#pragma once
+// All decorations, wood grain and masonry are laid out on the same grid
+// as the 3D sample centres. Only the distant room is cached.
+constexpr int CX[2]={145,367},TOP=80,STEP=31,BOT=235;
+constexpr int X[4]={145,114,176,367},Y[4]={126,188,188,141};
+constexpr int SIGNS[2]={-1,1};
+float tm;
+float flicker(int i){
+    return .86f+.07f*sinf(tm*8+i*5.3f)+.05f*sinf(tm*13.f+i*9.3f)+.04f*sinf(tm*23.f+i*11.f);
+}
+void chain(int x,int y,int h,int gap,C a=0x92604c,C b=0x472a37){
+    for(int t=y;t<y+h;t+=gap){
+        box(x-1,t,3,gap-2,0x100e1d);
+        box(x-1,t,1,gap-2,b);box(x+1,t,1,gap-2,0x352137);
+        put(x-1,t,a);put(x,t-1,b);put(x,t+gap-2,b);
+        box(x,t+gap-3,1,3,0x724835);
+    }
+}
+void beads(int x0,int x1,int y0,int y1,int sag){
+    int oldX=x0,oldY=y0;
+    for(int i=1;i<=36;++i){
+        float u=i/36.f;
+        int x=ir(mix(x0,x1,u)),y=ir(mix(y0,y1,u)+4*u*(1-u)*sag);
+        stroke(oldX,oldY+1,x,y+1,0x100d1c);stroke(oldX,oldY,x,y,0x674048);
+        if(i%2==0){put(x,y,0xb97042);put(x+1,y,0x392036);}
+        if(i%9==0){diamond(x,y+3,2,0x52303c);box(x,y+1,1,3,0xae6040);}
+        oldX=x;oldY=y;
+    }
+}
+void lancet(int x,int y,int w,int h,C a,C b){
+    int top=y-h;
+    for(int j=top;j<y;++j){
+        int d=smaller(w,ir(sqrtf((j-top)*5.f)));
+        box(x-d-3,j,d*2+7,1,0x0e0d1d);box(x-d-2,j,d*2+5,1,0x3a273d);
+        box(x-d,j,d*2+1,1,tint(a,b,(j-top)*225/h));
+        for(int i=x-d;i<=x+d;++i)
+            if((i+j+500)%12==0||(i-j+500)%12==0)fade(i,j,0x100f22,135);
+    }
+    box(x,y-h+1,1,h-1,0x1f1a33);
+    for(int j=0;j<h;j+=19)box(x-w,y-j,2*w+1,1,0x151225);
+    box(x-w-4,y,w*2+9,2,0x432f48);
+}
+void wall(){
+    for(int y=0;y<H;++y){
+        for(int x=0;x<W;++x){
+            int r=y/14,q=x+((r%2)*17),c=q/36;
+            int n=rnd(c,r),i=q%36,j=y%14;
+            C stone=tint(0x131022,0x342747,40+n%70);
+            if(i==0||j==0)stone=0x100d1c;
+            else if(j==1||i==1)stone=plus(stone,0x060407);
+            else if(j==13)stone=tint(stone,0x100d1c,100);
+            else if((rnd(x/3,y)&31)==0)stone=plus(stone,0x030202);
+            put(x,y,stone);
+        }
+    }
+    for(int mid:CX){
+        // Fan of alternating voussoirs and a dark recessed niche.
+        for(int j=0;j<=226;j++)for(int i=-112;i<=112;i++){
+            int x=mid+i;
+            float r=sqrtf(sq(i)+sq(smaller(0,j-92)));
+            if(r<90){
+                float d=sat(1.f-r/90.f);
+                C c=tint(0x0b0d1a,0x251938,int(155*d));
+                if((i+512)%22==0)c=tint(c,0x443050,50);
+                put(x,j,c);
+            }else if(r<=108){
+                float p=atan2f((float)i,(float)bigger(0,92-j));
+                int k=int(100+7*p);
+                int seam=int(r);
+                C c=tint(0x1a1225,0x463045,60+(k%2)*34);
+                if(j>92){c=tint(c,0x0c0d1b,80);if(j%51<2)c=0x654050;}
+                else if(frac(100+7*p)<.06f)c=0x100d1c;
+                if(seam==90||seam==94||seam==107)c=0x6b3e43;
+                if(seam==93||seam==105)c=0x120f20;
+                put(x,j,c);
+            }
+        }
+        for(int s:SIGNS){
+            lancet(mid+s*48,136,13,114,0x3b2b5f,0x211932);
+            lancet(mid+s*74,147,10,96,0x3a294a,0x191426);
+            chain(mid+s*38,-3,89,5,0x603740,0x35213a);
+            chain(mid+s*11,-2,31,4);
+        }
+        arc(mid,39,35,35,0x5c3540);
+        arc(mid,39,32,32,0x895041);
+        arc(mid,39,30,30,0x3e2032);
+        for(int k=0;k<36;++k){
+            float q=TAU*k/36;
+            int a=k%3==0?31:33,b=k%3==0?38:35;
+            stroke(ir(mid+a*cosf(q)),ir(39+a*sinf(q)),ir(mid+b*cosf(q)),ir(39+b*sinf(q)),0x824133);
+        }
+        glow(mid,39,49,50,0x660f15,.78f);
+    }
+    for(int s:SIGNS){
+        int x=s<0?0:511;
+        lancet(x+19*-s,157,14,180,0x473763,0x2f1e38);
+        box(x+34*-s-3,0,7,219,0x151021);
+        box(x+34*-s-1,0,2,221,0x392437);
+        beads(x-s*8,x-s*130,2,-16,25);
+        beads(x-s*195,256,0,2,25);
+        chain(x-10*s,-1,67,6);
+        chain(x-24*s,-1,87,6);
+        chain(x-31*s,-1,52,5);
+        diamond(x-10*s,68,4,0x9c5638);diamond(x-10*s,68,3,0x46132b);put(x-10*s,66,0xff9a53);
+        diamond(x-24*s,87,3,0x885142);diamond(x-24*s,87,1,0xea8f47);
+        int shelves[]={106,158,197};for(int y:shelves){
+            box(x<1?0:W-46,y,46,5,0x100c19);
+            box(x<1?0:W-46,y,46,1,0x583342);
+            box(x<1?0:W-46,y+2,46,1,0x2b1927);
+        }
+        for(int i=0;i<4;++i){
+            int xx=x-s*(7+i*10),y=158,h=8+rnd(i,x)%18;
+            box(xx-3,y-h,7,h,0x130f1e);box(xx-2,y-h+1,5,h-1,i%2?0x2c1832:0x281a30);
+            box(xx-2,y-h+1,1,h-1,0x513040);
+            box(xx-2,y-h+4,5,1,0x704342);box(xx-2,y-4,5,1,0x4c343a);
+        }
+    }
+    chain(256,-2,210,7);
+    for(int s:SIGNS)chain(256+s*6,0,121,5,0x58313c,0x261831);
+    for(int i=0;i<490;i++){
+        int x=rnd(i,7)%512,y=rnd(i,8)%228;
+        int r=rnd(i,9)%8;
+        if(r==0)glow(x,y,4,4,0x291320);
+        add(x,y,r?0x1c1114:0x653520);
+    }
+}
+void bench(){
+    box(0,218,W,70,0x381a26);
+    for(int j=218;j<H;++j){
+        int fj=j-218;
+        int row=int(sqrtf(1.f+.111f*fj)*3.6f);
+        float t=(j-218)/70.f;
+        for(int i=0;i<W;++i){
+            int x=ir((i-256)/(1+.34f*t))+480;
+            int grain=ir(j+2.6f*sinf(.032f*x+.6f*j)+.63f*sinf(.176f*x));
+            int odds=rnd(x/16,grain)%39+rnd(x/4,j)%17+rnd(row)%35;
+            C a=tint(0x361926,0x94422f,odds+20);
+            if((rnd(x/13,grain)&15)==0)a=tint(a,0xd07c44,48);
+            if(j==222||j==233||j==248||j==269)a=0x170f1b;
+            if(j==223||j==234||j==249||j==270)a=0x884333;
+            if((x+row*71)%167==0)a=tint(a,0x180e1e,210);
+            put(i,j,a);
+        }
+    }
+    for(int i=0;i<440;i++){
+        int x=rnd(i,3)%W,y=219+rnd(i,6)%70,w=rnd(i,9)%16;
+        box(x,y,w,1,(i%3==0)?0xef9653:0x170e20,26+rnd(i)%35);
+    }
+    for(int mid:CX){
+        oval(mid,240,101,10,0x0d0919,166);oval(mid,242,93,7,0x090816,180);
+        for(int s:SIGNS){
+            int x=mid+84*s;
+            for(int i=0;i<11;++i)box(x-3-rnd(i)%7,245+i,11+rnd(i)%11,1,0xa04a37,22+(i%3)*19);
+        }
+    }
+    int centers[]={22,489,256};for(int x:centers)glow(x,241,75,30,0xa93c1a,.42f);
+}
+void candleBody(int x,int y,int radius,int height,float z,int seed){
+    V p=scr((float)x,(float)y,z);
+    float h=(float)height,r=(float)radius;
+    V base=p+V{0,h,0};
+    band(base,r*1.82f,2.f,BRASS);
+    lathe(base+V{0,2,0},r*1.73f,r*.7f,3,BRONZE);
+    band(base+V{0,5,0},r*.8f,2.f,GOLD);
+    ring(base,r*1.9f,.84f,GOLD,1);
+    lathe(p,r*.93f,r,h,WAX);
+    disk(p,r,1,WAX);
+    ring(p,r*.94f,.72f,WAX,1);
+    for(int i=0;i<8;++i){
+        float angle=PI*(i*.135f+.06f);
+        float k=(rnd(seed,i)%100)*.01f; 
+        V a=p+V{(r-.1f)*cosf(angle),0,r*sinf(angle)};
+        V b=a+V{0,(.09f+.45f*k)*h,0};
+        cord(a,a,mix(a,b,.4f),b,1.23f,.71f,WAX,3,5);
+        egg(b,{.91f,1.45f,.94f},WAX,0,6,4);
+    }
+    rod(p,p+V{.8f,-4,0},.7f,IRON);
+}
+struct Wick{int x,y,r,h,z;};
+constexpr Wick wicks[]={{18,126,8,64,4},{34,170,6,48,9},{7,197,7,34,18},
+                        {495,144,8,57,12},{478,186,6,40,21},{506,191,8,43,28},
+                        {256,183,5,35,2}};
+void bracket(int x,int y,int bottom,int w){
+    V base=scr((float)x,(float)y,-6);
+    int h=bottom-y;
+    lathe(base,w*.8f,w*.28f,h*.25f,BRASS);
+    band(base+V{0,h*.2f,0},w*.43f,2,GOLD);
+    lathe(base+V{0,h*.25f,0},w*.3f,w*.21f,h*.5f,BRONZE,9);
+    egg(base+V{0,h*.51f,0},{w*.43f,w*.53f,w*.43f},BRASS);
+    band(base+V{0,h*.7f,0},w*.47f,2,GOLD);
+    lathe(base+V{0,h*.75f,0},w*.24f,w,h*.25f,BRONZE);
+    band(base+V{0,(float)h,0},w*1.1f,3,BRASS);
+    ring(base+V{0,(float)h,0},w*1.08f,.85f,GOLD);
+}
+void initRoom(){
+    depth();wall();bench();
+    for(auto c:wicks)light(scr((float)c.x,c.y-7.f,c.z+7.f),60,.92f);
+    bracket(18,194,235,12);bracket(495,205,237,12);bracket(256,221,235,9);
+    int n=0;
+    for(auto c:wicks)candleBody(c.x,c.y,c.r,c.h,(float)c.z,++n);
+    for(int i=0;i<2;++i){
+        int mid=CX[i];
+        for(int s:SIGNS){
+            int x=mid+73*s;
+            V p=scr((float)x,215,-1);
+            lathe(p,7,5,21,IRON);band(p+V{0,20,0},10,4,BRASS);
+            lathe(p+V{0,23,0},8,11,4,BRONZE);
+            band(p+V{0,27,0},12,2,BRASS);
+        }
+    }
+    memcpy(back,pix,sizeof(pix));
+}
+void flame(int i, Wick c){
+    float f=flicker(i);
+    int x=c.x,y=c.y-2;
+    float h=ir((c.r*1.68f+1)*f);
+    float wobble=1.2f*sinf(6.2f*tm+i*7)+.8f*sinf(12.3f*tm+i*2);
+    glow(x,y-h*.5f,66,58,0x802919,.55f*f);
+    glow(x,y-4,26,29,0xda6211,.49f*f);
+    glow(x,y-4,11,14,0xf39816,.6f*f);
+    for(int j=0;j<=h;++j){
+        float v=j/h;
+        int a=x+ir(sq(v)*wobble);
+        int r=ir((c.r*.46f+.5f)*sqrtf(sat(sinf(v*PI)))*(1-v*.95f));
+        box(a-r,y-j,r*2+1,1,v>.67f?0xffba31:0xffdc52);
+        if(v<.79f&&j>1)box(a-r+1,y-j,2*r-1,1,0xfff9b1);
+        if(v<.48f&&j>2)put(a,y-j,0xfffbe1);
+    }
+    for(int n=0;n<3;++n){
+        float u=frac(tm*(.37f+.12f*n)+noise(n,i));
+        int dx=ir(x+sinf(u*7+i+n)*u*9);
+        add(dx,y-ir(h+u*26),times(0xffb447,ir(174*(1.f-u))));
+    }
+    light(scr(x,y-6,c.z+13),86,.84f*f);
+}
+void room(){
+    memcpy(pix,back,sizeof(pix));depth();
+    numLamps=0;triCount=shadeCount=0;
+    int i=0;for(Wick c:wicks)flame(i++,c);
+    for(int j=0;j<40;++j){
+        float z=frac(tm*(.055f+.012f*(j%3))+noise(j,17));
+        int x=ir(512*noise(j,22)+9*sinf(5*z+j)),y=ir(226-z*240);
+        int v=ir((.25f+.58f*phase(tm*2+j))*180*sinf(z*PI));
+        add(x,y,times(0xffb969,v));if(j%4==0)glow(x,y,4,4,0xe16015,.2f);
+    }
+}
+

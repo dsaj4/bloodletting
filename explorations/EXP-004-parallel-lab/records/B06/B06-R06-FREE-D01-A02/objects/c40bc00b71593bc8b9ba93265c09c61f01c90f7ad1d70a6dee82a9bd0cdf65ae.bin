@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>放血 · 钟下之夜</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#03060c;height:100dvh;display:grid;place-items:center;user-select:none;overflow:hidden}
+canvas{display:block;width:min(100vw,177.7777778vh);height:min(56.25vw,100dvh);touch-action:none;outline:none}
+</style>
+</head>
+<body>
+<canvas width="1920" height="1080" id="stage" aria-label="放血。点击开始，左键选择已满的器皿，右键按住查看详情。"></canvas>
+<script src="sim.js"></script>
+<script src="atelier.js"></script>
+<script src="sky.js"></script>
+<script src="reliquary.js"></script>
+<script src="heart.js"></script>
+<script src="vessels.js"></script>
+<script src="fluid.js"></script>
+<script src="omens.js"></script>
+<script src="readout.js"></script>
+<script src="audio.js"></script>
+<script src="ritual.js"></script>
+</body>
+</html>

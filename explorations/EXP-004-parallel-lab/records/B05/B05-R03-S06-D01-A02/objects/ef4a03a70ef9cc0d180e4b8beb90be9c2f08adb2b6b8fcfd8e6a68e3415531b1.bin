@@ -1,0 +1,513 @@
+'use strict';
+// Fixed etched artwork and a noisy monitor bezel are separate from the
+// live traces. Corrupted scanlines never cross the playfield.
+let cabinet=null;
+function mounting() {
+  if(cabinet)return cabinet;
+  cabinet=layer(W,H,()=>{
+    rect(0,0,W,H,'#050a0a');
+    rect(18,6,604,323,'#080e0e');
+    for(const x of CENTERS)glow(x,194,159,151,'#0f2520',.56);
+    for(let y=1;y<330;y+=3){
+      rect(0,y,W,1,'#040a0b44');
+      for(let x=(y%2)*2;x<W;x+=4)if(hash(x,y)<.4)dot(x,y,'#24302b49');
+    }
+    for(let i=0;i<2;i++){
+      push();if(i){ctx.translate(W,0);ctx.scale(-1,1)}
+      // Layers of perforated ECG paper and broken horizontal sync.
+      for(let y=0;y<330;y+=2){
+        const w=floor((1+sin(y*.1)*.46)*hash(i,y,8)*34);
+        if(hash(i,y,5)<.38)rect(0,y,w,1,hash(i,y,9)<.6?'#17231f':'#1c2f28');
+        for(let x=0;x<w;x+=2)if(hash(y,x,1)<.54)dot(x,y,hash(y,x,9)<.8?'#080f0e':mesh);
+      }
+      for(const y of [9,80,103,143,183,223,263,303,326]) {
+        rect(0,y,31,1,sea);rect(7,y+1,19,1,mesh);rect(1,y-2,6,1,slate);
+        for(let k=0;k<9;k++){
+          let a=floor(hash(k,y,i)*37),b=y-5+floor(hash(k,y+2,i)*9);
+          rect(a,b,1+hash(k,y,2)*7,1,hash(k,y,1)<.7?mesh:sea);
+        }
+      }
+      for(let n=0;n<3;n++){
+        const y=114+n*80;
+        for(let j=0;j<16;j++){
+          const w=round(2+hash(j,n,i)*15);
+          rect(0,y+j*3,w,1,hash(n,j,9)<.7?mesh:slate);
+          if(j%4===1)rect(8,y+j*3,3,1,ink);
+        }
+      }
+      rect(15,9,101,1,sea);rect(121,9,11,1,mesh);
+      rect(11,11,20,1,mesh);rect(33,11,6,1,slate);
+      rect(11,77,105,1,mesh);rect(39,79,76,1,sea);
+      rect(6,0,1,21,sea);rect(10,7,2,5,patina);
+      for(let x=16;x<111;x+=5)dot(x,6,slate);
+      for(let k=0;k<4;k++)rect(119+4*k,77,2,1,patina);
+      stripe(19,28,14,27,mesh,0,7,2);
+      rect(22,27,1,32,sea);rect(28,63,2,4,slate);rect(32,62,1,5,sea);
+      // Outer scale. Numerals are added after reflection so they remain legible.
+      rect(59,102,1,202,mesh);
+      for(let j=0;j<=50;j++){
+        const y=BED-j*4,n=j%10?j%5?2:5:9;
+        rect(61-n,y,n,1,j%10?j%5?sea:slate:brass);
+        if(j%10===0){rect(62,y,4,1,gold);rect(39,y-5,1,11,mesh)}
+      }
+      rect(47,84,15,1,sea);rect(46,87,2,5,slate);
+      rect(52,312,9,1,sea);stripe(41,315,21,5,sea);
+      rect(32,326,80,1,sea);rect(41,324,42,1,mesh);
+      // A cross-connection behind the warning instrument.
+      for(const y of [103,293]){
+        trace([265,y,281,y,293,y+(y<180?11:-11),310,y+(y<180?11:-11)],ink,9);
+        trace([266,y,281,y,293,y+(y<180?11:-11),310,y+(y<180?11:-11)],smoke,6);
+        trace([266,y-2,281,y-2,293,y-2+(y<180?11:-11),310,y-2+(y<180?11:-11)],sea);
+      }
+      rect(275,126,25,2,mesh);rect(275,264,25,2,mesh);
+      for(const y of [154,181,211,240]){rect(277,y,26,1,sea);rect(280,y+2,19,1,mesh)}
+      rect(218,9,71,1,sea);rect(222,7,46,1,smoke);
+      rect(274,7,6,1,slate);rect(277,9,9,1,patina);
+      rect(219,77,71,1,mesh);rect(245,79,37,1,sea);
+      // Waveform scope.
+      rect(220,18,62,39,'#091412');
+      for(let t=0;t<8;t++)line(221+t*8,19,221+t*8,56,mesh,1,1);
+      for(let t=0;t<5;t++)line(221,21+t*8,280,21+t*8,mesh,1,1);
+      corners(218,16,66,43,4,sea);
+      pop();
+    }
+    for(let side=0;side<2;side++){
+      const x=side?595:45;
+      for(let j=0;j<=5;j++)number(j*10,x,BED-j*40-3,brass,'center');
+      micro('L',x,87,patina,'center');
+    }
+    // Fine central cable and clamp marks around the clock.
+    rect(318,72,5,251,well);rect(318,76,1,248,mesh);rect(322,76,1,248,mesh);
+    for(let y=78;y<325;y+=4)rect(320,y,1,2,sea);
+    for(let y of [88,271,300,316]){
+      rect(311,y,19,1,mesh);rect(314,y+2,13,1,sea);rect(318,y+2,5,1,slate);
+    }
+    for(let y of [94,308]){
+      rect(284,y,13,1,mesh);rect(343,y,13,1,mesh);
+      plus(300,y,2,sea);plus(340,y,2,sea);
+    }
+    for(let x of [291,349]){
+      rect(x,82,1,23,smoke);rect(x,285,1,19,smoke);
+      rect(x,99,1,4,sea);rect(x,285,1,4,sea);
+    }
+    // Footer hatching and rails.
+    rect(0,330,640,30,ink);rect(12,331,616,1,slate);
+    rect(26,333,588,1,mesh);rect(16,356,608,1,mesh);
+    for(let side=0;side<2;side++) {
+      const x=side?621:6;
+      rect(x,331,13,1,mint);stripe(x,335,13,19,mesh);
+      rect(x,356,13,1,sea);
+    }
+  });
+  return cabinet;
+}
+function interference(now,intensity) {
+  // Sparse torn readings along the edge of the phosphor.
+  const step=floor(now*13);
+  for(let i=0;i<2;i++) {
+    push();if(i){ctx.translate(W,0);ctx.scale(-1,1)}
+    for(let k=0;k<9+round(intensity*17);k++){
+      const y=round(hash(k,step,i)*317)+5;
+      const x=floor(hash(k,step+12,i)*21),len=2+floor(hash(k,i+14,step)*14);
+      const lit=hash(step,k,i)<intensity*.55;
+      rect(x,y,len,1,lit?wine:k%3?mesh:sea);
+      if(k%3===2)rect(0,y+2,len*.8,1,lit?hot:slate);
+      if(k%5===3)rect(x,y-1,3,2,lit?flame:patina);
+    }
+    if(intensity>.1) {
+      fade(.5*intensity,()=>glow(0,178,65,160,wine,.72));
+      for(let k=0;k<40;k++)dot(k%3*2+3,k*7+24,k%3?red:wine);
+    }
+    pop();
+  }
+}
+function drop(x,y,c) {
+  poly([x,y-5,x+3,y,x+3,y+2,x+1,y+4,x-1,y+4,x-3,y+2,x-3,y],c);
+  rect(x-2,y,1,2,white);dot(x-1,y+2,rose);
+}
+function ecg(x,now,i,dead,alarm){
+  const p=beatPhase(now,i),h=floor(59*p);
+  let prev=0;
+  for(let a=0;a<60;a++){
+    // A fixed ECG morphology, overwritten by the phosphor sweep.
+    const k=(a+14)%60;
+    let v=0;
+    for(const [pos,span,amp] of [[9,3,-3],[17,2,4],[20,2,-15],[23,2,10],[26,2,-3],[39,6,-5],[49,4,1]])
+      v+=amp*max(0,1-abs(pos-k)/span);
+    if(dead)v=0;
+    const phase=(h-a+60)%60;
+    const c=dead?sea:phase<6?flame:phase<23?coral:phase<46?red:wine;
+    if(a>0)line(x+a-1,36+prev,x+a,36+v,c);
+    if(a===h&&!dead){glow(x+a,36+v,7,7,red,.56);rect(x+a-1,35+v,2,2,rose)}
+    prev=v;
+  }
+  for(let j=0;j<5;j++)dot(x+4+j*13,52,alarm?brass:slate);
+}
+function healthReadout(f,i,now,active,loss=0) {
+  const s=f.sides[i], hp=s.hp/L,critical=hp<=14&&hp>0&&active;
+  const ox=i?515:39,mid=i?389:251;
+  const flare=critical&&sin(now*8)>.15;
+  const cc=flare?coral:bone;
+  push(ox,0);
+  const badge=i?gold:silver;
+  oct(0,16,31,13,2,i?'#6d3922':'#23453e');
+  rect(0,17,2,11,i?gold:mint);
+  cn(i?'敌方':'我方',16,22,19,badge);
+  cn('心血',48,22,18,mint);
+  micro('/60',76,20,patina,'center');
+  const val=(hp>0?max(.1,hp):0).toFixed(1);
+  if(loss||critical)glow(34,48,48,26,red,loss*.4+(critical?.15:0));
+  big(val,0,34,cc,'left',2);
+  number('L',73,48,patina,'left',2);
+  // Sixty litres in fifteen increments, with a partial last segment.
+  for(let k=0;k<15;k++){
+    let x=k*6;
+    rect(x,68,5,4,'#30121b');
+    const amount=ceil(5*clamp(hp/4-k));
+    if(amount>0){
+      rect(x,68,amount,4,critical?hot:red);
+      rect(x,68,amount,1,flare?white:coral);
+      rect(x,71,amount,1,wine);
+    }
+  }
+  // The threatened part of the blood gauge flickers until the actual hit.
+  if(!i&&active&&f.due){
+    const protectedHp=f.expires>f.due?min(14,s.armor):0;
+    const left=max(0,hp-14+protectedHp);
+    const marker=x=>floor(x*1.5);
+    const start=marker(left),end=min(89,marker(hp));
+    const bright=sin(now*13)>.12;
+    for(let x=start;x<end;x++)if(x%6<5){
+      rect(x,68,1,2,bright?gold:coral);rect(x,70,1,1,bright?brass:red);
+    }
+    if(start!==end){
+      rect(start,66,1,8,bright?white:gold);rect(start-1,65,3,1,gold);
+    }
+    if(protectedHp)rect(max(0,start-round(protectedHp*1.5)),66,min(start,round(protectedHp*1.5)),1,silver);
+  }
+  pop();
+  ecg(mid-29,now,i,!s.hp,critical);
+  if(i===0&&s.armor&&active){
+    const t=f.remaining(f.expires);
+    oct(mid-32,61,65,15,2,mesh);
+    cn('盾',mid-24,68,17,silver);
+    number(s.armor,mid-11,65,bone,'center');number((ceil(t*10)/10).toFixed(1)+'s',mid+14,65,t<.75?gold:silver,'center');
+    rect(mid-29,74,round(58*t/3),1,silver);
+  }else{
+    drop(mid-20,68,active?hot:brass);
+    number(active||!f.end?'2.0':'0.0',mid-12,65,bone);number('L/s',mid+7,65,mint);
+  }
+}
+function monitorClock(f,now,phase) {
+  const active=phase==='live',x=320;
+  corners(291,9,59,69,6,sea);
+  rect(300,9,41,1,mesh);rect(300,77,41,1,mesh);
+  if(active)glow(301,22,7,7,hot,.7);
+  rect(299,20,4,4,active?(sin(now*7.7)>0?hot:coral):brass);
+  cn(active?'交战中':phase==='idle'?'待开闸':'已终止',325,22,18,active?bone:mint);
+  big((floor(f.time*10+1e-6)/10).toFixed(1).padStart(4,'0'),x,35,active?gold:patina,'center');
+  micro('SEC',x,57,patina,'center',2);
+  for(let j=0;j<11;j++)rect(300+j*4,68,2,j===5?4:2,j<=floor(f.time*10)%10?brass:sea);
+}
+function reservoir(f,i) {
+  const x=CENTERS[i],v=f.sides[i].pool/L;
+  push(x,0);
+  oct(-43,307,87,19,3,ink);oct(-42,308,85,17,3,mesh);oct(-41,309,83,15,2,well);
+  cn('底池',-26,316,17,mint);
+  number(v.toFixed(1),7,313,v>0?flame:bone,'center');
+  micro('/50 L',27,315,patina,'center');
+  for(const dir of [-1,1]){
+    for(let k=0;k<7;k++)rect(dir*(47+4*k)-1,316,3,2,k===0?slate:mesh);
+    rect(dir*69-1,312,2,1,patina);
+  }
+  pop();
+}
+
+
+function fillLegend(c,x,y){
+  const label=min(c.v===c.cap?c.cap/L:c.cap/L-.1,c.v/L).toFixed(1)+'/'+(c.cap/L)+'L';
+  oct(x-22,y-5,45,11,2,'#050c0ce0');
+  number(label,x,y-3,c.wet?gold:mint,'center');
+}
+function readyTag(x,y,c,text='点击'){
+  oct(x-24,y-6,49,13,2,ink);oct(x-23,y-5,47,11,1,c);
+  cn(text,x,y,18,ink,'center',800,null);
+}
+function nameplates(f,now,phase) {
+  const active=phase==='live',a=CENTERS[0],b=CENTERS[1],v=f.cups;
+  for(const c of v) {
+    const id=c.id,done=f.full(id),x=cupsXY[id].x;
+    if(id===0) {
+      cn('护盾 +7',x,192,20,done?silver:bone);
+      if(done&&active)readyTag(x,206,silver,'点击开盾');
+      else if(c.times&&active&&!c.wet){
+        const t=ceil((c.cap-c.v)*5/L)/10;
+        cn('截流 '+t.toFixed(1)+'s',x,206,18,gold);
+      }else fillLegend(c,x,206);
+    } else if(id===3) {
+      cn('重击骨锤',x,235,21,done?rose:bone);
+      fillLegend(c,x,249);
+      if(active&&f.tick<f.resist) {
+        oct(x-32,256,65,15,3,'#211332');
+        cn('免震 '+(ceil(f.remaining(f.resist)*10)/10).toFixed(1)+'s',x,263,18,violet);
+        rect(x-26,270,round(f.remaining(f.resist)*52/3),1,violet);
+      }
+    } else {
+      cn(id===1?'血刃 −5':'震铃 −2',x,273,20,done?(id===1?flame:violet):bone);
+      if(done&&active)readyTag(x,287,id===1?flame:violet,id===1?'点击攻心':'震洒 3L');
+      else fillLegend(c,x,287);
+    }
+    if(active && c.wet){
+      const side=id===1?-1:1,xx=x+36*side;
+      const yy=id===3?179:id===0?153:241;
+      oct(xx-10,yy-6,21,13,2,ink);
+      cn('抽水',xx,yy,16,gold);
+    }
+  }
+  if(active&&f.split)for(let d of [-1,1]){
+    const x=a+d*40,xx=x+d*19;
+    if(f.sides[0].pool/L>26)continue;
+    for(let k=0;k<2;k++) {
+      const q=(now*.9+k*.5)%1;
+      const y=164+round(q*51);
+      fade(sin(q*pi)*.8,()=>{
+        trace([x-4,y-2,x,y+2,x+4,y-2],wine,3);
+        trace([x-4,y-2,x,y+2,x+4,y-2],rose);
+      });
+    }
+    number('1L/s',xx,187,mint,'center');
+  }
+  if(active&&f.due) {
+    const pulse=.5+.5*sin(now*15);
+    for(let dir of [-1,1]) {
+      const x=b+dir*73;
+      for(let k=0;k<3;k++) {
+        const zz=x-(round(now*24+k*7)%21)*dir;
+        fade(.35+pulse*.5,()=>trace([zz,175,zz-dir*4,179,zz,183],k===0?hot:red,2));
+      }
+      const end=b+dir*83;
+      rect(end-5,179,10,1,wine);rect(end-2,176,4,1,red);rect(end,182,2,1,red);
+    }
+  }
+}
+function warning(f,now,phase) {
+  if(phase!=='live')return;
+  const alert=!!f.due,jammed=f.tick<f.resist&&!alert;
+  const h=f.cups[3],charge=h.v/h.cap,level=alert?f.remaining(f.due)/1.5:charge;
+  const color=alert?coral:jammed?violet:gold;
+  const mid=alert?red:jammed?lilac:rust;
+  const muted=alert?wine:jammed?'#48354f':sea;
+  const deep=alert?'#3c101a':jammed?'#201526':well;
+  const wave=.5+.5*sin(now*17);
+  push(320,0);
+  if(alert)glow(0,185,56,98,red,.24+wave*.14);
+  oct(-32,110,65,148,7,ink);
+  oct(-31,111,63,145,6,muted);
+  oct(-30,112,61,143,6,ink);
+  oct(-28,114,57,139,4,deep);
+  rect(-27,116,55,135,'#02090aaa');
+  for(let j=0;j<43;j++)rect(-27,119+j*3,55,1,alert?'#9d1e3125':'#46716124');
+  for(let d of [-1,1]){
+    rect(30*d,134,1,90,mid);
+    rect(29*d,144,1,17,muted);
+    rect(31*d,194,1,25,muted);
+    for(let j=0;j<3;j++)rect(29*d,210+j*4,2,2,color);
+  }
+  stripe(-21,114,43,4,mid,alert?floor(now*16)%7:0,7,3);
+  stripe(-21,248,43,4,mid,alert?floor(now*16)%7:0,7,3);
+  if(alert){
+    glow(0,137,29,28,hot,.55+wave*.23);
+    const t=[-2,123,2,123,16,147,15,149,-15,149,-16,147];
+    poly(t,hot);trace(t,flame);rect(-14,149,29,1,red);
+    poly([-1,126,1,126,13,147,-13,147],'#51101b');
+    poly([-2,132,2,132,1,141,-1,141],white);rect(-1,143,3,3,white);
+    for(let k=0;k<3;k++){
+      const y=134+k*4;
+      for(let d of [-1,1])rect(d*20-k,y,2+k*2,1,k===1?flame:red);
+    }
+  } else if(jammed) {
+    glow(0,135,24,22,lilac,.26);
+    trace([-19,136,-12,136,-9,131,-5,144,-1,125,4,147,8,132,12,136,19,136],violet,2);
+  } else {
+    // Waiting shutter is a real-time, rising hydraulic gauge.
+    for(let j=0;j<11;j++){
+      const hh=round(3+abs(sin((j+2)*.51+now*3)*6)+charge*9);
+      rect(-21+j*4,138-hh/2,3,hh,j/11<charge?brass:mesh);
+      rect(-21+j*4,138-hh/2,3,1,j/11<charge?gold:slate);
+    }
+  }
+  cn(alert?'重击预警':jammed?'重新蓄血':'距预警',0,162,22,alert?rose:jammed?violet:bone);
+  rect(-22,173,45,1,muted);
+  const t=alert?f.remaining(f.due):(h.cap-h.v)/L/(h.wet?8/3:2);
+  const label=(ceil(t*10-1e-8)/10).toFixed(1);
+  big(label,-4,181,alert?white:color,'center');number('s',11,188,color);
+  for(let k=0;k<12;k++){
+    const x=-23+4*k,lit=k<ceil(level*12-1e-6);
+    rect(x,202,3,5,lit?mid:muted);
+    if(lit)rect(x,202,3,2,color);
+  }
+  cn('攻心',0,218,17,alert?rose:mint);
+  big('14',0,226,alert?flame:bone,'center');
+  if(alert){
+    for(let k=0;k<3;k++){
+      let x=-14-k*4;
+      trace([x,229,x-3,232,x,235],k%2===0?hot:flame);
+    }
+  }
+  pop();
+}
+function mouseMark(x,y,button,c) {
+  oct(x-5,y-7,11,15,3,c);
+  oct(x-4,y-6,9,13,3,ink);
+  rect(x-4,y-1,9,1,c);rect(x,y-6,1,5,c);rect(x+(button?1:-4),y-5,4,4,c);
+  dot(x+(button?1:-1),y-6,c);dot(x+(button?2:-2),y-6,c);
+}
+function advice(f,phase) {
+  if(phase==='idle')return ['留满盾杯给两侧供血。开盾会截流 2 秒。',bone];
+  if(phase==='end'){
+    if(f.end.win)return ['换个时机再试。重击预警越接近结束，震铃打断争取的时间越多。',silver];
+    if(f.sides[0].absorbed<14)return ['在 3 秒内连续开盾两次，就能挡住一次 14 点重击。',silver];
+    if(!f.cups[1].times)return ['底池达到 20 L，两侧就能抽血。点满血刃抢先攻心。',gold];
+    if(!f.stops)return ['把震铃留到红色预警出现，震洒 3 L 就能打断重击。',violet];
+    return ['开盾会抬高水位。让底池涨到 20 L，两侧就能自己抽血。',gold];
+  }
+  const me=f.sides[0];
+  if(f.due && f.full(2) && f.resist<=f.tick)return ['重击预警中。点震铃，震洒 3 L 打断重击！',violet];
+  if(f.due && me.armor>=14 && f.expires>f.due)return ['护盾足以挡下重击。留满盾杯可继续分流。',silver];
+  if(f.due && f.full(0))return ['重击将至！开盾抵 7 点伤害，截流 2 秒。',flame];
+  if(f.due && f.tick<f.resist)return ['骨锤暂时免震。开盾抵伤，或用血刃抢攻。',violet];
+  if(f.due && me.armor && f.expires>f.due)return ['护盾可挡 '+min(14,me.armor)+' 点。这次重击还会损失 '+max(0,14-me.armor)+' L 心血。',silver];
+  if(f.due)return ['骨锤即将攻心。满盾杯可抵伤，震铃可打断。',flame];
+  if(f.resist>f.tick)return ['骨锤已被震洒。重新蓄满后才会预警。',violet];
+  if(f.cups[1].wet||f.cups[2].wet)return ['下层从底池抽血。抽满后点击，杯中血不再回流。',gold];
+  if(f.full(1)&&f.full(2))return ['点血刃攻心，留震铃等预警时打断重击。',bone];
+  if(f.full(0))return ['盾杯正向两侧分流。开盾截流 2 秒，护盾持续 3 秒。',silver];
+  if(f.cups[0].times&&me.armor>0)return ['开盾已截流。护盾可叠加，每次开盾刷新 3 秒。',silver];
+  if(f.cups[0].times)return ['开盾截流中。盾杯重新蓄满后，两侧恢复供血。',mint];
+  return ['心血每秒流失 2 L。盾杯蓄满后会向两侧分流。',bone];
+}
+function footer(f,phase) {
+  if(phase==='end'){
+    mouseMark(39,345,0,silver);
+    cn('再来一局',70,345,19,bone);
+    corners(109,338,13,13,4,gold);plus(115,344,2,brass);
+    cn('悬停回看贡献',163,345,19,mint);
+  }else{
+    mouseMark(38,345,0,silver);cn('左键点满杯',72,345,19,bone);
+    mouseMark(123,345,1,gold);cn('按住右键查阅',162,345,19,mint);
+  }
+  rect(213,338,1,14,sea);rect(215,338,1,14,mesh);
+  const [s,c]=advice(f,phase);
+  trace([231,342,234,345,231,348],c,2);
+  trace([236,342,239,345,236,348],patina);
+  cn(s,250,345,20,c,'left');
+}
+
+
+function inspectFooter(f,id) {
+  const c=f.cups[id], q=v=>(v/L).toFixed(1);
+  let title,sub,first,second,col=bone;
+  if(c){
+    title=c.name;sub=min(c.v===c.cap?c.cap/L:c.cap/L-.1,c.v/L).toFixed(1)+' / '+(c.cap/L)+' L';col=accents[id];
+    first=[
+      '点击加 7 点护盾，可叠至 30 点。每次开盾刷新 3 秒。',
+      '点击对敌方心脏造成 5 点伤害。满杯未点时，来水均分入底。',
+      '点击攻心 2 点，令骨锤震洒至多 3 L 入敌池，打断预警。',
+      '蓄满即预警 1.5 秒，随后攻心 14 点，先扣护盾。'
+    ][id];
+    const state=c.wet?'已浸没，抽取底池补满。释放后消耗杯中血。':
+      (id===0?'留满时两路各得 1 L/s。开盾后截流 2 秒。':
+       id===1?'盾杯留满才有来水。未浸没时释放会把 4 L 倒入底池。':
+       id===2?'骨锤受震后免震 3 秒。它重满时，会重新发出预警。':
+       '预警期间仍分流。释放前点满震铃，可震洒并取消这次重击。');
+    second=state;
+  }else if(id===4||id===5){
+    const s=f.sides[id-4];
+    title=(id===4?'我方':'敌方')+' · 常搏凡心';sub=q(s.hp)+' / 60 L';col=flame;
+    first='持续放血 2 L/s，同时为下方容器供血。任一方心血耗尽即停。';
+    second='当前护盾 '+s.armor+' 点。护盾只抵挡攻击，无法阻挡自然放血。';
+  }else if(id===6||id===7){
+    title=(id===6?'我方':'敌方')+' · 透明瓶';sub=q(f.sides[id-6].pool)+' / 50 L';col=mint;
+    first='每 10 L 抬升一格。液面升到杯口，容器改从底池抽血。';
+    second='浸没时空杯 3 秒抽满，释放时直接消耗，不再回流到底池。';
+  }else{
+    title='实时监测';sub='2.0 L/s';
+    first='按住右键，指向杯子、心脏或瓶身，查看实时读数。';
+    second='只有发光满杯可以释放。查阅期间战斗仍在进行。';
+  }
+  cn(title,82,340,20,col);number(sub,82,348,bone,'center');rect(148,336,1,18,sea);
+  cn(first,162,339,18,bone,'left');cn(second,162,350,17,mint,'left');
+}
+const START={x:262,y:226,w:116,h:29};
+const AGAIN={x:260,y:265,w:120,h:28};
+const SUMMARY=[{x:254,y:148,w:132,h:20},{x:254,y:171,w:132,h:20},{x:254,y:194,w:132,h:20},{x:254,y:217,w:132,h:20}];
+function plate(x,y,w,h,accent) {
+  oct(x-2,y+2,w+4,h+4,6,'#020605cc');
+  oct(x-1,y-1,w+2,h+2,6,ink);
+  oct(x,y,w,h,5,sea);oct(x+1,y+1,w-2,h-2,5,ink);
+  oct(x+3,y+3,w-6,h-6,3,mesh);oct(x+4,y+4,w-8,h-8,3,base);
+  for(let k=7;k<h-6;k+=3)rect(x+5,y+k,w-10,1,'#13211e74');
+  rect(x+13,y,w-26,1,patina);rect(x+20,y+4,w-40,1,sea);
+  rect(x+13,y+h-1,w-26,1,slate);
+  for(const xx of [x+8,x+w-9])for(const yy of [y+8,y+h-9])screw(xx,yy,1);
+  stripe(x+15,y+7,22,3,accent);stripe(x+w-37,y+7,22,3,accent);
+}
+function lever(bounds,text,hover,now) {
+  const {x,y,w,h}=bounds;
+  glow(x+w/2,y+h/2,82,33,hot,hover?.38:.18+.07*sin(now*4));
+  oct(x-1,y-1,w+2,h+3,4,ink);oct(x,y,w,h,3,hover?white:flame);
+  oct(x+1,y+1,w-2,h-2,2,hover?flame:wine);oct(x+2,y+2,w-4,h-6,2,hover?coral:red);
+  rect(x+4,y+2,w-8,1,hover?rose:coral);
+  rect(x+5,y+h-4,w-10,1,hover?red:clot);
+  stripe(x+6,y+5,9,h-12,hover?red:wine);
+  stripe(x+w-15,y+5,9,h-12,hover?red:wine);
+  cn(text,x+w/2,y+h/2-1,26,hover?white:'#fff5db','center',800,wine);
+  for(let d of [-1,1]){
+    const xx=x+w/2+d*(39+round(sin(now*6)*1.2)),yy=y+h/2-1;
+    trace([xx,yy-3,xx-d*3,yy,xx,yy+3],white,2);
+  }
+}
+function startup(f,now,hover) {
+  plate(246,103,149,173,brass);
+  micro('FLOW',320,110,brass,'center',2);
+  glow(320,135,58,22,wine,.23);
+  headline('放血对决',320,132,white,brass);
+  const p=[262,151,293,151,297,149,302,151,311,151,314,154,318,143,322,159,325,151,332,151,338,148,342,151,378,151];
+  trace(p,wine,2);trace(p,coral);
+  rect(265+floor(now*46)%109,150,3,2,flame);
+  cn('双方每秒流失 2 L 心血',320,169,19,bone);
+  cn('先流干的一方落败',320,183,19,bone);
+  rect(267,195,106,1,mesh);
+  cn('留满分流  /  震铃打断',320,208,20,gold);
+  lever(START,'开闸战斗',hover,now);
+  cn('实时对抗 · 无暂停',320,264,16,patina);
+}
+function fmtDamage(n){return Number((n/L).toFixed(1)).toString()}
+function debrief(f,now,index,hover) {
+  const me=f.sides[0],cs=f.cups,win=f.end.win;
+  const color=win?silver:flame;
+  plate(245,84,151,226,win?mint:red);
+  micro('END',320,91,patina,'center',2);
+  headline(win?'胜利':'战败',320,111,color,win?slate:red);
+  const cause=f.end.both?'双方同时流干':f.end.reason==='drain'?(win?'敌方心血流干':'我方心血流干'):
+    win?(f.end.reason===1?'血刃击破敌心':'震铃击破敌心'):'骨锤击破我方心脏';
+  cn(cause,320,132,20,bone);
+  rect(260,141,120,1,sea);
+  const names=['护盾','血刃','震铃','骨锤'];
+  const values=['抵挡 '+me.absorbed,'攻心 '+fmtDamage(cs[1].damage),'打断 '+f.stops+' 次','攻心 '+fmtDamage(cs[3].damage)];
+  for(let i=0;i<4;i++){
+    const {x,y,w,h}=SUMMARY[i],selected=i===index;
+    const c=i===3?flame:accents[i];
+    oct(x,y,w,h,2,selected?mesh:well);rect(x,y+2,2,h-4,c);
+    if(selected)corners(x,y,w,h,4,c);
+    cn(names[i],x+9,y+9,18,c,'left');
+    number('x'+cs[i].times,x+35,y+6,patina);
+    cn(values[i],x+w-7,y+9,18,selected?white:bone,'right');
+  }
+  const more=['护盾每次 +7，持续 3 秒','点击时对敌心造成 5 点伤害',
+    '另造成 '+fmtDamage(cs[2].damage)+' 伤，震洒 '+fmtDamage(f.spilt)+' L','骨锤总共释放 '+cs[3].times+' 次'];
+  const idea=(win?'我方剩余 ':'敌方剩余 ')+(f.sides[win?0:1].hp/L).toFixed(1)+' L 心血';
+  cn(index<0?idea:more[index],320,251,17,index<0?mint:accents[index]);
+  lever(AGAIN,'再来一局',hover,now);
+}
+

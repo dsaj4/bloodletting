@@ -1,0 +1,203 @@
+#pragma once
+const float pi=3.14159265359f,twopi=6.28318530718f;
+static float minf(float a,float b){return a<b?a:b;}
+static float maxf(float a,float b){return a>b?a:b;}
+static float sat(float x){return minf(1,maxf(0,x));}
+static float lerp(float a,float b,float t){return a+(b-a)*t;}
+static float smooth(float a,float b,float t){t=sat((t-a)/(b-a));return t*t*(3-2*t);}
+static float fract(float x){return x-floorf(x);}
+static uint32_t mixbits(uint32_t x){
+    x^=x>>16;x*=0x7feb352d;x^=x>>15;x*=0x846ca68b;x^=x>>16;return x;
+}
+static float ran(int i){return (mixbits((uint32_t)i)&0xffffff)*0x1p-24f;}
+struct V {
+    float x,y,z;
+    V operator+(V b)const{return {x+b.x,y+b.y,z+b.z};}
+    V operator-(V b)const{return {x-b.x,y-b.y,z-b.z};}
+    V operator-()const{return {-x,-y,-z};}
+    V operator*(float f)const{return {x*f,y*f,z*f};}
+    V operator*(V b)const{return {x*b.x,y*b.y,z*b.z};}
+    V operator/(float f)const{return *this*(1.f/f);}
+};
+static V mix(V a,V b,float t){return a+(b-a)*t;}
+static float dot(V a,V b){return a.x*b.x+a.y*b.y+a.z*b.z;}
+static float length(V a){return sqrtf(dot(a,a));}
+static V norm(V a){return a*(1.f/sqrtf(maxf(.0000001f,dot(a,a))));}
+static V cross(V a,V b){return {a.y*b.z-b.y*a.z,a.z*b.x-b.z*a.x,a.x*b.y-b.x*a.y};}
+static V rgb(int hex){return V{float(hex>>16&255),float(hex>>8&255),float(hex&255)}*(1.f/255);}
+static V polar(float angle,float r=1.f){return {r*cosf(angle),r*sinf(angle),0};}
+static V bezier(V a,V b,V c,V d,float t){float u=1-t;return a*(u*u*u)+b*(3*t*u*u)+c*(3*t*t*u)+d*(t*t*t);}
+static const V X={1,0,0},Y={0,1,0},Z={0,0,1},white={1,1,1};
+static const V gold=rgb(0xe4ae64),brass=rgb(0xb68649),bronze=rgb(0x76543b),blackmetal=rgb(0x393238),silver=rgb(0xd9dde2),bone=rgb(0xe6cda2);
+static const V aqua=rgb(0x53f6e0),ruby=rgb(0xff2845),violet=rgb(0xdc80ff),ember=rgb(0xff7028);
+static const float X0=388,X1=1212,M=104,TOP=235,BOT=TOP+5*M;
+static const float CUPX[]={X0,X0-M,X0+M,X1},CUPY[]={TOP+1.5f*M,TOP+3.5f*M,TOP+3.5f*M,TOP+2*M};
+static const V colors[]={aqua,ruby,violet,ember};
+enum Material { METAL,IVORY,MUSCLE,VEIN,LIQUID,GEM,ENAMEL,PAINT,STREAM,FOAM,WOOD,WAX };
+enum Glass { LENS,TANK,POOL };
+enum Fx { SOFT,STAR,TEXT,UI_FILL,SOLIDFX,STRIP,SOFTDISK };
+struct Vertex { V p,n,c;float mat,u,v,q; };
+struct Mesh {
+    Vertex* v;
+    int count,cap;
+    GLuint vao,vbo;
+    inline void reserve(int n){
+        if(count+n>cap){cap=(count+n)*2+8192;v=(Vertex*)realloc(v,sizeof(Vertex)*cap);if(!v)fatal("Out of memory");}
+    }
+    inline void tri(Vertex a,Vertex b,Vertex c){
+        reserve(3);v[count++]=a;v[count++]=b;v[count++]=c;
+    }
+    inline void quad(Vertex a,Vertex b,Vertex c,Vertex d){
+        reserve(6);v[count++]=a;v[count++]=b;v[count++]=c;
+        v[count++]=c;v[count++]=d;v[count++]=a;
+    }
+    void upload(bool final=false){
+        if(!vao){
+            glGenVertexArrays(1,&vao);glGenBuffers(1,&vbo);
+            glBindVertexArray(vao);glBindBuffer(GL_ARRAY_BUFFER,vbo);
+            for(int i=0;i<4;i++){ glEnableVertexAttribArray(i);
+                glVertexAttribPointer(i,i==3?4:3,GL_FLOAT,GL_FALSE,sizeof(Vertex),(void*)(uintptr_t)(12*i));}
+        } else glBindBuffer(GL_ARRAY_BUFFER,vbo);
+        glBufferData(GL_ARRAY_BUFFER,count*sizeof(Vertex),v,final?GL_STATIC_DRAW:GL_STREAM_DRAW);
+        if(final){free(v);v=nullptr;cap=0;}
+    }
+    void draw(){if(count){glBindVertexArray(vao);glDrawArrays(GL_TRIANGLES,0,count);}}
+};
+struct Frame {
+    Mesh solid,glass,sparks,ui;
+    void begin(){solid.count=glass.count=sparks.count=ui.count=0;}
+    void upload(bool done=false){solid.upload(done);glass.upload(done);sparks.upload(done);ui.upload(done);}
+};
+static Frame carved,dynamic,clockwork;
+static bool displayClock;
+static Mesh panes;
+static Frame* out;
+struct Mat{
+    V color;int kind;float power;
+    Mat(V a=gold,int k=METAL,float q=0):color(a),kind(k),power(q){}
+    Vertex at(V p,V n=Z,float u=0,float v=0) const{return {p,n,color,float(kind),u,v,power};}
+};
+static void face(Mat m,V a,V b,V c){
+    V n=norm(cross(b-a,c-a));if(n.z<0)n=-n;
+    out->solid.tri(m.at(a,n),m.at(b,n),m.at(c,n));
+}
+static void slab(Mat m,V a,V b,V c,V d){
+    V n=norm(cross(b-a,c-a));if(n.z<0)n=-n;
+    out->solid.quad(m.at(a,n),m.at(b,n),m.at(c,n),m.at(d,n));
+}
+// Swept sections. Parallel transport avoids twisting normals around vertical paths.
+template<class Center,class Radius>
+static void sweep(Mat m,Center center,Radius radius,int seg=20,int sides=8){
+    Vertex rows[2][37];
+    V prev={0,0,0};
+    for(int i=0;i<=seg;i++){
+        float t=float(i)/seg;
+        V p=center(t),dir=norm(center(minf(1,t+.001f))-center(maxf(0,t-.001f)));
+        if(i==0)prev=fabsf(dir.z)<.9f?Z:Y;
+        V r=norm(cross(dir,prev)),f=cross(r,dir);prev=f;
+        float rad=radius(t);
+        auto row=rows[i&1];auto last=rows[!(i&1)];
+        for(int j=0;j<=sides;j++){
+            float a=twopi*j/sides;
+            V n=f*cosf(a)+r*sinf(a);
+            row[j]=m.at(p+n*rad,n,t,float(j)/sides);
+            if(i&&j)out->solid.quad(row[j-1],row[j],last[j],last[j-1]);
+        }
+    }
+}
+static void pipe(Mat m,V a,V b,float r,int sides=8){
+    sweep(m,[&](float t){return mix(a,b,t);},[=](float){return r;},1,sides);
+}
+static void curl(Mat m,V a,V b,V c,V d,float r,float end=-1,int seg=16,int sides=7){
+    if(end<0)end=r;
+    sweep(m,[&](float t){return bezier(a,b,c,d,t);},[&](float t){return lerp(r,end,t);},seg,sides);
+}
+static void hoop(Mat m,V center,float r,float thick,float a=0,float b=twopi,int seg=64,int sides=8,float stretch=1){
+    sweep(m,[&](float t){return center+polar(lerp(a,b,t),r)*V{1,stretch,1};},[=](float){return thick;},seg,sides);
+}
+template<class Surface>
+static void parametric(Mat m,Surface surf,int rings,int sides,bool round=false){
+    Vertex row[2][161];
+    for(int i=0;i<=rings;i++){
+        float v=float(i)/rings;
+        auto cur=row[i&1],prev=row[!(i&1)];
+        for(int j=0;j<=sides;j++){
+            float u=float(j)/sides;
+            V p=surf(u,v);
+            V du=surf(u+.0005f,v)-surf(u-.0005f,v);
+            V dv=surf(u,v+.0005f)-surf(u,v-.0005f);
+            V n=norm(cross(du,dv));
+            if(!round&&n.z<0)n=-n;
+            cur[j]=m.at(p,n,u,v);
+            if(i&&j)out->solid.quad(cur[j-1],cur[j],prev[j],prev[j-1]);
+        }
+    }
+}
+static void pearl(Mat m,V pc,V r,int seg=14,int steps=8,float tilt=0){
+    Vertex row[2][81]; float c=cosf(tilt),s=sinf(tilt);
+    for(int i=0;i<=steps;i++){
+        float phi=pi*(float(i)/steps-.5f);
+        auto cur=row[i&1],prev=row[!(i&1)];
+        for(int j=0;j<=seg;j++){
+            float u=twopi*j/seg;
+            V n={sinf(u)*cosf(phi),sinf(phi),cosf(u)*cosf(phi)};
+            V v=n*r;
+            V l=norm(n*V{1/r.x,1/r.y,1/r.z});
+            cur[j]=m.at(pc+V{v.x*c-v.y*s,v.x*s+v.y*c,v.z},{l.x*c-l.y*s,l.x*s+l.y*c,l.z},float(j)/seg,float(i)/steps);
+            if(i&&j)out->solid.quad(cur[j-1],cur[j],prev[j],prev[j-1]);
+        }
+    }
+}
+static void bead(Mat m,V p,float r,int n=10){pearl(m,p,{r,r,r},n,n/2+1);}
+static void gem(Mat mat,V o,float rw,float rh,float d,float orient=0,int n=6){
+    V v=polar(orient,rw),h=polar(orient+pi/2,rh);
+    for(int i=0;i<n;i++){
+        float a=twopi*i/n,b=twopi*(i+1)/n;
+        V l=v*cosf(a)+h*sinf(a),r=v*cosf(b)+h*sinf(b);
+        V l2=l*.53f+Z*d*.8f,r2=r*.53f+Z*d*.8f;
+        slab(mat,o+l,o+r,o+r2,o+l2);
+        face(mat,o+l2,o+r2,o+Z*d);
+    }
+}
+static void turned(Mat m,V p,float start,float end,float radius,float rEnd,int n=28,float depth=1){
+    float slope=(radius-rEnd)/(end-start);
+    for(int i=0;i<n;i++){
+        Vertex q[4];
+        for(int j=0;j<2;j++){
+            float a=twopi*(i+j)/n;
+            V s={sinf(a),0,cosf(a)*depth};
+            V norm0=norm(V{s.x,slope,s.z/(depth*depth)});
+            q[j]=m.at(p+Y*start+s*radius,norm0,float(i+j)/n,0);
+            q[3-j]=m.at(p+Y*end+s*rEnd,norm0,float(i+j)/n,1);
+        }
+        out->solid.quad(q[0],q[1],q[2],q[3]);
+    }
+}
+static void ringY(Mat mat,V p,float radius,float r,int n=30,float depth=1){
+    sweep(mat,[=](float t){return p+V{radius*sinf(twopi*t),0,radius*depth*cosf(twopi*t)};},[=](float){return r;},n,8);
+}
+static void lozenge(Mat m,V p,V d,float w,float depth=0){
+    V b=norm(cross(Z,d))*w;
+    face(m,p+d,p+b,p+Z*depth);face(m,p+b,p-d,p+Z*depth);face(m,p-d,p-b,p+Z*depth);face(m,p-b,p+d,p+Z*depth);
+}
+static void fxquad(Mesh& mesh,V p,V halfX,V halfY,Mat m,float x=0,float y=0,float z=1,float w=1){
+    mesh.quad(m.at(p-halfX-halfY,Z,x,y),m.at(p+halfX-halfY,Z,z,y),m.at(p+halfX+halfY,Z,z,w),m.at(p-halfX+halfY,Z,x,w));
+}
+static void flare(V p,V c,float rx,float ry,float power=1,int kind=SOFT,float a=0){
+    fxquad(out->sparks,p,polar(a,rx),polar(a+pi/2,ry),{c,kind,power});
+}
+static void beam(V p,V end,V c,float halfWidth,float power=1){
+    V h=(end-p)*.5f;
+    fxquad(out->sparks,p+h,h,norm(cross(Z,h))*halfWidth,{c,STRIP,power});
+}
+static void aura(V center,V color,float r,float w,float alpha=1,float a=0,float b=twopi,int seg=72,float squish=1){
+    Vertex row[2][2];
+    Mat m{color,STRIP,alpha};
+    for(int i=0;i<=seg;i++){
+        V d=polar(lerp(a,b,float(i)/seg))*V{1,squish,1};
+        auto cur=row[i&1],prev=row[!(i&1)];
+        cur[0]=m.at(center+d*(r-w),Z,0,0);
+        cur[1]=m.at(center+d*(r+w),Z,1,1);
+        if(i)out->sparks.quad(prev[0],cur[0],cur[1],prev[1]);
+    }
+}

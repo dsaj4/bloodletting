@@ -1,0 +1,241 @@
+"use strict";
+
+const HZ = 120;
+const HEART_CAPACITY = 60;
+const HEART_RATE = 2;
+const POOL_CAPACITY = 50;
+const ROW_VOLUME = 10;
+const SUBMERGED_SECONDS = 3;
+const WARNING_TICKS = 1.5 * HZ;
+const PROTECTION_TICKS = 3 * HZ;
+const SHIELD_TICKS = 3 * HZ;
+const EPSILON = 0.000001;
+
+const vesselSpecs = {
+  shield: { name: "凝血护盾杯", column: 2, row: 1, height: 1, capacity: 4 },
+  blade: { name: "分流血刃杯", column: 1, row: 3, height: 1, capacity: 4, damage: 5 },
+  bell: { name: "震响碎铃杯", column: 3, row: 3, height: 1, capacity: 4, damage: 2 },
+  hammer: { name: "重击骨锤", column: 2, row: 1, height: 2, capacity: 8, damage: 14 },
+};
+
+function isFull(vessel) {
+  return vessel.stock >= vessel.capacity - EPSILON;
+}
+
+function makeBottle(name, vesselIds) {
+  return {
+    name,
+    heart: HEART_CAPACITY,
+    shield: 0,
+    shieldUntil: 0,
+    pool: 0,
+    vessels: vesselIds.map(id => ({
+      id,
+      ...vesselSpecs[id],
+      stock: 0,
+      submerged: false,
+      fromPool: false,
+      warningUntil: 0,
+      protectedUntil: 0,
+    })),
+  };
+}
+
+function refreshImmersion(bottle) {
+  for (const vessel of bottle.vessels) {
+    const top = (5 - vessel.row) * ROW_VOLUME;
+    const bottom = (5 - vessel.row - vessel.height) * ROW_VOLUME;
+    const threshold = vessel.submerged ? bottom : top;
+    vessel.submerged = bottle.pool > 0 && bottle.pool >= threshold - EPSILON;
+  }
+}
+
+function addPool(bottle, amount) {
+  bottle.pool = Math.min(POOL_CAPACITY, bottle.pool + amount);
+}
+
+function nextVessel(bottle, column, firstRow) {
+  return bottle.vessels.find(vessel =>
+    vessel.column === column && vessel.row >= firstRow && !vessel.submerged
+  );
+}
+
+function routeWater(bottle, column, firstRow, amount) {
+  if (amount <= EPSILON) return;
+  const vessel = nextVessel(bottle, column, firstRow);
+  if (!vessel) {
+    addPool(bottle, amount);
+    return;
+  }
+  const captured = Math.min(amount, vessel.capacity - vessel.stock);
+  vessel.stock += captured;
+  if (isFull(vessel)) vessel.stock = vessel.capacity;
+  const spill = (amount - captured) / 2;
+  routeWater(bottle, column - 1, vessel.row + vessel.height, spill);
+  routeWater(bottle, column + 1, vessel.row + vessel.height, spill);
+}
+
+function pumpFromPool(bottle) {
+  const thirsty = bottle.vessels.filter(vessel => vessel.submerged && !isFull(vessel));
+  const requests = thirsty.map(vessel =>
+    Math.min(vessel.capacity - vessel.stock, vessel.capacity / (SUBMERGED_SECONDS * HZ))
+  );
+  const totalRequested = requests.reduce((sum, request) => sum + request, 0);
+  if (!totalRequested) return;
+  const scale = Math.min(1, bottle.pool / totalRequested);
+  thirsty.forEach((vessel, index) => {
+    vessel.stock += requests[index] * scale;
+    if (isFull(vessel)) {
+      vessel.stock = vessel.capacity;
+      vessel.fromPool = true;
+    }
+  });
+  bottle.pool = Math.max(0, bottle.pool - totalRequested * scale);
+}
+
+function advanceBottle(bottle) {
+  const flow = Math.min(bottle.heart, HEART_RATE / HZ);
+  bottle.heart -= flow;
+  routeWater(bottle, 2, 0, flow);
+  refreshImmersion(bottle);
+  pumpFromPool(bottle);
+  refreshImmersion(bottle);
+}
+
+class Battle {
+  constructor(playing = false) {
+    this.playing = playing;
+    this.tick = 0;
+    this.player = makeBottle("player", ["shield", "blade", "bell"]);
+    this.enemy = makeBottle("enemy", ["hammer"]);
+    this.outcome = "";
+    this.cause = "";
+    this.events = [];
+    this.stats = { blocked: 0, blade: 0, bell: 0, stopped: 0 };
+  }
+
+  get hammer() { return this.enemy.vessels[0]; }
+  get seconds() { return this.tick / HZ; }
+
+  report(type, data = {}) {
+    this.events.push({ tick: this.tick, type, ...data });
+  }
+
+  finishIfNeeded(cause) {
+    if (this.player.heart <= EPSILON) {
+      this.player.heart = 0;
+      if (this.enemy.heart <= EPSILON) {
+        this.enemy.heart = 0;
+        this.cause = "双方心血同时流干";
+      } else {
+        this.cause = cause || "己方心血流干";
+      }
+      this.outcome = "loss";
+    } else if (this.enemy.heart <= EPSILON) {
+      this.enemy.heart = 0;
+      this.cause = cause || "敌方心血流干";
+      this.outcome = "win";
+    }
+    if (this.outcome) {
+      this.playing = false;
+      this.report("outcome", { side: this.outcome });
+    }
+  }
+
+  strike(bottle, power) {
+    const absorbed = Math.min(bottle.shield, power);
+    bottle.shield -= absorbed;
+    const damage = power - absorbed;
+    bottle.heart = Math.max(0, bottle.heart - damage);
+    return { absorbed, damage };
+  }
+
+  empty(bottle, vessel) {
+    const wasPumped = vessel.submerged || vessel.fromPool;
+    if (!wasPumped) addPool(bottle, vessel.stock);
+    vessel.stock = 0;
+    vessel.fromPool = false;
+    vessel.warningUntil = 0;
+    this.report("drain", { side: bottle.name, vessel: vessel.id, wasPumped });
+  }
+
+  startWarning() {
+    if (isFull(this.hammer) && !this.hammer.warningUntil) {
+      this.hammer.warningUntil = this.tick + WARNING_TICKS;
+      this.report("warning");
+    }
+  }
+
+  step() {
+    if (!this.playing) return;
+    this.tick++;
+    if (this.tick >= this.player.shieldUntil && this.player.shield > 0) {
+      this.player.shield = 0;
+      this.report("shieldExpired");
+    }
+    const valve = this.player.vessels[0];
+    const wasSplitting = isFull(valve) && !valve.submerged;
+    advanceBottle(this.player);
+    advanceBottle(this.enemy);
+    if (!wasSplitting && isFull(valve) && !valve.submerged) this.report("split");
+    this.finishIfNeeded();
+    if (!this.playing) return;
+
+    if (this.hammer.warningUntil && this.hammer.warningUntil <= this.tick) {
+      this.empty(this.enemy, this.hammer);
+      const hit = this.strike(this.player, this.hammer.damage);
+      this.stats.blocked += hit.absorbed;
+      this.report("hammer", hit);
+      refreshImmersion(this.enemy);
+      this.finishIfNeeded("重击骨锤击穿心脏");
+    } else {
+      this.startWarning();
+    }
+  }
+
+  advance(targetTick) {
+    while (this.playing && this.tick < targetTick) this.step();
+  }
+
+  activate(id) {
+    if (!this.playing) return;
+    const vessel = this.player.vessels.find(candidate => candidate.id === id);
+    if (!vessel) return;
+    if (!isFull(vessel)) {
+      this.report("knock", { vessel: id });
+      return;
+    }
+
+    this.empty(this.player, vessel);
+    if (id === "shield") {
+      const added = Math.min(7, 30 - this.player.shield);
+      this.player.shield += added;
+      this.player.shieldUntil = this.tick + SHIELD_TICKS;
+      this.report("shield", { added });
+    } else {
+      this.strike(this.enemy, vessel.damage);
+      this.stats[id] += vessel.damage;
+      this.report("blade", { vessel: id, damage: vessel.damage });
+    }
+
+    if (id === "bell") {
+      const target = this.hammer;
+      if (target.stock > EPSILON && this.tick >= target.protectedUntil) {
+        const interrupted = Boolean(target.warningUntil);
+        const spill = Math.min(3, target.stock);
+        target.stock -= spill;
+        target.warningUntil = 0;
+        target.protectedUntil = this.tick + PROTECTION_TICKS;
+        if (interrupted) this.stats.stopped++;
+        addPool(this.enemy, spill);
+        this.report("spill", { interrupted, spill });
+      } else {
+        this.report("quakeBlocked", { protected: this.tick < target.protectedUntil });
+      }
+    }
+    refreshImmersion(this.player);
+    refreshImmersion(this.enemy);
+    this.finishIfNeeded(vessel.name + "使敌心血归零");
+  }
+}
+

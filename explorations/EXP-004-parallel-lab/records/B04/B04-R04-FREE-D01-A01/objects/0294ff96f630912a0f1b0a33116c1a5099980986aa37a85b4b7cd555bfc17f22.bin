@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>双心仪 · 截流与反制</title>
+  <link rel="stylesheet" href="table.css">
+  <script src="duel.js" defer></script>
+  <script src="instrument.js" defer></script>
+  <script src="play.js" defer></script>
+</head>
+<body>
+  <main id="table" data-phase="ready">
+    <div class="background" aria-hidden="true"></div>
+    <canvas id="chambers" width="720" height="405" aria-label="两座立体玻璃瓶和心脏，左为己方，右为敌方"></canvas>
+    <div class="frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <header class="mast">
+      <div class="brand">
+        <span class="seal" aria-hidden="true"><i></i><b></b></span>
+        <div><h1>双心仪</h1><p>截流与反制</p></div>
+      </div>
+      <div class="chronograph">
+        <span class="micro">实时时钟</span>
+        <output id="clock">00:00<span>.0</span></output>
+      </div>
+      <div class="controls">
+        <div>
+          <div class="mode"><i></i><span id="phase-label">待开闸</span></div>
+          <div class="controls-help">按住右键查看器物</div>
+        </div>
+        <button type="button" id="sound" class="sound" aria-label="声音已开启，点击静音" aria-pressed="true">
+          <span class="speaker" aria-hidden="true"><i></i><b></b></span>
+        </button>
+      </div>
+    </header>
+
+    <section id="near-heart" class="heart-meter near" aria-label="己方心血">
+      <div class="side-label"><i></i>己方</div>
+      <div class="health-read"><output id="near-hp">60.0</output><small>/ 60 L</small></div>
+      <div class="health-rail"><i id="near-bar"></i></div>
+      <div class="rate"><i></i><b id="near-rate">2.0</b><span>L/s</span></div>
+      <div id="shield-register" class="shield-register" hidden><span>护盾</span><b id="shield-points"></b><small id="shield-seconds"></small></div>
+    </section>
+    <section class="heart-meter far" aria-label="敌方心血">
+      <div class="side-label"><i></i>敌方</div>
+      <div class="health-read"><output id="far-hp">60.0</output><small>/ 60 L</small></div>
+      <div class="health-rail"><i id="far-bar"></i></div>
+      <div class="rate"><i></i><b id="far-rate">2.0</b><span>L/s</span></div>
+    </section>
+
+    <div id="target-thread" class="target-thread" aria-hidden="true" hidden></div>
+    <div id="intent" class="intent" data-status="quiet" hidden>
+      <div class="intent-label"><i></i><span id="intent-label">骨锤蓄势</span></div>
+      <div class="intent-figures"><strong id="intent-main">0.0</strong><span id="intent-unit">/ 8 L</span><b id="intent-damage">14 创击</b></div>
+      <div class="intent-track"><i id="intent-bar"></i></div>
+      <div class="intent-note" id="intent-note" hidden>防连震</div>
+    </div>
+
+    <div id="rig-rulers" class="rulers" aria-hidden="true"></div>
+    <div id="rig-cups"></div>
+    <div id="near-pool" class="pool-gauge near"><span class="droplet" aria-hidden="true"></span><span>己方底池</span><output>0.0</output><small>L</small></div>
+    <div id="far-pool" class="pool-gauge far"><span class="droplet" aria-hidden="true"></span><span>敌方底池</span><output>0.0</output><small>L</small></div>
+
+    <div id="reaction" class="reaction" data-tone="quiet" hidden>
+      <strong id="reaction-title"></strong><span id="reaction-detail"></span>
+    </div>
+    <aside id="inspection" class="inspection" hidden>
+      <div id="inspection-title"></div><p id="inspection-detail"></p>
+    </aside>
+
+    <section id="gate" class="gate" aria-labelledby="gate-title">
+      <div class="gate-mark" aria-hidden="true"><i></i></div>
+      <div id="gate-kicker" class="micro gate-kicker">开闸之前</div>
+      <h2 id="gate-title">等盾杯先满</h2>
+      <p id="gate-detail">留满会喂给两侧器皿。<br>满杯亮起时，左键触发。</p>
+      <div id="review" class="review" hidden></div>
+      <div id="gate-hint" class="gate-hint" hidden></div>
+      <button type="button" id="begin">开始放血<span aria-hidden="true">›</span></button>
+    </section>
+
+    <footer class="tactics" aria-label="三种打法">
+      <article class="tactic" id="tactic-flow">
+        <div class="tactic-icon split" aria-hidden="true"><i></i><b></b><em></em></div>
+        <div><h2>留满分流</h2><p>盾杯留满，两翼各得 1 L/s</p></div>
+      </article>
+      <article class="tactic" id="tactic-shield">
+        <div class="tactic-icon shield" aria-hidden="true"><i></i><b></b></div>
+        <div><h2>开盾截流</h2><p>盾杯给 7 点盾，两翼暂时停流</p></div>
+      </article>
+      <article class="tactic" id="tactic-chime">
+        <div class="tactic-icon disrupt" aria-hidden="true"><i></i><b></b><em></em></div>
+        <div><h2>抢先震洒</h2><p>震杯洒出敌锤 3 L，打断读秒</p></div>
+      </article>
+    </footer>
+    <div id="notice" role="alert" hidden></div>
+  </main>
+</body>
+</html>

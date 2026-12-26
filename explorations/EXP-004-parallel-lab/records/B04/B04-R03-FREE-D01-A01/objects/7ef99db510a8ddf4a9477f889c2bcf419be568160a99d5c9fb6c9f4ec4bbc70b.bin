@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>余脉 · 双瓶对决</title>
+  <link rel="stylesheet" href="./arena.css">
+  <script defer src="./sim.js"></script>
+  <script defer src="./apparatus.js"></script>
+  <script defer src="./vessels.js"></script>
+  <script defer src="./motion.js"></script>
+  <script defer src="./arena.js"></script>
+</head>
+<body>
+  <main class="stage" id="stage" aria-label="余脉双瓶对决">
+    <canvas id="world" width="640" height="360" aria-hidden="true"></canvas>
+
+    <header class="top">
+      <div class="title"><span class="logomark" aria-hidden="true"></span><h1>余脉</h1><span class="subtitle">双瓶对决</span></div>
+      <div class="clock" aria-label="对局时长"><time id="clock">00:00.0</time></div>
+      <p class="source-rule">心血既是生命，也是水源</p>
+    </header>
+
+    <section class="heart-readout own" aria-label="己方心血">
+      <span class="side-label">己方<span class="side-bar"></span></span>
+      <div class="heart-count"><span id="own-hp">60.0</span><small>L</small></div>
+      <div class="heart-meter" aria-hidden="true"><i id="own-meter"></i></div>
+      <span class="rate" id="own-rate">额定 2.0 L/s</span>
+    </section>
+    <section class="heart-readout foe" aria-label="敌方心血">
+      <span class="side-label"><span class="side-bar"></span>敌方</span>
+      <div class="heart-count"><span id="foe-hp">60.0</span><small>L</small></div>
+      <div class="heart-meter" aria-hidden="true"><i id="foe-meter"></i></div>
+      <span class="rate" id="foe-rate">额定 2.0 L/s</span>
+    </section>
+    <div class="guard readout" id="guard" hidden><span>护盾</span><b id="guard-points"></b><span id="guard-time"></span></div>
+
+    <div class="fork readout" id="fork"><b id="fork-state">闭闸</b><span id="fork-rate">2.0 L/s</span></div>
+    <div class="fork protection readout" id="protection" hidden><b>骨锤防震</b><span id="protection-time"></span></div>
+    <div class="volume shield-volume" id="shield-volume"></div>
+    <div class="volume blade-volume" id="blade-volume"></div>
+    <div class="volume quake-volume" id="quake-volume"></div>
+    <div class="volume hammer-volume" id="hammer-volume"></div>
+
+    <div class="pool own-pool readout">底池 <b id="own-pool">0.0</b> L</div>
+    <div class="pool foe-pool readout">底池 <b id="foe-pool">0.0</b> L</div>
+
+    <section class="intent" id="intent" aria-label="敌方重击状态">
+      <i class="intent-icon" aria-hidden="true"></i>
+      <span class="intent-heading" id="intent-heading">重击</span>
+      <span class="intent-value" id="intent-value">待注水</span>
+      <div class="intent-track" aria-hidden="true"><i id="intent-meter"></i></div>
+      <span class="intent-caption" id="intent-caption">瞄准己方心脏</span>
+    </section>
+    <section class="detail" id="detail" hidden aria-label="器皿详情">
+      <strong id="detail-name"></strong>
+      <span id="detail-line"></span>
+      <small id="detail-extra"></small>
+    </section>
+
+    <div class="targets" aria-label="可释放的器皿">
+      <button type="button" class="target" data-vessel="shield" aria-label="凝血护盾杯"></button>
+      <button type="button" class="target" data-vessel="blade" aria-label="分流血刃杯"></button>
+      <button type="button" class="target" data-vessel="quake" aria-label="震响碎铃杯"></button>
+      <div class="target enemy-target" data-vessel="hammer" aria-label="重击骨锤"></div>
+    </div>
+
+    <footer class="key" aria-label="器皿作用与操作">
+      <div class="key-items">
+        <div class="key-item"><span class="glyph shield-glyph" aria-hidden="true"></span><span><b>盾杯</b><small>护盾 +7 · 截断分流</small></span></div>
+        <div class="key-item"><span class="glyph blade-glyph" aria-hidden="true"></span><span><b>血刃</b><small>敌方心血 −5</small></span></div>
+        <div class="key-item"><span class="glyph quake-glyph" aria-hidden="true"></span><span><b>震杯</b><small>震洒 3 L · 打断预警</small></span></div>
+      </div>
+      <div class="help"><span><b>左键</b>点满杯</span><span><b>右键</b>按住查器皿</span></div>
+    </footer>
+    <div class="veil" id="veil">
+      <section class="dialogue" aria-labelledby="dialogue-title">
+        <span class="dialogue-emblem" aria-hidden="true"><i></i></span>
+        <h2 id="dialogue-title">开闸之前</h2>
+        <p id="dialogue-text">让满杯留在原位，血水会继续流向两侧。<br>敌方重击亮起时，开盾挡伤，或用震杯打断。</p>
+        <div class="tallies" id="tallies" hidden></div>
+        <button type="button" id="start"><span id="start-label">开闸</span><i aria-hidden="true"></i></button>
+      </section>
+    </div>
+    <p class="sr" id="announce" role="status" aria-live="polite"></p>
+  </main>
+</body>
+</html>

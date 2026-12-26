@@ -1,0 +1,149 @@
+{
+  "receipt": {
+    "id": "B05-R04-S08-D01-A02",
+    "commonId": "e25f378a49b9bbe3e24362d3b073995b0eae2f4a84920727d4cd02556d14e0b3",
+    "inputId": "2878dd7bf43bfe551ea588ad28ae9b3ebccf6dcc1a957e4ea3ee9851dc757ff2",
+    "mode": "interactive",
+    "status": "submitted",
+    "owner": "B05-R04-S08-D01-A02",
+    "actualInputs": "BRIEF.txt、input/events.json、GDD、S08、规则 01–07（重点 03–07）、HRT-0001、BTL-0001、VSL-0001/0002/0004/0005。",
+    "commands": "双击 src/index.html，以本机 Edge 离线运行。左键开战、释放满杯或再战，按住右键查看。Node.js 24 用于逻辑检查与调用 Edge 实机截帧。",
+    "environment": "Windows，Edge 159，原生 JavaScript、Canvas、Web Audio 与系统中文字体。自写透视三角形光栅器、深度缓冲和玻璃法线着色，场景及声音均由代码生成。预览为 1536×864 实机画面。",
+    "minutes": 50,
+    "observations": [
+      {
+        "id": "E01",
+        "result": ""
+      },
+      {
+        "id": "E02",
+        "result": ""
+      },
+      {
+        "id": "E03",
+        "result": ""
+      },
+      {
+        "id": "E04",
+        "result": ""
+      }
+    ],
+    "limitations": "仅含指定单战。半满后浸没按整杯容量除以 3 秒的速率补足。临时预览与浏览器缓存独立存于 tmp/、cache/，不计入交付文件。",
+    "entry": "src/index.html",
+    "files": [
+      "src/alcove.js",
+      "src/anatomy.js",
+      "src/battle.js",
+      "src/chapel.js",
+      "src/flourish.js",
+      "src/forge.js",
+      "src/glass.js",
+      "src/hydraulics.js",
+      "src/index.html",
+      "src/inscriptions.js",
+      "src/interface.js",
+      "src/main.js",
+      "src/music.js",
+      "src/pixels.js",
+      "src/reflections.js",
+      "src/sigils.js",
+      "src/vessels.js",
+      "evidence/preview.png"
+    ],
+    "preview": "evidence/preview.png",
+    "failure": ""
+  },
+  "files": [
+    {
+      "name": "src/alcove.js",
+      "digest": "81d7fbff97f0230c8dd2f4e50d6cf80d79cac3d73f84680da931d6f46c7c3b84",
+      "size": 6746
+    },
+    {
+      "name": "src/anatomy.js",
+      "digest": "ec0d673167bb285819c45ff2da2b56daedb6e099bb71c9a15bc79b655da566df",
+      "size": 6298
+    },
+    {
+      "name": "src/battle.js",
+      "digest": "6051ed980d534789bf7c0921663da5f9f99304f922cc8bc84ff5a427fb19bb97",
+      "size": 5795
+    },
+    {
+      "name": "src/chapel.js",
+      "digest": "b00b4c1f1e77f77de26ae2c8ccd1594bd60a1db573a16ce71398b2b30ce11c05",
+      "size": 7174
+    },
+    {
+      "name": "src/flourish.js",
+      "digest": "7ecb51caaa5fab7e3048d25a07ba72572c67cfa664dfa779a6f4521586d89043",
+      "size": 7139
+    },
+    {
+      "name": "src/forge.js",
+      "digest": "e58d5f20a98cb909d631257b7b7a8ac2f851c41f20e332856adeac1c319c43a5",
+      "size": 8455
+    },
+    {
+      "name": "src/glass.js",
+      "digest": "874c3dad95e7e4e3c50da7d42136d3f17787ed1e49d569140ac2a9d539ec6f22",
+      "size": 11495
+    },
+    {
+      "name": "src/hydraulics.js",
+      "digest": "a9281d7394415edf7162c99609359bf699647785cc6db403ac8d46a4a04411af",
+      "size": 7023
+    },
+    {
+      "name": "src/index.html",
+      "digest": "ed56ba89d4d2aa0e3b9d40ea6ad74114eaa2ba588d683e1dbd90c3ef351b7cc4",
+      "size": 1598
+    },
+    {
+      "name": "src/inscriptions.js",
+      "digest": "781fae08d4a189a0915aace3e3f5f975925a8206e1955af96bdb533436db69b7",
+      "size": 7912
+    },
+    {
+      "name": "src/interface.js",
+      "digest": "69e351539d39b1f6848767f556a05ad7af14ae20c8a100fdb0c2151961596a66",
+      "size": 8652
+    },
+    {
+      "name": "src/main.js",
+      "digest": "b2c9486f2e5ece3f0dc16ace60b932fff2fbc5a12f62543d1a8c86bc811cc9e0",
+      "size": 3881
+    },
+    {
+      "name": "src/music.js",
+      "digest": "bae3e4383fb062c89373f618e17a914569ca7d25d81bfef83d07406c02875bd7",
+      "size": 3759
+    },
+    {
+      "name": "src/pixels.js",
+      "digest": "1f3080ca2b20b75875d92313ad8abebe1ab79dcd8138e03b75f997cdff9f4bb3",
+      "size": 6082
+    },
+    {
+      "name": "src/reflections.js",
+      "digest": "16d8517a60486953e1cf04cae891780a04097bff3b58184daddb3be0c5b5bbfb",
+      "size": 4035
+    },
+    {
+      "name": "src/sigils.js",
+      "digest": "ec2c4fb71070c6f5a927417c2c6338034ef82d676eae6db8ad1e1a8f64dfc33a",
+      "size": 5200
+    },
+    {
+      "name": "src/vessels.js",
+      "digest": "c1c3bf31ae85b28d4923686ab26ed0654a9443d4b73f3d0fc0eece56bbea3364",
+      "size": 8252
+    },
+    {
+      "name": "evidence/preview.png",
+      "digest": "bd9adc2a72c488a8a870c67c16da23218713758138afd7e268a87f7d357fe4f9",
+      "size": 296672
+    }
+  ],
+  "collectedAt": "2026-12-12T17:23:28.431Z"
+}

@@ -1,0 +1,321 @@
+'use strict';
+const family={
+  han:'"Microsoft YaHei UI","Microsoft YaHei","SimHei",sans-serif',
+  song:'"SimSun","Songti SC","Microsoft YaHei",serif',
+  roman:'"Georgia","Times New Roman",serif',
+  figure:'"Cambria","Georgia","Times New Roman",serif',
+  mono:'"Consolas",monospace'
+};
+const format=n=>(round(n*10)*.1).toFixed(1);
+const leftTime=ticks=>(max(0,ceil(ticks/12))/10).toFixed(1);
+const volume=q=>q/Battle.L;
+const fillLabel=c=>c.q>=c.cap?format(volume(c.cap)):(floor(10*c.q/Battle.L)/10).toFixed(1);
+const CAP=['凝血盾杯','血刃杯','碎铃杯','重击骨锤'];
+const HERO_BUTTON={x:333,y:298,w:134,h:35};
+const RESULT_BUTTON={x:333,y:326,w:134,h:35};
+const hasPoint=(box,p)=>p.x>=box.x&&p.x<=box.x+box.w&&p.y>=box.y&&p.y<=box.y+box.h;
+function typesetter(canvas) {
+  const ctx=canvas.getContext('2d');
+  let scale=2;
+  function reset() {
+    const w=round(clamp(canvas.clientWidth*window.devicePixelRatio||1600,800,3200));
+    if(w!==canvas.width){
+      canvas.width=w;canvas.height=round(w*9/16);
+    }
+    scale=canvas.width/800;ctx.setTransform(scale,0,0,scale,0,0);
+    ctx.clearRect(0,0,800,450);
+    ctx.lineJoin='round';ctx.textBaseline='middle';
+  }
+  function put(text,x,y,size,color=C.ivory,face='han',weight=500,align='center',edge=2){
+    ctx.font=weight+' '+size+'px '+family[face];
+    ctx.textAlign=align;
+    const xx=round(x*scale)/scale,yy=round(y*scale)/scale;
+    if(edge){
+      ctx.strokeStyle='#09070ef2';ctx.lineWidth=edge;
+      ctx.strokeText(text,xx,yy);
+    }
+    ctx.fillStyle=color;ctx.fillText(text,xx,yy);
+  }
+  function row(parts,x,y,bias=0) {
+    const lengths=parts.map(([text,size,c,f='han',w=500])=>{
+      ctx.font=w+' '+size+'px '+family[f];return ctx.measureText(text).width;
+    });
+    let left=x-lengths.reduce((a,b)=>a+b,0)/2;
+    parts.forEach(([text,size,c,f,w,d=0],i)=>{
+      put(text,left,y+d+bias,size,c,f,w,'left');left+=lengths[i];
+    });
+  }
+  return {ctx,put,row,reset};
+}
+function droplet(p,x,y,size=1,hot=true){
+  const {line,dot}=p;
+  for(let j=-5;j<=4;j++){
+    const w=j<=0?(j+5)*.67:j<3?3:6-j;
+    line(x-w*size,y+j*size,x+w*size,y+j*size,hot?j<3?C.crimson:C.wine:C.wire);
+  }
+  line(x-2,y,x-1,y-2,hot?C.hot:C.pale);dot(x-2,y+1,C.ivory);
+}
+function flank(p,x,y,w,col=C.wire){
+  for(const d of [-1,1]){
+    p.line(x+w*d,y,x+(w+17)*d,y,col);
+    p.diamond(x+(w+18)*d,y,2,2,col,C.black);
+    p.dot(x+(w+23)*d,y,col);
+  }
+}
+function lifeBar(p,text,v,j){
+  const {g,t,age,phase}=v;
+  const {put,row}=text;
+  const {line,box,dot,diamond,spark}=p;
+  const x=j?705:95,b=j?g.foe:g.me;
+  const life=b.life/Battle.L,enemy=j===1;
+  const c=life<14?C.red:C.ivory;
+  const hit=enemy?min(age('hit',1),age('hit',2)):age('hit',3);
+  const barY=69,left=x-52,fill=round(104*life/60);
+  flank(p,x,28,22,C.umber);
+  put(enemy?'敌  方':'我  方',x,28,12,C.silver,'song',700);
+  row([[format(life),24,c,'figure',700],[ ' / 60 L',10.3,C.pale,'figure',500,3]],x,50);
+  box(left,barY-3,105,7,C.black);
+  line(left,barY-3,left+104,barY-3,C.wire);line(left,barY+3,left+104,barY+3,C.umber);
+  box(left,barY-2,105,5,'#331123');
+  if(fill){
+    const begin=enemy?left+104-fill:left;
+    box(begin,barY-2,fill,5,'#a40e25');box(begin,barY-2,fill,1,C.red);
+    box(begin,barY+2,fill,1,C.wine);
+    line(enemy?begin:begin+fill,barY-2,enemy?begin:begin+fill,barY+2,C.hot);
+  }
+  for(let i=1;i<6;i++)line(left+104*i/6,barY-2,left+104*i/6,barY+2,'#2e111a');
+  for(const d of [-1,1]){
+    diamond(x+d*53,barY,4,4,C.lead,C.black);
+    diamond(x+d*53,barY,2,2,C.gold,C.wine);
+  }
+  if(hit<.24)box(left,barY-2,104,5,'#ffe5ad88');
+  const side=enemy?-1:1;
+  const flowX=X[j]+side*29;
+  if(phase!=='end'){
+    const rate=Battle.rate(b);
+    put(rate+' L/s',flowX,139,10,rate>2?C.red:C.pale,'figure',700);
+    if(rate>2)put('漫顶',flowX+side*37,139,10,C.red,'song',700);
+    p.path([[flowX-14*side,139],[flowX-17*side,142],[flowX-20*side,139]],C.wine);
+  }
+  const sx=X[j]+(j?-1:1)*92;
+  if(!j&&g.shield){
+    put('护盾  '+g.shield,sx,43,12,C.ivory,'song',700);
+    put(leftTime(g.expires-g.ticks)+' s',sx,60,11,C.gilt,'figure',700);
+    p.circle(X[0],51,46,C.ivory,-PI*.5,-PI*.5+TAU*(g.expires-g.ticks)/360);
+    p.circle(X[0],51,45,C.gold,-PI*.5,-PI*.5+TAU*(g.expires-g.ticks)/360,2);
+  }
+  if(j&&g.locked>g.ticks){
+    put('防连震',sx,43,11,C.lilac,'song',700);
+    put(leftTime(g.locked-g.ticks)+' s',sx,60,11,C.lilac,'figure',700);
+  }
+  for(let i=0;i<5;i++){
+    const x1=X[j]-side*158,y=TOP+STEP*i;
+    put(String(50-i*10),x1,y,8.5,b.pool/Battle.L>=50-i*10?C.red:C.lead,'figure',500);
+    line(x1+side*7,y,x1+side*10,y,C.wire);
+  }
+  const pool=volume(b.pool);
+  const poolX=X[j];
+  flank(p,poolX,404,46,C.wire);droplet(p,poolX-36,404,1,pool>0);
+  row([['底池   ',10.5,C.pale,'song',700],[format(pool),13,pool>0?C.hot:C.silver,'figure',700],[' L',10,C.pale,'figure',700]],poolX+7,404);
+}
+function cupLabels(p,text,v){
+  const {g,t,age,phase}=v,{put,row}=text;
+  const names=['盾杯','血刃','碎铃','重击骨锤'],effects=['+7','−5','−2',''];
+  const x=[207,158,256,593],y=[237,334,334,299];
+  for(let i=0;i<4;i++){
+    const c=g.cups[i],hot=full(c),a=x[i],b=y[i],enemy=i===3;
+    const dim=hot?vivid[i]:C.silver;
+    const color=enemy?C.hot:i===1?C.red:i===2?C.lilac:C.gilt;
+    if(!enemy)row([[names[i]+' ',11.4,dim,'song',700],[effects[i],11.6,color,'figure',700]],a,b);
+    else put(names[i],a,b,13,hot?C.hot:C.silver,'song',700);
+    const counter=fillLabel(c)+' / '+volume(c.cap)+' L';
+    if(c.wet&&!hot)put('抽水  '+fillLabel(c)+' L',a,b+14,9.4,C.gilt,'han',500);
+    else if(c.wet&&hot&&!enemy&&phase==='fight')put('浸没 · 点击',a,b+14,9.2,C.gilt,'han',500);
+    else if(hot&&!enemy&&phase==='fight')put(i===0?'已满 · 分流':'已满 · 点击',a,b+14,9.2,vivid[i],'han',500);
+    else put(counter,a,b+14.4,10.7,hot?color:C.pale,'figure',600);
+  }
+  if(phase==='fight'){
+    const flow=split(g);
+    for(const d of [-1,1]){
+      const x=207+d*76;
+      if(!g.cups[d===-1?1:2].wet){
+        put(flow?'1 L/s':g.cups[0].n?'截流':'等待',x,214,flow?9.9:9.6,flow?C.hot:C.lead,flow?'figure':'song',700);
+        if(flow)p.path([[207+d*49,217],[207+d*55,213],[207+d*60,213]],C.wine);
+      }
+    }
+  }
+}
+function intent(ctx,p,text,v){
+  const {g,t,age}=v,{put,row}=text;
+  const broken=age('quake',3)<1.16;
+  const alert=g.warn>0;
+  warningDial(ctx,p,v);
+  if(alert){
+    put('攻 心 预 警',400,153,11,C.red,'song',700);
+    row([[leftTime(g.warn-g.ticks),21,C.ivory,'figure',700],[' s',10.5,C.hot,'figure',700,3]],400,211);
+    put('重击 14',400,231,10.3,C.red,'song',700);
+    const blocked=min(14,g.expires>g.warn?g.shield:0);
+    const canStop=full(g.cups[2])&&g.ticks>=g.locked;
+    const answer=blocked>=14?'可挡全伤':canStop?'可震断':blocked?('可挡 '+blocked):full(g.cups[0])?'可开盾':g.shield?'盾将失效':'即将命中';
+    put(answer,400,281,10.6,canStop?C.lilac:blocked?C.gilt:C.pale,'song',700);
+  }else if(broken){
+    put('震 洒',400,155,11,C.lilac,'song',700);
+    put('−'+format(v.lastSpill)+' L',400,211,14,C.lilac,'figure',700);
+    put(v.didBreak?'已打断':'已震洒',400,230,10.5,C.lilac,'song',700);
+  }else if(age('hit',3)<1.05){
+    const event=v.effects.findLast(e=>e.kind==='hit'&&e.i===3);
+    put(event&&event.b?('抵挡 '+event.b):'重 击',400,155,11,C.gilt,'song',700);
+    put(event&&event.a?'−'+format(event.a):'格挡',400,214,17,event&&event.a?C.red:C.ivory,event&&event.a?'figure':'song',700);
+    put('己方心血',400,233,9.6,C.pale,'song',700);
+  }else{
+    const hammer=g.cups[3],until=(hammer.cap-hammer.q)/(hammer.wet?hammer.cap/(3*Battle.HZ):Battle.rate(g.foe)*Battle.L/Battle.HZ);
+    put('距 预 警',400,154,10.6,C.pale,'song',700);
+    row([[leftTime(until),19,C.silver,'figure',700],[' s',10.5,C.lead,'figure',500,2]],400,211);
+    put('攻心 14',400,231,10,C.pale,'song',700);
+  }
+}
+function pointers(p,x,y,right){
+  const {line,path,box}=p;
+  path([[x-2,y-6],[x+2,y-6],[x+4,y-4],[x+4,y+3],[x+2,y+6],[x-2,y+6],[x-4,y+4],[x-4,y-4],[x-2,y-6]],C.pale);
+  line(x,y-6,x,y,C.pale);line(x-4,y,x+4,y,C.pale);
+  box(right?x+1:x-3,y-4,3,4,C.gilt);
+}
+function guidance(p,text,v){
+  const {g,t,phase}=v,{put,row}=text;
+  if(phase!=='fight')return;
+  let info,ink=C.silver;
+  if(g.cups[0].wet)info=full(g.cups[0])?'盾杯已浸没，开盾不再回吐底池':'盾杯浸没，正从底池抽血';
+  else if(g.cups[1].wet||g.cups[2].wet)info='水过杯口，浸没杯改抽底池';
+  else if(g.warn&&full(g.cups[2])&&!g.locked){
+    info='趁红光点碎铃，震洒 3 L 打断重击';ink=C.lilac;
+  }else if(g.shield&&g.expires>g.warn&&g.warn){
+    info=g.shield>=14?'护盾足以挡下这次重击':'护盾可挡 '+g.shield+' 点重击，余伤由心脏承受';
+  }else if(split(g))info='盾杯留满分流，点开护盾会截流 2 秒';
+  else if(g.cups[0].n)info='盾杯截流中，下层保留已有蓄血';
+  else info='盾杯蓄满后，血液将流向两侧';
+  put(info,400,405,10.5,ink,'han',500);
+  pointers(p,303,431,false);put('左击满杯释放',346,431,10,C.pale,'han',500);
+  p.diamond(398,431,2,2,C.umber,C.gold);
+  pointers(p,425,431,true);put('按住右键查看',470,431,10,C.pale,'han',500);
+}
+function panel(p,x,y,w,h,accent=C.gold){
+  const {line,path,diamond,box,dot}=p;
+  box(x-5,y+5,w+10,h-10,'#07060ceF');
+  box(x+5,y-5,w-10,h+10,'#090710fa');
+  box(x,y,w,h,'#0f0d17');
+  for(const d of [-1,1]){
+    const a=x+w/2+d*w/2,b=y+h/2+d*h/2;
+    line(a,y+6,a,y+h-6,C.umber);
+    line(a-d*3,y+12,a-d*3,y+h-12,C.wire);
+    line(x+6,b,x+w-6,b,accent);
+    line(x+17,b-d*3,x+w-17,b-d*3,C.wire);
+    for(const k of [-1,1]){
+      const e=y+h/2+k*h/2;
+      path([[a,e-k*23],[a-d*3,e-k*10],[a-d*13,e-k*3],[a-d*28,e]],accent);
+      path([[a,e-k*5],[a-d*6,e],[a-d*10,e]],C.wire);
+      diamond(a-d*7,e-k*7,3,3,C.gold,C.wine);
+      dot(a-d*7,e-k*7,C.ivory);
+    }
+    diamond(x+w/2,b,11,4,C.umber,'#281723');
+    diamond(x+w/2,b,4,4,accent,C.wine);
+    dot(x+w/2,b,C.hot);
+  }
+}
+function button(p,text,v,rect,label){
+  const {x,y,w,h}=rect,{line,path,box,diamond}=p,over=v.button;
+  box(x,y+3,w,h-6,over?'#92212c':'#5a1120');
+  box(x+3,y,w-6,h,over?'#91202b':'#651623');
+  for(const d of [-1,1]){
+    const a=x+w/2+d*w/2,b=y+h/2+d*h/2;
+    line(x+4,b,x+w-4,b,over?C.ivory:C.gold);
+    line(x+6,b-d*2,x+w-6,b-d*2,d>0?C.wine:C.crimson);
+    line(a,y+4,a,y+h-4,C.gold);
+    path([[a,y+4],[a-d*4,y],[a-d*12,y]],C.gold);
+    path([[a,y+h-4],[a-d*4,y+h],[a-d*12,y+h]],C.gold);
+    diamond(a-d*14,y+h/2,4,6,C.gold,C.wine);
+    diamond(a-d*14,y+h/2,1,2,C.gilt);
+  }
+  text.put(label,x+w/2,y+h/2,14,C.ivory,'song',700);
+}
+function overlay(p,text,v){
+  const {g,phase}=v,{put,row}=text;
+  const start=phase==='start',win=g.win;
+  panel(p,296,91,208,start?264:286);
+  if(start){
+    put('双 心 祭',400,125,23,C.ivory,'song',700);
+    put('B L O O D L E T T I N G',400,149,8.4,C.gold,'roman',500);
+    flank(p,400,149,51,C.umber);
+    put('心血流尽即败，抢先击穿敌心。',400,174,10.5,C.silver,'han',500);
+    for(const [y,head,body,c] of [[203,'盾杯','留满分流，点击开盾 3 秒',C.gilt],[228,'血刃','扣敌心血 5 点',C.red],
+      [253,'碎铃','扣 2 点，震洒 3 L 打断预警',C.lilac]]){
+      put(head,327,y,11.4,c,'song',700);
+      put(body,350,y,9.5,C.silver,'han',500,'left');
+    }
+    put('红光亮起 1.5 秒后，骨锤攻心 14 点',400,280,9.4,C.hot,'han',500);
+    button(p,text,v,HERO_BUTTON,'开 闸 放 血');
+    put('左击满杯释放，按住右键查看杯具',400,431,10,C.pale,'han',500);
+  }else{
+    put(win?'胜  利':'败  北',400,127,25,win?C.ivory:C.red,'song',700);
+    put(g.cause,400,156,12.4,C.silver,'song',700);
+    put('对决 '+format(g.ticks/120)+' 秒',400,176,9.5,C.pale);
+    flank(p,400,176,38,C.wire);
+    const result=[['盾杯',g.blocked+' 点抵挡'],['血刃',format(g.damage[1])+' 点创击'],['碎铃',format(g.damage[2])+' 伤 · '+g.broken+' 次打断'],['骨锤',format(g.damage[3])+' 点实伤']];
+    result.forEach(([a,b],i)=>{
+      const y=202+i*24,hot=v.hover===i;
+      if(hot)p.box(308,y-11,184,21,'#35202b');
+      p.diamond(317,y,2,3,hot?C.ivory:vivid[i],low[i]);
+      put(a,338,y,11,vivid[i],'song',700);
+      put('× '+g.cups[i].n,366,y,10,C.pale,'figure',700);
+      put(b,477,y,9.6,hot?C.gilt:C.silver,'han',500,'right');
+    });
+    put(win?'再试一次，能否留下更多心血？':g.broken?'留意分流，赶在重击前开盾。':'红光将尽时，碎铃可打断重击。',400,303,9.5,C.pale);
+    button(p,text,v,RESULT_BUTTON,'再 战 一 局');
+    put('指向战绩条目，回看对应杯具',400,431,10,C.pale,'han',500);
+  }
+}
+function lore(p,text,v){
+  const i=v.detail;
+  if(i<0)return;
+  const {g}=v,{put}=text,c=g.cups[i];
+  const x=400,y=6;
+  const action=['获得 7 点护盾，持续 3 秒。可叠至 30，刷新时限。','扣除敌方心血 5 点。','扣敌心血 2 点，震洒至多 3 L，打断预警。','蓄满后预警 1.5 秒，随后攻心 14 点。'][i];
+  const option=['留满分流，点击后先为本杯蓄血。','留满时将来血分向两侧，落入底池。','敌锤受震后，3 秒内不会再次震洒。','预警中继续分流。受震后需重新蓄满。'][i];
+  text.ctx.clearRect(268,0,264,108);
+  // Right-button details occupy the top centre and leave all four cups
+  // as well as the main threat dial visible.
+
+  if(i===3||v.phase==='start'){
+    panel(p,274,5,252,81,C.gold);
+    put(CAP[i]+'  ·  '+volume(c.cap)+' L',400,21,11,C.ivory,'song',700);
+    put(action,400,41,9.6,C.silver);
+    put(option,400,61,9.6,C.pale);
+    return;
+  }
+  panel(p,x-123,y,246,95,vivid[i]);
+  put(CAP[i]+'  ·  4 L',x,y+18,12,vivid[i],'song',700);
+  put(action,x,y+38,9.4,C.silver);
+  put(option,x,y+56,9.5,C.silver);
+  put(c.wet||c.filledFromPool?'浸没时抽取底池，触发时直接消耗。':'触发后，整杯 4 L 倾入己方底池。',x,y+76,9.5,C.gilt);
+}
+function makePlate(){
+  engrave();
+  const light=document.getElementById('light').getContext('2d');
+  const front=document.getElementById('sparks').getContext('2d');
+  const pen=brush(front),base=brush(light),text=typesetter(document.getElementById('type'));
+  return v=>{
+    const {g,t,phase}=v;
+    paintAmbient(light,base,v);
+    front.clearRect(0,0,800,450);text.reset();
+    watch(front,pen,t,g.ticks/3600);
+    text.put((g.ticks/120).toFixed(1)+' s',400,68,13,C.ivory,'figure',700);
+    for(const j of [0,1])lifeBar(pen,text,v,j);
+    cupLabels(pen,text,v);
+    if(phase==='fight'){
+      intent(front,pen,text,v);
+      guidance(pen,text,v);
+    }
+    if(typeof paintEvents==='function')paintEvents(front,pen,text,v);
+    if(phase!=='fight')overlay(pen,text,v);
+    if(phase!=='end')lore(pen,text,v);
+  };
+}

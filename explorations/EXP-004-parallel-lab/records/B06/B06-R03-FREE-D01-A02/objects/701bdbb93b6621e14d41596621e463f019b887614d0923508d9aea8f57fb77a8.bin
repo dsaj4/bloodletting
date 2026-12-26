@@ -1,0 +1,302 @@
+'use strict';
+// 事件驱动的装置反馈。所有效果从已经结算的时刻播放。
+function ageOf(a,ev) {return (a.tick-ev.tick)/HZ}
+function lastOf(a,type) {return a.events.findLast(e=>e.type===type)}
+function near(a,type,span=.5) {
+  const ev=lastOf(a,type);
+  return ev ? clamp(1-ageOf(a,ev)/span) : 0;
+}
+function gate(a,t) {
+  const s=a.cups[0], [x,y]=POS[0];
+  if(!a.split && !s.uses && !s.sub) return;
+  let dt=(a.tick-s.emptyAt)/HZ;
+  const open=a.split;
+  const age=open ? (a.tick-s.fullAt)/HZ:dt;
+  for(let d of [-1,1]) {
+    if(open&&a.pool[0]<26*L) {
+      digits('1 L/s',x+d*70,191,7,'#ce9889');
+    }
+    at(x,y-14,()=>{
+      const p=golds;
+      if(!open) {
+        // 合闸。阀门的两片铜翼夹住原先的分液口。
+        poly([18,-3,21,-7,28,-5,30,0,27,4,21,6,18,2],p[2],p[0]);
+        path([19,-3,22,-6,28,-4,29,0,25,4,21,4],p[4]);
+        gem(24,-1,4,5,p[0],p[4]);vline(24,-4,7,jade[4]);P(24,-3,jade[6]);
+        hpix(22,-1,5,jade[5]);
+        if(age<.3) glow(24,0,14,'#4ad2e4',.62-age*2);
+        if(dt<.32) {
+          for(let i=0;i<10;i++) {
+            let u=clamp((dt-i*.006)/.24);
+            if(u>.92 || u<.02) continue;
+            let xx=36+sin(i*26)*6+3*u;
+            let yy=i*7+u*u*(78-i*7);
+            vline(xx,yy,ceil((1-u)*6),crimson[3+i%3]);
+          }
+        }
+      }
+      // 分流指示在两条支路外侧。只有对应流路实际有水时才亮。
+      let v=40;
+      let stopped=!open && !a.cups[d===-1?1:2].sub;
+      if(open) {
+        
+        for(let i=0;i<3;i++){
+          let yy=v+i*5;
+          const k=pulse((t*1.15-i/3)*TAU);
+          fade(.22+.63*k,()=>path([49,yy-2,52,yy,55,yy-2],'#f7a181'));
+        }
+      }
+      if(stopped) {
+        vline(42,13,57,'#46566545');
+        gem(42,v,6,6,'#0c2333','#416676');
+        hpix(39,v-1,7,'#a9e2e0');hpix(39,v+1,7,'#77b8c5');
+      }
+    },d);
+  }
+}
+function gleam(t,a) {
+  // 室内烛光沿玻璃移动。高光簇不经过热区。
+  for(let side=0;side<2;side++) {
+    const x=X[side],n=side*3;
+    at(x,0,()=>{
+      mirrored(d=>{
+        const p=glass;
+        let u=pulse(t*1.26+n+d*3);
+        let y0=115+round(u*13),v=220+round(pulse(t*.93-n)*44);
+        fade(.32+.2*u,()=>{
+          vline(101,y0,14,p[4]);vline(100,y0+1,10,p[4]);vline(99,y0+3,3,p[6]);
+          vline(100,y0+18,3,p[5]);
+          vline(101,v+6,11,p[5]);vline(100,v+7,6,p[4]);
+          path([101,98,97,94,84,91,65,91],p[4]);
+          path([97,94,89,92,73,92],p[5]);
+          hpix(82,93,7,p[5]);
+        });
+        let sparkle=pow(pulse(t*1.64+d*2.83+n),8);
+        fade(sparkle,()=>star(110,d===1?265:127,3,p[7],2));
+        fade(.3+.48*pulse(t*2.15+n-d),()=>star(63,79,2,p[7]));
+        let cut=max(0,1-a.pool[side]/L/7);
+        if(cut) fade(.38*cut,()=>{
+          path([68,302,93,302,98,301,101,297],p[4]);hpix(91,301,6,p[5]);hpix(73,303,11,p[6]);
+        });
+      });
+    });
+  }
+}
+function spray(x,y,k,count,speed,colors) {
+  if(k<0||k>=1) return;
+  for(let i=0;i<count;i++) {
+    const ang=i*2.39996, v=(.43+.57*frac(i*.618+.1))*speed;
+    let dx=cos(ang)*v,dy=sin(ang)*v;
+    const u=(1-(1-k)**2), px=x+u*dx,py=y+u*dy+k*k*v*.63;
+    let c=colors[i%colors.length];
+    if(frac(i*.21)+.25<k) continue;
+    line(px,py,px-dx*(1-k)*.16,py-(dy+k*v)*(1-k)*.16,c,i%4===1?2:1);
+    if((i%7)===0&&k<.45) star(px,py,2,c);
+  }
+}
+function arrowPath(x0,y0,x1,y1,k,kind) {
+  const dark=kind===2?'#361449':'#610d28', vivid=kind===2?'#b749ee':'#f42a36';
+  const hot=kind===2?'#f7cbff':'#ffbb6d';
+  const thickness=kind===3?5:3;
+  function point(u) {
+    const v=1-u;
+    let x=lerp(x0,x1,u),y;
+    if(kind===2) y=lerp(y0,y1,u)+sin(u*PI)*44+sin(u*TAU*8-k*22)*9*sin(PI*clamp(2*u))*min(1,(1-u)*6);
+    else {
+      let apex=kind===3?90:0;
+      x=x0*(1-u*u)+x1*u*u;
+      y=y0*v*v+2*apex*u*v+y1*u*u;
+      if(kind===1) {
+        // 血刃从左杯冲向两杯之间的空隙，越过盾杯外沿后抬升。
+        x=lerp(x0,x1,u*(1+.22*(1-u)));
+        y=lerp(y0,y1,u)-12*sin(u*PI)+28*sin(2*PI*u)*(1-u);
+      }
+    }
+    return [x,y];
+  }
+  const head=clamp(k*3.3+.12),tail=clamp(k*1.45-.28);
+  let pts=[];
+  for(let i=0;i<=110;i++) pts.push(...point(lerp(tail,head,i/110)));
+  fade(clamp((1-k)*1.7),()=>{
+    path(pts,dark,thickness+4);path(pts,vivid,thickness);path(pts,hot,1);
+    for(let i=0;i<14;i++) {
+      let u=lerp(tail,head,i/14),[x,y]=point(u);
+      P(x+sin(i*49)*5,y+cos(i*42)*6,hot);
+    }
+    let [x,y]=point(head);
+    glow(x,y,24,vivid,.86);
+    star(x,y,5,hot);
+    if(kind!==2 && head<1) {
+      const [bx,by]=point(head-.027),m=max(.01,hypot(x-bx,y-by));
+      const ux=(x-bx)/m,uy=(y-by)/m;
+      const p=(l,w)=>[x+ux*l-uy*w,y+uy*l+ux*w];
+      const b=kind===3?8:5;
+      poly([...p(-20,0),...p(-4,-b),...p(19,0),...p(-4,b)],vivid,dark);
+      poly([...p(-13,0),...p(-4,-b+2),...p(17,0),...p(-3,b*.37)],hot);
+      line(...p(-7,0),...p(15,0),'#fff9d4');
+      for(let d of [-1,1]){
+        path([...p(-24,d*b),...p(-12,d*(b+2)),...p(-5,d*b)],vivid,2);
+        P(...p(-11,d*(b+2)),hot);
+      }
+    }
+  });
+}
+function effects(a,t) {
+  for(let e of a.events) {
+    const dt=ageOf(a,e);
+    if(dt<0||dt>1.25) continue;
+    const id=e.id;
+    const [x,y]=POS[id]||[0,0];
+    switch(e.type){
+      case 'tap': {
+        if(dt>.22) break;
+        fade(1-dt/.22,()=>ring(x,y,8+dt*63,'#dad7c8'));
+        break;
+      }
+      case 'full': {
+        if(dt>.58) break;
+        let k=dt/.58;
+        fade(1-k,()=>{
+          ring(x,y,20+sqrt(k)*19,cupsColor[id]);
+          glow(x,y,36,sigils[id],.48);
+          spray(x,y,k,15,39,[sigils[id],cupsColor[id],bone]);
+        });
+        break;
+      }
+      case 'warning': {
+        if(dt>.42) break;
+        let k=dt/.42;
+        fade(1-k,()=>ring(x,y,46+sqrt(k)*46,'#ff7841',2));
+        break;
+      }
+      case 'empty':
+        spray(x,y,dt/.52,18,37,[cupsColor[id],sigils[id],reds[5]]);
+        break;
+      case 'shield': {
+        let u=dt/.38;
+        if(u>1) break;
+        const v=sin(u*PI);
+        glow(x,36,55,'#81f8ef',v*.45);
+        for(let d of [-1,1]) {
+          let pts=[];
+          for(let i=0;i<19;i++) {
+            let k=clamp(u*1.55-i*.03);
+            pts.push(x+sin(k*PI*.84)*d*44,lerp(y,26,k));
+          }
+          fade(1-u*.87,()=>{
+            path(pts,'#267b9d',4);path(pts,'#c7ffeb',2);star(pts[0],pts[1],3,bone);
+          });
+        }
+        break;
+      }
+      case 'cut':
+      case 'strike': {
+        const strike=e.type==='strike', side=strike?0:1, hx=X[side];
+        let blocked=strike&&e.data.blocked>0;
+        
+        if(id!==2 && dt<.5) arrowPath(x,y,hx,36,dt/.5,id);
+        if(dt<.6) {
+          spray(hx,36,dt/.6,35,55,blocked?[jade[4],jade[6],jade[7]]:[reds[4],reds[6],bone]);
+          let k=clamp(dt/.33);
+          fade(1-k,()=>{
+            let col=blocked?'#bcfff8':'#fff2cd';
+            if(blocked) ring(hx,36,27+12*k,col,2);
+            path([hx-26,61,hx-6,43,hx+8,25,hx+24,12],col,2);
+            line(hx-21,45,hx+22,25,col);
+          });
+        }
+
+        break;
+      }
+      case 'quake': {
+        const ex=X[1],ey=180,broken=e.data.broken;
+        if(dt<.54) {
+          arrowPath(x,y,ex,ey,dt/.54,2);
+          let k=dt/.54;
+          fade(1-k,()=>{
+            ring(ex,ey,24+48*k,'#dd94ff',2);
+            ring(ex,ey,35+56*k,'#ac54ed');
+            glow(ex,ey,55,'#bf55ff',.66);
+          });
+        }
+        if(dt<.78 && broken) {
+          const k=dt/.78;
+          fade(1-k,()=>{
+            for(let i=0;i<24;i++) {
+              let r=51+sqrt(k)*(13+24*sin(i*3.97)**2),u=TAU*i/24;
+              let px=ex+cos(u)*r,py=ey+sin(u)*r+k*k*48;
+              let w=4*sin(i*5+k*11),h=5*cos(i*7-k*5);
+              poly([px-w,py-h,px+w,py+h,px+3,py-3],i%2?'#ff774f':'#a82143','#f65e59');
+            }
+          });
+        }
+        break;
+      }
+    }
+  }
+}
+function battleNotices(a) {
+  // 近同时命中的攻心数值合并成一行。与抗震、盾值各自占据独立位置。
+  for(let side=0;side<2;side++) {
+    const type=side?'cut':'strike';
+    const group=a.events.filter(e=>e.type===type&&ageOf(a,e)<1);
+    if(!group.length) continue;
+    const last=group[group.length-1],dt=ageOf(a,last);
+    const x=side?401:239, y=17-round(6*dt);
+    const hit=group.reduce((sum,e)=>sum+(side?e.data:e.data.hit),0);
+    const blocked=side?0:last.data.blocked;
+    if(blocked) print('抵挡 '+blocked,x-(hit?10:0),y,17,'#b8fff3','center',700,'ui',3);
+    if(hit) {
+      const u=x+(blocked?15:0);
+      glow(u,y,16,'#ff102d',.32,10);
+      digits('-'+round(hit),u,y,12,['#fff9be','#ffad6c','#ff6453']);
+    }
+  }
+  const quake=lastOf(a,'quake');
+  if(quake&&ageOf(a,quake)<1) {
+    let x=X[1],y=267-round(ageOf(a,quake)*5);
+    let msg=quake.data.broken?'已打断':'震洒';
+    print(msg+'  −'+decimal(quake.data.amount)+' L',x,y,21,'#f3caff','center',700,'ui',3);
+  }
+}
+
+
+// 周围的材质接住同一束光。由实际预警、格挡和震荡事件衰减控制。
+function reflectedLight(a,t) {
+  if(a.warning) {
+    const r=1-a.warning/1.5;
+    const f=.35*r+.34*pulse(t*10)+.3*bell(a.warning,.24);
+    const x=X[1];
+    glow(x,112,59,'#f52d13',.26*f,48);
+    glow(x,306-a.pool[1]/L*4.2,70,'#fc310b',.33*f,20);
+    for(let d of [-1,1]) {
+      glow(x+d*106,184,16,'#ef2439',.32*f,66);
+      glow(x+d*60,80,41,'#f23415',.19*f,9);
+      glow(x+d*109,86,19,'#ff3516',.30*f,23);
+    }
+    if(!a.guard) glow(X[0],35,62,'#f11e1a',.14*f);
+  }
+  let recent=near(a,'quake',.67);
+  if(recent>0) {
+    for(let d of [-1,1]) {
+      glow(X[1]+d*103,195,42,'#8e38ff',.57*recent,108);
+      glow(X[1]+d*110,87,20,'#dc9bff',.49*recent);
+    }
+  }
+  if(a.ward>0) {
+    let w=.09+.11*clamp(a.ward-.5);
+    glow(X[0],79,92,'#10f2e3',w,21);
+    glow(X[0],95,12,'#00d5ff',w,31);
+  }
+  // 生命临界与受击不改变游戏速度或移动点击热区。
+  let pain=near(a,'strike',.43),e=lastOf(a,'strike');
+  if(e&&!e.data.hit) pain=0;
+  let danger=clamp(1-a.hp[0]/(18*L));
+  if(pain>0||danger>0) {
+    let w=.43*pain+.20*danger*(.6+heartbeat(t)*.7);
+    glow(-7,159,53,'#d51631',w,290);
+    glow(146,360,199,'#ef0b24',w*.59,39);
+    glow(X[0],0,160,'#ea1528',w*.67,29);
+  }
+}
+

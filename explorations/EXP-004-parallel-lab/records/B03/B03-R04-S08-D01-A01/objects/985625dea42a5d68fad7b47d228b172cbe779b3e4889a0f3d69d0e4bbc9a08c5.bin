@@ -1,0 +1,228 @@
+(function (root) {
+  "use strict";
+
+  const STEP = 1 / 60;
+  const EPSILON = 1e-8;
+  const RATE = 2;
+  const MAX_POOL = 50;
+  const WATER_CHARGE_TIME = 3;
+  const CUPS = {
+    ward: { capacity: 4, top: 40, bottom: 30 },
+    blade: { capacity: 4, top: 20, bottom: 10 },
+    bell: { capacity: 4, top: 20, bottom: 10 },
+    maul: { capacity: 8, top: 40, bottom: 20 }
+  };
+
+  function vessel(key) {
+    return { key, ...CUPS[key], volume: 0, submerged: false, filledByPool: false };
+  }
+
+  function side(keys) {
+    return {
+      heart: 60, shield: 0, shieldUntil: 0, pool: 0,
+      cups: Object.fromEntries(keys.map(key => [key, vessel(key)]))
+    };
+  }
+
+  function isFull(cup) {
+    return cup.volume >= cup.capacity - EPSILON;
+  }
+
+  function accept(cup, volume) {
+    if (cup.submerged) return volume;
+    const taken = Math.min(cup.capacity - cup.volume, volume);
+    cup.volume += taken;
+    return volume - taken;
+  }
+
+  function refreshWater(bottle) {
+    bottle.pool = Math.min(MAX_POOL, bottle.pool);
+    for (const cup of Object.values(bottle.cups)) {
+      if (cup.submerged) {
+        cup.submerged = bottle.pool > EPSILON && bottle.pool + EPSILON >= cup.bottom;
+      } else {
+        cup.submerged = bottle.pool + EPSILON >= cup.top;
+      }
+    }
+  }
+
+  function store(bottle, incoming) {
+    bottle.pool += incoming;
+  }
+
+  function siphon(bottle, dt) {
+    const charges = [];
+    for (const cup of Object.values(bottle.cups)) {
+      if (cup.submerged && !isFull(cup)) {
+        charges.push({ cup, amount: Math.min(cup.capacity - cup.volume, cup.capacity * dt / WATER_CHARGE_TIME) });
+      }
+    }
+    const demand = charges.reduce((total, charge) => total + charge.amount, 0);
+    if (demand <= EPSILON) return;
+    const ratio = Math.min(1, bottle.pool / demand);
+    for (const { cup, amount } of charges) {
+      cup.volume += amount * ratio;
+      if (isFull(cup)) cup.filledByPool = true;
+    }
+    bottle.pool = Math.max(0, bottle.pool - demand * ratio);
+  }
+
+  function drain(cup, bottle) {
+    const submerged = cup.submerged || cup.filledByPool;
+    const volume = cup.volume;
+    if (!submerged) store(bottle, volume);
+    cup.volume = 0;
+    cup.filledByPool = false;
+    return { volume, submerged };
+  }
+
+  function strike(bottle, damage) {
+    const blocked = Math.min(bottle.shield, damage);
+    bottle.shield -= blocked;
+    const wound = damage - blocked;
+    bottle.heart = Math.max(0, bottle.heart - wound);
+    return { wound, blocked };
+  }
+
+  class Battle {
+    constructor() {
+      this.player = side(["ward", "blade", "bell"]);
+      this.enemy = side(["maul"]);
+      this.time = 0;
+      this.frame = 0;
+      this.warnUntil = null;
+      this.protectUntil = 0;
+      this.result = null;
+      this.events = [];
+      this.stats = { ward: 0, blade: 0, bell: 0, blocked: 0, interrupted: 0, wounds: 0 };
+    }
+
+    emit(kind, fields = {}) {
+      this.events.push({ kind, time: this.time, ...fields });
+    }
+
+    takeEvents() {
+      const events = this.events;
+      this.events = [];
+      return events;
+    }
+
+    finish(cause) {
+      if (this.player.heart > EPSILON && this.enemy.heart > EPSILON) return false;
+      this.result = { win: this.player.heart > EPSILON, cause };
+      this.emit("end", this.result);
+      return true;
+    }
+
+    armHammer() {
+      if (isFull(this.enemy.cups.maul) && this.warnUntil === null) {
+        this.warnUntil = this.time + 1.5;
+        this.emit("warning");
+      }
+    }
+
+    step() {
+      if (this.result) return;
+      const dt = Math.min(STEP, this.player.heart / RATE, this.enemy.heart / RATE);
+      const volume = dt * RATE;
+      const player = this.player;
+      const enemy = this.enemy;
+      const { ward, blade, bell } = player.cups;
+      const maul = enemy.cups.maul;
+      if (ward.submerged) {
+        store(player, volume);
+      } else {
+        const branch = accept(ward, volume) / 2;
+        store(player, accept(blade, branch) + accept(bell, branch));
+      }
+      store(enemy, accept(maul, volume));
+      siphon(player, dt);
+      siphon(enemy, dt);
+      refreshWater(player);
+      refreshWater(enemy);
+      this.frame++;
+      this.time = dt < STEP - EPSILON ? this.time + dt : this.frame * STEP;
+      player.heart = Math.max(0, player.heart - volume);
+      enemy.heart = Math.max(0, enemy.heart - volume);
+
+      if (player.shield > 0 && this.time + EPSILON >= player.shieldUntil) {
+        player.shield = 0;
+        this.emit("wardFade");
+      }
+      const hammerDue = this.warnUntil !== null && this.time + EPSILON >= this.warnUntil;
+      if (!hammerDue) {
+        if (!this.finish("flow")) this.armHammer();
+        return;
+      }
+
+      // A strike due on the same simulation tick participates in the tie.
+      const survivedFlow = player.heart > EPSILON;
+      const dump = drain(maul, enemy);
+      this.warnUntil = null;
+      const hit = strike(player, 14);
+      this.stats.blocked += hit.blocked;
+      this.emit("maul", { ...dump, ...hit });
+      refreshWater(enemy);
+      this.finish(survivedFlow && player.heart <= EPSILON ? "maul" : "flow");
+    }
+
+    activate(key) {
+      const cup = this.player.cups[key];
+      if (this.result || !cup) return false;
+      if (!isFull(cup)) {
+        this.emit("knock", { key });
+        return false;
+      }
+      const dump = drain(cup, this.player);
+      this.stats[key]++;
+      if (key === "ward") {
+        this.player.shield = Math.min(30, this.player.shield + 7);
+        this.player.shieldUntil = this.time + 3;
+        this.emit(key, dump);
+      } else if (key === "blade") {
+        const hit = strike(this.enemy, 5);
+        this.stats.wounds += hit.wound;
+        this.emit(key, { ...dump, ...hit });
+      } else {
+        const hit = strike(this.enemy, 2);
+        this.stats.wounds += hit.wound;
+        const maul = this.enemy.cups.maul;
+        const protectedNow = this.protectUntil > this.time + EPSILON;
+        const spill = protectedNow ? 0 : Math.min(3, maul.volume);
+        const interrupted = spill > EPSILON && this.warnUntil !== null;
+        if (spill > EPSILON) {
+          maul.volume -= spill;
+          maul.filledByPool = false;
+          this.protectUntil = this.time + 3;
+          store(this.enemy, spill);
+          if (interrupted) {
+            this.stats.interrupted++;
+            this.warnUntil = null;
+          }
+        }
+        this.emit(key, { ...dump, ...hit, spill, interrupted, protectedNow });
+      }
+      refreshWater(this.player);
+      refreshWater(this.enemy);
+      this.finish(key);
+      return true;
+    }
+
+    get flows() {
+      const { ward, blade, bell } = this.player.cups;
+      const maul = this.enemy.cups.maul;
+      return {
+        playerCenterToPool: ward.submerged,
+        playerSplit: !ward.submerged && isFull(ward),
+        bladeToPool: blade.submerged || isFull(blade),
+        bellToPool: bell.submerged || isFull(bell),
+        enemyCenterToPool: maul.submerged,
+        enemySplit: !maul.submerged && isFull(maul)
+      };
+    }
+  }
+
+  const api = { Battle, STEP, RATE, MAX_POOL, CUPS, isFull };
+  if (typeof module === "object" && module.exports) module.exports = api;
+  else root.BattleLogic = api;
+})(globalThis);

@@ -1,0 +1,159 @@
+/* The fixed duel. 240 discrete ticks/s. A litre is 720 units, so both
+   the split flow (3 units/tick) and immersion (4/8) are exactly integral.
+   Rendering, audio, and the browser's frame rate never drive the rules. */
+'use strict';
+class Duel {
+  static Hz = 240
+  static L = 720
+  constructor(emit = ()=>{}) {
+    this.emit = emit
+    this.mode = 'ready'
+    this.tick = 0
+    this.blood = [60,60].map(x=>x*Duel.L)
+    this.pool = [0,0]
+    this.guard = this.until = this.immune = this.hitAt = 0
+    this.reason = ''
+    this.stats = {absorb:0,spilled:0,interrupted:0,taken:0}
+    this.cups = [4,4,4,8].map((litres,id)=>({
+      id, side:Number(id===3), v:0, cap:litres*Duel.L,
+      high:[40,20,20,40][id]*Duel.L,
+      low:[30,10,10,20][id]*Duel.L,
+      sub:false, drawn:false, hits:0, value:0,
+      get full(){return this.v===this.cap}
+    }))
+  }
+  get time(){return this.tick/Duel.Hz}
+  get warn(){return Math.max(0,(this.hitAt-this.tick)/Duel.Hz)}
+  get protected(){return Math.max(0,(this.immune-this.tick)/Duel.Hz)}
+  get guarding(){return this.guard?Math.max(0,(this.until-this.tick)/Duel.Hz):0}
+  get split(){let top=this.cups[0];return top.full&&!top.sub}
+  event(type,what={}) { this.emit({type,t:this.time,...what}) }
+  begin() {if(this.mode==='ready'){this.mode='play';this.event('start')}}
+  refresh() {
+    for(const c of this.cups) {
+      const p=this.pool[c.side], below=c.sub
+      c.sub = p>=c.high || (below && p>=c.low && p>0)
+      if(c.sub!==below) this.event(c.sub?'sink':'rise',{id:c.id})
+    }
+    const m=this.cups[3]
+    if(m.full && !this.hitAt) {
+      this.hitAt=this.tick+360
+      this.event('alarm',{id:3})
+    }
+    if(!m.full)this.hitAt=0
+  }
+  end(reason) {
+    if(this.blood[0] && this.blood[1])return
+    this.mode=this.blood[0]?'won':'lost'
+    this.reason=reason
+    this.event(this.mode)
+  }
+  fill(c,amount,drawn=false) {
+    if(c.full)return amount
+    const d=Math.min(amount,c.cap-c.v)
+    c.v+=d
+    if(c.full){
+      c.drawn=drawn
+      if(c.id!==3)this.event('ready',{id:c.id})
+    }
+    return amount-d
+  }
+  route(c,input) {return c.sub?input:this.fill(c,input)}
+  draw(side,ids) {
+    // Only immersed cups can draw. Incoming flow not retained by an
+    // exposed cup has already entered this frame's reserve.
+    let need=0
+    for(const id of ids){
+      const c=this.cups[id]
+      if(c.sub)need+=Math.min(c.cap-c.v,c.cap/720)
+    }
+    if(!need)return
+    const share=Math.min(1,this.pool[side]/need)
+    for(const id of ids) {
+      const c=this.cups[id]
+      if(c.sub && !c.full){
+        const d=Math.min(c.cap-c.v,c.cap/720)*share
+        this.pool[side]-=d
+        this.fill(c,d,true)
+      }
+    }
+    this.pool[side]=Math.max(0,this.pool[side])
+  }
+  drain(c) {
+    const spent=c.sub || c.drawn
+    if(!spent)this.pool[c.side]+=c.v
+    c.hits++;c.v=0;c.sub=false;c.drawn=false
+    this.event('empty',{id:c.id,spent})
+  }
+  click(id) {
+    if(this.mode!=='play'||id<0||id>2)return
+    const c=this.cups[id],target=this.cups[3]
+    if(!c.full){this.event('tap',{id});return}
+    this.drain(c)
+    if(id===0){
+      const prev=this.guard
+      this.guard=Math.min(30,this.guard+7)
+      this.until=this.tick+720
+      c.value+=this.guard-prev
+      this.event('shield',{amount:this.guard-prev})
+    } else {
+      let hit=Math.min(this.blood[1],(id===1?5:2)*Duel.L)
+      this.blood[1]-=hit
+      c.value+=hit/Duel.L
+      this.event('slash',{id,amount:hit/Duel.L})
+      if(id===2) {
+        let spilled=0,cancelled=false
+        if(this.tick>=this.immune && target.v>0){
+          spilled=Math.min(3*Duel.L,target.v)
+          target.v-=spilled
+          this.pool[1]+=spilled
+          this.stats.spilled+=spilled/Duel.L
+          this.immune=this.tick+720
+          cancelled=!!this.hitAt
+          if(cancelled)this.stats.interrupted++
+        }
+        this.event('quake',{amount:spilled/Duel.L,cancelled})
+      }
+    }
+    this.refresh()
+    this.end(id===1?'blade':'bell')
+  }
+  smash() {
+    const c=this.cups[3]
+    this.hitAt=0
+    this.drain(c)
+    const blocked=Math.min(14,this.guard)
+    this.guard-=blocked
+    this.stats.absorb+=blocked
+    const dmg=Math.min((14-blocked)*Duel.L,this.blood[0])
+    this.blood[0]-=dmg
+    this.stats.taken+=dmg/Duel.L
+    c.value+=dmg/Duel.L
+    this.event('hammer',{amount:dmg/Duel.L,blocked})
+    this.refresh()
+  }
+  advance(to) {
+    if(this.mode!=='play')return
+    const target=Math.floor(to*Duel.Hz+1e-7)
+    const [s,l,r,h]=this.cups
+    while(this.tick<target && this.mode==='play'){
+      this.tick++
+      if(this.guard && this.tick>=this.until){this.guard=0;this.event('fade')}
+      let a=Math.min(this.blood[0],6), b=Math.min(this.blood[1],6)
+      this.blood[0]-=a;this.blood[1]-=b
+      if(s.sub)this.pool[0]+=a
+      else {
+        const part=this.fill(s,a)*.5
+        if(part)this.pool[0]+=this.route(l,part)+this.route(r,part)
+      }
+      this.pool[1]+=this.route(h,b)
+      this.draw(0,[0,1,2]); this.draw(1,[3])
+      this.refresh()
+      const natural=!this.blood[0]
+      if(this.hitAt && this.hitAt<=this.tick)this.smash()
+      if(!this.blood[0]||!this.blood[1])this.end(!natural && !this.blood[0]?'hammer':'dry')
+    }
+  }
+}
+if(typeof module!=='undefined')module.exports=Duel
+

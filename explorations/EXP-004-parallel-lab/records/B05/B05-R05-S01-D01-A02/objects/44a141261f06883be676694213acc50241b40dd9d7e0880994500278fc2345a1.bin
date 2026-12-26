@@ -1,0 +1,372 @@
+'use strict';
+/* 银白铜版。后壁在玻璃内，盖沿和管嘴置于活水之前。 */
+const both=[-1,1];
+function chain(p,a,dark=false,step=6){
+ let count=0;
+ for(let i=2;i<a.length;i+=2)count+=hypot(a[i]-a[i-2],a[i+1]-a[i-1]);
+ const n=ceil(count/step);
+ let shade=dark?[black,metal[1],metal[2],metal[3]]:[black,metal[2],metal[4],metal[6]];
+ for(let i=0;i<n;i++){
+   let [x,y]=bez(a,i/n),[X,Y]=bez(a,(i+1)/n);
+   const l=max(.1,hypot(X-x,Y-y)),u=(X-x)/l,v=(Y-y)/l,mx=(x+X)/2,my=(y+Y)/2;
+   if(i%2===0){
+     for(let s of both)p.path([x-u,y-v,x+u-v*s,y+v+u*s,X-u-v*s,Y-v+u*s,X+u,Y+v],shade[s<0?2:1]);
+     p.put(x+u-v,y+v+u,shade[3]);
+   }else{
+     p.line(x-u,y-v,X+u,Y+v,shade[1]);p.line(x,y,X-u,Y-v,shade[2]);
+     p.put(mx,my,shade[3]);
+   }
+ }
+}
+function spear(p,x,y,h,t=metal,dir=1){
+ p.poly(pl(x,y,[0,0,3,h*.65,1,h*.87,0,h,-1,h*.87,-3,h*.65],1,dir),t[2],black);
+ p.path(pl(x,y,[0,1,-2,h*.65,0,h*.92],1,dir),t[6]);
+ p.line(x,y+dir*2,x,y+dir*(h*.83),t[4]); p.put(x-1,y+dir*h*.65,t[8]);
+}
+function collarBar(p,x,y,w,values,t=metal){
+ for(let j=0;j<values.length;j++){
+   let i=values[j];p.box(x-w,y+j,2*w+1,1,t[i]);
+   if(i){
+     for(let s of both){
+       p.line(x+s*(w-2),y+j,x+s*w,y+j,t[max(1,i-2)]);
+       p.line(x+s*(w-7),y+j,x+s*(w-4),y+j,t[min(i+1,9)]);
+       p.put(x+s*(w-7),y+j,t[max(1,i-1)]);
+     }
+     p.line(x-w*.7,y+j,x-w*.45,y+j,t[min(i+2,9)]);
+   }
+ }
+}
+function scroll(p,x,y,s,h,w,t=metal,lit=1){
+ const a=(arr,c)=>p.curve(pl(x,y,arr,s*w/20,h/15),t[c]);
+ a([0,15,4,3,20,14,19,4],3*lit|0);
+ a([0,14,5,2,20,12,19,3],6*lit|0);
+ a([0,12,6,2,19,10,18,3],4*lit|0);
+ a([17,7,25,-3,9,-1,13,5],4*lit|0);
+ a([18,6,20,-1,10,0,14,4],7*lit|0);
+ p.put(x+13*w/20*s,y+4*h/15,t[7*lit|0]);
+}
+function wing(p,x,y,s,span,drop,t=metal,k=1){
+ // 六重卷翅。尖端长度与羽轴粗细分别递减。
+ for(let i=5;i>=0;i--){
+   let dx=span*(1-i*.113),dy=-drop*(1-i*.19);
+   const o=pl(x,y,[0,-3,dx*.36,dy*.45-3,dx*.68,dy*.72-2,dx,dy,dx*.76,dy*.56+3,dx*.42,dy*.34+4,0,4],s);
+   p.poly(o,t[floor(2*k)],black);
+   p.curve(pl(x,y,[1,-2,dx*.4,dy*.5-1.7,dx*.76,dy*.7-1,dx,dy],s),t[floor((7-i*.5)*k)]);
+   p.curve(pl(x,y,[1,1,dx*.4,dy*.4+1,dx*.7,dy*.74+1,dx,dy],s),t[floor((5-i*.35)*k)]);
+   p.line(x+s*dx*.5,y+dy*.41,x+s*dx*.8,y+dy*.7,t[floor((8-i*.62)*k)]);
+   p.put(x+s*dx*.75,y+dy*.56+2,t[3]);y-=1;
+ }
+}
+function lattice(p,cx,cy,r,t){
+ for(let s of both){
+   for(let i=0;i<3;i++){
+     const w=r*(1-i*.11);
+     p.curve(pl(cx,cy,[0,-r*1.07,w*.85,-r*.45,w*.61,r*.56,0,r*1.05],s),t[i%2]);
+   }
+   p.arc(cx+s*r*.27,cy-r*.1,r*.48,r*.48,t[0]);
+ }
+ p.arc(cx,cy,r,r,t[1]);p.arc(cx,cy,r-3,r-3,t[0]);
+ for(let i=0;i<16;i++){
+   let a=i*PI/8,u=cos(a),v=sin(a),z=cos(a+PI/8),b=sin(a+PI/8);
+   p.curve([cx+u*r,cy+v*r,cx+u*r*.35,cy+v*r*.35,cx+z*r*.55,cy+b*r*.55,cx+z*r,cy+b*r],t[i%2]);
+ }
+}
+function nave(p){
+ const rand=rng(1427);
+ p.d.fill(hex('060509'));
+ p.glow(320,165,300,306,hex('18101f'),.65);
+ for(const x of [0,320,640]){
+   const floorline=332,c=hex('120f17'),e=hex('1f1924');
+   for(const s of both){
+     for(let i=0;i<3;i++){
+       let dx=13+i*14,dy=54+i*12;
+       p.curve(pl(x,dy,[0,0,dx*.92,dx*.9,dx,dx*1.8,dx,dx*2.2],s),c);
+       p.line(x+s*dx,dy+dx*2.2,x+s*dx,floorline,c);
+       p.curve(pl(x,dy-4,[0,0,dx*.92,dx*.9,dx+2,dx*1.8,dx+2,dx*2.2],s),c);
+       p.line(x+s*(dx+2),dy+dx*2.2-4,x+s*(dx+2),floorline,c);
+     }
+     let l=x+s*20;
+     for(let j=0;j<3;j++){
+       let l2=l+s*j*3;
+       p.line(l2,113+j*3,l2,303,c);p.line(l2-s,123+j,l2-s,300,black);
+     }
+     p.path(pl(x,301,[0,5,20,0,22,-5,26,-5,29,1,43,1],s),e);
+     p.path(pl(x,305,[0,5,20,0,22,-5,26,-5,29,1,43,1],s),c);
+   }
+ }
+ for(const s of both){
+   let x=s===1?0:639;
+   p.glow(x,100,106,226,hex('130e19'),.46);
+   for(let i=0;i<8;i++){
+     let dx=9+i*2;
+     p.box(x+s*dx,0,1,319,hex(i%3?'17131b':'241c25'));
+   }
+   for(let j=0;j<4;j++){
+     let y=73+j*68;
+     p.path(pl(x,y,[0,-1,17,-2,23,0,17,2,0,1],s),metal[1]);
+     p.curve(pl(x,y,[10,0,29,7,3,39,15,57],s),metal[1]);
+   }
+   chain(p,pl(x,0,[78,-4,65,31,17,64],s),true);
+   chain(p,pl(x,0,[34,-3,33,65,70,93],s),true);
+   chain(p,pl(x,0,[224,-4,245,68,323,72],s),true);
+   chain(p,pl(x,0,[352,-4,344,55,267,61],s),true);
+   for(let y=0;y<340;y++)for(let j=0;j<4;j++){
+     let u=rand()*66;
+     if(rand()>.7)p.put(x+s*u,y,rand()>.8?metal[1]:pitch);
+   }
+ }
+ for(const cx of CX){
+   p.glow(cx,80,185,230,hex('261933'),.39);
+   p.glow(cx,320,182,30,hex('30212d'),.45);
+   // 后方日轮
+   for(let i=0;i<96;i++){
+     let a=i/96*TAU+PI/96,dist=(i%4?40:47)+rand()*7;
+     p.line(cx+27*cos(a),44+27*sin(a),cx+dist*cos(a),44+dist*sin(a),i%4===0?metal[3]:i%2===0?metal[2]:metal[1]);
+   }
+   p.arc(cx,44,44,44,metal[2]);p.arc(cx,44,42,42,black);p.arc(cx,44,39,39,metal[4],0,TAU,5);
+   p.arc(cx,44,36,36,metal[2]);p.arc(cx,44,35,35,black);
+   p.arc(cx,44,32,32,metal[2],0,TAU,1);
+   for(const s of both){
+     let x=cx+s*44;
+     p.line(x,3,x,74,metal[2]);p.line(x+s*3,2,x+s*3,70,metal[1]);
+     gem(p,x,43,3,5,bone);
+     flare(p,cx+s*38,20,2,metal[7],metal[4]);
+     for(let j=0;j<6;j++){
+       p.line(cx+s*(52+j*4),81,cx+s*(52+j*4),77,metal[1]);
+     }
+   }
+   p.glow(cx,43,53,48,red[2],.31);
+ }
+ for(let i=0;i<670;i++){
+   const x=rand()*W,y=rand()*330;p.add(x,y,metal[4],.02+rand()*.16);
+ }
+}
+function frame(p){
+ for(let s of both){
+   const x=s===1?0:639;
+   p.path(pl(x,0,[7,51,7,25,14,16,25,8,88,8],s),metal[2]);
+   p.path(pl(x,0,[6,48,6,25,23,6,102,6],s),metal[3]);
+   p.path(pl(x,0,[11,7,15,11,37,11],s),metal[3]);
+   p.path(pl(x,0,[7,9,11,14,11,36],s),metal[3]);
+   p.curve(pl(x,0,[5,31,9,8,21,16,31,6],s),metal[6]);
+   p.curve(pl(x,0,[4,21,28,23,29,-3,12,14],s),metal[4]);
+   p.curve(pl(x,0,[4,7,29,17,8,28,12,14],s),metal[5]);
+   p.line(x+s*6,6,x+s*31,31,metal[4]);
+   gem(p,x+s*12,12,5,6,bone);
+   gem(p,x+s*21,21,3,4,metal);
+   for(let j=0;j<3;j++){
+     let a=39+j*7;
+     p.line(x+s*a,5,x+s*(a+2),7,metal[4]);p.line(x+s*5,a,x+s*7,a+2,metal[4]);
+   }
+   p.line(x+s*8,337,x+s*143,337,metal[2]);p.line(x+s*12,339,x+s*87,339,metal[1]);
+   p.line(x+s*8,319,x+s*8,352,metal[3]);p.line(x+s*8,352,x+s*100,352,metal[3]);
+   p.curve(pl(x,352,[8,0,20,-23,22,13,43,-2],s),metal[5]);
+   p.curve(pl(x,352,[11,0,24,-19,24,7,35,-1],s),metal[3]);
+   gem(p,x+s*13,347,3,6,metal);
+ }
+}
+function innerBottle(p,x,side){
+ const rand=rng(157+side);
+ const air=hex(side?'0f0b13':'0c0c13');
+ notch(p,x,200,110,110,8,air,black);
+ let c1=hex(side?'261a27':'1b1b28'),c2=hex(side?'1c141e':'161621');
+ for(let s of both){
+    p.glow(x+s*98,167,56,242,c1,.64);
+    for(let j=0;j<5;j++){
+      const u=x+s*(88-j*11);
+      p.curve([u,300,u,142,x+s*(90-j*13),136,x,105+j*6],c2);
+    }
+    p.path(pl(x,200,[103,-81,95,-68,95,64,103,84],s),c1);
+    p.path(pl(x,200,[103,-80,98,-67,98,65,103,84],s),c2);
+ }
+ lattice(p,x,202,83,[c2,c1]);
+ // 透过后壁可见的细线花窗和断十字网格
+ for(let i=1;i<5;i++){
+   let u=x-105+i*CELL,v=TOP+i*CELL;
+   for(let j=0;j<=210;j++){
+     if(j%4===1){
+       p.blend(u,TOP+j,glass[3],.24);
+       p.blend(x-105+j,v,glass[3],.23);
+     }
+   }
+   for(let j=1;j<5;j++){
+     let w=x-105+j*CELL;
+     p.line(w-2,v,w+2,v,glass[2]);p.line(w,v-2,w,v+2,glass[2]);p.put(w,v,glass[3]);
+   }
+ }
+ for(let i=0;i<1500;i++){
+   let u=floor(rand()*204)-102,v=floor(rand()*205)+98;
+   if(abs(u)<69&&rand()>.37)continue;
+   p.add(x+u,v,glass[4],rand()*.18);
+ }
+ for(const s of both){
+   // 背面的几道长反光只落在肩部与壁缘
+   for(const [y,n,l] of [[110,63,18],[124,48,7],[207,91,8],[267,39,20],[283,21,8]]){
+     for(let j=1;j<l;j++){
+       for(let i=0;i<n;i++){
+         let u=103-j-floor((1-i/n)*4);
+         const a=(1-i/n)*(j%5===1?.16:.042);
+         p.blend(x+u*s,y+i,glass[5],a);
+       }
+     }
+   }
+ }
+}
+
+
+// 厚壁瓶身。内外反光不连成一条白带，断面加短排线。
+function walls(p,x){
+ const rand=rng(3168),t=glass;
+ for(const s of both){
+   const A=(v)=>pl(x,0,v,s);
+   const path=(a,c)=>p.path(A(a),c),poly=(a,c,e)=>p.poly(A(a),c,e);
+   poly([0,75,19,75,35,82,67,84,92,85,105,88,111,94,115,103,115,297,111,306,103,312,87,315,0,315,0,305,91,305,100,302,105,294,105,107,100,99,92,95,0,95],t[1],black);
+   path([0,78,23,78,41,84,94,87,105,90,111,98,113,107,113,294,110,303,102,310,86,313,0,313],t[3]);
+   path([0,77,19,77,33,82,66,85,95,86,104,89,109,94,113,102,114,107,114,297,111,304,103,311,90,314,0,314],t[5]);
+   path([0,79,18,79,32,84,89,86,102,89,109,95,113,108,113,290],t[4]);
+   path([0,81,18,81,34,86,94,88,102,90,109,98,111,105,111,289,109,299,104,306,88,311,0,311],t[2]);
+   path([0,88,34,88,94,90,101,92,107,99,109,109,109,293,107,300,101,304,90,307,0,307],t[4]);
+   path([0,89,63,90,96,91,102,94,107,101,108,109,108,293,105,300,100,303,90,306,0,306],t[3]);
+   path([0,94,81,94,95,95,101,99,105,107,105,293,100,301,91,305,0,305],t[5]);
+   path([0,93,96,93,103,98,106,106,106,297,100,303,91,306,0,306],t[2]);
+   path([5,94,43,94,50,95],t[7]);
+   // 腹壁空腔折射
+   for(let j=107;j<295;j++){
+     const splash=.46+.26*cos(j*.098)+.11*sin(.18*j+s*3)+rand()*.12;
+     p.put(x+s*112,j,t[round(splash*5)+1]);
+     if(j%3)p.put(x+s*110,j,t[round(splash*4)]);
+     if(j%5>1)p.put(x+s*107,j,t[round(splash*3)]);
+     if(rand()<.07)p.put(x+s*109,j,t[2]);
+     if(j%3===0&&rand()<.61)p.line(x+s*111,j,x+s*113,j-2,t[round(splash*5)+2]);
+   }
+   path([111,106,111,134],t[8]);path([111,147,111,159],t[6]);path([110,111,110,121],t[6]);
+   path([114,184,114,226],t[7]);path([113,219,113,232],t[8]);
+   path([112,237,112,253],t[7]);path([109,252,109,274],t[5]);
+   path([112,270,112,295,110,300],t[8]);
+   path([110,287,109,296,106,300],t[7]);
+   path([105,113,105,164],t[7]);path([105,204,105,241],t[5]);
+   for(let j=0;j<23;j++){
+     const y=107+rand()*188;
+     if(rand()<.42)p.line(x+s*107,y,x+s*109,y-2,t[5]);
+     else p.put(x+s*113,y,t[9]);
+   }
+   // 釉面跨过顶部弧肩
+   for(let i=16;i<103;i++){
+     const q=i-16,h=round(83+6*min(q/21,1)+max(0,(i-65)*.052));
+     const v=(sin(i*.4)+cos(i*.19)+2)*.25;
+     if(i%3!==0&&i<95)p.line(x+i*s,h,x+(i+3)*s,h-3,t[1+round(v*4)]);
+     if(i%4===0&&i<92)p.line(x+i*s,311,x+(i-2)*s,308,t[3+round(v*3)]);
+   }
+   path([12,78,29,82,35,85,69,87],t[7]);
+   path([25,79,34,83,61,85],t[8]);
+   path([37,85,52,86],t[9]);path([62,87,82,88],t[7]);
+   path([76,86,94,86,103,89,110,96,113,103],t[8]);
+   path([73,91,94,91,101,94,106,101],t[8]);
+   path([84,92,96,92,100,94],t[9]);
+   path([97,96,102,100,104,108],t[7]);
+   path([100,102,102,112,102,132],t[5]);
+   path([99,106,100,117],t[3]);
+   path([18,309,60,309,84,308],t[7]);
+   path([33,313,79,313,98,310,106,307],t[7]);
+   path([93,305,100,303,105,297],t[7]);
+   path([33,306,61,306],t[6]);
+   for(const j of [42,43,45,80,81,82,84])path([j,91,j+4,87],t[j%2?5:7]);
+   for(let i=1;i<=4;i++){
+     let y=FLOOR-i*CELL;
+     path([100,y,108,y],metal[6]);
+     path([101,y+1,107,y+1],metal[2]);
+     for(let j=1;j<5;j++)path([103,y+CELL*j/5,105,y+CELL*j/5],metal[4]);
+   }
+   path([94,95,100,95],metal[5]);
+ }
+}
+function pedestal(p,x){
+ const m=metal;
+ for(const s of both){
+   const A=a=>pl(x,0,a,s);
+   let n=[31,313,86,312,103,304,109,294,117,291,117,305,112,312,116,322,99,322,94,317,42,317];
+   p.poly(A(n),m[1],black);
+   p.path(A([40,315,87,314,104,308,113,298,115,293]),m[5]);
+   p.path(A([42,316,91,316,104,311,110,306,115,299]),m[3]);
+   p.path(A([106,308,112,315,114,321,100,321,96,318]),m[6]);
+   p.path(A([108,309,111,318,103,317,98,315]),m[4]);
+   p.path(A([94,317,96,319,102,320,111,319]),m[2]);
+   p.path(A([110,318,104,317,105,314]),m[8]);
+   p.path(A([115,293,118,291,117,301,113,309]),m[4]);
+   scroll(p,x+82*s,302,s,11,23,m);
+   scroll(p,x+111*s,294,s,12,12,m,.83);
+   spear(p,x+114*s,278,23,m);
+   p.line(x+114*s,285,x+114*s,296,m[7]);
+   gem(p,x+110*s,306,5,7,m);gem(p,x+110*s,306,3,5,red);
+   for(let i=38;i<85;i+=4)p.line(x+s*i,315,x+s*(i+2),317,m[2+i%3]);
+   p.line(x+35*s,314,x+78*s,314,m[7]);
+   p.line(x+70*s,312,x+87*s,311,m[3]);
+   p.path(A([70,315,69,319,71,321,79,322,82,317]),m[5]);
+   p.line(x+s*71,319,x+s*77,319,m[3]);
+   p.line(x+s*73,320,x+s*79,320,m[7]);
+   // 两侧底座的托爪
+   p.poly(A([32,313,43,313,65,309,57,314,49,317,33,320]),m[2],black);
+   p.path(A([34,314,49,313,64,310,55,315,37,318]),m[5]);
+   p.path(A([35,315,47,314,57,312]),m[8]);
+   p.path(A([35,318,48,317,53,315]),m[7]);
+   gem(p,x+38*s,316,4,5,m);
+ }
+ notch(p,x,316,36,9,5,black,metal[2]);
+ notch(p,x,316,34,8,4,m[1],metal[5]);
+ notch(p,x,316,32,6,3,ink,black);
+ p.line(x-16,308,x+16,308,m[7]);
+ for(let s of both)p.put(x+30*s,316,m[6]);
+}
+function mouth(p,x){
+ for(const s of both){
+   wing(p,x+s*12,85,s,45,23,metal,.9);
+   scroll(p,x+s*10,65,s,15,25,bone,.83);
+ }
+ collarBar(p,x,74,17,[0,5,2,4,2,1,1,4],metal);
+ collarBar(p,x,80,21,[1,7,4,2,5,1,2,1,1,0,3],metal);
+ for(let i=-17;i<=17;i+=3){
+    p.line(x+i-1,85,x+i+1,88,metal[6]);
+    p.line(x+i,85,x+i+2,87,metal[3]);
+ }
+ collarBar(p,x,89,23,[1,6,2,4,1,0],metal);
+ for(const s of both){
+   let x1=x+16*s;
+   p.line(x1,75,x1,81,metal[7]);
+   p.line(x1+2*s,80,x1+2*s,90,metal[7]);
+   gem(p,x+18*s,86,3,4,bone);
+   spear(p,x+13*s,100,10,metal,-1);
+ }
+ p.poly(pl(x,82,[-11,-6,10,-6,9,5,5,11,3,17,-3,17,-5,11,-9,5]),glass[2],black);
+ p.path(pl(x,82,[-10,-4,-8,5,-4,12,-3,17,3,17,4,12,8,5,9,-4]),glass[7]);
+ p.path(pl(x,82,[-8,-4,-6,4,-3,7,2,7,6,4,8,-4]),glass[4]);
+ p.poly(pl(x,82,[-5,-5,5,-5,4,3,1,10,1,17,-1,17,-1,10,-4,3]),red[3],red[1]);
+ p.line(x-1,80,x,93,red[6]);p.line(x,94,x,99,red[7]);
+ p.line(x-7,80,x-5,84,white);p.line(x+5,81,x+4,85,glass[6]);
+ collarBar(p,x,91,6,[0,8,3,0],metal);
+ collarBar(p,x,97,4,[1,7,3],glass);
+}
+function bodyScale(p,x,side){
+ const s=side?1:-1,u=x+s*128;
+ for(let j=1;j<=5;j++){
+   const y=FLOOR-j*CELL;
+   p.line(x+s*117,y,x+s*120,y,metal[4]);
+   number(p,u,y-3,String(j*10),metal[5]);
+   for(let k=1;k<5;k++){
+     p.line(x+117*s,y+CELL*k/5,x+s*(k===2||k===3?119:118),y+CELL*k/5,metal[2]);
+   }
+ }
+}
+function makeStage(){
+ const p=new Plate(),front=new Plate();
+ nave(p);
+ for(let side=0;side<2;side++){
+    let x=CX[side];
+    innerBottle(p,x,side);convex(p,x,side);
+    walls(front,x);pedestal(front,x);mouth(front,x);oldWings(front,x,side);
+    for(let s of both){foliage(front,x,s,side);capitals(front,x,s,side);}
+    bodyScale(front,x,side);
+ }
+ frame(front);
+ return {back:p,front};
+}
+

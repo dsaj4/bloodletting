@@ -1,0 +1,119 @@
+{
+  "receipt": {
+    "id": "B06-R03-FREE-D01-A02",
+    "commonId": "bc57ac6e8816399c597ebae7952474745d2d10279c079a5ff0aecb943972937b",
+    "inputId": "f646f062e04287ccb503295d0bf3d20b16357d15445be3260c2235ca2cccaff8",
+    "mode": "interactive",
+    "status": "submitted",
+    "owner": "B06-R03-FREE-D01-A02",
+    "actualInputs": "BRIEF.txt、input/events.json、input/GDD.txt、input/rule-01.txt 至 rule-07.txt、input/HRT-0001.txt、input/BTL-0001.txt、input/VSL-0001.txt、input/VSL-0002.txt、input/VSL-0004.txt、input/VSL-0005.txt。",
+    "commands": "双击 src/index.html 离线打开，点击开闸。左击满杯释放，按住右键查看。结算后点击再来一局。",
+    "environment": "Windows 本机 Edge 159。原创像素图形用 JavaScript 与 Canvas 2D 绘制，音效用 Web Audio 合成。字体取 Windows 本机微软雅黑、华文中宋、华文行楷。PowerShell、Node.js 24、Python 3.14 和 Playwright 1.60 用于本地制作与截帧，运行无需安装依赖。",
+    "minutes": 40,
+    "observations": [
+      {
+        "id": "E01",
+        "result": ""
+      },
+      {
+        "id": "E02",
+        "result": ""
+      },
+      {
+        "id": "E03",
+        "result": ""
+      },
+      {
+        "id": "E04",
+        "result": ""
+      }
+    ],
+    "limitations": "限指定双瓶单战。非空杯浸没时，按空杯 3 秒抽满的速率补足剩余量。",
+    "entry": "src/index.html",
+    "files": [
+      "evidence/preview.png",
+      "src/bottles.js",
+      "src/chapel.js",
+      "src/duel.js",
+      "src/effects.js",
+      "src/flow.js",
+      "src/hearts.js",
+      "src/index.html",
+      "src/pixels.js",
+      "src/play.js",
+      "src/ritual.js",
+      "src/sound.js",
+      "src/vessels.js"
+    ],
+    "preview": "evidence/preview.png",
+    "failure": ""
+  },
+  "files": [
+    {
+      "name": "evidence/preview.png",
+      "digest": "8b8a688fdcbb777f99dd1342f7fd342e7b5db46ce0f168b3aca7494e7a66c1bb",
+      "size": 362924
+    },
+    {
+      "name": "src/bottles.js",
+      "digest": "0978b9fe6f0ba4833a22fe9f40bcff1a7fa0108cf3453f04a9f1811db7bfb53a",
+      "size": 14509
+    },
+    {
+      "name": "src/chapel.js",
+      "digest": "816dc70c36c3d1f6367af254003993b76850c8f03c61ce7e9a8cc146a57801f9",
+      "size": 14434
+    },
+    {
+      "name": "src/duel.js",
+      "digest": "2926821dfd2d8a318661fa37f4ef5c3aaee0a4d1c73a9ccda435385f37ec4307",
+      "size": 6689
+    },
+    {
+      "name": "src/effects.js",
+      "digest": "701bdbb93b6621e14d41596621e463f019b887614d0923508d9aea8f57fb77a8",
+      "size": 10373
+    },
+    {
+      "name": "src/flow.js",
+      "digest": "992bb94036ddf09a26eef45128f9658d74c98bce7d1e6c12b0d5562a822cc319",
+      "size": 6711
+    },
+    {
+      "name": "src/hearts.js",
+      "digest": "d6ecca43fec499ff580a4187a85044cb3cf5a7dc74b2c69550484741a4d06a1a",
+      "size": 7901
+    },
+    {
+      "name": "src/index.html",
+      "digest": "d7549d0114f4a85509710ae1684ad6eea0c4c51d0f044eb33d6a05d9d7b16bb6",
+      "size": 1092
+    },
+    {
+      "name": "src/pixels.js",
+      "digest": "6bf3287f030302d2a76dc8668e7f9a409ae54a4ca792e8caaa4f61d8c59da75f",
+      "size": 6157
+    },
+    {
+      "name": "src/play.js",
+      "digest": "1c4bb92d5c5033ca54864afd3ae75d97fad041c73b2788831ab674f6abef08b1",
+      "size": 3609
+    },
+    {
+      "name": "src/ritual.js",
+      "digest": "9cb160e11801fa52c2b311138ddb76b593a703fef8c55e8199f5c52b8c5cb062",
+      "size": 17393
+    },
+    {
+      "name": "src/sound.js",
+      "digest": "bd482df4c4889c2cb847a31bcf6267045cb7f5da30f2d1451dbc8a5b3ba6aa8c",
+      "size": 4328
+    },
+    {
+      "name": "src/vessels.js",
+      "digest": "8d273c2b599c7352b81dc10b40a927813eaca5192c7081741d9e67974da559f3",
+      "size": 13774
+    }
+  ],
+  "collectedAt": "2026-12-12T17:46:29.883Z"
+}

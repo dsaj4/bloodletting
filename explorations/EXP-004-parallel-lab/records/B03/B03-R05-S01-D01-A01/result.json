@@ -1,0 +1,78 @@
+{
+  "receipt": {
+    "id": "B03-R05-S01-D01-A01",
+    "commonId": "82e415b81215d162e1205dc88bf8be5c76e7291e2fe544ac7e428c458a1de3bf",
+    "inputId": "3766733d486df8b45680cb4604a6b144101dcbef042c0ba1843b455c6547417c",
+    "mode": "interactive",
+    "status": "submitted",
+    "owner": "B03-R05-S01-D01-A01",
+    "actualInputs": "任务简报、input/GDD.txt、rule-01 至 rule-07、HRT-0001、BTL-0001、VSL-0001/0002/0004/0005、input/events.json 与 input/S01.txt。心脏点云、蚀刻线稿与液体粒子均由源程序生成。",
+    "commands": "在本机浏览器直接打开 src/index.html，点开闸。",
+    "environment": "Windows / Microsoft Edge。Canvas 2D 与原生 JavaScript。使用本机 Node.js 24 采集实机预览。",
+    "minutes": 24,
+    "observations": [],
+    "limitations": "",
+    "entry": "src/index.html",
+    "files": [
+      "src/index.html",
+      "src/layout.css",
+      "src/combat.js",
+      "src/spatial.js",
+      "src/plate.js",
+      "src/fluids.js",
+      "src/scene.js",
+      "src/play.js",
+      "evidence/preview.png"
+    ],
+    "preview": "evidence/preview.png",
+    "failure": ""
+  },
+  "files": [
+    {
+      "name": "src/index.html",
+      "digest": "6cc07a42ce80420dc61575b196d5e6bb7851e85b02b4a43972b57023e29aab66",
+      "size": 5128
+    },
+    {
+      "name": "src/layout.css",
+      "digest": "4e2949716b929f782f9f674cfef12b3184951734a7b80fc3c8c4d929933faa53",
+      "size": 8691
+    },
+    {
+      "name": "src/combat.js",
+      "digest": "e129fae1f1501456332e2a71d33e8c13e4290c3c2659db66ba26b93a9b617cb5",
+      "size": 7525
+    },
+    {
+      "name": "src/spatial.js",
+      "digest": "28797ea5e441024b0ccf909e1d2efbf4937f78e648600c244abd33b1a11e30ab",
+      "size": 10607
+    },
+    {
+      "name": "src/plate.js",
+      "digest": "65bf20726811fd8f973a75c9074dd0e6217afe1112af7092bfbe4b3e87660736",
+      "size": 12131
+    },
+    {
+      "name": "src/fluids.js",
+      "digest": "31771f6b6f26a7d2fc8b4cf6bd79625d9084ea6a26e4a1b7810b42692cc0cf3b",
+      "size": 11324
+    },
+    {
+      "name": "src/scene.js",
+      "digest": "abf40f308e0a3545e2c03df62ea80c164d359b5b1d0b1984433a52c074bca87e",
+      "size": 11393
+    },
+    {
+      "name": "src/play.js",
+      "digest": "a514f00931b66201363244399570174dda33c9349b722eb8a983ea4265782aa6",
+      "size": 10272
+    },
+    {
+      "name": "evidence/preview.png",
+      "digest": "c6325464b983621b92c8d27def170c5e20827ec6e6e63fa45c9a8283080c0ce3",
+      "size": 356590
+    }
+  ],
+  "collectedAt": "2026-12-12T08:48:59.324Z"
+}

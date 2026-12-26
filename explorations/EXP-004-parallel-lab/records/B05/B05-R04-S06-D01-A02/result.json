@@ -1,0 +1,84 @@
+{
+  "receipt": {
+    "id": "B05-R04-S06-D01-A02",
+    "commonId": "e25f378a49b9bbe3e24362d3b073995b0eae2f4a84920727d4cd02556d14e0b3",
+    "inputId": "fb4d89458ef3a76936c14b35b7b9ffb46aaad0b2cc1d70fd547c80bceb7001b5",
+    "mode": "interactive",
+    "status": "submitted",
+    "owner": "B05-R04-S06-D01-A02",
+    "actualInputs": "BRIEF.txt 与 input 内的 events.json、GDD、rule-01 至 07、HRT-0001、BTL-0001、VSL-0001/0002/0004/0005、S06 文字。",
+    "commands": "双击 src/index.html 离线启动。使用本机 Node.js 24 做语法和结算检查，Edge 无界面模式采集 4.8 秒实机帧。",
+    "environment": "Windows 本机 Edge。自写 WebGL 2 网格渲染、Canvas 2D 监测读数、Web Audio 合成音效，使用系统字体。无外部素材或第三方依赖。",
+    "minutes": 42,
+    "observations": [],
+    "limitations": "需要 WebGL 2。半杯浸没按规则 05 建议的恒定抽速补足。预览静音，未核听。系统策略阻止批量清理临时文件，缓存及试帧留在收件清单之外。",
+    "entry": "src/index.html",
+    "files": [
+      "src/index.html",
+      "src/vitals.js",
+      "src/mesh.js",
+      "src/optics.js",
+      "src/apparatus.js",
+      "src/live.js",
+      "src/monitor.js",
+      "src/sound.js",
+      "src/console.js",
+      "evidence/preview.png"
+    ],
+    "preview": "evidence/preview.png",
+    "failure": ""
+  },
+  "files": [
+    {
+      "name": "src/index.html",
+      "digest": "a161a42a668ba28831269d0d1aab7c72095bc532f766f1b5a67bf7764f9e3984",
+      "size": 1776
+    },
+    {
+      "name": "src/vitals.js",
+      "digest": "6454a7906929c47fdc8db4366858a111be35561e98d5dd1d716d50452644582a",
+      "size": 6034
+    },
+    {
+      "name": "src/mesh.js",
+      "digest": "fd27119a74e3974c2ac8b1c4b17248614389062fcc5f9bf20b004915f83e2ef3",
+      "size": 6472
+    },
+    {
+      "name": "src/optics.js",
+      "digest": "a807844eaa4e893d07c2323f7d5f8bb4787ec5539b11befbeec98bb012e898b6",
+      "size": 20266
+    },
+    {
+      "name": "src/apparatus.js",
+      "digest": "a738b05b9e7de22f18c53bf6fa686259e1bd4ffb21b9779ad505ccf6d99c2310",
+      "size": 19719
+    },
+    {
+      "name": "src/live.js",
+      "digest": "b2cfeec34ece190ab2f19d65899f92241d20f54daa6d77ae95e5190601c3c978",
+      "size": 12301
+    },
+    {
+      "name": "src/monitor.js",
+      "digest": "547aaf6832d6f460883269530b0b33969b1377c4bb5cdb0aaf3e7fda71594a93",
+      "size": 27958
+    },
+    {
+      "name": "src/sound.js",
+      "digest": "3d54d0ad2ebebc7413fa1d6044d33b38c3c214e8a82d816e8839a47b639a73d2",
+      "size": 4635
+    },
+    {
+      "name": "src/console.js",
+      "digest": "862683fb7e48fbb5f14d4b453a398ee16e4e470ffa51892eba37cb35d5b00006",
+      "size": 3471
+    },
+    {
+      "name": "evidence/preview.png",
+      "digest": "8ef6bc28e1d9d18d6c902083a8f7a9bcf2ea51de825344ba62c27c8275d8dc25",
+      "size": 539837
+    }
+  ],
+  "collectedAt": "2026-12-12T17:13:37.075Z"
+}

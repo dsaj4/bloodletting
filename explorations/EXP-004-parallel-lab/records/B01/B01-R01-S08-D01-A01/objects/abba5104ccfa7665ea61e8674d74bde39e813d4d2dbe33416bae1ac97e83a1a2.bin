@@ -1,0 +1,135 @@
+constexpr C aura[4]={0x75eaff,0xff674c,0xc088ff,0xff4932};
+int slotHit(float x,float y){
+    for(int i=0;i<4;++i)if(absf(x-X[i])<16.3f && absf(y-Y[i])<(i==MAUL?31.f:16.2f))return i;
+    return -1;
+}
+void focus(int x,int y,int w,int h,C color,int alpha){
+    for(int sx:SIGNS)for(int sy:SIGNS){
+        int a=x+sx*w,b=y+sy*h;
+        stroke(a-sx*7,b,a-sx*2,b,color,alpha);
+        stroke(a,b-sy*7,a,b-sy*2,color,alpha);
+        fade(a-sx,b-sy,color,alpha);
+    }
+}
+void cup(const Game& g,int i,int selection){
+    bool heavy=i==MAUL,ready=g.full(i),warning=heavy&&g.due>0&&g.phase==DUEL;
+    float shock=heavy?sat(1-2.2f*g.age(SPILL)):0.f;
+    bool ringing=i==BELL&&ready;
+    int x=X[i]+ir(3.6f*shock*sinf(tm*71.f)+(ringing?.68f*sinf(tm*43.f):0.f));
+    int y=Y[i];
+    float half=heavy?29.f:14.f;
+    float top=y-half,bottom=y+half;
+    float charge=(float)g.fill[i]/cap[i];
+    float pulse=phase(tm*(warning?15.71f:5.84f)+1.2f*i);
+    float age=g.age(Event(i));
+    float hit=sat(1-3.05f*age);
+    float neutral=sat(1-g.age(TAP)*4.f)*(g.failedTap==i);
+    if(ready||selection==i)glow(x,y,heavy?50:33,heavy?55:32,aura[i],ready?.68f+.4f*pulse:.22f);
+    if(warning){
+        float t=(g.due-g.t)/180.f;
+        for(int s:SIGNS){
+            arc(x,y,28,34,0xeb4b32,(s<0?.5f:1.5f)*PI+.22f,2.70f,88);
+            arc(x,y,29,35,0xffb746,(s<0?.5f:1.5f)*PI+.22f,2.7f*t,189);
+            for(int k=0;k<3;++k){
+                int yy=y+k*7-6;
+                stroke(x+s*24,yy,x+s*20,yy+4,0xff7035);
+                stroke(x+s*24,yy,x+s*28,yy+3,0xffa747);
+            }
+        }
+    }
+    if(g.sub[i])arc(x,y,19,half+5,0xffdd72,-PI*.5f,TAU*charge);
+    float wobble=neutral*1.75f*sinf(tm*83.f);
+    y+=ir(wobble);
+    // Dark flat backing seen through clear glass. Contents remain luminous.
+    box(x-11,ir(top)+1,23,ir(half*2-2),heavy?0x321023:0x160f29,175);
+    for(int d:SIGNS)box(x+d*12,ir(top)+1,1,ir(half*2-2),0x9580ca,123);
+    Mat metal=heavy?BRONZE:(i==BELL?BRASS:(i==BLADE?BRASS:STEEL));
+    float w=heavy?13.8f:12.7f;
+    for(int s:SIGNS){
+        V a={(float)x+w*s,top+1.f,-3};
+        cord(a,a+V{7.f*s,-3,0},a+V{6.f*s,10,0},a+V{.3f*s,12,0},1.42f,.69f,metal,7);
+    }
+    basin(x,bottom-2,w-.64f,half*2-3,charge,false,hit+shock,shock*3.5f*sinf(tm*31));
+    capture();
+    Profile small[]={{top,w,7},{top+2,w+1,8},{top+5,w,8},{bottom-6,w,8},
+                     {bottom-3,w-1.2f,7},{bottom-1,w-4.5f,6},{bottom,w-5.1f,4}};
+    glassShell(x,small,heavy?REDGLASS:i==BELL?AMETHYST:GLASS,.52f);
+    V head{(float)x,top,0};
+    V foot{(float)x,bottom-.6f,0};
+    lift=ready?.085f+pulse*.14f:0;
+    ring(foot,w-3,1.65f,metal);
+    ring(foot+V{0,-2,0},w-1.85f,1.02f,ready?GOLD:metal);
+    ring(head,w+.64f,1.58f,metal);
+    ring(head+V{0,2,0},w+.56f,.68f,heavy?GOLD:IVORY);
+    for(int d:SIGNS){
+        V side=head+V{(w-.44f)*d,2,5};
+        V end=foot+V{(w-1)*d,-2,5};
+        rod(side,end,.71f,ready?GOLD:STEEL);
+        jewel(side+V{0,0,2},1.9f,3.1f,metal);
+        if(heavy){
+            jewel(end+V{0,0,1},2.51f,4,BRASS);
+            for(int n=0;n<7;n++){
+                V p=mix(side,end,(n+.67f)/7);
+                rod(p,p+V{-2.f*d,0,2},.55f,ready?EMBER:GOLD);
+            }
+        }
+    }
+    V o=scr(x,y,12);
+    if(i==GUARD){
+        shieldMedallion(o,ready);
+        // The cooler metal fins open only when the upper cup is full.
+        for(int s:SIGNS){
+            float delta=ready?1.f:0.f;
+            V stem=o+V{6.4f*s,0,-2};
+            for(int j=0;j<3;++j){
+                float l=(5.4f-j)*(.56f+.44f*delta);
+                V p=stem+V{0,j*2.3f-2,0};
+                V up=p+V{s*l,-1.7f-l*.55f,0};
+                cord(p,p+V{s*l*.8f,0,0},up,up,1.23f,.16f,ready?BLEACHED:STEEL,4,5);
+            }
+        }
+    }
+    if(i==BLADE)bladeMedallion(o,ready);
+    if(i==BELL)bellMedallion(o,ready);
+    if(heavy)hammer(o,warning,shock);
+    lift=0;
+    // Rim glints break the outline of the shell.
+    for(int s:SIGNS){
+        int u=x+11*s;
+        box(u,ir(top+5),1,heavy?12:5,ready?0xffffed:0xdbc2ff,190);
+        box(u,ir(bottom-7),1,3,0xfed5ca,164);
+        box(x+8*s-2,ir(top+1),4,1,0xfff7d4,203);
+    }
+    if(charge>.02f&&charge<.993f){
+        int line=ir(bottom-2.f-charge*(2*half-3));
+        for(int d:SIGNS){
+            stroke(x+d*11,line,x+d*8,line,0xffb378,229);
+            stroke(x+d*11,line+1,x+d*8,line+1,0xff3a44,224);
+        }
+    }
+    if(i==selection||ready||neutral>0){
+        int pad=ready?ir(1.3f*pulse):0;
+        C edge=selection==i?0xfff8d9:neutral>0?0xaa94c3:aura[i];
+        focus(x,y,17+pad,ir(half)+3+pad,edge,selection==i?256:ir(158+92*pulse));
+        if(ready&&!heavy){
+            for(int k=0;k<8;++k){
+                float u=frac(tm*(.43f+.19f*noise(k))+noise(k,i+6));
+                int yy=ir(y+17-38*u),xx=ir(x+((k%2)?1:-1)*(16+6*phase(tm*2.f+k)));
+                add(xx,yy,times(aura[i],ir(sinf(u*PI)*210)));
+                if(u>.61f&&u<.72f)flare(xx,yy,aura[i],2);
+            }
+            glow(x,top,24,4,aura[i],.27f+.41f*pulse);
+            if(i==BELL)for(int s:SIGNS)arc(x,y,20+3*pulse,14+2*pulse,0xd486ff,(s<0?PI:0)-.52f,1.04f,165);
+        }
+    }
+    if(heavy && g.immuneTill>g.t){
+        float f=(g.immuneTill-g.t)/360.f;
+        arc(x,y,21,32,0xc991ff,-PI*.5f,TAU*f,185);
+        for(int s:SIGNS)diamond(x+s*21,y,2,0xe4b1ff);
+    }
+    if(hit>0){
+        glow(x,y,31,half+15,aura[i],hit*1.14f);
+        arc(x,y,17+16*(1-hit),half+16*(1-hit),aura[i],0,TAU,ir(204*hit));
+    }
+}
+

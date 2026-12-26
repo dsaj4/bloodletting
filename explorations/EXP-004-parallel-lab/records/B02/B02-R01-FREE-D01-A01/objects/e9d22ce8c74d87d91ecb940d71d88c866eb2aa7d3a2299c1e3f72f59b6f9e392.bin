@@ -1,0 +1,156 @@
+#pragma once
+// No samples. Stereo oscillators, filtered noise and two damped acoustic taps.
+// Interactive playback and offline evidence use exactly the same generator.
+namespace score {
+using namespace duel;
+constexpr int rate=44100, block=512,queueSize=6;
+static float sine(float cycles){return sinf(twopi*cycles);}
+static float gate(float s,float decay,float attack=250){
+    return s>0?(1-expf(-attack*s))*expf(-decay*s):0;
+}
+enum Timbre { BEGIN, CLICK, CHARGE, CRYSTAL, STRIKE, BELL, GONG, HEAVY, SHATTER, SHIELD_DOWN, SURGE, WON, LOST };
+struct Voice {
+    Timbre kind;float pan,gain;int pos;bool active;
+    float at(float t,float n,float velvet){
+        float a;
+        switch(kind){
+            case BEGIN:
+                return (.21f*sine(82.4f*t)+.06f*sine(329.6f*t))*gate(t,3.8f)+.15f*velvet*gate(t,6);
+            case CLICK:return (.055f*sine(423*t)+n*.028f)*gate(t,34,900);
+            case CHARGE:
+                return (.11f*sine(659.26f*t)+.067f*sine(992.5f*t)+.04f*sine(1536*t))*gate(t,6.8f);
+            case CRYSTAL:
+                a=.15f*sine(220*t+.09f*sine(t*6))+.095f*sine(443*t)+.083f*sine(890*t);
+                return a*gate(t,3.3f)+.061f*sine((392+370*t)*t)*gate(t,4.3f)+.1f*n*gate(t,27);
+            case STRIKE:
+                return .34f*sine((106+326*expf(-16*t))*t)*gate(t,10)+.22f*n*gate(t,12)+.16f*sine(78*t)*gate(t,6.7f);
+            case BELL:
+                a=.17f*sine(329.63f*t)+.1f*sine(333.2f*t)+.121f*sine(749.7f*t)+.049f*sine(1277*t)+.05f*sine(1955*t);
+                return a*gate(t,2.2f,730)+.17f*sine((143+161*expf(-6*t))*t)*gate(t,4.8f);
+            case GONG:{
+                float swell=0;
+                if(t<1.5f){
+                    float beat=fract(2.f*t+t*t*1.3f);
+                    swell=.18f*gate(beat,5,70)*sine((175+33*t)*t);
+                }
+                float alarm=.116f*sine(147*t+.22f*sine(t*4.3f))+.075f*sine(220*t)+.046f*sine(417*t);
+                return swell+alarm*gate(t,1.36f)+.13f*velvet*gate(t,9);
+            }
+            case HEAVY:
+                return .43f*sine((58+169*expf(-22*t))*t)*gate(t,5.5f,490)+.34f*velvet*gate(t,5.7f)+.19f*n*gate(t,20)+
+                   (.092f*sine(219*t)+.066f*sine(439*t))*gate(t,3.7f);
+            case SHATTER:
+                return .118f*velvet*gate(t,5.2f)+.091f*n*gate(t,11)+.046f*sine((964-227*t)*t)*gate(t,6.8f)+.064f*sine(1492*t)*gate(t,5);
+            case SHIELD_DOWN:return .07f*sine((440-290*t)*t)*gate(t,7.8f);
+            case SURGE:return velvet*.097f*gate(t,4.3f,10)+n*.026f*gate(t,5.1f);
+            case WON:
+            case LOST:{
+                float f=kind==WON?164.8f:110.f;
+                float second=kind==WON?1.5f:.75f,third=kind==WON?2.52f:.50f;
+                return .20f*(sine(t*f)*gate(t,1.45f)+sine(t*f*second)*gate(t-.21f,1.56f)+sine(t*f*third)*gate(t-.43f,1.25f));
+            }
+        }
+        return 0;
+    }
+};
+struct Synth {
+    Voice voices[48];
+    int head,eventsSeen,lastTick;
+    bool inGame;
+    uint32_t random;
+    int64_t samples;
+    float dull,slow,drive,wetLeft,wetRight;
+    float left[8853],right[13577];
+    int lp,rp;
+    void trigger(Timbre k,float pan,float amp=1){voices[head]={k,pan,amp,0,true};head=(head+1)%48;}
+    void stopWarning(){for(auto& v:voices)if(v.kind==GONG)v.active=false;}
+    void event(const Event& e){
+        float pan=e.which==MAUL?.56f:-.46f;
+        switch(e.kind){
+            case TAP:trigger(CLICK,pan);break;
+            case PRIME:trigger(CHARGE,pan,e.which==0?1:.67f);break;
+            case GUARD:trigger(CRYSTAL,pan);break;
+            case FADE:trigger(SHIELD_DOWN,pan);break;
+            case WOUND:trigger(e.which==EDGE?STRIKE:BELL,e.which==EDGE?.29f:-.14f);break;
+            case BREAK_CAST:stopWarning();trigger(SHATTER,.52f);break;
+            case SHAKE:trigger(SHATTER,.52f,.72f);break;
+            case RESIST:trigger(CLICK,.61f);break;
+            case WARN:trigger(GONG,.47f);break;
+            case CRUSH:stopWarning();trigger(HEAVY,-.51f);if(e.value)trigger(CRYSTAL,-.6f,.57f);break;
+            case SUBMERGE:trigger(SURGE,pan);break;
+            case END:stopWarning();trigger(e.value==1?WON:LOST,0);break;
+        }
+    }
+    void render(const Game& g,bool active,short* dst,int n){
+        if(active&&(!inGame||g.t<lastTick)){
+            eventsSeen=0;samples=0;trigger(BEGIN,0);
+        }
+        lastTick=g.t;inGame=active;
+        if(active)while(eventsSeen<g.n)event(g.history[eventsSeen++]);
+        float target=active&&!g.result?1:0;
+        for(int i=0;i<n;i++){
+            random=random*1664525u+1013904223u;
+            float noise=float(int32_t(random))*(1.f/2147483648.f);
+            dull+=.173f*(noise-dull);slow+=.028f*(noise-slow);
+            float t=float(samples++)/rate;
+            float cycle=fract(t*1.02f)/1.02f;
+            drive+=(target-drive)*.0017f;
+            float beat=(.126f*gate(cycle-.123f,26,98)*sine(cycle*62)+.083f*gate(cycle-.305f,30,133)*sine(cycle*79))*drive;
+            float room=.023f*sine(55*t+.11f*sine(.72f*t))+.016f*sine(82.4f*t)+.01f*sine(164.8f*t+.16f*sine(.4f*t));
+            float bed=room*(.61f+.33f*sine(.11f*t))+.023f*dull*drive;
+            float l=bed+beat,r=bed+beat*.88f;
+            for(auto& v:voices)if(v.active){
+                float s=v.pos++*(1.f/rate);
+                float a=v.at(s,noise,dull+slow*1.37f)*v.gain;
+                l+=a*(1-v.pan*.52f);r+=a*(1+v.pan*.52f);
+                if(v.pos>rate*(v.kind==WON||v.kind==LOST?4:2))v.active=false;
+            }
+            wetLeft+=.47f*(left[lp]-wetLeft);wetRight+=.49f*(right[rp]-wetRight);
+            left[lp]=r+wetRight*.37f;right[rp]=l+wetLeft*.38f;
+            if(++lp==8853)lp=0;if(++rp==13577)rp=0;
+            l+=wetLeft*.18f;r+=wetRight*.23f;
+            dst[i*2]=short(26500.f*l/(1+fabsf(l)));
+            dst[i*2+1]=short(26500.f*r/(1+fabsf(r)));
+        }
+    }
+};
+static Synth synth;
+struct Output {
+    HWAVEOUT handle;
+    WAVEHDR headers[queueSize];
+    short buffers[queueSize][block*2];
+    int next;
+    void open(){
+        WAVEFORMATEX f={WAVE_FORMAT_PCM,2,rate,rate*4,4,16,0};
+        if(waveOutOpen(&handle,WAVE_MAPPER,&f,0,0,CALLBACK_NULL)!=MMSYSERR_NOERROR){handle=nullptr;return;}
+        for(int i=0;i<queueSize;i++){
+            auto& h=headers[i];h.lpData=(char*)buffers[i];h.dwBufferLength=sizeof(buffers[i]);
+            waveOutPrepareHeader(handle,&h,sizeof(h));
+        }
+    }
+    void pump(const Game& g,bool play){
+        if(!handle)return;
+        for(int k=0;k<queueSize;k++){
+            auto& h=headers[next];
+            if(h.dwFlags&WHDR_INQUEUE)break;
+            synth.render(g,play,buffers[next],block);
+            if(waveOutWrite(handle,&h,sizeof(h))!=MMSYSERR_NOERROR)break;
+            next=(next+1)%queueSize;
+        }
+    }
+    void close(){
+        if(!handle)return;
+        waveOutReset(handle);
+        for(auto& h:headers)waveOutUnprepareHeader(handle,&h,sizeof(h));
+        waveOutClose(handle);handle=nullptr;
+    }
+};
+static Output speaker;
+static void wavHeader(FILE* file,int frames){
+    auto put32=[=](unsigned x){fwrite(&x,4,1,file);};
+    auto put16=[=](unsigned short x){fwrite(&x,2,1,file);};
+    fwrite("RIFF",1,4,file);put32(36+frames*4);fwrite("WAVEfmt ",1,8,file);
+    put32(16);put16(1);put16(2);put32(rate);put32(4*rate);put16(4);put16(16);
+    fwrite("data",1,4,file);put32(frames*4);
+}
+}

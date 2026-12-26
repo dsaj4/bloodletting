@@ -1,0 +1,91 @@
+#pragma once
+// GDI is used solely for Simplified Chinese typography and presentation.
+struct Caption{
+    int x,y,size; C color;
+    wchar_t line[112];
+    int weight;
+};
+Caption words[64];int captions=0;
+HDC surface;HBITMAP picture;
+uint32_t* large;
+HFONT fonts[56][2];
+void label(float x,float y,int size,C color,const wchar_t* text,int weight=1){
+    Caption& c=words[captions++];
+    c.x=ir(ZOOM*x);c.y=ir(ZOOM*y);c.size=size;c.color=color;c.weight=weight;
+    wcsncpy(c.line,text,111);c.line[111]=0;
+}
+void outputInit(){
+    surface=CreateCompatibleDC(nullptr);
+    BITMAPINFO desc={};
+    desc.bmiHeader.biSize=sizeof(BITMAPINFOHEADER);
+    desc.bmiHeader.biWidth=DW;desc.bmiHeader.biHeight=-DH;
+    desc.bmiHeader.biPlanes=1;desc.bmiHeader.biBitCount=32;
+    desc.bmiHeader.biCompression=BI_RGB;
+    picture=CreateDIBSection(surface,&desc,DIB_RGB_COLORS,(void**)&large,nullptr,0);
+    SelectObject(surface,picture);SetBkMode(surface,TRANSPARENT);
+    SetTextAlign(surface,TA_CENTER|TA_TOP);
+}
+void composite(){
+    GdiFlush();
+    for(int y=0;y<H;++y){
+        uint32_t* row=&large[y*ZOOM*DW];
+        for(int x=0;x<W;++x)for(int i=0;i<ZOOM;++i)row[x*ZOOM+i]=pix[y*W+x];
+        for(int j=1;j<ZOOM;++j)memcpy(row+j*DW,row,DW*sizeof(uint32_t));
+    }
+    for(int i=0;i<captions;++i){
+        auto& t=words[i]; HFONT& f=fonts[t.size][t.weight];
+        if(!f)f=CreateFontW(-t.size,0,0,0,t.weight?FW_BOLD:FW_MEDIUM,FALSE,FALSE,FALSE,GB2312_CHARSET,
+                            OUT_TT_PRECIS,CLIP_DEFAULT_PRECIS,ANTIALIASED_QUALITY,DEFAULT_PITCH,L"Microsoft YaHei UI");
+        SelectObject(surface,f);
+        int len=(int)wcslen(t.line),y=t.y;
+        SIZE s;GetTextExtentPoint32W(surface,t.line,len,&s);y-=s.cy/2;
+        SetTextColor(surface,RGB(17,8,22));
+        TextOutW(surface,t.x+1,y+2,t.line,len);
+        SetTextColor(surface,RGB(t.color>>16,(t.color>>8)&255,t.color&255));
+        TextOutW(surface,t.x,y,t.line,len);
+    }
+    GdiFlush();
+}
+uint32_t crc[256];
+void num32(FILE* f,uint32_t n){
+    fputc(n>>24,f);fputc(n>>16,f);fputc(n>>8,f);fputc(n,f);
+}
+void chunk(FILE* f,const char* id,const uint8_t* src,int n){
+    num32(f,n);fwrite(id,1,4,f);if(n)fwrite(src,1,n,f);
+    uint32_t key=0xffffffff;
+    for(int i=0;i<4;++i)key=(key>>8)^crc[(key^id[i])&255];
+    for(int i=0;i<n;++i)key=(key>>8)^crc[(key^src[i])&255];
+    num32(f,~key);
+}
+bool png(const char* filename){
+    static uint8_t rgba[DH*(1+DW*3)];
+    static uint8_t data[sizeof(rgba)+16384];
+    for(unsigned i=0;i<256;++i){
+        unsigned c=i;for(int j=0;j<8;++j)c=(c&1)?(c>>1)^0xedb88320u:c>>1;crc[i]=c;
+    }
+    FILE* f=fopen(filename,"wb");if(!f)return false;
+    fwrite("\x89PNG\r\n\x1a\n",1,8,f);
+    uint8_t ihdr[]={0,0,(uint8_t)(DW>>8),(uint8_t)DW,0,0,(uint8_t)(DH>>8),(uint8_t)DH,8,2,0,0,0};
+    chunk(f,"IHDR",ihdr,13);
+    int k=0;
+    for(int y=0;y<DH;++y){
+        rgba[k++]=0;
+        for(int x=0;x<DW;++x){
+            C c=large[y*DW+x];rgba[k++]=c>>16;rgba[k++]=c>>8;rgba[k++]=c;
+        }
+    }
+    int j=0;
+    data[j++]=0x78;data[j++]=1;
+    uint32_t a=1,b=0;
+    for(int i=0;i<k;){
+        int n=smaller(k-i,65535);
+        data[j++]=i+n==k?1:0;data[j++]=n;data[j++]=n>>8;data[j++]=~n;data[j++]=(~n)>>8;
+        for(int m=0;m<n;++m){
+            uint8_t u=rgba[i++];a=(a+u)%65521;b=(a+b)%65521;data[j++]=u;
+        }
+    }
+    data[j++]=b>>8;data[j++]=b;data[j++]=a>>8;data[j++]=a;
+    chunk(f,"IDAT",data,j);chunk(f,"IEND",nullptr,0);
+    return fclose(f)==0;
+}
+

@@ -1,0 +1,313 @@
+"use strict";
+// A short-lived event list drives the instruments. All delivered volumes,
+// readiness, impacts and deadlines come straight from Circuit.
+class Motion {
+  constructor() {this.events=[]; this.time=0}
+  push(e) {
+    if(e.type==='start')this.events.length=0;
+    this.events.push(e);
+  }
+  sample(time){
+    this.time=time;
+    while(this.events.length && time-this.events[0].at>4)this.events.shift();
+  }
+  latest(type,id) {
+    for(let i=this.events.length-1;i>=0;i--){
+      const e=this.events[i];
+      if(e.type===type && (id===undefined || id===e.id))return e;
+    }
+    return null;
+  }
+  age(type,id) {const e=this.latest(type,id);return e?this.time-e.at:1000}
+}
+function systole(t) {
+  const u=(t%0.84);
+  return .89*exp(-((u-.12)**2)/.0035)+.47*exp(-((u-.28)**2)/.0047)+.1*sin(u*TAU/.84);
+}
+function frameOf(game,fx,aim) {
+  const t=fx.time,active=game.phase==='run', idle=game.phase==='idle';
+  const a=fx.age('smash'), b=fx.age('slash'), q=fx.age('shock');
+  const hammer=fx.latest('smash');
+  const attack=(hammer && hammer.dmg)?1:.27;
+  const impact=t=>clamp(1-t/.33)**2;
+  const shiver=(t,f)=>sin(t*f)*impact(t);
+  const amt=game.strikeAt?1-clamp((game.strikeAt-game.n)/(HZ*1.5))+.001:0;
+  const scale=active || idle ? 1 : clamp(1-fx.age('end'));
+
+  const press=game.cups.map((c,i)=>{
+    let t=min(fx.age('drain',i),fx.age('tap',i));
+    return t>.29?0:sin(t*32+.57)*max(0,1-t/.29);
+  });
+  const wave=[0,0];
+  for(const e of fx.events){
+    const dt=t-e.at;
+    if(e.type==='drain' && !e.wet)wave[positions[e.id].side]+=exp(-dt*3.4);
+    if(e.type==='shock' && e.spill>0)wave[1]+=exp(-dt*3.9);
+  }
+  return {
+    uT:t,uAim:aim,
+    uHeart:[litres(game.heart[0])/60,litres(game.heart[1])/60,
+      systole(t)*(game.heart[0]?1:scale),systole(t+.075)*(game.heart[1]?1:scale)],
+    uDamage:[impact(a)*attack,impact(b),impact(q),0],
+    uState:[amt,Number(game.shield>0),impact(q),Number(active)],
+    uShift:[shiver(a,117)*9*attack,shiver(a,73)*6*attack,shiver(b,100)*4+shiver(q,92)*6,shiver(b,85)*3],
+    uFull:game.cups.map((c,i)=>+game.full(i)),uPress:press,
+    uFill:game.cups.map(c=>c.v/c.limit),uFlux:game.cups.map((c,i)=>+game.splits(i)),
+    uWater:game.pool.map(v=>FLOOR-litres(v)*STEP/10),uWave:wave
+  };
+}
+function bead(m,x,y,z,r,tall=1,col=0xfff7ed,mat=M.BLOOD) {
+  if(r<.35)return;
+  m.set(col,mat);
+  const p=[x,y-r*tall,z],q=[x,y+r*tall,z],l=[x-r,y,z],h=[x+r,y,z],v=[x,y,z+r];
+  m.tri(p,h,v);m.tri(p,v,l);m.tri(q,h,v);m.tri(q,v,l);
+}
+function surface(m,x,level,base,z,w,depth,t,amplitude,basin=false) {
+  const seg=basin?66:14;
+  const height=base-level;
+  if(height<.15)return;
+  const row=[];
+  let prev=null;
+  for(let i=0;i<=seg;i++){
+    const u=i/seg;
+    const X=x+(u-.5)*w;
+    const phase=(X-x)*.09;
+    const edge=pow(abs((u-.5)*2),8);
+    const swell=amplitude*(.66*sin(phase+t*4.7)+.45*sin(2.5*phase-t*5.2)+.37*cos(.57*phase-t*4.1));
+    const meniscus=basin?0:(1.3*exp(-((X-x)**2)*.011)-2*exp(-((abs(X-x)-10)**2)*.037));
+    const top=level+min(1,height*.45)*(swell-edge*2+meniscus);
+    const lip=[X,top,z],back=[X,top-.3*swell,z-depth];
+    const mid=[X,mix(top,base,.62),z],foot=[X,base,z-.5];
+    const edgepoint=[X,top+min(2.4,height),z+.4];
+    if(prev) {
+      const [l,r,me,fo,ed]=prev;
+      m.set(basin?0x8a4449:0xfff5e6,basin?M.BASIN:M.VOLUME).quad(l,lip,mid,me);
+      m.set(basin?0x773c41:0xc27c9e,basin?M.BASIN:M.VOLUME).quad(me,mid,foot,fo);
+      m.set(basin?0xad7c81:0xffbabc,M.BLOOD).quad(l,r,back,lip);
+      const spec=sin(phase*2.2+t*4.7)+sin(phase-t*3.7);
+      m.set(spec>1.1?0xffb098:(basin?0xd44349:0xff6652),M.GLOW).quad(l,lip,edgepoint,ed);
+    }
+    prev=[lip,back,mid,foot,edgepoint];row.push(lip);
+  }
+  if(basin) {
+    for(let k=0;k<14;k++) {
+      const u=(k*.6812+t*.19)%1;
+      const X=x+w*((.5232*k+.12*sin(t+k))%1-.5)*.92;
+      const yy=level+height*(1-u);
+      if(yy>level+7 && yy<base-3)bead(m,X,yy,z+1,1.1+(k%3)*.71,1.23,0x87333b,M.MATT);
+    }
+    for(let k=0;k<7;k++){
+      const j=floor((sin(k*14+t*.57)*.42+.5)*seg);
+      const [X,Y]=row[j];
+      m.set(k%3?0xec7365:0xffae93,M.GLOW).block(X,Y+2,z+1.5,6+6*(k%4),1.8,1);
+    }
+  } else {
+    for(let j=0;j<6;j++){
+      const u=(t*.7+j*.241)%1;
+      const yy=base-height*u;
+      if(yy>level+4 && yy<base-3)bead(m,x+(j%2?1:-1)*(18+6*sin(t*3+j*8)),yy,z+1.5,1.55,.75,0xdd4735,M.GLOW);
+    }
+  }
+}
+function splash(m,x,y,z,t,index,strength) {
+  for(let i=0;i<7;i++){
+    const age=(t*(2.5+(i%3)*.14)+i*.521+index*.135)%1;
+    const dir=i%2===0?1:-1;
+    const X=x+dir*(1+age*(6.5+5*(i%3)))*strength;
+    const Y=y-4*age*(1-age)*(5+(i%4)*3.1)*strength;
+    bead(m,X,Y,z+2+sin(i*8)*6,(1.45-abs(.5-age))*(i%2?.97:1.62),1.25,0xffe5d5,i%3?M.BLOOD:M.CREST);
+  }
+}
+// Radius depends on flux; a bead train travels inside an unbroken stem.
+// A severed branch becomes a separate, purely visual tail.
+function stream(m,x,start,end,z,r,t,seed,strength=1,showEnd=true) {
+  const span=end-start;
+  if(span<1||strength<=.01)return;
+  let knots=[],parts=ceil(span/10);
+  const r0=r*strength;
+  const rush=r>8.;
+  const pos=(y)=>x+(.47*sin(seed+1.7*t+y*.062)+.8*sin(seed+y*.033-t*3.1))*min(1,(y-start)*.07);
+  for(let i=0;i<=parts;i++){
+    const u=i/parts,y=start+u*span;
+    const flow=sin(y*.154-t*22+seed);
+    const spot=pow(.5+.5*flow,5);
+    const impact=(showEnd?.49:0)*pow(u,12);
+    const thick=rush ? (.08+1.19*sqrt(u))*min(1,2.8*u+.16) : 1.12-.32*sqrt(u)+.23*spot;
+    knots.push([pos(y),y,z+.6*sin(u*9+t),r0*(thick+impact+.08*sin(u*17-t*7+seed))]);
+  }
+  m.set(0xffe5e6,M.INLET).tube(knots,r,8,1,true);
+  for(let j=0;j<1+span/31;j++) {
+    const u=((j*.7357+t*150/max(24,span)+seed)%1+1)%1;
+    let y=start+u*span;
+    const h=4+6*(j%3);
+    if(end-y>h+3) m.set(j%2?0xff8569:0xffae8a,M.GLOW).tube([[pos(y)-r0*.25,y,z+r0*.99],[pos(y+h)-r0*.22,y+h,z+r0]],.84,4,1,false);
+  }
+  for(let j=0;j<span/42;j++) {
+    const u=((j*.356+seed+t*(1.15+40/span))%1+1)%1;
+    const y=start+u*span;
+    bead(m,pos(y)+(j%2?-1:1)*(r+3.3+sin(seed+j+t*7)*2.1),y,z+.5,r*.29*strength,2.3);
+  }
+  if(showEnd)splash(m,x,end,z+1,t,seed,clamp(strength*r/4,.45,1.3));
+  if(rush){
+    bead(m,x,end,z,r0,1.32,0xffb9bf);
+    for(let k=0;k<4;k++)bead(m,x+sin(k*6.93+t*4)*6,start-(k+1)*8,z,r0*(.24-.03*k),1.65);
+  }
+}
+function branch(m,x,y,z,sign,end,t,r,seed) {
+  const dx=STEP*sign;
+  const crest=sin(t*11+seed)*1.6, jitter=1.4*cos(t*6.3+seed);
+  const channel=[[x+sign*22,y+5,z,r*1.4],[x+dx*.47,y-4+crest,z+3,r*1.31],
+    [x+dx*.67,y-3.6+crest*.72,z+5,r*1.11],[x+dx*.88+jitter,y+8,z+4,r*.98],[x+dx*.98+jitter*.5,y+23,z+1,r],[x+dx,y+34,z,r]];
+  m.set(0xffebec,M.INLET).tube(channel,r,8,4);
+  const u=(t*3.1+seed)%1;
+  const X=x+sign*(30+u*49);
+  const Y=y-5+18*pow(u,3);
+  bead(m,X,Y,z+4,2.25,1.17,0xffba9e,M.CREST);
+  for(let k=0;k<5;k++){
+    const age=(t*(1.8+.18*k)+.2915*k+seed)%1;
+    const xx=x+sign*(38+(16+k*8)*age);
+    const yy=y-5+crest+33*age*age-(28+k*3)*age;
+    bead(m,xx,yy,z+5,1.12+(k%2)*.98,1.46,0xff9a79,M.CREST);
+  }
+  stream(m,x+dx,y+32,end,z,r,t,seed,1);
+}
+function fluidTop(c){return mix(c.y+c.h*.5-9,c.y-c.h*.5+7,c.v/c.limit)}
+function buildFluid(m,game,fr,fx) {
+  const t=fr.uT, running=game.phase==='run';
+  for(let side=0;side<2;side++) {
+    const X=CENTER[side],L=fr.uWater[side],wave=fr.uWave[side];
+    const c=game.cups[side?3:0];
+    surface(m,X,L+5,FLOOR+7,-29,423,27,t,1.75+wave*9,true);
+    if(running) {
+      const end=c.wet?L:min(L,fluidTop(c));
+      stream(m,X,184,end,8,6.7,t,side+3.6);
+    }
+  }
+  for(const c of game.cups) {
+    const {x,y,id,h}=c;
+    m.bone=3+id;
+    const base=y+h/2-9;
+    const top=y-h/2+7;
+    const level=fluidTop(c);
+    const ring=fr.uWater[c.side];
+    const bounce=clamp(1-fx.age('shock')*2.5)*(id===3?4:0);
+    surface(m,x,level,base,19,64,29,t+id*3,1.45+bounce);
+    if(c.wet && !game.full(id) && running) {
+      for(let q=0;q<12;q++){
+        const z=(t*.88+q*.217)%1;
+        let dx=(q%2?1:-1)*(22+sin(q*2+t*6)*4);
+        bead(m,x+dx,base+17-z*(base-level+18),22,2.2,1.4,0xffbb6e,M.GLOW);
+      }
+    }
+    m.bone=0;
+    if(game.splits(id)) {
+      for(let s of [-1,1]) {
+        const bottomCup=id===0?game.cups[s===-1?1:2]:null;
+        let end=ring+1;
+        if(bottomCup && !bottomCup.wet)end=min(end,fluidTop(bottomCup));
+        if(end>top+14)branch(m,x,top-2,11,s,end,t,(id===0||id===3)?4.7:3.15,3.7*id+s*.41+1);
+      }
+    }
+    const dt=fx.age('drain',id);
+    if(dt>=0 && dt<.37) {
+      const e=fx.latest('drain',id);
+      if(!e.wet && dt<.24) {
+        // Residual beads detach in a shortened ballistic arc. They never
+        // reserve an extra simulation unit or keep filling a closed branch.
+        for(let s of [-1,1]) {
+          const other=id===0?game.cups[s<0?1:2]:null;
+          const floorY=other?min(ring,fluidTop(other)):ring;
+          for(let k=0;k<9;k++){
+            const f=dt*.84+k*.10;
+            const yy=mix(top+32,floorY,f)+dt*dt*3160;
+            if(yy>floorY)continue;
+            bead(m,x+s*(84+1.8*sin(k*35+dt*11)),yy,11,clamp(1-dt/.24)*(2.1+k%3),2.3);
+          }
+        }
+      }
+      if(!e.wet) {
+        const drop=base+4, bottom=ring+3;
+        const start=mix(drop,bottom,clamp((dt-.09)/.28));
+        const finish=mix(drop,bottom,clamp(.1+dt*7));
+        stream(m,x,start,finish,18,13,t,7.3,clamp(1-dt/.37)**.6,finish>=bottom-1);
+      }
+      for(let i=0;i<11;i++) {
+        let a=i*TAU/11, dist=(1-exp(-dt*7))*(48+i%3*13);
+        bead(m,x+dist*cos(a),y+dist*sin(a)+dt*dt*205,61,3*(1-dt/.37),1.6,e.wet?0xffca86:0xf75432,M.GLOW);
+      }
+    }
+  }
+  const dt=fx.age('shock'),hit=fx.latest('shock');
+  if(hit && hit.spill>0 && dt<.55) {
+    for(let i=0;i<22;i++){
+      const a=dt/.55, dir=i%2?1:-1;
+      const y=284+4*a*(a-.62)*(56+20*(i%5))+a*a*166;
+      if(y>=fr.uWater[1])continue;
+      bead(m,936+dir*(30+(40+8*(i%7))*a),y,13+sin(i)*24,(1-.69*a)*(2+.57*(i%6)),1.9);
+    }
+  }
+}
+function cubic(p0,p1,p2,p3,u){
+  const v=1-u;
+  return p0.map((e,j)=>e*v*v*v+p1[j]*3*v*v*u+p2[j]*3*v*u*u+p3[j]*u*u*u);
+}
+function buildShots(m,fx){
+  const t=fx.time;
+  for(const e of fx.events) {
+    if(!['smash','slash','shock','guard'].includes(e.type))continue;
+    const shock=e.type==='shock',guard=e.type==='guard',enemy=e.type==='smash';
+    const u=(t-e.at)/(shock?.49:guard?.34:.39);
+    if(u<0 || u>1)continue;
+    const src=enemy?positions[3]:positions[e.id??(shock?2:0)];
+    const track=shock?
+      [[428,480,75],[577,580,106],[732,420,110],[936,348,70]]:
+      (enemy?[[936,340,80],[840,100,115],[554,88,110],[344,91,72]]:
+      (guard?[[344,318,70],[274,295,99],[258,158,92],[344,86,79]]:
+      [[src.x,src.y,77],[555,94,115],[681,112,100],[936,88,82]]));
+    const path=[],tail=[],after=[];
+    const width=shock?4.5:enemy?8.5:guard?4:5;
+    const head=min(1,u*1.85),stem=max(0,u*1.85-.85);
+    const col=shock?0xbe61ff:guard?0xadfed2:0xff5b40;
+    for(let k=0;k<=31;k++){
+      const f=k/31,x=mix(stem,head,f),pt=cubic(...track,x);
+      const sep=shock?sin(x*48-8*u)*13:0;
+      const thick=(.18+.85*f)*width*(1-u*.8);
+      path.push([pt[0],pt[1]+sep,pt[2],thick]);
+      tail.push([pt[0],pt[1]-sep+7*(1-f),pt[2]+1,thick*.48]);
+      if(k>19)after.push([pt[0],pt[1]+sep,pt[2]+thick,thick*.43]);
+      if(k%4===2){
+        bead(m,pt[0]+13*cos(k),pt[1]+18*sin(k+6*u),pt[2]+6,thick*.75,1.6,col,M.GLOW);
+      }
+    }
+    m.set(shock?0x7821b8:guard?0x44b5ab:0xcb172a,M.GLOW).tube(path,1,6);
+    m.set(col,M.GLOW).tube(tail,1,5);
+    m.set(shock?0xe9c5ff:guard?0xeaffc4:0xffae79,M.GLOW).tube(after,1,4);
+    const hp=path.at(-1);
+    bead(m,hp[0],hp[1],hp[2]+10,hp[3]*1.55,1.1,col,M.GLOW);
+    if(head>=1) {
+      for(let i=0;i<15;i++){
+        const a=i*TAU/15+u,r=(u-.54)*165*(1+.44*cos(i));
+        bead(m,hp[0]+r*cos(a),hp[1]+r*sin(a),91,9*(1-u),1.28,col,M.GLOW);
+      }
+    }
+  }
+}
+class Apparatus {
+  constructor(canvas) {
+    const gl=new Optics(canvas);
+    this.engine=gl;
+    const fixedMesh=new Mesh(90000),crystal=new Mesh(25000);
+    assemble(fixedMesh,crystal);
+    this.solid=gl.upload(fixedMesh);
+    this.glass=gl.upload(crystal);
+    this.moving=new Mesh(47000);
+    this.batch=gl.upload(this.moving,true);
+  }
+  render(game,frame,fx) {
+    const m=this.moving.reset();
+    buildFluid(m,game,frame,fx);
+    buildShots(m,fx);
+    this.engine.update(this.batch,m);
+    this.engine.draw(frame,this.solid,this.batch,this.glass);
+  }
+}

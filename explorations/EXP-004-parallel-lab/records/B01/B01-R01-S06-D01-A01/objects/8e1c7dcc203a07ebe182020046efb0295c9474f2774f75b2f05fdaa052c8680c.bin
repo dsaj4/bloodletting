@@ -1,0 +1,146 @@
+#pragma once
+// HRT-0001/BTL-0001, frozen two-bottle experiment. 360 units/L means
+// 2 L/s, 1 L/s, .5 L/s aggregate, and 4 L in 3 s all integrate exactly.
+// Time advances independently of rendering, inputs serialize at the current tick.
+constexpr int HZ=120, L=360, PH=60*L, NORMAL=2*L/HZ;
+enum Part { GUARD=0, BLADE=1, BELL=2, MAUL=3 };
+constexpr int cap(int k){ return k==MAUL?8*L:4*L; }
+constexpr int threshold(int k){ return k==BELL||k==BLADE?20*L:40*L; }
+constexpr int retreat(int k){ return k==MAUL?20*L:threshold(k)-10*L; }
+struct Cup {
+    int v=0, full=-10000, last=-10000, emptyTap=-10000, rises=-10000;
+    int presses=0;
+    bool sub=false, usedPool=false, drainedToPool=false;
+};
+enum Signal { S_START, S_ARM, S_FULL, S_BLOCK, S_BLADE, S_QUAKE, S_HIT, S_TICK, S_DOWN, S_WIN, S_FAIL };
+struct Fight {
+    int t=0, p=PH,e=PH, pool[2]={}, shield=0, shieldEnd=0, immuneEnd=0;
+    int warn=0, result=0, blocked=0, wound=0, lastBlock=0, lastWound=0;
+    int interruptCount=0, struck=0, dismissed=-10000, shaken=-10000, spill=0;
+    int lastEnemyHit=-10000, lastEnemyAmount=0, lastDamageTick=-10000;
+    int converted[2]={}, peak[2]={}, unserved=0, spillTotal=0, returned=0;
+    int serial=0, sig=-1;
+    Cup cups[4]{};
+    void beep(int a){ sig=a; ++serial; }
+    bool full(int i)const{return cups[i].v==cap(i);}
+    bool split()const{return full(GUARD)&&!cups[GUARD].sub;}
+    bool sides(int i)const{return split()&&!cups[i].sub;}
+    bool safe()const{return t<immuneEnd;}
+    int elapsed(int tick)const{return t-tick;}
+    void refresh(){
+        for(int i=0;i<4;++i){
+            auto &c=cups[i];
+            int vol=pool[i==MAUL];
+            if(!c.sub&&vol>=threshold(i)){ c.sub=true; c.rises=t; }
+            if(c.sub&&vol<retreat(i))c.sub=false;
+        }
+        for(int s=0;s<2;++s) if(pool[s]>peak[s]) peak[s]=pool[s];
+    }
+    void death(){
+        if(result)return;
+        if(p<=0){p=0; result=-1; beep(S_FAIL);}
+        else if(e<=0){e=0;result=1;beep(S_WIN);}
+    }
+    void pour(int id, int amount){
+        if(amount<=0)return;
+        auto &c=cups[id];
+        int space=cap(id)-c.v;
+        c.v+=amount;
+        if(c.v>=cap(id)){
+            pool[id==MAUL]+=c.v-cap(id); c.v=cap(id);
+            if(space>0){
+                c.full=t;
+                if(id==MAUL){warn=t+HZ*3/2; beep(S_ARM);}
+                else beep(S_FULL);
+            }
+        }
+    }
+    void pump(){
+        // A latched cup always has at least 10 L below it. In this fixed
+        // arrangement total demand per side never exceeds 12 units/tick.
+        for(int i=0;i<4;++i){
+            Cup &c=cups[i];
+            if(!c.sub||full(i)) continue;
+            int delta=cap(i)/(3*HZ), space=cap(i)-c.v;
+            if(delta>space)delta=space;
+            int &vol=pool[i==MAUL];
+            if(vol<delta){ ++unserved; delta=vol; }
+            vol-=delta; c.usedPool=true; pour(i,delta);
+        }
+    }
+    void drain(int id){
+        auto &c=cups[id];
+        c.last=t; ++c.presses;
+        c.drainedToPool=!(c.sub||c.usedPool);
+        if(c.drainedToPool){ pool[id==MAUL]+=c.v; if(id!=MAUL)returned+=c.v; }
+        else converted[id==MAUL]+=c.v;
+        c.v=0; c.sub=false; c.usedPool=false;
+    }
+    bool press(int id){
+        if(result||id<0||id>2)return false;
+        if(!full(id)){ cups[id].emptyTap=t; beep(S_TICK); return false; }
+        drain(id);
+        if(id==GUARD){
+            shield+=7; if(shield>30)shield=30;
+            shieldEnd=t+3*HZ;
+            beep(S_BLOCK);
+        }else{
+            int hit=id==BLADE?5:2;
+            e-=hit*L;
+            if(lastEnemyHit==t)lastEnemyAmount+=hit; else lastEnemyAmount=hit;
+            lastEnemyHit=t;
+            if(id==BELL){
+                auto &m=cups[MAUL];
+                spill=0;
+                if(!safe()&&m.v>0){
+                    spill=m.v>3*L?3*L:m.v;
+                    m.v-=spill; pool[1]+=spill; spillTotal+=spill;
+                    immuneEnd=t+3*HZ; shaken=t;
+                    if(warn){ ++interruptCount; dismissed=t; warn=0; }
+                }
+                beep(S_QUAKE);
+            }else beep(S_BLADE);
+        }
+        refresh(); death(); return true;
+    }
+    void tick(){
+        if(result)return;
+        ++t;
+        if(shieldEnd<=t)shield=0;
+        int a=p<NORMAL?p:NORMAL, b=e<NORMAL?e:NORMAL;
+        p-=a; e-=b;
+        if(cups[GUARD].sub) pool[0]+=a;
+        else if(!full(GUARD))pour(GUARD,a);
+        else for(int i=1;i<=2;++i){
+            int flow=i==1?a/2:a-a/2;
+            if(cups[i].sub||full(i))pool[0]+=flow; else pour(i,flow);
+        }
+        if(cups[MAUL].sub||full(MAUL))pool[1]+=b; else pour(MAUL,b);
+        pump(); refresh(); death();
+        if(!result&&warn&&t>=warn){
+            warn=0; drain(MAUL);
+            lastBlock=shield>14?14:shield;
+            shield-=lastBlock; blocked+=lastBlock;
+            lastWound=14-lastBlock; wound+=lastWound;
+            p-=lastWound*L; ++struck;
+            if(lastWound)lastDamageTick=t;
+            beep(S_HIT); refresh(); death();
+        }
+    }
+    void until(int n){while(t<n&&!result)tick();}
+    int mass(int side)const{
+        int v=pool[side]+converted[side];
+        if(side)v+=cups[MAUL].v; else for(int i=0;i<3;++i)v+=cups[i].v;
+        return v;
+    }
+};
+constexpr int ticks(double time){return (int)(time*HZ+.5);}
+inline double litres(int v){return double(v)/L;}
+inline double sec(int tick){return double(tick)/HZ;}
+inline void snapshot(FILE *f, const Fight &g, const char *label){
+    fprintf(f,"%s at %.3fs | player=%.3f enemy=%.3f | guard=%.3f blade=%.3f bell=%.3f maul=%.3f | pools=%.3f/%.3f | shield=%d warn=%.3f immune=%.3f | hit=%d blocked=%d cancelled=%d result=%d | mass=%.3f/%.3f\n",
+        label,sec(g.t),litres(g.p),litres(g.e),litres(g.cups[0].v),litres(g.cups[1].v),litres(g.cups[2].v),litres(g.cups[3].v),
+        litres(g.pool[0]),litres(g.pool[1]),g.shield,g.warn?sec(g.warn-g.t):0,g.safe()?sec(g.immuneEnd-g.t):0,
+        g.struck,g.blocked,g.interruptCount,g.result,litres(g.mass(0)),litres(g.mass(1)));
+}
+

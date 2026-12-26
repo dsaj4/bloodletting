@@ -1,0 +1,376 @@
+'use strict';
+// Chinese is set on a separate high-resolution plate so small strokes survive
+// scaling. The numerals, ornaments, dials and action markings are pixel art.
+const ivory='#f3e9d6', pale='#c2bdba', warnText='#ff8373', bellText='#e6b0fa';
+const button={x:MID-52,y:247,w:104,h:26};
+const rowY=[166,184,202,220];
+const hits=(box,x,y)=>x>=box.x&&x<=box.x+box.w&&y>=box.y&&y<=box.y+box.h;
+const digit=n=>(Math.round(n*10)/10).toFixed(1);
+const remain=n=>(Math.ceil(n*10-1e-7)/10).toFixed(1);
+const neat=n=>Number.isInteger(n)?String(n):digit(n);
+const fillValue=(n,cap)=>digit(n<cap?min(n,cap-.1):n);
+function label(x,y,s,size=10,color=ivory,options={}) {
+  const {font='serif',weight=700,align='center',track=0,outline=1.4,fill=black,opacity=1}=options;
+  const fonts=font==='serif'?'"SimSun","STSong","NSimSun","Songti SC",serif':'"Microsoft YaHei","Microsoft YaHei UI","PingFang SC",sans-serif';
+  script.save();
+  script.font=weight+' '+round(3*size)+'px '+fonts;
+  script.lineJoin='round';script.textBaseline='middle';script.textAlign=align;
+  script.letterSpacing=(track*3)+'px';
+  script.globalAlpha=opacity;
+  const X=round(x*3+(align==='center'?1.5*track:0)),Y=round(y*3+.75);
+  if(outline){
+    script.lineWidth=3*outline;
+    script.strokeStyle=fill;
+    script.strokeText(s,X,Y);
+  }
+  script.fillStyle=color;
+  script.fillText(s,X,Y);
+  script.restore();
+}
+function sans(x,y,s,size=9,color=ivory,options={}) {
+  label(x,y,s,size,color,{font:'sans',weight:500,...options});
+}
+function headline(x,y,text,color=ivory,sz=22) {
+  label(x,y+1.5,text,sz,'#583832',{track:4,outline:2});
+  label(x,y,text,sz,color,{track:4,outline:0});
+}
+function hpRail(x,y,hp,threat,shade) {
+  const w=72;
+  const n=round(w*hp/60),hit=round(w*min(hp,threat)/60);
+  at(x,y,()=>{
+    rect(-38,-3,77,7,black);
+    rect(-36,-1,72,3,ruby[1]);
+    rect(-36,-1,n,3,ruby[4]);rect(-36,-1,n,1,ruby[6]);
+    if(hit>0){
+      rect(-36+n-hit,-1,hit,3,ruby[2]);
+      for(let j=n-hit;j<n;j++)if((j+shade)%3===0)line(-36+j,1,-36+j+1,-1,ruby[6]);
+    }
+    for(let i=1;i<6;i++)rect(-36+12*i,-1,1,3,'#160814a0');
+    line(-36,-3,36,-3,ash[3]);line(-36,3,36,3,ash[4]);
+    both(()=>{
+      pin(39,0,3,silver);pin(39,0,1,ruby);
+      line(33,-3,36,-3,silver[6]);line(33,3,36,3,silver[5]);
+    });
+  });
+}
+function atImpact(m) {
+  // A guard vanishing on the impact tick has already expired.
+  return m.due && m.until>m.due?m.guard:0;
+}
+function vitals(m,t,visual,enemy,quiet) {
+  const s=enemy?m.e:m.p,x=enemy?W-52:52, hp=s.hp/L;
+  const hit=m.events.findLast(e=>enemy?e.type==='bell'||e.type==='blade':e.type==='smash');
+  const a=age(visual,hit);
+  const col=a<.33&&hit.loss?ruby[7]:hp<=14?warnText:ivory;
+  const pct=enemy||!m.warning?0:max(0,14-atImpact(m));
+  const title=enemy?'敌方':'己方';
+  label(x,15,title,10,silver[6],{track:3});
+  at(x,15,()=>both(()=>{line(18,0,29,0,ash[4]);pin(18,0,1,gold);}));
+  number(x-3,26,digit(hp>0?max(hp,.1):0),col,2);
+  number(x+25-(hp<10?6:0),34,'L',silver[5]);
+  hpRail(x,51,hp,pct,floor(t*8)%3);
+  const active=enemy?m.protect>m.t:m.guard>0;
+  if(active){
+    const k=remain(((enemy?m.protect:m.until)-m.t)/HZ);
+    const s=enemy?'防震  '+k+' s':'盾 '+m.guard+'  '+k+' s';
+    sans(x,65,s,9,enemy?bellText:glass[7],{weight:700});
+  }else {
+    number(x,60,'2 L/s',silver[5]);
+  }
+  if(a<1.15 && !quiet){
+    const rx=enemy?RIGHT-62:LEFT+62;
+    const yy=60-8*min(1,a*2.1);
+    const s=hit.loss?'−'+neat(hit.loss):'全抵挡';
+    const c=hit.loss?warnText:glass[7];
+    sans(rx,yy,s,14,c,{weight:700,opacity:clamp((1.15-a)*3),outline:2});
+  }
+}
+function plinth(m,enemy) {
+  const x=enemy?RIGHT:LEFT,v=(enemy?m.e:m.p).pool/L;
+  label(x-17,316,'底池',9,pale,{track:1});
+  number(x+12,312,digit(v)+' L',v>=20?gold[6]:ivory);
+}
+function gauge(x,y,n,cap,p=glass) {
+  const text=fillValue(n,cap)+'/'+cap;
+  const w=text.length>=6?21:18;
+  at(x,y,()=>{
+    shape([-w,0,3-w,-6,w-3,-6,w,0,w-3,6,3-w,6],'#090911e8');
+    number(0,-4,text,n===0?p[5]:p[7]);
+  });
+}
+function playerCups(m,hover,opening,closed) {
+  for(let i=0;i<3;i++){
+    const c=m.cups[i],p=acolyte[i];
+    const xx=cupX[i],yy=cupY[i]+32;
+    if(opening){
+      const a=['盾杯','血刃','震铃'][i],b=['护盾 7 · 持续 3 秒','攻心 5','伤 2 · 洒 3 L'][i];
+      label(xx,yy-2,a,11,[glass[7],ruby[7],bellText][i],{track:1});
+      sans(xx,yy+10,b,8.5,ivory);
+    }else if(full(c)&&!closed){
+      const a=['开盾 +7','攻心 5','震洒 3 L'][i];
+      const color=[glass[8],ruby[7],bellText][i];
+      const w=i===2?25:23;
+      at(xx,yy,()=>{
+        const on=hover===i;
+        const back=on?p[2]:'#0a0810';
+        shape([-w-4,0,-w,-7,w,-7,w+4,0,w,7,-w,7],back,p[on?6:3]);
+        both(()=>{
+          line(4,-6,w-4,-6,p[on?6:4]);
+          line(8,6,w-4,6,p[on?5:2]);
+          line(3,-8,1,-11,p[4]);
+          line(7,-8,5,-12,p[3]);
+          pin(w+1,0,2,p);line(w-3,-5,w+1,-1,p[5]);line(w+1,1,w-3,5,p[3]);
+        });
+      });
+      label(xx,yy,a,10,color,{outline:1.2,track:.2});
+    }else gauge(xx,yy,c.q/L,4,c.wet?gold:glass);
+    if(!opening&&!closed&&c.wet)label(xx,yy+13,full(c)?'浸没':'抽水',8.5,gold[6]);
+  }
+}
+function foe(m,t,visual,opening,closed) {
+  if(opening){
+    label(RIGHT,233,'重击骨锤',12,ivory,{track:1.5});
+    sans(RIGHT,251,'满 8 L 后预警 1.5 秒',9.5,pale);
+    sans(RIGHT,266,'重击造成 14 点伤害',9.5,warnText);
+    return;
+  }
+  if(m.warning&&!closed){
+    const q=remain(m.warning);
+    glow(RIGHT,256,41,26,ruby[2],.34);
+    // The warning is part of the hammer's lower dial.
+    at(RIGHT,243,()=>both(()=>{
+      pin(30,0,2,ruby);
+      line(33,0,39,0,ruby[5]);line(40,0,45,0,ruby[3]);
+    }));
+    label(RIGHT,243,'重击 14',12,warnText,{track:1});
+    at(RIGHT,262,()=>{
+      rect(-22,-11,44,22,'#0c0611bb');
+      number(-3,-8,q,ivory,2);
+      number(16,0,'s',ruby[7]);
+    });
+    if(m.protect>m.t)sans(RIGHT,282,'防震中',9,bellText);
+    return;
+  }
+  gauge(RIGHT,232,m.cups[3].q/L,8);
+  if(closed)return;
+  const last=m.events.findLast(e=>e.type==='smash'||e.type==='bell'&&e.spill);
+  if(age(visual,last)<1.34) {
+    let str=last.type==='bell'?(last.interrupt?'打断':'震荡')+'  −'+neat(last.spill)+' L':
+        last.blocked?'格挡 '+last.blocked+'  ·  受伤 '+neat(last.loss):'重击  −'+neat(last.loss);
+    const w=last.type==='bell'?35:54;
+    at(RIGHT,254,()=>shape([-w-2,0,-w+2,-7,w-2,-7,w+2,0,w-2,7,-w+2,7],'#0c0811d9'));
+    label(RIGHT,254,str,11,last.type==='bell'?bellText:ivory);
+  } else {
+    label(RIGHT,252,m.cups[3].wet?'浸没抽水':'重击蓄势',10,silver[5],{track:1});
+  }
+}
+function pointerIcon(x,y,right=false) {
+  at(x,y,()=>{
+    const p=silver;
+    shape('-5 -4 -3 -7 3 -7 5 -4 5 4 2 7 -2 7 -5 4',p[0],p[5]);
+    line(-4,-1,4,-1,p[4]);line(0,-6,0,-1,p[4]);
+    rect(right?1:-4,-5,4,4,p[7]);
+    rect(right?1:-3,-6,3,1,p[7]);
+  });
+}
+function inputHelp(x) {
+  pointerIcon(x-80,345,false);
+  sans(x-42,345,'左键点满杯',9.5,ivory);
+  pointerIcon(x+8,345,true);
+  sans(x+53,345,'按住右键查阅',9.5,ivory);
+}
+function footer(m,visual,opening,closed,lit) {
+  const c=m.cups;
+  if(opening) {
+    label(LEFT,345,'留满分流    ·    开盾截流 2 秒',10.5,ivory);
+    inputHelp(RIGHT);
+    return;
+  }
+  if(closed) {
+    if(lit<0){
+      label(LEFT,345,'移到战绩上，回看对应器皿',10,silver[6]);
+      label(RIGHT,345,'再战可尝试不同的出手时机',10,silver[6]);
+    }else{
+      const s=m.stats;
+      const left=[
+        '盾杯    ·    累计抵挡 '+s.block+' 点伤害',
+        '血刃    ·    累计攻心 '+neat(s.loss[1]),
+        '震铃    ·    攻心 '+neat(s.loss[2])+'，震洒 '+neat(s.spill)+' L',
+        '敌锤    ·    造成 '+neat(s.loss[3])+' 点伤害'
+      ];
+      const right=[
+        '护盾持续 3 秒，再开盾会刷新时间',
+        '下杯浸没后可抽取底池的血',
+        '打断 '+s.breaks+' 次    ·    敌锤受震后防震 3 秒',
+        '重击前开盾或震铃可减轻伤害'
+      ];
+      label(LEFT,345,left[lit],10,ivory);
+      label(RIGHT,345,right[lit],10,silver[6]);
+    }
+    return;
+  }
+  let s,color=ivory;
+  if(c[0].wet) {
+    s='盾杯浸没    ·    从底池抽血';
+    color=gold[6];
+  }else if(c[1].wet||c[2].wet){
+    const wet=c[1].wet&&c[2].wet?'双杯':c[1].wet?'血刃':'震铃';
+    s=wet+'浸没    ·    抽底血，释放不回流';color=gold[6];
+  }else if(m.split) {
+    s=c.slice(1,3).every(full)?'下杯皆满    ·    溢流入池':'盾杯留满    ·    左右各 1 L/s';
+  }else if(m.stats.used[0]) {
+    s='开盾截流    ·    '+remain((c[0].cap-c[0].q)/(L*2))+' 秒后恢复分流';
+    color=glass[7];
+  }else s='盾杯蓄血    ·    蓄满后分流';
+  label(LEFT,345,s,10.5,color);
+  const e=m.events.findLast(e=>e.type==='smash'||e.type==='bell'||e.type==='blade');
+  let line;
+  if(m.warning>0){
+    if(full(c[2]) && m.protect<=m.t)line='点震铃，震洒敌锤并打断重击';
+    else if(atImpact(m)>=14)line='护盾足以抵挡重击';
+    else if(full(c[0]))line='点盾杯，抵挡 7 点重击伤害';
+    else if(atImpact(m))line='护盾可抵挡 '+min(atImpact(m),14)+' 点伤害';
+    else if(m.guard)line='护盾将在重击前消散';
+    else line='敌锤即将落下';
+    label(RIGHT,345,line,10.5,warnText);
+  }else if(age(visual,e)<1.45) {
+    if(e.type==='smash')line=e.blocked?'护盾抵挡 '+e.blocked+' 点    ·    受伤 '+neat(e.loss):'敌锤命中    ·    己方心血 −'+neat(e.loss);
+    if(e.type==='blade')line='血刃命中    ·    敌方心血 −'+neat(e.loss);
+    if(e.type==='bell')line='震铃攻心 −'+neat(e.loss)+'    ·    '+(e.spill?'震洒 '+neat(e.spill)+' L 入敌池':e.immune?'敌锤防震中':'敌锤已空');
+    label(RIGHT,345,line,10.5,e.type==='bell'?bellText:ivory);
+  }else inputHelp(RIGHT);
+}
+
+function leafCorner() {
+  const p=silver;
+  shape('0 0 8 -6 21 -6 11 -2 3 4 -3 16 -5 28 -7 16 -6 7',p[1],p[4]);
+  stroke('0 0 8 -6 20 -6 11 -2 4 2 -3 15 -5 22',p[6]);
+  stroke('-4 13 1 2 10 -3',p[5]);
+  pin(1,2,3,p); pin(9,-4,1,gold);
+  shape('4 4 15 1 23 3 12 4 6 6 3 15 2 20 0 10',p[2],p[4]);
+  line(9,2,15,2,p[6]);line(3,8,2,15,p[6]);
+}
+function tablet(top,bottom,w=72) {
+  const p=ash;
+  at(MID,top,()=>{
+    const h=bottom-top;
+    const d=[0,-8,11,-3,w-11,-3,w+2,10,w+2,h-12,w-10,h,14,h,0,h+8,-14,h,-w+10,h,-w-2,h-12,-w-2,10,11-w,-3,-11,-3];
+    shape(d,black,black,5);
+    shape(d,'#0f0d15',silver[4]);
+    both(()=>{
+      line(w,12,w,h-14,p[4]);line(w-3,15,w-3,h-19,p[2]);
+      rect(w-7,18,1,h-39,p[1]);
+      for(let i=0;i<6;i++)line(w-7,18+i*3,w-2,12+i*3,p[2]);
+      path([0,-6,11,-1,w-11,-1,w,9],p[5]);
+      path([0,1,13,4,w-12,4,w-4,11],p[3]);
+      path([0,h+5,14,h-3,w-12,h-3,w,h-14],p[5]);
+      path([0,h,12,h-6,w-13,h-6,w-6,h-14],p[3]);
+      at(-w+1,1,()=>leafCorner());
+      pin(w+1,round(h*.5),3,silver);
+      pin(w-7,h-7,3,silver);
+      pin(14,h-2,2,gold);
+      stroke([w,h-17,w+4,h-9,w+2,h-9,w-6,h,w-15,h+3,w-22,h+1],p[5]);
+      line(9,h+2,21,h+2,p[4]);
+    });
+    pin(0,-3,6,silver);pin(0,-3,3,ruby);
+    pin(0,h+1,5,silver);pin(0,h+1,2,gold);
+    diamond(0,h+10,2,4,p[6]);
+  });
+}
+function divider(y) {
+  at(MID,y,()=>{
+    pin(0,0,2,gold);
+    both(()=>{
+      line(4,0,41,0,ash[4]);line(11,1,26,1,ash[2]);
+      pin(44,0,1,ash);
+    });
+  });
+}
+function actionButton(yes,over,t) {
+  const p=over?gold:silver;
+  at(MID,button.y+13,()=>{
+    const d='-53 0 -49 -5 -49 -11 -42 -11 -39 -13 39 -13 42 -11 49 -11 49 -5 53 0 49 5 49 11 42 11 39 13 -39 13 -42 11 -49 11 -49 5';
+    shape(d,p[2],black,3);
+    shape(d,over?p[7]:p[6],p[4]);
+    rect(-40,-11,81,22,over?p[7]:p[6]);
+    both(()=>{
+      path([0,-11,36,-11,39,-9,46,-9,46,-5,50,0,46,5,46,9,38,9,35,11,0,11],p[3]);
+      line(0,-12,37,-12,p[8]);
+      pin(48,0,3,p);
+      line(36,-4,40,0,p[3]);line(36,4,40,0,p[3]);
+      if(over)star(55+sin(t*5)*2,0,1,p[7]);
+    });
+  });
+  label(MID,button.y+13,yes?'再战':'开始战斗',13.5,black,{track:yes?4:1.6,outline:0});
+}
+function seals(m,t,opening,over,lit) {
+  tablet(91,295);
+  if(opening) {
+    headline(MID,119,'血誓',ivory,25);
+    label(MID,145,'先耗尽敌方心血',11,ruby[7],{track:1});
+    divider(158);
+    label(MID,177,'留满盾杯，分流到两侧',10.5,ivory);
+    label(MID,195,'开盾截流，抵挡 7 点',10.5,ivory);
+    label(MID,213,'抢先震铃，打断重击',10.5,ivory);
+    divider(231);
+    actionButton(false,over,t);
+    sans(MID,284,'战斗中时间持续流逝',8.5,silver[5]);
+  }else{
+    const {win,cause}=m.outcome, s=m.stats;
+    headline(MID,116,win?'胜利':'败北',win?gold[7]:ruby[7],22);
+    const fate={
+      tie:'心血同尽，判负',hammer:'敌锤击碎己心',bell:'震铃击碎敌心',blade:'血刃击碎敌心',
+      bleed:win?'敌方心血流尽':'己方心血流尽'
+    };
+    label(MID,140,fate[cause],11,win?gold[6]:ivory);
+    divider(152);
+    const rows=[
+      ['盾杯','抵伤 '+s.block],
+      ['血刃','攻心 '+neat(s.loss[1])],
+      ['震铃','打断 '+s.breaks+' 次'],
+      ['敌锤','攻心 '+neat(s.loss[3])]];
+    for(let i=0;i<4;i++){
+      const y=rowY[i],on=lit===i;
+      if(on){rect(MID-60,y-7,121,15,ash[2]);pin(MID-56,y,1,gold);}
+      const c=on?gold[7]:s.used[i]>0?ivory:silver[5];
+      label(MID-37,y,rows[i][0],10,c,{track:1});
+      sans(MID-7,y,'×'+s.used[i],9,c,{weight:600});
+      label(MID+32,y,rows[i][1],9.5,c);
+    }
+    divider(233);
+    actionButton(true,over,t);
+    sans(MID,284,'历时 '+digit(m.time)+' 秒',8.5,silver[5]);
+  }
+}
+function detail(m,i) {
+  const c=m.cups[i];
+  const titles=['凝血护盾杯','分流血刃杯','震响碎铃杯','重击骨锤'];
+  const hints=[
+    ['护盾 +7，持续 3 秒','可叠至 30，再开盾刷新时间','留满时左右各分 1 L/s'],
+    ['对敌心造成 5 点伤害','满后仍可留杯分流','下杯满溢会推高底池'],
+    ['对敌心造成 2 点伤害','震洒敌锤至多 3 L，可打断','受震后防震 3 秒'],
+    ['蓄满后预警 1.5 秒','自动攻心 14，护盾先抵伤','震洒后须重满才再预警']
+  ];
+  tablet(117,264,74);
+  label(MID,137,titles[i],13,i===2?bellText:ivory,{track:1});
+  sans(MID,154,fillValue(c.q/L,c.cap/L)+' / '+c.cap/L+' L',10,gold[6]);
+  divider(166);
+  hints[i].forEach((s,k)=>label(MID,181+k*17,s,9.5,silver[7]));
+  divider(229);
+  const state=c.wet?'浸没抽血，释放不回池':'活水释放，'+(c.cap/L)+' L 泄入底池';
+  label(MID,245,state,9.5,c.wet?gold[6]:glass[6]);
+}
+function readout(m,t,visual,state) {
+  const {opening,closed,over,lit,inspect}=state;
+  script.clearRect(0,0,1920,1080);
+  number(MID,60,(floor(m.time*10+1e-7)/10).toFixed(1).padStart(4,'0')+' s',silver[6]);
+  for(const enemy of [false,true]) {
+    vitals(m,t,visual,enemy,opening);
+    plinth(m,enemy);
+  }
+  playerCups(m,state.hover,opening,closed);
+  foe(m,t,visual,opening,closed);
+  footer(m,visual,opening,closed,lit);
+  if(inspect!==-1&&!closed)detail(m,inspect);
+  else if(opening||closed)seals(m,t,opening,over,lit);
+}

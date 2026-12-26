@@ -1,0 +1,191 @@
+// The simulation has no rendering or audio dependencies. One step is 1/120 s.
+// The volume unit is 1/720 L. In one step, a jet carries 12 units, a branch
+// carries 6 and a submerged light cup draws 8. No deferred impact callbacks.
+'use strict';
+const TICKS = 120, L = TICKS * 6, FLOW = L * 2 / TICKS;
+class Cup {
+  constructor(id, cellX, cellY, cells = 1) {
+    this.id = id;
+    this.col = cellX;
+    this.row = cellY;
+    this.height = cells;
+    this.cap = cells * 4 * L;
+    this.top = (5 - cellY) * 10 * L;
+    this.bottom = this.top - cells * 10 * L;
+    this.v = this.times = 0;
+    this.wet = false;
+    this.usedPool = false;
+    this.chargeTick = -1000;
+    this.actionTick = -1000;
+    this.tapTick = -1000;
+  }
+  get full() { return this.v >= this.cap; }
+  get level() { return this.v / this.cap; }
+  get consumes() { return this.wet || this.usedPool; }
+  // Flow is diverted into the pool while submerged. Otherwise all excess
+  // is available to the outgoing branch, even on a partial final step.
+  catch(water, tick, fromPool = false) {
+    if (this.wet && !fromPool) return water;
+    const n = Math.min(water, this.cap - this.v);
+    if (n > 0) {
+      this.v += n;
+      if (fromPool) this.usedPool = true;
+      if (this.full) this.chargeTick = tick;
+    }
+    return water - n;
+  }
+  refresh(pool) {
+    this.wet = pool >= this.top || (this.wet && pool >= this.bottom && pool > 0);
+  }
+}
+class Vessel {
+  constructor(cups) {
+    this.cups = cups;
+    this.hp = 60 * L;
+    this.pool = this.shield = this.shieldEnd = 0;
+    this.damageTick = this.guardTick = this.splashTick = -1000;
+    this.lastRise = 0;
+  }
+  settle() {
+    for (const c of this.cups) c.refresh(this.pool);
+  }
+  river(tick) {
+    if (tick >= this.shieldEnd) this.shield = 0;
+    const flow = Math.min(this.hp, FLOW);
+    this.hp -= flow;
+    const [top, left, right] = this.cups;
+    const excess = top.catch(flow, tick);
+    if (!left || top.wet) this.pool += excess;
+    else this.pool += left.catch(excess / 2, tick) + right.catch(excess / 2, tick);
+
+    let requested = 0;
+    for (const c of this.cups) {
+      if (c.wet && !c.full) requested += Math.min(c.cap / (3*TICKS), c.cap - c.v);
+    }
+    if (requested) {
+      const ratio = Math.min(1, this.pool / requested);
+      for (const c of this.cups) {
+        if (c.wet && !c.full) {
+          const n = Math.min(c.cap / (3*TICKS), c.cap - c.v) * ratio;
+          c.catch(n, tick, true);
+          this.pool -= n;
+        }
+      }
+    }
+    this.pool = Math.max(0, Math.min(this.pool, 50 * L));
+    this.settle();
+  }
+  pour(cup, tick) {
+    const spilled = cup.consumes ? 0 : cup.v;
+    cup.times++;
+    cup.v = 0;
+    cup.wet = cup.usedPool = false;
+    cup.actionTick = tick;
+    this.spill(spilled, tick);
+    return spilled/L;
+  }
+  spill(amount,tick) {
+    if (amount > 0) {
+      this.pool = Math.min(50 * L, this.pool + amount);
+      this.splashTick = tick;
+      this.lastRise = amount/L;
+    }
+  }
+  strike(points,tick) {
+    const blocked = Math.min(this.shield, points);
+    this.shield -= blocked;
+    this.hp = Math.max(0, this.hp - (points-blocked)*L);
+    if (blocked) this.guardTick = tick;
+    if (points > blocked) this.damageTick = tick;
+    return blocked;
+  }
+}
+class Duel {
+  constructor() {
+    this.ours = new Vessel([new Cup('shield',2,1), new Cup('blade',1,3), new Cup('bell',3,3)]);
+    this.theirs = new Vessel([new Cup('hammer',2,1,2)]);
+    [this.shield, this.blade, this.bell] = this.ours.cups;
+    [this.hammer] = this.theirs.cups;
+    this.tick = this.deadline = this.protect = 0;
+    this.phase = 'ready';
+    this.reason = '';
+    this.events = [];
+    this.blocks = this.stops = this.shaken = this.lastBlock = 0;
+    this.lastDisrupt = -1000;
+  }
+  get t() { return this.tick/TICKS; }
+  get untilHit() { return Math.max(0, this.deadline-this.tick)/TICKS; }
+  get immunity() { return Math.max(0,this.protect-this.tick)/TICKS; }
+  get shieldTime() { return this.ours.shield ? (this.ours.shieldEnd-this.tick)/TICKS : 0; }
+  get split() { return this.shield.full && !this.shield.wet; }
+  start() { this.phase = 'live'; }
+  emit(kind,extra={}) { this.events.push({kind, t:this.t, ...extra}); }
+  verdict(source) {
+    if (this.ours.hp && this.theirs.hp) return;
+    this.phase = !this.ours.hp ? 'loss' : 'win';
+    this.reason = !this.ours.hp && !this.theirs.hp ? 'tie' : source;
+    this.emit(this.phase);
+  }
+  step() {
+    const p = this.ours, e = this.theirs, tick = ++this.tick;
+    p.river(tick);
+    e.river(tick);
+    this.verdict('drain');
+    if (this.phase !== 'live') return;
+    for (const c of p.cups) if (c.chargeTick === tick) this.emit('full', {id:c.id});
+    if (this.hammer.full && !this.deadline) {
+      this.deadline = tick + TICKS*1.5;
+      this.emit('warning');
+    }
+    if (this.deadline && this.deadline <= tick) {
+      this.deadline = 0;
+      const spill = e.pour(this.hammer, tick);
+      this.lastBlock = p.strike(14,tick);
+      this.blocks += this.lastBlock;
+      this.emit('impact',{block:this.lastBlock,spill});
+      e.settle();
+      p.settle();
+      this.verdict('hammer');
+    }
+  }
+  advance(seconds) {
+    const goal = Math.floor(seconds*TICKS + 1e-7);
+    while (this.phase === 'live' && this.tick < goal) this.step();
+  }
+  press(c) {
+    if (this.phase !== 'live' || !this.ours.cups.includes(c)) return;
+    const p = this.ours, e = this.theirs, now = this.tick;
+    if (!c.full) {
+      c.tapTick = now;
+      this.emit('empty',{id:c.id});
+      return;
+    }
+    const spill = p.pour(c,now);
+    if (c === this.shield) {
+      p.shield = Math.min(30,p.shield+7);
+      p.shieldEnd = now+3*TICKS;
+      this.emit('shield',{spill});
+    } else if (c === this.blade) {
+      e.strike(5,now);
+      this.emit('blade',{spill});
+    } else {
+      e.strike(2,now);
+      const interrupted = !!this.deadline;
+      const lost = this.immunity ? 0 : Math.min(this.hammer.v, 3*L);
+      if (lost > 0) {
+        e.spill(lost,now);
+        this.hammer.v -= lost;
+        this.shaken += lost/L;
+        if (interrupted) this.stops++;
+        this.lastDisrupt = now;
+        this.deadline = 0;
+        this.protect = now + 3*TICKS;
+      }
+      this.emit('bell',{spill,interrupted:interrupted && !!lost,lost:lost/L});
+    }
+    p.settle();
+    e.settle();
+    this.verdict(c.id);
+  }
+}
+if (typeof module !== 'undefined') module.exports = {Duel,TICKS,L};

@@ -1,0 +1,197 @@
+{
+  "receipt": {
+    "id": "B01-R01-S08-D01-A01",
+    "commonId": "09fad2e0019a0d2ee9499b3dcee22d4cdf052d8e0ad81d1b3e76fcd6ccd43bdc",
+    "inputId": "87cec94e8d6967089de1f40eebaa5cb194484c8c97c09aea47252d22fcd6b30b",
+    "mode": "interactive",
+    "status": "submitted",
+    "owner": "/root/s08 · B01-R01-S08-D01-A01",
+    "actualInputs": "本件 BRIEF.txt、receipt.json 模板；input/events.json、GDD.txt、rule-03.txt、rule-05.txt、rule-06.txt、rule-07.txt、BTL-0001.txt、HRT-0001.txt、VSL-0001.txt、VSL-0002.txt、VSL-0004.txt、VSL-0005.txt、S08.txt；统筹的 E03 守恒时刻勘误。未读取主库和其他作品。",
+    "commands": "在本件目录用 cmd /D /C src\\build.cmd 编译，双击 build/Vigil.exe 或 src/play.cmd。cmd /D /C src\\review.cmd 执行断言并复现四张 PNG。另有 build\\Vigil.exe --probe、build\\Vigil.exe --benchmark、cmd /D /C src\\clip.cmd。自定义时间及点击序列见 src/README.txt。",
+    "environment": "Windows 11 专业版 26300 x64，Intel Core Ultra 7 255HX，31.4 GiB，Intel Graphics 32.0.101.8860 当前 1680×1050，另有 RTX 5060 Laptop GPU 32.0.16.1656。Zig 0.14.1 C++17，CPU 单线程自研三角光栅，Win32 GDI 文字和显示，WinMM 原创合成音效。录制另用 FFmpeg 8.1.1 的 libx264/AAC 编码。 隐藏窗口 1536×864 的 337 帧平均 7.833 ms，离屏 300 帧平均 8.157 ms。详见 evidence/measurement.txt。",
+    "minutes": 38.74,
+    "observations": [
+      {
+        "id": "E01",
+        "result": "120 Hz 新局实测。2.0 秒盾满，左右各 1 L/s。4.0 秒敌锤满，预警到 5.5 秒。4.8 秒双方心血 50.4 L，己盾 4 L、两侧各 2.8 L，己池 0 L、敌池 1.6 L。见 evidence/preview.png。"
+      },
+      {
+        "id": "E02",
+        "result": "4.5 秒点盾，护盾立得 7，己池增至 4 L，两侧各停在 2.5 L。5.5 秒敌锤伤 14，盾挡 7，己心 42 L，敌池 11 L。见 evidence/shield.png 和记录。 隐藏窗口实测 4.5006 秒收到左键，映射到第 540 步，右键详情可见 29 帧。"
+      },
+      {
+        "id": "E03",
+        "result": "5.5 秒受首击，9.5 秒再预警。10 秒点震，敌锤 5 L、敌池 15 L，预警取消，防震至 13 秒。10.2 秒点刃，共另伤 7。按守恒及统筹勘误，11 秒锤 7 L、旧击未落，11.5 秒重满，13 秒新击。见 evidence/quake.png。"
+      },
+      {
+        "id": "E04",
+        "result": "不操作 16 秒流干失败，同一状态经重开按钮恢复。4.5 秒盾、10.5 秒震、10.7 秒刃、12.7 秒盾、16.9 秒刃、18.6 秒震、21.1 秒刃，挡 14、打断两次、己余 3.8 L 击破敌心。另一路叠盾打法 23 秒胜。见 evidence/victory.png 及短片。"
+      }
+    ],
+    "limitations": "单场固定布阵。浸没按试用值 3 秒匀速抽取差额，重复开盾按增加 7、刷新 3 秒、上限 30 处理，短片打法无需叠盾。骨锤预警按事件表 1.5 秒。守恒按整数步长，水面网格、水束、波纹与折射为视觉近似。短片为同一程序输入回放，窗口测试用隐藏 Win32 消息，不代替人工试玩。无独立 GPU 渲染上下文，未归因桌面合成 GPU 占用。",
+    "entry": "build/Vigil.exe",
+    "files": [
+      "build/Vigil.exe",
+      "evidence/counter.mp4",
+      "evidence/measurement.txt",
+      "evidence/preview.png",
+      "evidence/quake.png",
+      "evidence/shield.png",
+      "evidence/victory.png",
+      "src/battle.h",
+      "src/build.cmd",
+      "src/chamber.h",
+      "src/check.h",
+      "src/clip.cmd",
+      "src/effects.h",
+      "src/hud.h",
+      "src/liquid.h",
+      "src/main.cpp",
+      "src/ornament.h",
+      "src/output.h",
+      "src/play.cmd",
+      "src/raster.h",
+      "src/README.txt",
+      "src/review.cmd",
+      "src/sound.h",
+      "src/vessels.h",
+      "src/water.h",
+      "src/window.h"
+    ],
+    "preview": "evidence/preview.png",
+    "failure": ""
+  },
+  "files": [
+    {
+      "name": "build/Vigil.exe",
+      "digest": "b91abf878865e130ac6ac8a2a9d260e636eab8eb888368c01acecf01609cbbe8",
+      "size": 278016
+    },
+    {
+      "name": "evidence/counter.mp4",
+      "digest": "125a3096d81b3ec05e85675f6a6c09485b8c4cc257535232d0e5e036714f435f",
+      "size": 10518794
+    },
+    {
+      "name": "evidence/measurement.txt",
+      "digest": "9255f1503d74e3bc83a5d24071b310e513633ade49a6389080963c92132c379e",
+      "size": 13410
+    },
+    {
+      "name": "evidence/preview.png",
+      "digest": "8ddf9bc820db390de8a9a6b1b9b87bc677d5ca3b71cf5badd0f7f6708dcdee0d",
+      "size": 3982544
+    },
+    {
+      "name": "evidence/quake.png",
+      "digest": "9122c391064d65bd77dd2f7417a41ddf1641f271a490d8e10f218488faaaed33",
+      "size": 3982544
+    },
+    {
+      "name": "evidence/shield.png",
+      "digest": "9ffdd0e6eaf3dad542ef0039a3c42cb1563fc53f9dcea2fac2924e937ac14a96",
+      "size": 3982544
+    },
+    {
+      "name": "evidence/victory.png",
+      "digest": "b058a8210ebeec47cdbd17d0fc9ed0fdb5f7a3b3116d91570d4eded908fdc2fc",
+      "size": 3982544
+    },
+    {
+      "name": "src/battle.h",
+      "digest": "ef5facaac19eea8cef001abf42bd834035f433b678d336c9d8daf7b48b0e1822",
+      "size": 4898
+    },
+    {
+      "name": "src/build.cmd",
+      "digest": "ec649e2224d9bab386ce89655885eb8ba1d45ad7b30ee5e01764c12a56e554c1",
+      "size": 612
+    },
+    {
+      "name": "src/chamber.h",
+      "digest": "839913dad940b611e1ce9ab5ab28a736857e8019df773a3dd33fa677578fa33e",
+      "size": 9504
+    },
+    {
+      "name": "src/check.h",
+      "digest": "22e349efb2af225b3a847794187513773f1c46d3e67c6e19fbb1b15de02f4975",
+      "size": 6220
+    },
+    {
+      "name": "src/clip.cmd",
+      "digest": "fd5fd562b72b448ed8446f32a5d56c09c00ccc9e881ffa408027e42354c0c954",
+      "size": 949
+    },
+    {
+      "name": "src/effects.h",
+      "digest": "ecd1ef7398c1b10006442865a1bcec057f798b4469e311e2c33c300ae5b9b628",
+      "size": 5598
+    },
+    {
+      "name": "src/hud.h",
+      "digest": "ef1ece8acf1061831b46277fbdc197ca35e53a50800bfe9f0772f84e7ab5571e",
+      "size": 13903
+    },
+    {
+      "name": "src/liquid.h",
+      "digest": "abba5104ccfa7665ea61e8674d74bde39e813d4d2dbe33416bae1ac97e83a1a2",
+      "size": 5450
+    },
+    {
+      "name": "src/main.cpp",
+      "digest": "4e9bd773a7e35f959e6d71bd16a008c7ba95a128e8555f75550e92afef8ac17c",
+      "size": 2412
+    },
+    {
+      "name": "src/ornament.h",
+      "digest": "a7c5ad375c325dbcd1ab284e8f31a31bf78d175ac0ea2f0c8cc85f702461a414",
+      "size": 6779
+    },
+    {
+      "name": "src/output.h",
+      "digest": "1e3b88067c39688e1964f5be990f6b9a6f4d28d963583ab63c761745cb8e59c5",
+      "size": 3468
+    },
+    {
+      "name": "src/play.cmd",
+      "digest": "528e62a7682eeb50826cb337a91b73b50903bcabc5b26eddf60253e554f3722a",
+      "size": 154
+    },
+    {
+      "name": "src/raster.h",
+      "digest": "a71a65674fe22924d46dd3d9241e0b40626a39686356a3776d1c57b71aca146b",
+      "size": 14409
+    },
+    {
+      "name": "src/README.txt",
+      "digest": "4de09a407a519a2b7c66cd716a08ccf08bb3d9002dd89e4147f31e984b51be2d",
+      "size": 5411
+    },
+    {
+      "name": "src/review.cmd",
+      "digest": "196ed778d09e25535ed74579a809b22ee3cb9f7d37d41241557a9567dae28ce0",
+      "size": 630
+    },
+    {
+      "name": "src/sound.h",
+      "digest": "b9e89c9ed670246eb607c32802070cbaa95268795f89f82696c3d0f5211c77e1",
+      "size": 5273
+    },
+    {
+      "name": "src/vessels.h",
+      "digest": "8f5b798a4c9a0299d410702a7ada54431308cebac379462de6945c2ab40eda37",
+      "size": 9645
+    },
+    {
+      "name": "src/water.h",
+      "digest": "2c380d6c4151e036eec3335de6172d90e80067c712aae65070cadf154d26f4d9",
+      "size": 10094
+    },
+    {
+      "name": "src/window.h",
+      "digest": "ad48ea68b3a60678f35cdad851736d8d82867cbf46fdd46f81d3bbd95243eb74",
+      "size": 9269
+    }
+  ],
+  "collectedAt": "2026-12-12T06:55:56.070Z"
+}

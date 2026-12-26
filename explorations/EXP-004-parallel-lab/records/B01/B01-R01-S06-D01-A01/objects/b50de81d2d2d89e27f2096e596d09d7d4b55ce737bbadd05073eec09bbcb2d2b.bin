@@ -1,0 +1,185 @@
+#pragma once
+// Peripheral CRT artefacts are confined to the case. The moving fluid
+// columns are never displaced or hidden by the signal dropouts.
+constexpr unsigned short tinyDigits[]={
+    0b111101101101111,0b010110010010111,0b111001111100111,0b111001111001111,0b101101111001001,
+    0b111100111001111,0b111100111101111,0b111001001001001,0b111101111101111,0b111101111001111};
+inline void tiny(int x,int y,int n,Color c,int width=2){
+    for(int k=width-1;k>=0;--k){
+        int bits=tinyDigits[n%10]; n/=10;
+        for(int i=0;i<15;++i)if((bits>>(14-i))&1)dot(x+4*k+i%3,y+i/3,c);
+    }
+}
+inline void scratches(int x,int y,int w,int h,int pitch,Color c){
+    for(int i=0;i<h;++i)for(int j=0;j<w;++j)if(((i+j)%pitch)<pitch/2)dot(x+j,y+i,c);
+}
+inline void led(int x,int y,Color c,float strength=1.f){
+    box(x-4,y-2,8,4,voidC);
+    box(x-3,y-1,6,2,gain(c,strength));
+    box(x-2,y-1,4,1,tint(c,ivory,.44f*strength));
+    glow(x,y,12,7,c,.46f*strength);
+}
+inline void electrode(int x,int d){
+    // Braided feed: dark shield, alternating crimp sections, warm filament.
+    V a(float(x+22*d),40),b(float(x+61*d),7),c(float(x+19*d),74),e(float(x+48*d),95);
+    for(int k=0;k<3;++k){
+        V last=a;
+        for(int i=1;i<=68;++i){
+            V q=bez(a,b,c,e,i/68.f);
+            Color col=k==0?0x010407:k==1?0x202d2e:0x513136;
+            if(k==1&&i%4==0)col=0x435049;
+            if(k==2&&i%5<3)col=0x89332c;
+            line(ir(last.x),ir(last.y),ir(q.x),ir(q.y),col,7-3*k);
+            last=q;
+        }
+    }
+    int u=x+d*47;
+    box(u-6,85,13,11,0x070e13);
+    box(u-5,86,11,8,0x263638);box(u-3,88,7,5,0x665647);
+    for(int j=0;j<3;++j){span(u-4,u+4,87+j*3,j==1?0xb67b41:0x674a31);span(u-4,u+4,88+j*3,0x111c21);}
+    box(u-8,94,17,3,0x0d181c);
+    line(u-6,94,u+6,94,steel);
+}
+inline void monitorBackground(bool intro,bool over){
+    float t=rt*.55f;
+    for(int y=0;y<H;++y){
+        int band=mn(y,H-1-y);
+        for(int x=0;x<W;++x){
+            int edge=mn(x,W-1-x);
+            float q=mx(0.f,1-sq((y-158.f)/216));
+            int moss=int(3*q+grain(x,y)*2);
+            if(x%3==1&&y%3==1)moss+=(edge<46||band<20)?6:2;
+            Color v=rgb(3+moss/2,7+moss,10+moss);
+            if((y%11==0&&edge<37)||(x%18==0&&band<24))v=addc(v,0x030709);
+            if(edge==4||band==4)v=0x1e3030;
+            pix[y][x]=v;
+        }
+    }
+    for(int d=-1;d<=1;d+=2){
+        int l=d==1?0:W-1;
+        for(int j=0;j<230;++j){
+            int y=4+int(351*rnd(j*19)),a=l+d*int(39*rnd(j*13+1)),len=int(1+24*sq(rnd(j*47)));
+            float wave=mx(0.f,sinf(y*.1f+t*2.4f));
+            Color col=j%9?0x223a36:0x561d27;
+            if(j%14==0)col=0x856735;
+            line(a,y,a+d*len,y,gain(col,.33f+.57f*wave));
+        }
+        for(int y=15;y<H-11;++y){
+            if(y%5==0)line(l+d*6,y,l+d*(y%20?8:14),y,0x2c423d);
+            if((y/21)%3==1&&y%3)span(l+d*20,l+d*27,y,0x263937);
+            if((y-61)%43==0)crosshair(l+d*16,y,2,steel);
+        }
+        for(int i=0;i<7;++i){
+            int y=ir(frac(rnd(i+39)+rt*.071f)*340)+9;
+            Color c=i%2?0x71222d:0x436054;
+            line(l,y,l+d*(32+i*5),y,c);
+            line(l+d*7,y+2,l+d*18,y+2,tint(ink,c,.54f));
+        }
+        int x=l+d*9;
+        for(int k=0;k<2;++k){
+            int y=k?H-8:7; int s=k?-1:1;
+            line(x,y,x+d*37,y,steel);line(x,y,x,y+8*s,steel);
+            box(x+d*39,y,2,1,sage);
+            for(int i=0;i<12;++i)box(x+d*(45+i*3),y,1,1+int(3*rnd(i+151)),0x354740);
+        }
+    }
+    for(int i=0;i<2;++i){
+        int x=C[i];
+        line(x-102,10,x-31,10,0x314741);line(x+31,10,x+104,10,0x314741);
+        dash(x-96,13,x-36,13,0x24342f,5,3);dash(x+36,13,x+96,13,0x24342f,5,3);
+        for(int d=-1;d<=1;d+=2){
+            int u=x+d*98;
+            for(int k=0;k<13;++k)box(u-d*k*2,8,1,5,0x263c39);
+            // Top and bottom suspension rails, static steel and hose runs.
+            int a=x+107*d;
+            int z=x+114*d;
+            line(x+d*56,89,x+d*89,89,0x203435,3);
+            line(x+d*89,89,z,112,0x283a39,4);
+            line(z,111,z,293,0x213032,4);
+            line(z,289,x+d*91,313,0x293d3f,6);
+            line(z+d,112,z+d,289,0x475856);
+            line(a,146,z,144,0x637068,3);
+            line(a,266,z,263,0x637068,3);
+            for(int j=0;j<6;++j){
+                int y=129+j*30;
+                box(z-3,y,7,10,0x0a1011);box(z-2,y+1,5,8,0x354444);
+                span(z-2,z+2,y+4,0x62736c);span(z-2,z+2,y+6,0x172427);
+            }
+            for(int j=0;j<4;++j){
+                int p=x+d*(85-5*j);
+                line(p,89,p,93,dark);line(p,90,p,91,0x64756a);
+            }
+            electrode(x,d);
+        }
+        // Reservoir stand.
+        box(x-99,305,199,11,0x111e23);
+        line(x-97,312,x+97,312,0x46514e);
+        line(x-87,314,x+87,314,0x263433);
+        for(int a=-72;a<73;a+=4)box(x+a,313,2,3,voidC);
+        for(int d=-1;d<=1;d+=2){
+            int u=x+91*d;
+            box(u-11,309,23,9,0x090f13);box(u-9,310,19,5,0x344644);
+            box(u-7,311,15,3,0x101a1c);line(u-9,315,u+9,315,steel);
+        }
+    }
+    // One central spine rather than separate cards.
+    for(int k=0;k<2;++k){
+        int y=k?329:10;
+        line(292,y,348,y,0x3b514a);
+        for(int j=0;j<6;++j){
+            box(292+j*2,y-2,1,5,0x435f56);box(348-j*2,y-2,1,5,0x435f56);
+        }
+    }
+    for(int y=68;y<=321;y+=4){
+        int w=y%16?2:5;
+        span(319-w/2,319+w/2,y,0x1c302e);
+    }
+    for(int d=-1;d<=1;d+=2){
+        int x=320+24*d;
+        line(x,73,x,104,0x25332f);line(x,104,x-6*d,110,0x25332f);
+        line(x-6*d,110,x-6*d,127,0x25332f);
+        dash(x,235,x,298,0x2c4242,5,3);
+        for(int i=0;i<7;++i)box(x-1,243+i*3,3,1,0x435048);
+    }
+    if(!intro&&!over){
+        int j=ir(frac(rt/2.5f)*200);
+        line(310,87+j,330,87+j,0x152428);
+    }
+}
+inline void cornerClamp(int x,int d,bool top,int side){
+    // Folded steel stays and black rubber latches hug all four shoulders.
+    int y=top?95:314,s=top?1:-1;
+    auto strip=[&](int i,int j,int a,int b,Color c,int w=1){
+        line(x+i*d,y+s*j,x+a*d,y+s*b,c,w);
+    };
+    for(int k=0;k<4;++k){
+        int w=11-k*2;
+        Color c=k==0?voidC:k==1?0x223235:k==2?0x3e5353:0x142325;
+        strip(78,0,94,0,c,w);strip(94,0,111,17,c,w);strip(111,17,111,31,c,w);
+    }
+    strip(79,-4,94,-4,0x779083);strip(96,-3,114,15,0x839384);
+    strip(115,17,115,30,0x526c61);strip(76,0,76,6,0x354542,2);
+    strip(79,-2,81,-2,0xbec6a0);
+    strip(80,2,88,2,0x758479);
+    strip(107,16,107,27,0x253635);
+    for(int a=0;a<4;++a)strip(94+a*3,1+a*3,95+a*3,a*3,0xd68c40,2);
+    bolts(x+91*d,y,2);bolts(x+111*d,y+s*22,2);
+    if(top)led(x+84*d,y-1,side?red:mint,.7f);
+    else strip(81,0,87,0,0xab7038);
+}
+inline void calibration(int side,float value){
+    int x=C[side],d=side?1:-1;
+    int u=x+d*123;
+    Color amber=0xc3894a;
+    line(u,TOP,u,FLOOR,0x4f4437);
+    for(int j=0;j<=50;++j){
+        int y=FLOOR-ir(j*3.9f);
+        int t=j%10?j%5?2:4:6;
+        line(u,y,u+t*d,y,t==6?amber:0x6d5643);
+        if(j%10==0)tiny(u+(side?8:-15),y-2,j,j==0?steel:0xac8655);
+    }
+    int y=FLOOR-ir(value*3.9f);
+    for(int i=0;i<5;++i)line(u-d*i,y-4+i,u-d*i,y+4-i,red);
+    glow(u,y,8,8,red,.43f);
+    for(int j=-1;j<=1;j+=2)for(int k=0;k<2;++k)cornerClamp(x,j,k,side);
+}

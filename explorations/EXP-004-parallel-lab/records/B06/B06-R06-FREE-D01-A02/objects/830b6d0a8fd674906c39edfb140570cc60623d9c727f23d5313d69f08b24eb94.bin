@@ -1,0 +1,147 @@
+/* Fixed step simulation. Volume in 1/720 litre units, time in ticks.
+   Presentation and sound observe events but never schedule hits. */
+'use strict';
+const HZ=120, L=720, FULL=4*L, WARN=180, AFTER=360, FLOW=2*L/HZ;
+const CUP=['shield','blade','bell','hammer'];
+const capacity=i=>i===3?2*FULL:FULL;
+const rowTop=i=>(i===1||i===2?20:40)*L;
+const rowBase=i=>[30,10,10,20][i]*L;
+
+class Fight {
+  constructor(signal=()=>{}){
+    this.signal=signal;
+    this.tick=0;
+    this.end=null;
+    this.hp=[60*L,60*L];
+    this.pool=[0,0];
+    this.vol=[0,0,0,0];
+    this.pump=[false,false,false,false];
+    this.guard=0;
+    this.guardEnd=this.protectEnd=this.strikeAt=0;
+    this.count=[0,0,0,0];
+    this.stats={blocked:0, blade:0, bell:0, breaks:0, spilled:0, hit:0, drained:[0,0], expired:0};
+  }
+  get t(){return this.tick/HZ}
+  get danger(){return this.strikeAt>this.tick}
+  get split(){return this.full(0)&&!this.pump[0]}
+  get guarded(){return Math.max(0,(this.guardEnd-this.tick)/HZ)}
+  get protected(){return Math.max(0,(this.protectEnd-this.tick)/HZ)}
+  get remaining(){return Math.max(0,(this.strikeAt-this.tick)/HZ)}
+  full(i){return this.vol[i]===capacity(i)}
+  emit(name,i,v=0,v2=0){this.signal({name,i,v,v2,t:this.t})}
+  wet(){
+    for(let i=0;i<4;i++){
+      const pool=this.pool[+(i===3)], old=this.pump[i];
+      // A full cup completed by pumping retains its consume-on-use status.
+      this.pump[i]=pool>=rowTop(i)||(old&&(pool>=rowBase(i)||this.full(i)));
+      if(!old&&this.pump[i])this.emit('pump',i);
+    }
+  }
+  check(cause){
+    if(this.hp[0]>0&&this.hp[1]>0)return false;
+    const win=this.hp[0]>0;
+    this.hp[0]=Math.max(0,this.hp[0]);
+    this.hp[1]=Math.max(0,this.hp[1]);
+    this.end={win,cause,t:this.t,draw:this.hp[0]===this.hp[1]};
+    this.emit('end',win?1:0);
+    return true;
+  }
+  charge(i,amount){
+    const add=Math.min(capacity(i)-this.vol[i],amount);
+    this.vol[i]+=add;
+    if(add>0&&this.full(i)){
+      if(i===3)this.strikeAt=this.tick+WARN;
+      this.emit('ready',i);
+    }
+    return amount-add;
+  }
+  // Pool thresholds for this bottle leave at least 10 L available per
+  // active pump, far more than the joint per-tick draw. Use exact rates.
+  step(){
+    if(this.end)return;
+    this.tick++;
+    if(this.guard&&this.guardEnd<=this.tick){
+      this.stats.expired+=this.guard;
+      this.emit('fade',0,this.guard);
+      this.guard=this.guardEnd=0;
+    }
+    const q=[Math.min(FLOW,this.hp[0]),Math.min(FLOW,this.hp[1])];
+    for(let p=0;p<2;p++){
+      this.hp[p]-=q[p]; this.stats.drained[p]+=q[p];
+    }
+    if(this.pump[0])this.pool[0]+=q[0];
+    else{
+      const half=this.charge(0,q[0])/2;
+      for(let i=1;i<=2;i++)this.pool[0]+=this.pump[i]?half:this.charge(i,half);
+    }
+    this.pool[1]+=this.pump[3]?q[1]:this.charge(3,q[1]);
+    for(let i=0;i<4;i++){
+      if(!this.pump[i]||this.full(i))continue;
+      const p=+(i===3), r=Math.min(capacity(i)/AFTER,this.pool[p]);
+      this.pool[p]-=r-this.charge(i,r);
+    }
+    this.wet();
+    if(this.check('drain'))return;
+    if(this.strikeAt&&this.tick>=this.strikeAt)this.release(3);
+  }
+  advance(seconds){
+    const n=Math.floor(seconds*HZ+1e-6);
+    while(this.tick<n&&!this.end)this.step();
+  }
+  tap(i){
+    if(this.end||i<0||i>2)return false;
+    if(!this.full(i)){this.emit('knock',i);return false}
+    this.release(i);
+    return true;
+  }
+  release(i){
+    const p=+(i===3), pumped=this.pump[i], poured=pumped?0:this.vol[i];
+    const wasSpilling=!pumped&&(i===0||i===3||this.split);
+    this.vol[i]=0;
+    this.pump[i]=false;
+    this.pool[p]+=poured;
+    this.count[i]++;
+    this.emit('cast',i,poured/L,+wasSpilling);
+    switch(i){
+      case 0:
+        this.guard=Math.min(30,this.guard+7);
+        this.guardEnd=this.tick+AFTER;
+        this.emit('guard',0,this.guard);
+        break;
+      case 1:case 2:{
+        const damage=i===1?5:2;
+        this.hp[1]-=damage*L;
+        if(i===1)this.stats.blade+=damage;
+        else{
+          this.stats.bell+=damage;
+          if(this.protectEnd<=this.tick&&this.vol[3]>0){
+            const spilled=Math.min(3*L,this.vol[3]), cancelled=+this.danger;
+            this.vol[3]-=spilled;
+            this.pool[1]+=spilled;
+            this.protectEnd=this.tick+AFTER;
+            this.strikeAt=0;
+            this.stats.spilled+=spilled;
+            this.stats.breaks+=cancelled;
+            this.emit('spill',3,spilled/L,cancelled);
+          }else this.emit('resist',3,+this.protected);
+        }
+        this.emit('hit',i,damage);
+        break;
+      }
+      case 3:{
+        this.strikeAt=0;
+        const block=Math.min(14,this.guard);
+        this.guard-=block;
+        if(!this.guard)this.guardEnd=0;
+        this.hp[0]-=(14-block)*L;
+        this.stats.blocked+=block;
+        this.stats.hit+=14-block;
+        this.emit('hit',3,14-block,block);
+        break;
+      }
+    }
+    this.wet();
+    this.check(CUP[i]);
+  }
+}
+if(typeof module!=='undefined')module.exports={Fight,L,HZ,capacity};

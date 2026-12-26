@@ -1,0 +1,72 @@
+{
+  "receipt": {
+    "id": "B03-R05-S08-D01-A01",
+    "commonId": "82e415b81215d162e1205dc88bf8be5c76e7291e2fe544ac7e428c458a1de3bf",
+    "inputId": "d6ce7a3d87d1ae6fa9018998bc3799e745aa97c86f462ab693502255efd71408",
+    "mode": "interactive",
+    "status": "submitted",
+    "owner": "B03-R05-S08-D01-A01",
+    "actualInputs": "BRIEF.txt 及 input 内的总纲、七项规则、心脏、瓶身、四器物、S08 文字与 events.json。画面和音效均由本件代码生成。",
+    "commands": "在 Windows 的 Edge 中直接打开 src/index.html，点击「开始战斗」。",
+    "environment": "Windows 本地离线，Edge，原生 JavaScript、Canvas 2D、CPU 深度排序高斯泼溅、Web Audio。实机 PNG 为 1536×864。",
+    "minutes": 27,
+    "observations": [],
+    "limitations": "规则 05 的满瓶过载流速和溢出失血系数待定。本切片按题面保持 2 L/s，按标准瓶容量 50 L 封顶并表现漫顶。",
+    "entry": "src/index.html",
+    "files": [
+      "src/index.html",
+      "src/workbench.css",
+      "src/match.js",
+      "src/pixels.js",
+      "src/volume.js",
+      "src/scene.js",
+      "src/game.js",
+      "evidence/preview.png"
+    ],
+    "preview": "evidence/preview.png",
+    "failure": ""
+  },
+  "files": [
+    {
+      "name": "src/index.html",
+      "digest": "03e6a328f4cfddd9c09e8d99c5c3b3720dd5d2e962d730ba2eb4758cd6ff2c45",
+      "size": 6073
+    },
+    {
+      "name": "src/workbench.css",
+      "digest": "25b7de0f912c248e170e4ec9f5edf96ac59034fc4c84b1b11f1a525c7a0e5b1b",
+      "size": 11413
+    },
+    {
+      "name": "src/match.js",
+      "digest": "8714a8cd2d7b1106b360f5f88d37afa31c96e0bac5607b01dea390d7ca8d281f",
+      "size": 8233
+    },
+    {
+      "name": "src/pixels.js",
+      "digest": "2379ad50be0873813086ae2e2378795217ba1124eda073c8c79def92e2b3018e",
+      "size": 12802
+    },
+    {
+      "name": "src/volume.js",
+      "digest": "233b9b3bf2f5950696f02dbfeda85eec0647c35d941a2c1d9b5a7720a59eaca2",
+      "size": 17763
+    },
+    {
+      "name": "src/scene.js",
+      "digest": "6d8416cfb9442dcd9af64e4a286f6348571f65698c8d17bf959bb46093e8b511",
+      "size": 24453
+    },
+    {
+      "name": "src/game.js",
+      "digest": "ef5feab80032455ace1dc4d5d9cd87769ee78cd6539d07b37104d40cf5b64317",
+      "size": 15220
+    },
+    {
+      "name": "evidence/preview.png",
+      "digest": "182dffa1f6f0711fda1c394327fdd45c4726b222d31bacc9cffa3e4cacf57ed5",
+      "size": 220847
+    }
+  ],
+  "collectedAt": "2026-12-12T08:51:59.693Z"
+}

@@ -1,0 +1,296 @@
+'use strict';
+let game=new Duel(),origin=performance.now(),moments=[],catching=0;
+const cursor={x:-50,y:-50,right:false,inspect:-1};
+function targetAt(x,y) {
+  return seats.findIndex(([u,v],i)=>abs(x-u)<=20 && y>=v-(i===3?32:18) && y<=v+(i===3?40:26));
+}
+function note(e){
+  // Slow display frames may need several simulation steps. Never queue old sounds.
+  if(catching-e.t<.35*HZ)echo.act(e);
+  moments.push(e);
+}
+function start(now){
+  origin=now;moments=[];snuffed.fill(null);cursor.inspect=-1;cursor.right=false;
+  game=new Duel(true,note);catching=0;
+  echo.arm();echo.act({type:'start'});
+}
+function advance(now) {
+  if(game.phase!=='fight')return;
+  const previous=game.t;
+  catching=floor(max(0,now-origin)*HZ/1000+1e-6);
+  game.through(catching);
+  echo.score(game,previous);
+}
+function position(e){
+  const r=stage.getBoundingClientRect();
+  cursor.x=floor((e.clientX-r.left)*W/r.width);
+  cursor.y=floor((e.clientY-r.top)*H/r.height);
+  if(cursor.right){
+    const h=targetAt(cursor.x,cursor.y);
+    if(h>=0)cursor.inspect=h;
+  }
+}
+stage.addEventListener('mousemove',position);
+stage.addEventListener('mouseleave',()=>{cursor.x=cursor.y=-99});
+stage.addEventListener('contextmenu',e=>e.preventDefault());
+stage.addEventListener('dragstart',e=>e.preventDefault());
+stage.addEventListener('mousedown',e=>{
+  e.preventDefault();
+  const now=performance.now();
+  position(e);
+  const {x,y}=cursor,slot=targetAt(x,y);
+  if(e.button===2){
+    cursor.right=true;cursor.inspect=slot;return;
+  }
+  if(e.button!==0)return;
+  if(game.phase==='ready'){
+    if(inButton(x,y,BEGIN))start(now);
+  } else if(game.phase==='fight'){
+    advance(now);game.tap(slot);
+  } else if(inButton(x,y,AGAIN))start(now);
+});
+function closeDetails(){cursor.right=false;cursor.inspect=-1}
+window.addEventListener('mouseup',e=>{if(e.button===2)closeDetails()});
+window.addEventListener('blur',closeDetails);
+
+function burst(x,y,k,n,age,speed=1,blood=false) {
+  for(let i=0;i<n;i++){
+    let a=TAU*i*.618,v=(.35+.65*(.5+.5*sin(13*i+4)))*speed;
+    let vx=v*cos(a)*64,vy=v*sin(a)*67-(blood?39:0);
+    const X=x+vx*age,Y=y+vy*age+(blood?196:59)*age*age;
+    const alpha=sat(1-age/(.24+.36*v));
+    if(alpha<=0)continue;
+    if(i%5===0&&!blood)crossStar(X,Y,1,k,alpha);
+    else {
+      line(X,Y,X+vx*.035,Y+(vy+147*age)*.035,k,alpha);
+      dot(X,Y,cream,alpha*.9);
+    }
+  }
+}
+function shatter(x,y,k,age,r) {
+  if(age>.45)return;
+  for(let i=0;i<12;i++){
+    const a=i*TAU/12+age*.9,L=r+age*(28+(i%4)*11);
+    let xx=x+L*cos(a),yy=y+L*sin(a)+113*age*age,h=1+2*(i%2);
+    poly([xx,yy,xx+sin(a)*h,yy-cos(a)*h,xx+cos(a)*4,yy+sin(a)*4],k,sat(1-2.21*age));
+    dot(xx,yy,cream,sat(1-2*age));
+  }
+}
+function luminousArc(point,age,duration,k,core,width,head=true){
+  const u=age/duration;
+  if(u>1.76||u<0)return;
+  const s=max(0,u-.76),end=min(1,u);
+  let previous=point(s);
+  for(let i=1;i<=74;i++){
+    const f=i/74,c=lerp(s,end,f),[x,y]=point(c);
+    const a=sat((.76-u+c)*1.7);
+    const w=round(width*a);
+    for(let v=-w-1;v<=w+1;v++)line(previous[0],previous[1]+v,x,y+v,k,a*.58);
+    line(previous[0],previous[1],x,y,core,a);
+    if (i%7===0)dot(x,y-3-4*sin(i*c),core,a*.63);
+    previous=[x,y];
+  }
+  if(head&&u<1){
+    light(previous[0],previous[1],15,14,k,.43);
+    crossStar(previous[0],previous[1],3,cream);
+  }
+}
+function drain(g,e,age) {
+  if(age>.49)return;
+  const [x,y]=seats[e.id];
+  const j=e.id===3?g.foe:g.me;
+  const surfaceY=round(surface(g,j));
+  const y0=y+(e.id===3?26:12),s=age/.4;
+  if(e.wet){
+    arc(x,y,19+12*s,16+12*s,0,TAU,sun,1-sat(s));
+    burst(x,y,brass,17,age);
+    return;
+  }
+  for(let i=0;i<22;i++) {
+    let p=s-i*.018;if(p<0||p>.83)continue;
+    const X=x+sin(i*7.43)*(3+12*p),Y=y0+(1.2*p+.52*p*p)*(surfaceY-y0);
+    if(Y>surfaceY+1||Y<y0)continue;
+    const r=round(1.48*(1-p))+i%2;
+    oval(X,Y,r,r+2,'ce0e39',.91);
+    col(X-1,Y-1,Y+1,'ff6e61',.79);
+  }
+  if(age>.18)burst(x,surfaceY-3,ruby,19,age-.18,1.27,true);
+}
+function flyingMass(f) {
+  // Rotate the striker around its centre of mass as it crosses the upper channel.
+  const a=-.38-f*PI*1.38,c=cos(a),s=sin(a);
+  function turn(q){
+    const v=[];
+    for(let i=0;i<q.length;i+=2)v.push(round(c*q[i]-s*q[i+1]),round(s*q[i]+c*q[i+1]));
+    return v;
+  }
+  const body=(q,k)=>poly(turn(q),k),seam=(q,k)=>path(turn(q),k);
+  light(0,0,20,20,'f3192e',.48);
+  body([-3,-3,2,-3,2,12,-2,12],'610f29');
+  body([-1,2,1,2,1,11,-1,11],'ffb35c');
+  for(let i=3;i<11;i+=3)seam([-1,i+1,1,i],'8a2132');
+  body([-10,-7,-8,-9,-5,-7,5,-7,8,-9,10,-7,10,1,8,3,5,1,-5,1,-8,3,-10,1],'5c0c24');
+  body([-9,-6,-8,-8,-5,-6,5,-6,8,-8,9,-6,9,1,7,2,5,0,-5,0,-8,2,-9,0],'ffa957');
+  body([-9,-6,-7,-7,-5,-5,5,-5,7,-7,8,-5,8,-2,-9,-2],'ffefb1');
+  for(let d of [-1,1])seam([5*d,-5,6*d,-3,5*d,0],'cb6241');
+  gem(...turn([0,-3]),2,2,'be1031');dot(...turn([-1,-4]),cream);
+  for(let i=0;i<6;i++)dot(8+i*2,round(4*sin(i+f*12)),'ffae62');
+}
+function blow(e,age,T){
+  const incoming=e.type==='hammer',sonic=e.type==='bell';
+  const [x,y]=seats[e.id],goal=incoming?LEFT:RIGHT;
+  const k=incoming?'bf0b31':'ed1039';
+  const arcPoint=f=>{
+    let u=1-f;
+    return [x+f*(goal-x),u*u*y+2*f*u*(-7)+f*f*25];
+  };
+  const duration=incoming?.248:.225;
+  luminousArc(arcPoint,age,duration,k,'ff9960',incoming?4:2);
+  if(incoming&&age<duration) {
+    let f=age/duration,[x,y]=arcPoint(f);
+    at(x,y,1,()=>flyingMass(f));
+  }
+  if(sonic) {
+    for(const n of [-1,1]){
+      luminousArc(f=>[x+(RIGHT-x)*f,y+(132-y)*f+sin(f*21-18*T)*sin(f*PI)*10*n],
+        age,.235,'8228ea','e8b6ff',3);
+    }
+    for(let d=0;d<3;d++){
+      const p=(age-d*.07)/.36;
+      if(p>0&&p<1)ring(x,y,14+29*p,12+23*p,'d284ff',1-p);
+    }
+    if(e.spilled>0){
+      shatter(RIGHT,132,e.interrupted?'ff6547':'d69aff',age,23);
+      burst(RIGHT,102,'cf0f37',29,age,1.42,true);
+      if(age<.7){
+        for(let i=0;i<16;i++){
+          const t=max(0,age-.012*i);
+          let w=18+24*sin(t*2.83)+4*sin(8.3*i);
+          let Y=107+319*t*t-37*t+sin(i)*5;
+          if(Y<surface(game,game.foe)){
+            oval(RIGHT+(i%2?1:-1)*w,Y,1,2,'e82042');
+            dot(RIGHT+(i%2?1:-1)*w,Y-1,'ffc583');
+          }
+        }
+        if(e.interrupted)light(RIGHT,123,53,65,'8535c9',.37*(1-age/.7));
+      }
+    }
+  }
+  const impact=age-duration;
+  if(impact>=0&&impact<.19){
+    const p=impact/.19,clr=e.blocked?skyBlue:incoming?'ffa85c':'ffd3ab';
+    if(incoming) {
+      ring(goal,25,12+23*p,11+18*p,clr,(1-p)*.77);
+      if(e.blocked) arc(goal,25,28,26,-1.18,1.45,'e7ffff',1-p);
+      if(e.amount)light(goal,25,54,44,'ff301c',.28*(1-p));
+    } else if(!sonic) {
+      const k=1-p;
+      line(goal-19,42,goal+17,5,'ff4362',k);
+      line(goal-16,41,goal+13,9,cream,k);
+      line(goal-9,37,goal+17,6,'ff8a68',k);
+      crossStar(goal-3,26,3,'fff5a9',k);
+    }
+  }
+  if(age>.08) {
+    const k=e.blocked?'95efff':'ff5342';
+    burst(goal,25,k,26,age-.08,1.49);
+    if(e.blocked)shatter(goal,25,skyBlue,age-.08,19);
+  }
+}
+function effects(g,T) {
+  moments=moments.filter(e=>T-SEC(e.t)<1.5);
+  for(const e of moments){
+    const age=max(0,T-SEC(e.t));
+    const [x,y]=seats[e.id]||[0,0];
+    if(e.type==='knock'){
+      if(age<.24)ring(x,y,16+21*age,15+21*age,'ffd19a',sat(1-age/.24));
+    } else if(e.type==='full'){
+      if(age<.36){
+        burst(x,y,accents[e.id],14,age,1.12);
+        light(x,y,29,29,trim[e.id],.30*(1-age/.36));
+      }
+    } else if(e.type==='alarm'&&g.alarm&&age<.4){
+      burst(RIGHT,119,'ff6231',20,age,1.2);
+      light(256,122,32,53,'ff7838',.24*sat(1-age/.28));
+    } else if(e.type==='guard') {
+      luminousArc(f=>[LEFT+28*sin(f*PI),y-(y-25)*f],age,.19,'4ecaea','bdeeff',3);
+      luminousArc(f=>[LEFT-28*sin(f*PI),y-(y-25)*f],age,.19,'50bae6','d2eeff',3);
+      burst(LEFT,25,'9ddfff',18,age);
+    } else if(['blade','hammer','bell'].includes(e.type)){
+      blow(e,age,T);
+    } else if(e.type==='decay')shatter(LEFT,25,'76b4c9',age,20);
+  }
+  // A single running subtotal per heart avoids simultaneous number stacks.
+  let totals=[0,0],when=[0,0],block=0,ward=0;
+  for(const e of moments) {
+    const age=T-SEC(e.t);
+    if(age>1.04||!e.amount&&!e.blocked)continue;
+    if(e.type==='guard'){ward=e.amount;continue}
+    const idx=e.type==='hammer'?0:1;
+    totals[idx]+=e.amount;when[idx]=age;
+    if(e.blocked)block=e.blocked;
+  }
+  if(ward&&!block) {
+    enamel(LEFT-39,82,'guard',skyBlue);digits('+'+ward,LEFT-25,79,skyBlue,true,1,.5);
+  }
+  for(let i=0;i<2;i++){
+    if(!totals[i]&&!(!i&&block))continue;
+    const x=i?RIGHT-30:LEFT+30,age=when[i],y=round(80-9*sat(age/.9));
+    if(totals[i]) digits('-'+numberText(totals[i]),x,y,'ff8670',true,1,.5);
+    if(!i&&block){
+      enamel(x-9,y+13,'guard',skyBlue);
+      digits('-'+block,x+4,y+10,skyBlue,true,1,.5);
+    }
+  }
+}
+function frame(T) {
+  const g=game,active=g.phase==='fight',ready=g.phase==='ready',ended=!active&&!ready;
+  const {x,y}=cursor;
+  const hover=targetAt(x,y);
+  const inspect=ready?hover:cursor.right?cursor.inspect:-1;
+  let review=-1;
+  if(ended&&y>=249)review=slotX.slice(0,-1).findIndex((start,i)=>x>=start&&x<slotX[i+1]);
+  const over=ready?inButton(x,y,BEGIN):ended&&inButton(x,y,AGAIN);
+  const enabled=over||(active&&hover>=0&&hover<3&&g.cups[hover].full);
+  const type=enabled?'pointer':(hover>=0&&ready?'help':'default');
+  if(stage.style.cursor!==type)stage.style.cursor=type;
+  chapel(T,g);
+  for(const foe of [false,true]) {
+    const j=foe?g.foe:g.me,cx=foe?RIGHT:LEFT;
+    jar(cx,T,active);
+    pool(g,j,cx,T);
+    fireInGlass(cx,T,j.hp);
+    gradations(cx);
+    brassFoot(cx,liter(j.pool));
+    instrument(g,cx,foe,T);
+  }
+  const splashes=[];
+  if(!ended)waterworks(g,T,splashes);
+  if(!ready)for(const e of moments)if('wet' in e)drain(g,e,max(0,T-SEC(e.t)));
+  for(let i=0;i<4;i++)drawCup(g,i,T,ended?-1:hover,review);
+  gates(g,T);
+  frontSplash(splashes);
+  if(!ready)effects(g,T);
+  if(active)medallion(g,T);
+  if(ended){
+    for(let i=0;i<4;i++){
+      if(i===review) {
+        const [u,v]=seats[i];
+        at(u,v,1,()=>bracket(23,i===3?34:21,'fff1ad',1,7));
+      }
+    }
+    reviewPanel(g,T,review,over);
+  } else {
+    if(ready)opening(g,T,over);
+    commands(g,T,hover,inspect);
+  }
+  screen.putImageData(picture,0,0);
+}
+function loop() {
+  const now=performance.now();
+  advance(now);
+  frame((now-origin)/1000);
+  requestAnimationFrame(loop);
+}
+makeChapel();buildGlass();buildHeart();
+loop();

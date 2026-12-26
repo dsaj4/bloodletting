@@ -1,0 +1,329 @@
+"use strict";
+
+const WIDTH = 640;
+const HEIGHT = 360;
+const GRID_TOP = 150;
+const CELL = 29;
+const GRID_FLOOR = GRID_TOP + CELL * 5;
+const HEART_Y = 81;
+const SPOUT_Y = 130;
+
+const STAGES = {
+  player: makeBottle(249),
+  enemy: makeBottle(509),
+};
+
+function makeBottle(cx) {
+  const left = cx - 84;
+  const right = cx + 84;
+  return {
+    cx, left, right,
+    glass: [
+      [cx - 23, 121], [cx + 23, 121], [cx + 29, 134], [right - 12, 150],
+      [right, 161], [right, 292], [right - 10, 305], [left + 10, 305],
+      [left, 295], [left, 161], [left + 10, 151], [cx - 28, 134],
+    ],
+    inside: [
+      [cx - 19, 129], [cx + 19, 129], [cx + 24, 139], [right - 14, 156],
+      [right - 6, 164], [right - 6, 289], [right - 13, 298], [left + 13, 298],
+      [left + 6, 290], [left + 6, 164], [left + 14, 156], [cx - 23, 139],
+    ],
+  };
+}
+
+function slot(vessel) {
+  const bottle = STAGES[vessel.side];
+  return {
+    x: bottle.cx + (vessel.col - 2) * CELL,
+    y: GRID_TOP + vessel.row * CELL,
+    h: CELL * vessel.span,
+  };
+}
+
+function path(ctx, points, close = false) {
+  ctx.beginPath();
+  for (const [index, point] of points.entries()) {
+    if (index === 0) ctx.moveTo(...point);
+    else ctx.lineTo(...point);
+  }
+  if (close) ctx.closePath();
+}
+
+function stroke(ctx, points, color, width = 1, close = false) {
+  path(ctx, points, close);
+  ctx.lineWidth = width;
+  ctx.strokeStyle = color;
+  ctx.stroke();
+}
+
+function paint(ctx, points, shade) {
+  path(ctx, points, true);
+  ctx.fillStyle = shade;
+  ctx.fill();
+}
+
+function rect(ctx, x, y, w, h, tone) {
+  ctx.fillStyle = tone;
+  ctx.fillRect(Math.round(x), Math.round(y), w, h);
+}
+
+function circle(ctx, x, y, rx, ry, color, fill = false, width = 1, start = 0, end = TAU) {
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, 0, start, end);
+  if (fill) {
+    ctx.fillStyle = color;
+    ctx.fill();
+  } else {
+    ctx.lineWidth = width;
+    ctx.strokeStyle = color;
+    ctx.stroke();
+  }
+}
+
+function bevel(x, y, w, h, corner) {
+  return [
+    [x + corner, y], [x + w - corner, y], [x + w, y + corner], [x + w, y + h - corner],
+    [x + w - corner, y + h], [x + corner, y + h], [x, y + h - corner], [x, y + corner],
+  ];
+}
+
+function diamond(ctx, x, y, radius, fill) {
+  paint(ctx, [[x, y - radius], [x + radius, y], [x, y + radius], [x - radius, y]], fill);
+}
+
+function buildPlate(ctx) {
+  ctx.imageSmoothingEnabled = false;
+  const backdrop = ctx.createRadialGradient(387, 174, 10, 373, 169, 382);
+  backdrop.addColorStop(0, "#1c1722");
+  backdrop.addColorStop(0.48, "#13111a");
+  backdrop.addColorStop(1, "#0b0b11");
+  rect(ctx, 0, 0, WIDTH, HEIGHT, backdrop);
+
+  for (let i = 0; i < 15800; i += 1) {
+    const x = grain(i * 7 + 2) * WIDTH;
+    const y = grain(i * 7 + 3) * HEIGHT;
+    rect(ctx, x, y, grain(i * 7 + 4) > 0.91 ? 2 : 1, 1, i % 5 ? "#c3a9b209" : "#00000048");
+  }
+  for (let y = 12; y < HEIGHT - 12; y += 3) {
+    rect(ctx, 12, y, WIDTH - 24, 1, "#0b0a1118");
+  }
+
+  plateBorders(ctx);
+  etchedBottle(ctx, STAGES.player, false);
+  etchedBottle(ctx, STAGES.enemy, true);
+  linkage(ctx);
+}
+
+function plateBorders(ctx) {
+  stroke(ctx, bevel(9.5, 9.5, 621, 341, 9), "#5e5152", 1, true);
+  stroke(ctx, bevel(12.5, 12.5, 615, 335, 8), "#312833", 1, true);
+  stroke(ctx, [[149.5, 29], [149.5, 331]], "#433641");
+  stroke(ctx, [[147.5, 36], [147.5, 324]], "#0b0a12");
+
+  for (const [x, y, sx, sy] of [[17, 17, 1, 1], [623, 17, -1, 1], [17, 343, 1, -1], [623, 343, -1, -1]]) {
+    stroke(ctx, [[x, y + sy * 10], [x, y + sy * 4], [x + sx * 4, y], [x + sx * 12, y]], "#83736c");
+    stroke(ctx, [[x + sx * 3, y + sy * 12], [x + sx * 3, y + sy * 6], [x + sx * 7, y + sy * 3]], "#433743");
+    diamond(ctx, x + sx * 3, y + sy * 3, 1.6, "#e1c9a2");
+    for (let j = 17; j <= 29; j += 3) rect(ctx, x + sx * j, y, 1, 1, "#695659");
+  }
+
+  for (const y of [28, 332]) {
+    diamond(ctx, 149.5, y, 3, "#665761");
+    diamond(ctx, 149.5, y, 1.35, "#b49a81");
+  }
+}
+
+function aperture(ctx, x, y, reverse) {
+  const halo = ctx.createRadialGradient(x - 5, y, 4, x, y + 1, 58);
+  halo.addColorStop(0, "#3e172575");
+  halo.addColorStop(0.66, "#2c17237a");
+  halo.addColorStop(1, "#17131f00");
+  rect(ctx, x - 61, y - 47, 122, 98, halo);
+  circle(ctx, x, y, 47, 38, "#472f3c", false);
+  circle(ctx, x, y, 41, 33, "#38242d", false);
+  circle(ctx, x, y, 50, 41, "#25202b", false);
+  circle(ctx, x, y, 47, 38, "#aa86754d", false, 1, Math.PI * 0.92, Math.PI * 1.36);
+  circle(ctx, x, y, 47, 38, "#83576071", false, 1, 0.10, Math.PI * 0.46);
+
+  for (let i = 0; i < 72; i += 1) {
+    const angle = i / 72 * TAU;
+    const c = Math.cos(angle);
+    const s = Math.sin(angle);
+    const length = i % 6 === 0 ? 4 : (i % 2 === 0 ? 2 : 1);
+    const tone = i % 6 === 0 ? "#a2847b76" : "#6a4e5868";
+    stroke(ctx, [[x + c * 48, y + s * 39], [x + c * (48 + length), y + s * (39 + length)]], tone, 0.8);
+  }
+
+  for (let i = 0; i < 150; i += 1) {
+    const dx = (grain(i * 11) - 0.5) * 118;
+    const dy = (grain(i * 11 + 7) - 0.5) * 77;
+    if (dx * dx / 3600 + dy * dy / 1520 > 1) continue;
+    rect(ctx, x + dx, y + dy, i % 12 === 0 ? 2 : 1, 1, i % 4 ? "#aa675627" : "#c7987772");
+  }
+
+  const side = reverse ? -1 : 1;
+  stroke(ctx, [[x + side * 46, y + 19], [x + side * 58, y + 25], [x + side * 70, y + 25]], "#5d4650");
+  diamond(ctx, x + side * 72, y + 25, 2, "#7a5961");
+}
+
+function etchedBottle(ctx, body, reverse) {
+  const { cx, left, right, glass, inside } = body;
+  aperture(ctx, cx, HEART_Y, reverse);
+
+  const rearFace = glass.map(([x, y]) => [x + 5, y - 4]);
+  paint(ctx, rearFace, "#25212e");
+  stroke(ctx, rearFace, "#5b515f", 1, true);
+  paint(ctx, glass, "#12111a");
+  stroke(ctx, glass, "#a69a94", 1, true);
+
+  ctx.save();
+  path(ctx, inside, true);
+  ctx.clip();
+
+  const depth = ctx.createLinearGradient(left, 0, right, 0);
+  depth.addColorStop(0, "#393541");
+  depth.addColorStop(0.07, "#26232f");
+  depth.addColorStop(0.26, "#191620");
+  depth.addColorStop(0.61, "#12111a");
+  depth.addColorStop(1, "#28222e");
+  rect(ctx, left, 126, 169, 180, depth);
+  for (let i = 0; i < 2400; i += 1) {
+    const x = left + grain(2 * i) * 166;
+    const y = 145 + grain(2 * i + 8) * 156;
+    rect(ctx, x, y, grain(i * 13) > 0.95 ? 2 : 1, 1, i % 3 ? "#bfa7ad16" : "#09091565");
+  }
+
+  for (const slant of [[left + 11, 56, "#c9bfc112"], [left + 35, 88, "#c1baca0c"], [right - 21, 34, "#c9bca115"]]) {
+    const [x, w, shade] = slant;
+    paint(ctx, [[x, 130], [x + w, 130], [x - 34 + w, 309], [x - 34, 309]], shade);
+  }
+
+  const gridLeft = cx - CELL * 2.5;
+  for (let col = 0; col <= 5; col += 1) {
+    const x = gridLeft + CELL * col;
+    for (let y = GRID_TOP; y <= GRID_FLOOR; y += 4) rect(ctx, x, y, 1, 2, "#8f808531");
+  }
+  for (let row = 0; row <= 5; row += 1) {
+    const y = GRID_TOP + CELL * row;
+    for (let x = gridLeft; x < gridLeft + CELL * 5; x += 5) rect(ctx, x, y, 3, 1, "#89798133");
+    stroke(ctx, [[left + 7, y + 1], [left + 14, y + 1]], "#9d8d879f");
+    stroke(ctx, [[right - 15, y + 1], [right - 7, y + 1]], "#9d8d879f");
+    for (let col = 0; col <= 5; col += 1) {
+      const x = gridLeft + CELL * col;
+      rect(ctx, x - 1, y, 3, 1, "#a7919275");
+      rect(ctx, x, y - 1, 1, 3, "#a791926d");
+    }
+  }
+
+  for (let i = 1; i < 20; i += 1) {
+    const y = GRID_FLOOR - i * 7.25;
+    if (i % 4 === 0) continue;
+    rect(ctx, right - 10 - i % 3, y, 3 + (i % 3), 1, "#8b7e815a");
+  }
+
+  for (let j = 0; j < 44; j += 1) {
+    const y = j * 3.11 + 159;
+    const x = left + 4.2 + grain(j * 4) * 7;
+    stroke(ctx, [[x, y + 6], [x + 9 - grain(j * 4 + 2) * 5, y]], j % 4 === 0 ? "#b8a99582" : "#9184883e", 0.8);
+    const rx = right - 6 - grain(j * 8) * 4;
+    stroke(ctx, [[rx - 3, y + 5], [rx + 1, y]], j % 5 === 0 ? "#c2b7ac8e" : "#7b6f8375", 0.8);
+  }
+  ctx.restore();
+
+  stroke(ctx, inside, "#a5959a", 1, true);
+  stroke(ctx, [[left + 2.5, 169], [left + 2.5, 286], [left + 9.5, 299], [right - 12, 299]], "#0e101a", 2);
+  stroke(ctx, [[left + 4.5, 166], [left + 4.5, 212]], "#ddd0bb");
+  stroke(ctx, [[left + 4.5, 218], [left + 4.5, 227]], "#a99990");
+  stroke(ctx, [[left + 4.5, 247], [left + 4.5, 289], [left + 11, 298]], "#7b717b");
+  stroke(ctx, [[right - 2.5, 163], [right - 2.5, 174]], "#e3d6bd");
+  stroke(ctx, [[right - 2.5, 181], [right - 2.5, 264]], "#8a7884");
+  stroke(ctx, [[right - 2.5, 269], [right - 2.5, 287], [right - 9, 299]], "#b7a6a0");
+  stroke(ctx, [[left + 16, 300.5], [right - 15, 300.5]], "#685562");
+  stroke(ctx, [[left + 5, 157], [left + 12, 151], [cx - 31, 136]], "#ddd1bd", 1);
+  stroke(ctx, [[cx + 29, 136], [right - 11, 153], [right - 4, 158]], "#b5a2a3", 1);
+  stroke(ctx, [[cx + 26, 141], [right - 15, 158], [right - 8, 169]], "#857884", 0.85);
+  stroke(ctx, [[cx - 26, 141], [left + 15, 158], [left + 8, 169]], "#817280", 0.85);
+
+  for (let i = 0; i < 22; i += 1) {
+    const at = i / 23;
+    const y = mix(136, 153, at);
+    const dx = mix(33, 71, at);
+    for (const sign of [-1, 1]) {
+      stroke(ctx, [[cx + dx * sign, y], [cx + (dx + 1.6) * sign, y + 3.7]], i % 5 ? "#81728073" : "#d3bfa58a", 0.8);
+    }
+  }
+
+  metallicCollar(ctx, cx);
+  bottleStand(ctx, left, right);
+}
+
+function metallicCollar(ctx, x) {
+  paint(ctx, bevel(x - 23, 115, 46, 14, 4), "#343038");
+  paint(ctx, [[x - 17, 119], [x - 9, 106], [x + 9, 106], [x + 17, 119]], "#2b242d");
+  stroke(ctx, [[x - 18, 117], [x - 9, 106], [x + 9, 106], [x + 18, 117]], "#816b72");
+  paint(ctx, bevel(x - 20, 119, 40, 13, 3), "#514248");
+  stroke(ctx, bevel(x - 23.5, 115.5, 47, 14, 4), "#c2ad96", 1, true);
+  rect(ctx, x - 19, 118, 38, 1, "#d3bc9d");
+  rect(ctx, x - 21, 127, 41, 1, "#b4a79b");
+  rect(ctx, x - 18, 129, 36, 1, "#332832");
+  rect(ctx, x - 20, 125, 40, 1, "#261f29");
+  for (let i = -18; i <= 18; i += 3) {
+    const y = 120 + (Math.abs(i) % 2);
+    stroke(ctx, [[x + i, y], [x + i + 1.4, 124]], i % 2 === 0 ? "#b9a18e" : "#856c66");
+  }
+  paint(ctx, bevel(x - 6, 129, 12, 7, 2), "#2c1923");
+  stroke(ctx, [[x - 6, 130], [x - 5, 135], [x - 3, 136]], "#baa195");
+  stroke(ctx, [[x + 6, 130], [x + 5, 135], [x + 3, 136]], "#927782");
+  rect(ctx, x - 2, 131, 4, 4, "#5e2532");
+}
+
+function bottleStand(ctx, left, right) {
+  const x = (left + right) / 2;
+  const shade = ctx.createLinearGradient(0, 301, 0, 328);
+  shade.addColorStop(0, "#412f39");
+  shade.addColorStop(0.47, "#211c27");
+  shade.addColorStop(1, "#121019");
+  paint(ctx, bevel(left - 4, 304, 176, 11, 4), shade);
+  stroke(ctx, bevel(left - 4.5, 304.5, 177, 11, 4), "#91818a", 1, true);
+  stroke(ctx, [[left + 3, 307.5], [right - 4, 307.5]], "#c4b29a", 1);
+  stroke(ctx, [[left + 5, 312.5], [right - 5, 312.5]], "#4d4051", 1);
+  paint(ctx, bevel(x - 18, 308, 36, 10, 2), "#211620");
+  stroke(ctx, bevel(x - 18.5, 308.5, 37, 10, 2), "#9b807b", 1, true);
+  stroke(ctx, [[x - 11, 312], [x - 4, 312], [x, 309], [x + 4, 312], [x + 11, 312]], "#987072");
+  diamond(ctx, x, 313.5, 2.8, "#d49984");
+
+  for (const side of [-1, 1]) {
+    const mount = x + 75 * side;
+    circle(ctx, mount, 307.5, 4.5, 3.4, "#302732", true);
+    circle(ctx, mount, 307.5, 4.5, 3.4, "#978083");
+    stroke(ctx, [[mount - 1.5, 307], [mount + 1.5, 308]], "#cca79b", 1);
+    for (let i = 3; i < 22; i += 3) rect(ctx, x + (i + 18) * side, 310, 1, 2, i % 2 ? "#786872" : "#c0a790");
+  }
+}
+
+function linkage(ctx) {
+  const x = (STAGES.player.cx + STAGES.enemy.cx) / 2;
+  for (let y = 49; y <= 312; y += 5) rect(ctx, x, y, 1, 2, "#a47b772e");
+
+  for (const y of [101, 163, 269, 308]) {
+    stroke(ctx, [[x - 12, y], [x - 5, y], [x, y + 4], [x + 5, y], [x + 12, y]], "#57424d");
+    diamond(ctx, x, y, 2.3, "#6b5056");
+    rect(ctx, x, y, 1, 1, "#c89988");
+  }
+
+  const center = 213;
+  circle(ctx, x, center, 28, 32, "#513b46");
+  circle(ctx, x, center, 25, 29, "#332635");
+  for (let i = 0; i < 46; i += 1) {
+    const angle = TAU * i / 46;
+    const c = Math.cos(angle);
+    const s = Math.sin(angle);
+    const rung = i % 5 ? 1.8 : 4;
+    stroke(ctx, [[x + c * 29, center + s * 33], [x + c * (29 + rung), center + s * (33 + rung)]], "#66505a85", 0.8);
+  }
+
+  for (const side of [-1, 1]) {
+    stroke(ctx, [[x + side * 31, center], [x + side * 42, center]], "#67515d");
+    diamond(ctx, x + side * 42, center, 1.8, "#8f6970");
+  }
+}

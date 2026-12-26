@@ -1,0 +1,302 @@
+"use strict";
+/* Small CPU mesh renderer. Coordinates are in the focal plane, +z toward
+ * the viewer. Static masonry and fittings keep their colour AND depth.
+ * Moving objects still intersect all geometry in the scene. */
+const F = (()=>{
+  const W=960,H=540,S=W/1280,D=2980,TAU=Math.PI*2;
+  const {cos,sin,min,max,sqrt,abs,pow,round,ceil,floor,hypot}=Math;
+  const clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x;
+  const mix=(a,b,t)=>a+(b-a)*t;
+  function rng(seed){
+    return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+  }
+  const C=(hex)=>{
+    const n=parseInt(hex.replace('#',''),16);
+    return (n&255)<<16 | n&65280 | n>>>16 | 0xff000000;
+  };
+  const lerp=(a,b,t)=>(0xff000000 | mix(a&255,b&255,t)
+    | (mix((a>>8)&255,(b>>8)&255,t)<<8)
+    | (mix((a>>16)&255,(b>>16)&255,t)<<16));
+  function material(stops,kind='stone',alpha=1,light=0){
+    const range=stops.split(' ').map(C), pal=new Int32Array(256);
+    for(let i=0;i<256;i++){
+      const p=floor(i*19/256)/18*(range.length-1);
+      pal[i]=lerp(range[floor(p)],range[ceil(p)],p-floor(p));
+    }
+    return {range,pal,kind,alpha,light};
+  }
+  const M={
+    brass:material('100e19 241720 603427 9c5a33 c38a44 eab668 fff1a2 fff9d6','metal'),
+    gold:material('28161e 542a1f 864020 c98034 f5b94d ffe3a0 fffcda','metal',1,.08),
+    old:material('0a1019 211823 47302a 75432c a56839 c68d4d e5be78','metal'),
+    bronze:material('070e17 151824 30252a 53332b 805132 ad7245 e4aa61','metal'),
+    iron:material('040710 0a101a 151e28 263444 475260 748692 afc9c6','metal'),
+    steel:material('060d18 0e202a 1d3342 435c68 7d9b94 bfd8cb fff5cc','metal'),
+    ivory:material('191422 493237 744f44 a47a59 dec190 fdf0be fffceb','ivory',1,.045),
+    bone:material('120e1c 423140 72545a a88068 d5b48b ffeaba fffbdf','metal',1,.05),
+    night:material('050810 090e1b 0c1825 112735 1c3741 38515b 586d6e'),
+    ruin:material('03060e 070c15 0f1420 1c1c26 2e2c38 4b4444'),
+    silver:material('0c1b31 203955 446981 74a9bc c2efe8 fffff2','metal',1,.04),
+    pearl:material('142440 224965 529aab a3e3df e6fff5 ffffff','glass',1,.14),
+    glass:material('05121f 0f2639 184855 346a78 73b6bf b3e2df f0fff5','glass',.83),
+    clear:material('0a1620 113348 226e7e 6bafbb ace3e0 e5fffa','glass',.45),
+    froth:material('2b1425 75182c b31f38 eb3646 fe6671 ffaf8f ffe7bf','glass',.92,.12),
+    heart:material('15091c 410d22 830f28 ba1c32 dc2936 fa4843 ff7462 ffb181 ffe2b8','wet',1,.025),
+    atrium:material('140b21 3a1024 73142e 961831 cc2637 f0454d f6976b ffd997','wet'),
+    artery:material('1f0d1c 420f22 7f1327 ab2833 de393c fe6a54 ffbb87 ffe4b3','wet'),
+    vein:material('100c1e 251126 411330 782043 ad3947 e26b5a ff986e','wet'),
+    pulse:material('22091b 720724 b6072d e91b32 ff4141 ff785c ffb384 fff2bf','flow',1,.08),
+    jet:material('36061f 86001c c90020 fd1232 ff4440 ff6556 ffaa7b fff3c5','flow',1,.11),
+    wine:material('200e22 400e27 700b25 9b102e c12333 d84449 f48872','wet',.8),
+    red:material('210d20 53081f 951128 ce1932 f73742 ff8660 ffd39a','wet'),
+    scarlet:material('32091c 8a0820 d81a2c f7472c ff852a ffc255 fff5b3','metal',1,.22),
+    violet:material('130e24 221636 4f2462 843991 bd64cd f3a0fc f9e4fc','glass',1,.08),
+    amethyst:material('230e34 4b2065 983da4 e376fa f5b8fc fff5ff','glass',1,.14),
+    jewel:material('001321 023349 0b717c 22adb4 62dacf b5ffe6','glass',1,.1),
+    black:material('04050f 080914 100e19 180e18'),
+    velvet:material('0a0b13 120e1b 211321 451d2b 762733 9c3833')
+  };
+  const V={
+    cross:(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],
+    sub:(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],
+    norm:(a)=>{let s=1/(hypot(...a)||1);return [a[0]*s,a[1]*s,a[2]*s]},
+    mul:(a,s)=>[a[0]*s,a[1]*s,a[2]*s]
+  };
+  const at=(v,a,b,s)=>[v[0]+a[0]*s[0]+b[0]*s[1],v[1]+a[1]*s[0]+b[1]*s[1],v[2]+a[2]*s[0]+b[2]*s[1]];
+  function curve(path,n=4){
+    const arr=[path[0]];
+    for(let j=0;j<path.length-1;j++){
+      const a=path[max(0,j-1)],b=path[j],c=path[j+1],d=path[min(j+2,path.length-1)];
+      for(let q=1;q<=n;q++){
+        const u=q/n;
+        arr.push(b.map((k,i)=>k+.5*u*(c[i]-a[i]+u*(2*a[i]-5*k+4*c[i]-d[i]+u*(3*(k-c[i])+d[i]-a[i])))));
+      }
+    }
+    return arr;
+  }
+  // A soup of faceted profiles allows per-piece light, silhouettes and patina.
+  class Mesh {
+    constructor(){
+      this.points=[]; this.faces=[];
+      this.shade=0; this.x=0; this.y=0; this.z=0;
+    }
+    add(p){this.points.push(p[0]+this.x,p[1]+this.y,p[2]+this.z);return this.points.length/3-1}
+    tri(a,b,c,m,bias=0){this.faces.push([a*3,b*3,c*3,m,bias+this.shade])}
+    quad(a,b,c,d,m,bias=0){this.tri(a,b,c,m,bias);this.tri(a,c,d,m,bias)}
+    facet(pts,m,bias=0){
+      let ids=pts.map(v=>this.add(v));
+      for(let i=2;i<ids.length;i++)this.tri(ids[0],ids[i-1],ids[i],m,bias);
+    }
+    join(a,b,m,bias=0,closed=true){
+      for(let k=0;k<a.length-(closed?0:1);k++){
+        let j=(k+1)%a.length;
+        this.quad(a[k],a[j],b[j],b[k],m,bias);
+      }
+    }
+    lathe(x,y,z,rings,m,n=16,phase=0,exp=1,modify=null){
+      let prev;
+      for(let r=0;r<rings.length;r++){
+        const record=rings[r], [dy,rx,rz=rx,mat=m,bias=0,ox=0,oz=0]=typeof record[2]==='object' ? [record[0],record[1],record[1],...record.slice(2)] : record,row=[];
+        for(let j=0;j<n;j++){
+          let a=phase+TAU*j/n, c=cos(a),s=sin(a);
+          if(exp!==1){ c=Math.sign(c)*pow(abs(c),exp);s=Math.sign(s)*pow(abs(s),exp) }
+          let p=[x+ox+c*rx,y+dy,z+oz+s*rz];
+          row.push(this.add(modify ? modify(p,a,r,c,s):p));
+        }
+        if(prev)this.join(prev,row,mat,bias);
+        prev=row;
+      }
+    }
+    orb(x,y,z,w,h,d,m,n=12,k=7,bias=0,modify=null){
+      const rings=[];
+      for(let i=0;i<=k;i++){
+        const t=i*Math.PI/k;
+        rings.push([-h*cos(t),w*sin(t),d*sin(t),m,bias]);
+      }
+      this.lathe(x,y,z,rings,m,n,0,1,modify);
+    }
+    pipe(path,r,m,n=7,smooth=0,bias=0){
+      const p=smooth?curve(path,smooth):path;
+      let prev,dir=[0,0,1];
+      for(let i=0;i<p.length;i++){
+        let f=V.norm(V.sub(p[min(i+1,p.length-1)],p[max(0,i-1)]));
+        let a=V.cross(dir,f);
+        if(abs(a[0])+abs(a[1])+abs(a[2])<.02) a=V.cross([0,1,0],f);
+        a=V.norm(a);
+        dir=V.norm(V.cross(f,a));
+        let rr=(p[i][3]??1)*r, ids=[];
+        for(let j=0;j<n;j++){
+          const angle=(j+.5)*TAU/n;
+          ids.push(this.add(at(p[i],a,dir,[rr*cos(angle),rr*sin(angle)])));
+        }
+        if(prev)this.join(prev,ids,m,bias);
+        prev=ids;
+      }
+    }
+    rod(a,b,r,m,n=7,bias=0){this.pipe([a,b],r,m,n,0,bias)}
+    arc(x,y,z,w,h,r,m,start=0,end=TAU,n=52,sides=6,bias=0){
+      const p=[];
+      for(let i=0;i<=n;i++){
+        let u=mix(start,end,i/n);
+        p.push([x+w*cos(u),y+h*sin(u),z]);
+      }
+      this.pipe(p,r,m,sides,0,bias);
+    }
+    box(x,y,z,w,h,d,m,b=0,bias=0){
+      w/=2; h/=2; d/=2;
+      b=min(w-.01,h-.01,b);
+      this.plate([[-w,-h],[w,-h],[w,h],[-w,h]].map(p=>[p[0]+x,p[1]+y]),z+d,d*2,m,b,bias);
+    }
+    // Bevel by insetting local vertices along the inward bisector.
+    plate(points,z,depth,m,b=0,bias=0,face=m){
+      let n=points.length;
+      let edge=points.map(([x,y])=>this.add([x,y,z-b]));
+      let back=points.map(([x,y])=>this.add([x,y,z-depth]));
+      this.join(back,edge,m,bias-.1);
+      let front=edge;
+      if(b>0){
+        let cw=0;
+        for(let i=0;i<n;i++)cw+=points[i][0]*points[(i+1)%n][1]-points[i][1]*points[(i+1)%n][0];
+        let B=cw>0?b:-b;
+        front=points.map(([x,y],i)=>{
+          let pre=points[(n+i-1)%n],post=points[(i+1)%n];
+          let e1=V.norm([x-pre[0],y-pre[1],0]),e2=V.norm([post[0]-x,post[1]-y,0]);
+          let scale=B/max(.38,1+e1[0]*e2[0]+e1[1]*e2[1]);
+          return this.add([x-scale*(e1[1]+e2[1]),y+scale*(e1[0]+e2[0]),z]);
+        });
+        this.join(edge,front,m,bias);
+      }
+      for(let i=2;i<n;i++)this.tri(front[0],front[i-1],front[i],face,bias);
+    }
+    gem(x,y,z,w,h,d,m,n=8,bias=0){
+      let a=[],b=[];
+      for(let i=0;i<n;i++){
+        let t=(i/n)*TAU;
+        a.push(this.add([x+w*cos(t),y+h*sin(t),z]));
+        b.push(this.add([x+w*.51*cos(t+.32),y+h*.55*sin(t+.32),z+d*.75]));
+      }
+      this.join(a,b,m,bias);
+      let c=this.add([x-.14*w,y-.2*h,z+d]);
+      for(let i=0;i<n;i++)this.tri(b[i],b[(i+1)%n],c,m,bias+.15);
+    }
+    compile(){
+      this.points=Float32Array.from(this.points);
+      this.cam=new Float32Array(this.points.length);
+      this.screen=new Float32Array(this.points.length);
+      return this;
+    }
+  }
+  const project=(x,y,z)=>[640+(x-640)*D/(D-z),10+(y-10)*D/(D-z)];
+  const canvas=document.createElement('canvas');
+  canvas.width=W;canvas.height=H;
+  const ctx=canvas.getContext('2d',{alpha:false,willReadFrequently:true});
+  const frame=ctx.createImageData(W,H);
+  const pix=new Int32Array(frame.data.buffer), zbuf=new Float32Array(W*H);
+  const back=new Int32Array(W*H),far=new Float32Array(W*H);
+  const noise=new Int8Array(W*H),random=rng(938483);
+  for(let i=0;i<noise.length;i++)noise[i]=floor(random()*10)-5;
+  function clear(){zbuf.fill(-1e5);pix.fill(C('060b12'))}
+  function get(){pix.set(new Int32Array(ctx.getImageData(0,0,W,H).data.buffer))}
+  function put(){ctx.putImageData(frame,0,0)}
+  function bake(){back.set(pix);far.set(zbuf)}
+  function begin(){pix.set(back);zbuf.set(far)}
+  function bright(nx,ny,nz,x,y,z,l,kind){
+    const key=max(0,-.52*nx-.727*ny+.445*nz);
+    const fill=max(0,.78*nx-.43*ny+.14*nz);
+    const e=1-abs(nz);
+    if(kind==='metal' || kind==='glass'){
+      const film=kind==='glass';
+      const k=-nx*.29-ny*.42+nz*.862;
+      const refl=.5+sin(13*ny+3*nx+.004*x+.002*y+l)*.5;
+      const rim=max(0,-nx*.86+ny*.12+nz*.495);
+      const side=max(0,nx*.69-ny*.195+nz*.69);
+      let a=film?.06:.105;
+      a+=.44*key+.2*fill+.13*e+.14*refl;
+      a+=.46*pow(max(0,k),28)+.44*pow(side,32)+.29*pow(rim,20);
+      if(film)a+=.16*e+.13*max(0,-ny)+.21*pow(refl,13);
+      else a+=.06*(ny>0&&ny<.21?1:0);
+      return a;
+    }
+    if(kind==='wet'||kind==='flow'){
+      const spec=max(0,-nx*.32-ny*.39+nz*.858);
+      const edge=max(0,nx*.65-.39*ny+nz*.65);
+      return .095+.46*key+.14*fill+.08*e+.35*pow(spec,41)+.24*pow(edge,23)
+        +.09*max(0,ny)+ (kind==='flow'?.09*sin(nx*7+ny*2+l)+.26*pow(max(0,nz*.997-.1*nx),25):.01);
+    }
+    return .135+.54*key+.23*fill+.12*e;
+  }
+  function triangle(P,U,a,b,c,m,bias,l,gain){
+    const x0=P[a],y0=P[a+1],x1=P[b],y1=P[b+1],x2=P[c],y2=P[c+1];
+    let X=max(0,ceil(min(x0,x1,x2))),Y=max(0,ceil(min(y0,y1,y2)));
+    const X1=min(W-1,floor(max(x0,x1,x2))),Y1=min(H-1,floor(max(y0,y1,y2)));
+    if(X1<X || Y1<Y) return;
+    const dx1=x1-x0,dy1=y1-y0,dx2=x2-x0,dy2=y2-y0;
+    const den=dx1*dy2-dy1*dx2;
+    if(abs(den)<.003)return;
+    const z0=P[a+2],dz1=P[b+2]-z0,dz2=P[c+2]-z0;
+    const wx1=U[b]-U[a],wy1=U[b+1]-U[a+1],wx2=U[c]-U[a],wy2=U[c+1]-U[a+1];
+    let nx=wy1*dz2-dz1*wy2,ny=dz1*wx2-wx1*dz2,nz=wx1*wy2-wy1*wx2;
+    const inv=(den>0?1:-1)/sqrt(nx*nx+ny*ny+nz*nz+1e-12);
+    nx*=inv;ny*=inv;nz*=inv;
+    const energy=bright(nx,ny,nz,U[a],U[a+1],z0,l,m.kind)+bias+gain+m.light;
+    const hue=clamp(energy*255,0,255)|0,col=m.pal[hue],alpha=m.alpha;
+    const dsx=dy2/den,dsy=-dx2/den,dtx=-dy1/den,dty=dx1/den;
+    let s=(X-x0)*dsx+(Y-y0)*dsy,t=(X-x0)*dtx+(Y-y0)*dty;
+    const dz=dsx*dz1+dtx*dz2;
+    const dusty=(m.kind==='stone'||m.kind==='ivory')&&((X1-X)*(Y1-Y)>140);
+    for(let y=Y;y<=Y1;y++){
+      let ss=s,tt=t,z=z0+s*dz1+t*dz2;
+      let i=y*W+X;
+      for(let x=X;x<=X1;x++,ss+=dsx,tt+=dtx,z+=dz,i++){
+        if(ss<-.00001||tt<-.00001||ss+tt>1.00001||z<zbuf[i]-.0005)continue;
+        const fg=dusty ? m.pal[clamp(hue+noise[i]*2,0,255)]:col;
+        if(alpha>=1)pix[i]=fg;
+        else if(abs(z-zbuf[i])>.0007)pix[i]=lerp(pix[i],fg,alpha);
+        zbuf[i]=z;
+      }
+      s+=dsy;t+=dty;
+    }
+  }
+  function draw(mesh,x=0,y=0,z=0,opts={}){
+    if(!mesh.cam)mesh.compile();
+    const p=mesh.points,u=mesh.cam,v=mesh.screen;
+    const {sx=1,sy=1,sz=1,turn=0,tilt=0,roll=0,light=0,gain=0,warp=null}=opts;
+    const ca=cos(turn),sa=sin(turn),cb=cos(tilt),sb=sin(tilt),cc=cos(roll),sc=sin(roll);
+    for(let i=0;i<p.length;i+=3){
+      let X=p[i]*sx,Y=p[i+1]*sy,Z=p[i+2]*sz;
+      if(warp){warp(p,i,u,X,Y,Z);X=u[i];Y=u[i+1];Z=u[i+2]}
+      const a=X*ca+Z*sa,b=-X*sa+Z*ca,c=Y*cb-b*sb;
+      const wx=x+a*cc-c*sc,wy=y+a*sc+c*cc,wz=z+Y*sb+b*cb;
+      const scale=D*S/(D-wz);
+      u[i]=wx;u[i+1]=wy;u[i+2]=wz;
+      v[i]=640*S+(wx-640)*scale-.5;
+      v[i+1]=10*S+(wy-10)*scale-.5;
+      v[i+2]=wz;
+    }
+    const list=mesh.faces;
+    for(let i=0;i<list.length;i++){
+      const f=list[i];
+      triangle(v,u,f[0],f[1],f[2],f[3],f[4],light,gain);
+    }
+  }
+  function blend(x,y,rad,rgba,strength=1,depth=-1e5){
+    const r=rad*S,w=x*S,h=y*S,ir=1/(r*r);
+    let dx=max(0,floor(w-r)),dy=max(0,floor(h-r));
+    const x1=min(W,ceil(w+r)),y1=min(H,ceil(h+r));
+    const [R,G,B]=rgba;
+    for(let j=dy;j<y1;j++){
+      let yy=(j-h)*(j-h);
+      for(let i=dx;i<x1;i++){
+        const k=j*W+i;
+        if(zbuf[k]>depth && depth>-1e5)continue;
+        const d=1-(yy+(i-w)*(i-w))*ir;
+        if(d<=0)continue;
+        const p=pix[k],s=d*d*d*strength;
+        pix[k]=0xff000000|min(255,(p&255)+R*s)|(min(255,((p>>8)&255)+G*s)<<8)|(min(255,((p>>16)&255)+B*s)<<16);
+      }
+    }
+  }
+  function camera(){ctx.setTransform(S,0,0,S,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}
+  return {W,H,S,D,ctx,canvas,pix,zbuf,begin,clear,bake,get,put,blend,draw,project,material,camera,
+    C,lerp,curve,Mesh,M,clamp,mix,rng,TAU,V};
+})();

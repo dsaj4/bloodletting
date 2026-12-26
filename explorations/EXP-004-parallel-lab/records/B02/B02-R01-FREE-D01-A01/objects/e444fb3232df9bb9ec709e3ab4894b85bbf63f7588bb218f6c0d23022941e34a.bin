@@ -1,0 +1,90 @@
+=== logs/duel.txt ===
+Native simulation | 120 Hz | 360 units/L | clicks after reaching stated time
+E01 t=02.000 hp=(56.000,56.000) pool=(0.000,0.000) shield=0 cups=(4.000,0.000,0.000,4.000) due=0.000 immuneUntil=0.000 maulHits=0 stopped=0 absorbed=0 result=0 balanced=1
+E01 t=04.000 hp=(52.000,52.000) pool=(0.000,0.000) shield=0 cups=(4.000,2.000,2.000,8.000) due=5.500 immuneUntil=0.000 maulHits=0 stopped=0 absorbed=0 result=0 balanced=1
+E01 t=04.800 hp=(50.400,50.400) pool=(0.000,1.600) shield=0 cups=(4.000,2.800,2.800,8.000) due=5.500 immuneUntil=0.000 maulHits=0 stopped=0 absorbed=0 result=0 balanced=1
+  4.500 click shield
+E02 t=04.500 hp=(51.000,51.000) pool=(4.000,1.000) shield=7 cups=(0.000,2.500,2.500,8.000) due=5.500 immuneUntil=0.000 maulHits=0 stopped=0 absorbed=0 result=0 balanced=1
+E02 t=05.500 hp=(42.000,49.000) pool=(4.000,11.000) shield=0 cups=(2.000,2.500,2.500,0.000) due=0.000 immuneUntil=0.000 maulHits=1 stopped=0 absorbed=7 result=0 balanced=1
+E03 t=05.500 hp=(35.000,49.000) pool=(0.000,11.000) shield=0 cups=(4.000,3.500,3.500,0.000) due=0.000 immuneUntil=0.000 maulHits=1 stopped=0 absorbed=0 result=0 balanced=1
+E03 t=09.500 hp=(27.000,41.000) pool=(7.000,11.000) shield=0 cups=(4.000,4.000,4.000,8.000) due=11.000 immuneUntil=0.000 maulHits=1 stopped=0 absorbed=0 result=0 balanced=1
+  10.000 click bell
+E03 t=10.000 hp=(26.000,38.000) pool=(12.000,15.000) shield=0 cups=(4.000,4.000,0.000,5.000) due=0.000 immuneUntil=13.000 maulHits=1 stopped=1 absorbed=0 result=0 balanced=1
+  10.200 click blade
+E03 t=10.200 hp=(25.600,32.600) pool=(16.200,15.000) shield=0 cups=(4.000,0.000,0.200,5.400) due=0.000 immuneUntil=13.000 maulHits=1 stopped=1 absorbed=0 result=0 balanced=1
+E03 t=11.000 hp=(24.000,31.000) pool=(16.200,15.000) shield=0 cups=(4.000,0.800,1.000,7.000) due=0.000 immuneUntil=13.000 maulHits=1 stopped=1 absorbed=0 result=0 balanced=1
+E03 t=11.500 hp=(23.000,30.000) pool=(16.200,15.000) shield=0 cups=(4.000,1.300,1.500,8.000) due=13.000 immuneUntil=13.000 maulHits=1 stopped=1 absorbed=0 result=0 balanced=1
+E03 t=13.000 hp=(6.000,27.000) pool=(16.200,26.000) shield=0 cups=(4.000,2.800,3.000,0.000) due=0.000 immuneUntil=13.000 maulHits=2 stopped=1 absorbed=0 result=0 balanced=1
+E04 loss t=16.000 hp=(0.000,28.000) pool=(20.000,24.000) shield=0 cups=(4.000,4.000,4.000,8.000) due=16.500 immuneUntil=0.000 maulHits=2 stopped=0 absorbed=0 result=-1 balanced=1
+E04 restart t=00.000 hp=(60.000,60.000) pool=(0.000,0.000) shield=0 cups=(0.000,0.000,0.000,0.000) due=0.000 immuneUntil=0.000 maulHits=0 stopped=0 absorbed=0 result=0 balanced=1
+  4.500 click shield
+  8.000 click blade
+  10.800 click bell
+  12.000 click blade
+  12.300 click shield
+E04 active t=13.800 hp=(18.400,20.400) pool=(18.800,27.600) shield=0 cups=(3.000,2.300,3.500,0.000) due=0.000 immuneUntil=13.800 maulHits=2 stopped=1 absorbed=14 result=0 balanced=1
+  18.000 click blade
+  18.200 click bell
+E04 pumps t=19.000 hp=(8.000,3.000) pool=(23.600,31.400) shield=0 cups=(4.000,1.333,1.067,6.600) due=0.000 immuneUntil=21.200 maulHits=2 stopped=2 absorbed=14 result=0 balanced=1
+E04 win t=20.500 hp=(5.000,0.000) pool=(22.600,33.000) shield=0 cups=(4.000,3.333,3.067,8.000) due=21.200 immuneUntil=21.200 maulHits=2 stopped=2 absorbed=14 result=1 balanced=1
+  2.000 click shield
+  4.000 click shield
+  2.000 click shield
+  2.750 click shield
+  4.800 click shield
+  8.200 click shield
+  10.300 click shield
+  13.600 click shield
+  15.750 click shield
+  19.150 click shield
+  21.250 click shield
+  23.650 click shield
+  25.683 click shield
+Boundary double KO t=30.000 hp=(0.000,0.000) pool=(48.000,44.000) shield=0 cups=(4.000,4.000,4.000,8.000) due=31.000 immuneUntil=0.000 maulHits=5 stopped=0 absorbed=70 result=-1 balanced=1
+Stress: 1600 deterministic input streams, submerged=1600 wins=543 maxPool=(33.00,46.15) longest=24.433. All conserved.
+PASS E01 E02 E03(corrected) E04 and boundary checks
+
+=== logs/buttons.txt ===
+GL: NVIDIA Corporation / NVIDIA GeForce RTX 5060 Laptop GPU/PCIe/SSE2 / 4.6.0 NVIDIA 616.56
+Client 1600 x 900. Shading 3200 x 1800. Static triangles 153804.
+WM shield t=05.500 hp=(42.000,49.000) pool=(4.000,11.000) shield=0 cups=(2.000,2.500,2.500,0.000) due=0.000 immuneUntil=0.000 maulHits=1 stopped=0 absorbed=7 result=0 balanced=1
+WM combination t=11.000 hp=(24.000,31.000) pool=(16.200,15.000) shield=0 cups=(4.000,0.800,1.000,7.000) due=0.000 immuneUntil=13.000 maulHits=1 stopped=1 absorbed=0 result=0 balanced=1
+WM victory t=20.500 hp=(5.000,0.000) pool=(22.600,33.000) shield=0 cups=(4.000,3.333,3.067,8.000) due=21.200 immuneUntil=21.200 maulHits=2 stopped=2 absorbed=14 result=1 balanced=1
+PASS native hidden HWND | WM_MOUSEMOVE, WM_LBUTTONDOWN/UP, WM_RBUTTONDOWN/UP, held detail, hover, loss & win restarts. Manual 120 Hz clock; no external input injection.
+
+=== logs/perf.txt ===
+GL: NVIDIA Corporation / NVIDIA GeForce RTX 5060 Laptop GPU/PCIe/SSE2 / 4.6.0 NVIDIA 616.56
+Client 1600 x 900. Shading 3200 x 1800. Static triangles 153804.
+Off-screen full draw with glFinish. No swap, no capture, no audio. Warmup 16 frames. Match rendered at 20 snapshots/second of game time.
+frames=576 elapsed=5.0069s mean=115.04 fps p50=8.632ms p95=10.428ms p99=14.978ms GL=0x0
+
+=== logs/frames.txt ===
+GL: NVIDIA Corporation / NVIDIA GeForce RTX 5060 Laptop GPU/PCIe/SSE2 / 4.6.0 NVIDIA 616.56
+Client 1600 x 900. Shading 3200 x 1800. Static triangles 153804.
+State t=04.800 hp=(50.400,50.400) pool=(0.000,1.600) shield=0 cups=(4.000,2.800,2.800,8.000) due=5.500 immuneUntil=0.000 maulHits=0 stopped=0 absorbed=0 result=0 balanced=1
+Dynamic opaque triangles=96694 GL=0x0
+GL: NVIDIA Corporation / NVIDIA GeForce RTX 5060 Laptop GPU/PCIe/SSE2 / 4.6.0 NVIDIA 616.56
+Client 1600 x 900. Shading 3200 x 1800. Static triangles 153804.
+State t=04.800 hp=(50.400,50.400) pool=(4.000,1.600) shield=7 cups=(0.600,2.500,2.500,8.000) due=5.500 immuneUntil=0.000 maulHits=0 stopped=0 absorbed=0 result=0 balanced=1
+Dynamic opaque triangles=99630 GL=0x0
+GL: NVIDIA Corporation / NVIDIA GeForce RTX 5060 Laptop GPU/PCIe/SSE2 / 4.6.0 NVIDIA 616.56
+Client 1600 x 900. Shading 3200 x 1800. Static triangles 153804.
+State t=05.700 hp=(41.600,48.600) pool=(4.000,11.000) shield=0 cups=(2.400,2.500,2.500,0.400) due=0.000 immuneUntil=0.000 maulHits=1 stopped=0 absorbed=7 result=0 balanced=1
+Dynamic opaque triangles=91726 GL=0x0
+GL: NVIDIA Corporation / NVIDIA GeForce RTX 5060 Laptop GPU/PCIe/SSE2 / 4.6.0 NVIDIA 616.56
+Client 1600 x 900. Shading 3200 x 1800. Static triangles 153804.
+State t=10.400 hp=(25.200,32.200) pool=(16.200,15.000) shield=0 cups=(4.000,0.200,0.400,5.800) due=0.000 immuneUntil=13.000 maulHits=1 stopped=1 absorbed=0 result=0 balanced=1
+Dynamic opaque triangles=101702 GL=0x0
+GL: NVIDIA Corporation / NVIDIA GeForce RTX 5060 Laptop GPU/PCIe/SSE2 / 4.6.0 NVIDIA 616.56
+Client 1600 x 900. Shading 3200 x 1800. Static triangles 153804.
+State t=16.000 hp=(0.000,28.000) pool=(20.000,24.000) shield=0 cups=(4.000,4.000,4.000,8.000) due=16.500 immuneUntil=0.000 maulHits=2 stopped=0 absorbed=0 result=-1 balanced=1
+Dynamic opaque triangles=81902 GL=0x0
+GL: NVIDIA Corporation / NVIDIA GeForce RTX 5060 Laptop GPU/PCIe/SSE2 / 4.6.0 NVIDIA 616.56
+Client 1600 x 900. Shading 3200 x 1800. Static triangles 153804.
+State t=19.000 hp=(8.000,3.000) pool=(23.600,31.400) shield=0 cups=(4.000,1.333,1.067,6.600) due=0.000 immuneUntil=21.200 maulHits=2 stopped=2 absorbed=14 result=0 balanced=1
+Dynamic opaque triangles=93182 GL=0x0
+GL: NVIDIA Corporation / NVIDIA GeForce RTX 5060 Laptop GPU/PCIe/SSE2 / 4.6.0 NVIDIA 616.56
+Client 1600 x 900. Shading 3200 x 1800. Static triangles 153804.
+State t=20.500 hp=(5.000,0.000) pool=(22.600,33.000) shield=0 cups=(4.000,3.333,3.067,8.000) due=21.200 immuneUntil=21.200 maulHits=2 stopped=2 absorbed=14 result=1 balanced=1
+Dynamic opaque triangles=81902 GL=0x0
+

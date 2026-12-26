@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>截流与反制</title>
+  <link rel="stylesheet" href="layout.css">
+  <script src="combat.js" defer></script>
+  <script src="spatial.js" defer></script>
+  <script src="plate.js" defer></script>
+  <script src="fluids.js" defer></script>
+  <script src="scene.js" defer></script>
+  <script src="play.js" defer></script>
+</head>
+<body>
+  <main id="stage" data-phase="ready" aria-label="双瓶实时战斗">
+    <canvas class="plate" id="plate" width="640" height="360" aria-hidden="true"></canvas>
+    <canvas class="plate" id="live" width="640" height="360" aria-hidden="true"></canvas>
+
+    <aside class="rail">
+      <header class="title">
+        <p class="lead">双瓶实时战斗</p>
+        <h1>截流<span>与反制</span></h1>
+        <div class="title-rule" aria-hidden="true"></div>
+      </header>
+
+      <div class="controls">
+        <section class="setup">
+          <p>心血沿瓶口不断流失。<br>在流尽前，抢先击溃对手。</p>
+          <button type="button" class="gate" id="start">开闸 <span aria-hidden="true">›</span></button>
+        </section>
+
+        <section class="running">
+          <h2 id="routing-title">主流截留</h2>
+          <p id="routing-note">盾杯截住正中的活水</p>
+          <p id="action-note"></p>
+        </section>
+
+        <section class="finished">
+          <h2 id="result" tabindex="-1"></h2>
+          <p id="result-cause"></p>
+          <button type="button" class="gate" id="restart">重开 <span aria-hidden="true">›</span></button>
+        </section>
+
+        <div id="details" hidden>
+          <p class="detail-title" id="detail-title"></p>
+          <p id="detail-text"></p>
+        </div>
+      </div>
+
+      <ul class="instruments" aria-label="己方器皿">
+        <li data-vessel="shield">
+          <span class="escutcheon"><canvas width="22" height="22" aria-hidden="true" id="shield-icon"></canvas></span>
+          <div class="instrument-info">
+            <div class="instrument-title"><strong>盾杯</strong><span id="shield-status">0.0 / 4 L</span></div>
+            <div id="shield-info">留满分流，开盾 +7</div>
+          </div>
+        </li>
+        <li data-vessel="blade">
+          <span class="escutcheon"><canvas width="22" height="22" aria-hidden="true" id="blade-icon"></canvas></span>
+          <div class="instrument-info">
+            <div class="instrument-title"><strong>血刃</strong><span id="blade-status">0.0 / 4 L</span></div>
+            <div id="blade-info">攻心 5 点，泄入己瓶</div>
+          </div>
+        </li>
+        <li data-vessel="bell">
+          <span class="escutcheon"><canvas width="22" height="22" aria-hidden="true" id="bell-icon"></canvas></span>
+          <div class="instrument-info">
+            <div class="instrument-title"><strong>碎铃</strong><span id="bell-status">0.0 / 4 L</span></div>
+            <div id="bell-info">震洒 3 L，抢断重击</div>
+          </div>
+        </li>
+      </ul>
+
+      <p class="hint" id="hint">左键点满杯<br>按住右键查看器皿</p>
+    </aside>
+
+    <section class="reading player" aria-label="己方瓶身">
+      <h2>己方</h2>
+      <div class="vitals">
+        <span class="vital-label">心血</span>
+        <div><span class="health" id="player-health">60.0</span> <span class="unit">L</span></div>
+        <div class="vein"><i id="player-gauge"></i></div>
+        <div class="rate" id="player-rate">2.0 L/s</div>
+      </div>
+      <div class="pool"><span>瓶底</span><b id="player-pool">0.0</b><span class="pool-unit">/ 50 L</span></div>
+      <div class="scale" aria-hidden="true"><span>40</span><span>30</span><span>20</span><span>10 L</span></div>
+      <span id="shield-ring" hidden></span>
+    </section>
+
+    <section class="reading enemy" aria-label="对手瓶身">
+      <h2>敌方</h2>
+      <div class="vitals">
+        <span class="vital-label">心血</span>
+        <div><span class="health" id="enemy-health">60.0</span> <span class="unit">L</span></div>
+        <div class="vein"><i id="enemy-gauge"></i></div>
+        <div class="rate" id="enemy-rate">2.0 L/s</div>
+      </div>
+      <div class="pool"><span>瓶底</span><b id="enemy-pool">0.0</b><span class="pool-unit">/ 50 L</span></div>
+      <div class="scale" aria-hidden="true"><span>40</span><span>30</span><span>20</span><span>10 L</span></div>
+    </section>
+
+    <div class="clock" aria-label="战斗时间" id="clock">00.00</div>
+    <section class="intent" id="intent" aria-label="敌方意图">
+      <h2 id="intent-title">骨锤蓄力</h2>
+      <div class="intent-value" id="intent-value">0.0<span> L</span></div>
+      <p id="intent-foot">蓄满 8 L</p>
+      <p class="guard" id="guard" hidden></p>
+    </section>
+
+    <div class="fork west" id="west-flow" hidden>1.0 L/s</div>
+    <div class="fork east" id="east-flow" hidden>1.0 L/s</div>
+    <div class="hotspots" aria-label="瓶内器皿" id="hotspots"></div>
+  </main>
+</body>
+</html>

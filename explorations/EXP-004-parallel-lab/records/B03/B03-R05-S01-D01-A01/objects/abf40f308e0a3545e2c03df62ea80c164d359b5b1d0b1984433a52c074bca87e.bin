@@ -1,0 +1,281 @@
+"use strict";
+
+const VESSEL_TONES = {
+  shield: ["#e8dabf", "#a79bb3", "#caa79f65"],
+  blade: ["#fbac91", "#e76b75", "#ce607c65"],
+  bell: ["#efd0f0", "#be81cb", "#b36db77b"],
+  hammer: ["#ffcf94", "#f38566", "#e95d5e95"],
+};
+
+function bracket(ctx, x, y, w, h, length, tone) {
+  for (const [a, b] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+    const ox = x - a * w / 2;
+    const oy = y - b * h / 2;
+    stroke(ctx, [[ox, oy + b * length], [ox, oy + b * 2], [ox + a * 2, oy], [ox + a * length, oy]], tone);
+  }
+}
+
+function vesselSignals(ctx, vessel, time, model, focus) {
+  const { x, y, h } = slot(vessel);
+  const [shine, mid, dark] = VESSEL_TONES[vessel.id];
+  const active = model.phase === "duel";
+  const full = active && isFull(vessel);
+  const progress = active ? Math.max(0, model.warningLeft / 1.5) : 0;
+  const alert = vessel.id === "hammer" && progress > 0;
+  const pulse = 0.76 + 0.24 * Math.sin(time * (alert ? 12.6 : 7.0));
+  if (full || alert || focus) {
+    const tint = ctx.createRadialGradient(x, y + h * 0.46, 0, x, y + h * 0.46, alert ? 48 : 31);
+    tint.addColorStop(0, "#00000000");
+    tint.addColorStop(0.25, dark);
+    tint.addColorStop(0.59, dark);
+    tint.addColorStop(1, "#00000000");
+    ctx.globalAlpha = 0.58 * pulse;
+    rect(ctx, x - 50, y - 25, 100, h + 55, tint);
+    ctx.globalAlpha = 1;
+  }
+
+  if (full || focus) {
+    bracket(ctx, x, y + h / 2, 35, h + 4, 6, shine);
+    ctx.globalAlpha = pulse;
+    bracket(ctx, x, y + h / 2, 39, h + 8, 3, mid);
+    for (let i = 0; i < 8; i += 1) {
+      const f = fract(grain(i * 7 + x) + time * 0.85);
+      const dx = (grain(i * 29 + x) - 0.5) * 35;
+      pixelSplat(ctx, x + dx, y + h - f * (h + 10), (1 - f) * 0.53, i % 2 ? mid : shine);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  if (alert) {
+    ctx.globalAlpha = 0.76;
+    stroke(ctx, bevel(x - 21.5, y - 4.5, 43, h + 9, 5), "#d75263", 1, true);
+    ctx.globalAlpha = 1;
+    bracket(ctx, x, y + h / 2, 46, h + 12, 10, "#ffab87");
+    const timerY = y + h * (1 - progress);
+    for (const sign of [-1, 1]) {
+      const bar = x + sign * 22.5;
+      rect(ctx, bar + sign * 4, y, 1, h, "#724456");
+      rect(ctx, bar + sign * 4, timerY, 1, Math.max(1, Math.round(y + h - timerY)), "#ff9378");
+      diamond(ctx, bar + sign * 4, timerY, 2, "#ffdaa9");
+    }
+    const ramp = fract(time * 1.8);
+    ctx.globalAlpha = (1 - ramp) * 0.70;
+    bracket(ctx, x, y + h / 2, 46 + ramp * 22, h + 11 + ramp * 17, 7, BLOOD);
+    ctx.globalAlpha = 1;
+  }
+
+  if (active && vessel.id === "hammer" && model.protectionLeft > 0) {
+    ctx.setLineDash([2, 3]);
+    stroke(ctx, bevel(x - 18.5, y - 2.5, 37, h + 5, 6), "#d6a2b4", 1, true);
+    ctx.setLineDash([]);
+    for (let i = 0; i < 7; i += 1) {
+      const at = i / 6;
+      rect(ctx, x - 9 + 3 * i, y + h + 2, 2, 1, model.protectionLeft / 3 >= at ? "#dcafd9" : "#544454");
+    }
+  }
+}
+
+function heartShield(ctx, x, y, left, time) {
+  const fraction = Math.max(0, left / 3);
+  const turn = time * 0.42 - 0.5;
+  circle(ctx, x, y, 42, 34, "#f3e2bf75", false, 1, -Math.PI / 2, -Math.PI / 2 + TAU * fraction);
+  circle(ctx, x, y, 45, 37, "#e5c7ab", false, 1.15, -Math.PI / 2, -Math.PI / 2 + TAU * fraction);
+  for (let i = 0; i < 26; i += 1) {
+    const angle = -Math.PI / 2 + i / 26 * TAU;
+    if (i / 26 > fraction) break;
+    const px = x + Math.cos(angle) * 44;
+    const py = y + Math.sin(angle) * 36;
+    const tone = fract(turn + i * 0.29) > 0.7 ? "#ffe1ba" : "#bcd4d7";
+    pixelSplat(ctx, px, py, 0.58, tone, 1);
+  }
+}
+
+function shieldShards(ctx, x, y, age) {
+  if (age < 0 || age > 0.42) return;
+  const distance = age * 49;
+  for (let i = 0; i < 28; i += 1) {
+    const angle = i / 28 * TAU + age * (i % 2 ? 0.44 : -0.36);
+    const spread = grain(i * 39);
+    const px = x + Math.cos(angle) * (42 + distance * spread);
+    const py = y + Math.sin(angle) * (34 + distance * spread * 0.78);
+    const alpha = (1 - age / 0.42) * (0.45 + spread * 0.49);
+    ctx.globalAlpha = alpha;
+    stroke(ctx, [[px, py], [px - Math.sin(angle) * 4.5, py + Math.cos(angle) * 3.6]], i % 4 ? PALE : "#fff1dc");
+    pixelSplat(ctx, px, py, alpha, PALE);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function linkWarning(ctx, model, time) {
+  if (!model.warningEnd || model.phase !== "duel") return;
+  const x = (STAGES.player.cx + STAGES.enemy.cx) / 2;
+  const { x: hammer, y } = slot(model.hammer);
+  const bottom = y + 34;
+  const route = [[x + 40, bottom], [x + 48, bottom], [x + 56, bottom - 7], [hammer - 32, bottom - 7]];
+  ctx.setLineDash([4, 4]);
+  ctx.lineDashOffset = -time * 13;
+  stroke(ctx, route, "#c8627193");
+  ctx.setLineDash([]);
+  diamond(ctx, x + 42, bottom, 2, "#ffac84");
+  const charge = model.warningLeft / 1.5;
+  circle(ctx, x, bottom, 29, 33, "#a9566085", false, 1.35);
+  circle(ctx, x, bottom, 29, 33, "#ff9a73", false, 1.35, -Math.PI / 2, -Math.PI / 2 + charge * TAU);
+  ctx.globalAlpha = 0.52 + 0.23 * Math.sin(time * 8);
+  bracket(ctx, STAGES.player.cx, HEART_Y, 103, 80, 7, "#ca696b");
+  ctx.globalAlpha = 1;
+}
+
+function projectile(ctx, geometry, progress, shades, wave = false) {
+  if (progress < 0 || progress > 1.11) return;
+  const head = clamp(progress, 0, 1);
+  const tail = Math.max(0, head - 0.52);
+  for (let i = 0; i <= 52; i += 1) {
+    const t = mix(tail, head, i / 52);
+    const [x, y] = cubic(...geometry, t);
+    const arc = (wave ? Math.sin(t * 66 - progress * 18) * 7 : Math.sin(t * 35 - progress * 15) * 1.9);
+    const fuzz = (grain(i * 19 + Math.floor(progress * 40)) - 0.5) * (wave ? 4 : 7);
+    const strength = (i + 10) / 64 * (1 - Math.max(0, progress - 0.86) * 4);
+    pixelSplat(ctx, x, y + arc + fuzz, strength, shades[i % 8 ? 0 : 1], Math.sign(fuzz));
+    if (wave && i % 2 === 0) pixelSplat(ctx, x - 2, y - arc * 0.53, 0.66 * strength, shades[1]);
+  }
+}
+
+function spray(ctx, x, y, age, salt, color, extent = 1) {
+  if (age <= 0 || age >= 0.55) return;
+  for (let i = 0; i < 41; i += 1) {
+    const angle = grain(i * 31 + salt) * TAU;
+    const radius = grain(i * 11 + salt) * age * 95 * extent;
+    const dx = Math.cos(angle) * radius;
+    const dy = Math.sin(angle) * radius * 0.56 + age * age * 42;
+    pixelSplat(ctx, x + dx, y + dy, (1 - age / 0.55) * grain(i * 8 + salt), i % 13 ? color : PALE, Math.sign(dx));
+  }
+}
+
+function pour(ctx, vessel, side, age, volume) {
+  if (volume <= EPSILON || age >= 0.74) return;
+  const { x, y, h } = slot(vessel);
+  const floor = Math.min(GRID_FLOOR, poolSurface(side.pool) + 2);
+  const fall = floor - y - h;
+  for (let i = 0; i < 86; i += 1) {
+    const start = grain(i * 53) * 0.25;
+    const travel = (age - start) / 0.42;
+    if (travel <= 0 || travel >= 1) continue;
+    const depth = grain(i * 7);
+    const dx = (grain(i * 29) - 0.5) * (11 + 4 * travel);
+    const dy = (fall + 4) * travel ** 1.65;
+    const tone = i % 13 === 0 ? BLOOD_LIT : (i % 4 ? BLOOD : "#b64362");
+    pixelSplat(ctx, x + dx, y + h - 3 + dy - depth * 3, 0.38 + depth * 0.45, tone, Math.sign(dx));
+  }
+  spray(ctx, x, floor, age - 0.30, vessel.row + 12, "#ef6972", 0.8);
+}
+
+function drawEffect(ctx, effect, model, age) {
+  const { kind } = effect;
+  const left = STAGES.player.cx;
+  const right = STAGES.enemy.cx;
+  if (kind === "tap") {
+    const { x, y, h } = slot(model.vessels[effect.id]);
+    ctx.globalAlpha = Math.max(0, 1 - age * 5) * 0.67;
+    bracket(ctx, x, y + h / 2, 38, h + 5, 4, "#eae0cb");
+    ctx.globalAlpha = 1;
+  }
+
+  if (kind === "shield" || kind === "blade" || kind === "bell") {
+    pour(ctx, model.vessels[kind], model.player, age, effect.spilled);
+  }
+
+  if (kind === "hammer") {
+    pour(ctx, model.hammer, model.enemy, age, effect.spilled);
+    projectile(ctx, [[right, 209], [right - 53, 75], [left + 89, 30], [left + 8, 82]], age / 0.37, [BLOOD, BLOOD_LIT]);
+    spray(ctx, left + 4, 83, age - 0.30, 31, effect.blocked ? PALE : BLOOD, 1.05);
+    if (effect.blocked) shieldShards(ctx, left, HEART_Y, age - 0.23);
+  }
+
+  if (kind === "blade") {
+    const { x, y } = slot(model.vessels.blade);
+    projectile(ctx, [[x, y + 3], [x + 37, 111], [right - 90, 28], [right - 4, 79]], age / 0.36, [BLOOD, BLOOD_LIT]);
+    spray(ctx, right - 3, 81, age - 0.29, 32, BLOOD);
+  }
+
+  if (kind === "bell") {
+    const { x, y } = slot(model.vessels.bell);
+    const p = age / 0.38;
+    projectile(ctx, [[x, y + 10], [x + 112, y + 22], [right - 75, 252], [right, 205]], p, ["#b06abc", AMETHYST], true);
+    if (effect.shaken) {
+      pour(ctx, model.hammer, model.enemy, age - 0.09, effect.shaken);
+      spray(ctx, right + 4, 205, age - 0.14, 419, AMETHYST, 0.77);
+    }
+    if (effect.cancelled && age < 0.40) {
+      ctx.globalAlpha = 1 - age / 0.40;
+      bracket(ctx, right, 208, 52 + age * 51, 64 + age * 35, 8, "#ff9c92");
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  if (kind === "shield") {
+    const p = clamp(age * 2.4, 0, 1);
+    ctx.globalAlpha = 0.85 * (1 - p);
+    circle(ctx, left, HEART_Y, 31 + 25 * p, 27 + 13 * p, PALE);
+    ctx.globalAlpha = 1;
+    spray(ctx, left, HEART_Y + 21, age, 17, PALE);
+  }
+}
+
+class Etching {
+  constructor(plate, animation) {
+    buildPlate(plate.getContext("2d"));
+    this.ctx = animation.getContext("2d");
+    this.ctx.imageSmoothingEnabled = false;
+    const points = heartVertices();
+    this.hearts = [new HeartCloud(points), new HeartCloud(points)];
+    this.pool = { player: 0, enemy: 0 };
+    this.water = {};
+    this.lastDraw = 0;
+  }
+
+  reset() {
+    this.pool = { player: 0, enemy: 0 };
+    this.water = {};
+    this.lastDraw = 0;
+  }
+
+  paint(model, time, clock, focus, force = false) {
+    const { ctx } = this;
+    const delta = this.lastDraw ? clamp(clock - this.lastDraw, 0, 300) : 100;
+    this.lastDraw = clock;
+    const response = force ? 1 : 1 - Math.exp(-delta * 0.024);
+    ctx.clearRect(0, 0, WIDTH, HEIGHT);
+    for (const side of ["player", "enemy"]) {
+      const stage = STAGES[side];
+      const state = model[side];
+      this.pool[side] = mix(this.pool[side], state.pool, response);
+      drawPool(ctx, stage, this.pool[side], time);
+      model.flows(state).forEach((link, index) => {
+        const geometry = streamGeometry(stage, link, model, this.pool[side]);
+        liveStream(ctx, geometry, link.amount, time, stage.cx + index * 29);
+      });
+
+      for (const vessel of state.vessels) {
+        const last = this.water[vessel.id] ?? 0;
+        const fraction = mix(last, vessel.water / vessel.capacity, response);
+        this.water[vessel.id] = fraction;
+        vesselGlass(ctx, vessel, fraction, time);
+        vesselSignals(ctx, vessel, time, model, focus === vessel.id);
+      }
+
+      const hit = model.effects.findLast(effect => side === "player"
+        ? effect.kind === "hammer" : effect.kind === "blade" || effect.kind === "bell");
+      const age = hit ? time - hit.tick / TICKS_PER_SECOND : Infinity;
+      const strike = age > 0.19 && age < 0.48 ? Math.sin((age - 0.19) / 0.29 * Math.PI) : 0;
+      const index = side === "player" ? 0 : 1;
+      const heart = this.hearts[index].draw(time, index, state.health / MAX_HEALTH, strike, model.phase === "ready");
+      ctx.drawImage(heart, stage.cx - 48, HEART_Y - 46);
+    }
+    if (model.phase === "duel" && model.shieldLeft > 0) heartShield(ctx, STAGES.player.cx, HEART_Y, model.shieldLeft, time);
+    linkWarning(ctx, model, time);
+    for (const effect of model.effects) {
+      const age = time - effect.tick / TICKS_PER_SECOND;
+      if (age >= 0 && age < 0.96) drawEffect(ctx, effect, model, age);
+    }
+  }
+}

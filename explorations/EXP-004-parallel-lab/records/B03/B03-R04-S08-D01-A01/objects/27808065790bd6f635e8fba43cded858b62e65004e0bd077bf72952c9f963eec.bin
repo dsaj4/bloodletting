@@ -1,0 +1,335 @@
+(function (root) {
+  "use strict";
+
+  const G = root.RoomGL;
+  const { PI, M, box, bar, slab, piece, orb, transform, bevelShape, chamfer,
+    quad, triangle, arc, tube, square, gem, cylinder, lathe } = G;
+
+  const POSITION = { player: [-3.44, 0, .14], enemy: [3.44, 0, -.11] };
+  const GRID_BASE = .61, CELL = .708;
+  const SHELL = [
+    [.52, 1.81, .71, .16], [.66, 1.94, .76, .17], [4.12, 1.94, .76, .17],
+    [4.26, 1.87, .74, .16], [4.49, 1.46, .68, .14], [4.70, .75, .52, .12],
+    [4.83, .58, .45, .11], [4.96, .58, .45, .11]
+  ];
+  const CANDLES = [
+    { x: -6.97, y: 1.83, z: .98, height: .65, width: .23, seed: 1 },
+    { x: -7.47, y: 1.42, z: 1.09, height: .44, width: .25, seed: 3 },
+    { x: -6.51, y: 1.34, z: 1.11, height: .33, width: .18, seed: 7 },
+    { x: 6.84, y: 1.51, z: .38, height: .58, width: .28, seed: 11 },
+    { x: 7.39, y: 1.14, z: .66, height: .26, width: .21, seed: 18 },
+    { x: 7.12, y: 1.10, z: -.01, height: .19, width: .19, seed: 15 }
+  ];
+
+  function noise(seed) {
+    const k = Math.sin(seed * 194.647 + 13.51) * 49190.423;
+    return k - Math.floor(k);
+  }
+
+  function loft(out, bands, x, z, col, mat = M.brass) {
+    out.push(slab(bevelShape(bands, null, true), x, 0, z, col, mat));
+  }
+
+  function ringOutline(pieces, x, z, height, w, d, corner, thickness, color, material, alpha = 1) {
+    const loop = chamfer(w,d,corner);
+    for (let i = 0; i < loop.length; i++) {
+      const a = loop[i], b = loop[(i+1)%loop.length];
+      pieces.push(bar([a[0]+x,height,a[1]+z],[b[0]+x,height,b[1]+z],thickness,thickness,color,material,alpha));
+    }
+  }
+
+  function halo(x, y, z, width, height, color, opacity, flat = false) {
+    return piece(square, transform(x,y,z,width,height,1,flat ? PI/2 : 0), color, M.halo, opacity);
+  }
+
+  function buildNiche(pieces, x, bottom, shoulder, radius, z) {
+    const dark = [];
+    quad(dark, [x-radius,bottom,z], [x+radius,bottom,z], [x+radius,shoulder,z], [x-radius,shoulder,z]);
+    const fan = arc(x, shoulder, z, radius, 0, PI, 22);
+    for (let i=1; i<fan.length; i++) triangle(dark, [x,shoulder,z], fan[i-1], fan[i]);
+    pieces.push(slab(dark, 0,0,0, "21182c", M.stone));
+    const shades = ["32243f","3c2a42","39283f","422e44","362842","372841"];
+    for (let i=0; i<16; i++) {
+      const low = PI*i/16 + .005, high = PI*(i+1)/16 - .005;
+      const r = radius+.02, outside=r+.26;
+      const p = (rad,t,depth) => [x+Math.cos(t)*rad,shoulder+Math.sin(t)*rad,depth];
+      const profile = [];
+      const run = [.16,.25,.27,.25,.16];
+      const widths = [r, r+.027, r+.139, outside-.023, outside];
+      for (let j=1; j<widths.length; j++) {
+        quad(profile, p(widths[j],low,z+run[j]), p(widths[j],high,z+run[j]),
+          p(widths[j-1],high,z+run[j-1]), p(widths[j-1],low,z+run[j-1]));
+      }
+      quad(profile,p(r,low,z),p(r,low,z+.16),p(r,high,z+.16),p(r,high,z));
+      pieces.push(slab(profile, 0,0,0, shades[Math.floor(noise(i+x)*shades.length)], M.stone));
+    }
+    for (const sign of [-1,1]) {
+      const pilaster=x+sign*(radius+.146);
+      for (let i=0; i<8; i++) {
+        const h = (shoulder-bottom)/8;
+        const tone = shades[Math.floor(noise(i*8+x+sign)*shades.length)];
+        pieces.push(box(pilaster,bottom+h*(i+.5),z+.106,.285,h-.016,.30,tone,M.stone));
+        if (i%2===0) pieces.push(box(pilaster-sign*.146,bottom+h*(i+.5),z+.129,.017,h-.04,.278,"514052", M.stone));
+      }
+      pieces.push(box(pilaster,shoulder-.025,z+.172,.39,.101,.335,"4a364b", M.stone));
+      pieces.push(box(pilaster,bottom+.26,z+.163,.392,.07,.38,"3b2b43", M.stone));
+    }
+    for(const [radiusOffset,width,color] of [[.015,.025,"654350"], [.306,.019,"503247"]]) {
+      const border = arc(x,shoulder,z+.179,radius+radiusOffset,0,PI,28);
+      for (let i=1;i<border.length;i++) pieces.push(bar(border[i-1],border[i],width,.025,color,M.stone));
+    }
+    const insetBricks = ["261c31","291d31","2a2034","2e2236","251b2f"];
+    for (let row=0;row<10;row++) {
+      const y = bottom+.26+row*.394;
+      const indent = row%2 ? .17 : -.271;
+      const edge = y > shoulder ? Math.sqrt(Math.max(0,(radius-.06)**2-(y+.219-shoulder)**2)) : radius-.05;
+      for (let col=-2;col<=2;col++) {
+        const center = col*.874+indent;
+        const left = Math.max(-edge,center-.418), right = Math.min(edge,center+.418);
+        if (right-left<.13) continue;
+        const shade = insetBricks[Math.floor(noise(39+row*2+col*9+x)*insetBricks.length)];
+        pieces.push(box(x+(left+right)*.5,y,z+.016,right-left,.377,.042,shade,M.stone));
+      }
+    }
+  }
+
+  function wall(pieces) {
+    pieces.push(box(0,4.26,-4.43,23,10.4,.31,"1c172c",M.stone));
+    const tones = ["312439","36263e","30243b","3a2a3e","2d2238","382841"];
+    for (let row=0; row<15;row++) {
+      for (let col=-7; col<8;col++) {
+        const tone=tones[Math.floor(noise(row*32+col)*tones.length)];
+        const x=col*1.52+(row%2)*.75;
+        pieces.push(box(x,row*.545+.253,-4.19,1.496,.525,.18,tone,M.stone));
+      }
+    }
+    buildNiche(pieces,-3.49,.05,3.96,2.53,-3.93);
+    buildNiche(pieces, 3.51,.05,3.96,2.53,-3.93);
+    for (const x of [-8.19, 8.23]) {
+      pieces.push(box(x,4,-3.45,.43,8,.63,"30223c", M.stone));
+      pieces.push(box(x,3.67,-3.115,.56,.14,.21,"4b3348", M.stone));
+      pieces.push(box(x,.48,-3.1,.75,.45,.32,"3d2a43", M.stone));
+    }
+    const relief = lathe([[-.12,.39],[-.063,.51],[.05,.48],[.10,.37]],12,true);
+    pieces.push(piece(relief,transform(.01,4.71,-3.65,1,1,1,PI/2),"4a3449",M.stone));
+    const loop = arc(.01,4.71,-3.49,.413,0,2*PI,14);
+    for(let i=1;i<loop.length;i++) pieces.push(bar(loop[i-1],loop[i],.022,.018,"725253",M.brass));
+    const center = [.01,4.71,-3.42];
+    for(const t of [0,PI/2,PI,3*PI/2]) {
+      pieces.push(bar([center[0]+.204*Math.cos(t),center[1]+.204*Math.sin(t),center[2]],
+        [center[0]+.341*Math.cos(t),center[1]+.341*Math.sin(t),center[2]],.019,.022,"845d54",M.brass));
+    }
+    pieces.push(piece(gem,transform(.01,4.72,-3.41,.27,.38,.07,0,0,PI/4),"62404d",M.brass));
+    for (const x of [-.27,.27]) {
+      pieces.push(box(x,2.6,-3.93,.078,2.91,.071,"3a2a40",M.stone));
+      pieces.push(box(x,1.22,-3.87,.161,.1,.135,"4a3142",M.stone));
+    }
+  }
+
+  function centerClasp(pieces) {
+    const ridges = [[.025,.32,.18,.073],[.086,.38,.23,.10],[.14,.31,.185,.10]];
+    loft(pieces,ridges,0,1.10,"433042");
+    const base=lathe([[.14,.20],[.19,.21],[.225,.15],[.34,.123],[.39,.178],[.413,.17]],12,true);
+    pieces.push(slab(base,0,0,1.10,"716150",M.brass));
+    const cage=lathe([[.38,.10],[.48,.135],[.69,.097],[.74,.021]],10,true);
+    pieces.push(slab(cage,0,0,1.10,"6e424f",M.glass));
+    for (let i=0;i<6;i++) {
+      const t=i*PI/3;
+      pieces.push(bar([.138*Math.cos(t),.44,1.10+.138*Math.sin(t)],
+        [.057*Math.cos(t),.735,1.10+.057*Math.sin(t)],.018,.02,"987858",M.brass));
+    }
+    pieces.push(piece(gem,transform(0,.77,1.10,.098,.143,.098),"90674c",M.brass));
+  }
+
+  function bench(pieces, aura) {
+    pieces.push(box(0,-.307,.10,19.4,.623,6.45,"3f2937",M.wood));
+    const grain = ["65403e","57383a","5d3a3a","613e3c","59393b","57383a","68413d","6c433e","5e3e3e"];
+    for(let j=0;j<grain.length;j++) {
+      const z = -2.42+j*.67;
+      pieces.push(box(0,-.029,z,19.24,.071,.652,grain[j],M.wood));
+    }
+    for (const [y,z,h,w,col] of [[-.11,3.345,.14,19.1,"7a5146"],[-.198,3.376,.031,19.1,"9d6750"],
+      [-.292,3.391,.148,19.04,"593845"],[-.382,3.418,.046,19.0,"50313d"],[-.435,3.389,.028,19,"754c4a"]]) {
+      pieces.push(box(0,y,z,w,h,.157,col,M.wood));
+    }
+    for(let i=-7;i<=7;i++) {
+      const x=i*1.21;
+      pieces.push(box(x,-.63,3.322,1.14,.326,.16,i%2?"43273a":"492c3c",M.wood));
+      pieces.push(box(x,-.476,3.429,.96,.032,.036,"66414a",M.wood));
+      if (i%2===0) pieces.push(piece(gem,transform(x,-.566,3.42,.087,.087,.057,0,0,PI/4),"775646",M.brass));
+    }
+    // The pair of brass lines in the wooden top pick up the candlelight.
+    for (const z of [2.16,2.22]) pieces.push(box(0,.01,z,18.6,.017,.027,"825447",M.brass));
+    for (let i=-17;i<=17;i++) {
+      if(i===0) continue;
+      const x=i*.497;
+      pieces.push(piece(gem,transform(x,.016,2.19,.055,.007,.043),"b18456",M.brass));
+    }
+    for(const side of [-1,1]) {
+      aura.push(halo(side*6.93,.017,1.08,7.4,5.3,side===-1?"bb6d42":"b2683e",.45,true));
+      aura.push(halo(side*3.42,.032,1.29,4.76,2.4,"130c20",.48,true));
+    }
+    centerClasp(pieces);
+  }
+
+  function candleSet(pieces, aura) {
+    for(const side of [-1,1]) {
+      const x=side<0?-6.97:6.84, z=side<0?.98:.38;
+      const tray = lathe([[.045,.44],[.14,.43],[.175,.287],[.26,.255],[.365,.245],[.40,.21],
+        [side<0? .96:.67,.09],[side<0?1.09:.79,.17],[side<0?1.17:.89,.36],[side<0?1.19:.91,.353]],14,true);
+      pieces.push(slab(tray,x,0,z,"76513f",M.brass));
+      for (let j=0;j<3;j++) {
+        const y=.405+j*.079;
+        const detail=lathe([[y,.233-j*.038],[y+.018,.25-j*.045],[y+.036,.217-j*.04]],12,true);
+        pieces.push(slab(detail,x,0,z,"a06647",M.brass));
+      }
+      const whole = bevelShape([[.025,1.04,.492,.24],[.093,1.03,.49,.24],[.133,.98,.46,.22]],null,true);
+      pieces.push(slab(whole,x,.004,z,"654048",M.wood));
+      aura.push(halo(x,1.51,-.52,4.05,3.18,"ad6344",.23));
+      aura.push(halo(x+.12,1.52,-3.59,6.78,5.62,"a85b49",.25));
+    }
+    for (const [index,c] of CANDLES.entries()) {
+      const r=c.width*.5, foot=c.y-c.height;
+      if (index!==0 && index!==3) {
+        const core=CANDLES[index<3?0:3];
+        const sign=Math.sign(c.x-core.x);
+        const arm = tube([[core.x,.43,core.z],[core.x+sign*.185,.51,core.z+(c.z-core.z)*.34],
+          [c.x-sign*.095,foot-.17,c.z],[c.x,foot-.068,c.z]], [.044,.057,.048,.027],8);
+        pieces.push(slab(arm,0,0,0,"9c684e",M.brass));
+        const bracket=lathe([[foot-.099,.065],[foot-.071,r*.94],[foot-.039,r*1.32]],10,true);
+        pieces.push(slab(bracket,c.x,0,c.z,"b7845a",M.brass));
+      }
+      const shell = lathe([[foot,r*.89],[foot+.034,r],[c.y-.074,r*.97],[c.y-.018,r*.89],[c.y,r*.58]],10,true);
+      pieces.push(slab(shell,c.x,0,c.z,c.seed%2?"d3ae78":"e1b786",M.wax));
+      pieces.push(box(c.x,c.y+.021,c.z,.026,.047,.027,"251523",M.stone));
+      const tray = lathe([[foot-.054,r*1.53],[foot-.035,r*1.71],[foot-.003,r*1.51]],12,true);
+      pieces.push(slab(tray,c.x,0,c.z,"946649",M.brass));
+      for(let j=0;j<3;j++) {
+        const theta=noise(c.seed+j)*2*PI, dy=.096+noise(c.seed*3+j)*c.height*.55;
+        pieces.push(orb(c.x+Math.cos(theta)*r*.81,c.y-dy*.64,c.z+Math.sin(theta)*r*.80,
+          r*.55,dy,r*.56,"edc38a",M.wax));
+      }
+    }
+  }
+
+  function workbenchPieces(solid, aura) {
+    const bookPose=transform(-6.17,.043,2.08,1,1,1,0,-.22,0);
+    const book=[
+      box(0,.028,0,1.06,.061,.639,"553044",M.wood),
+      box(0,.108,0,1.02,.108,.599,"aa8262",M.bone),
+      box(0,.183,0,1.086,.043,.669,"694050",M.wood),
+      box(-.499,.096,0,.103,.151,.669,"6a4350",M.wood),
+      box(.017,.206,0,.811,.007,.525,"81535b",M.wood)
+    ];
+    for (const y of [.070,.092,.122,.143]) {
+      book.push(box(.048,y,.300,.865,.008,.005,"8f644f",M.wood));
+    }
+    for (const sign of [-1,1]) {
+      for (const near of [-1,1]) {
+        book.push(box(.461*sign,.209,.265*near,.094,.012,.046,"a67a62",M.brass));
+        book.push(box(.501*sign,.209,.232*near,.017,.012,.090,"a67a62",M.brass));
+      }
+    }
+    book.push(piece(gem,transform(.095,.219,0,.16,.03,.105,0,PI/4),"b28363",M.brass));
+    for(const p of book) solid.push({...p,matrix:G.multiply(bookPose,p.matrix)});
+    aura.push(halo(-6.18,.038,2.15,1.65,.94,"221323",.56,true));
+
+    for (const [x,z,h] of [[6.29,1.85,.74],[6.79,2.003,.45],[6.90,1.76,.30]]) {
+      const base=lathe([[.048,.128],[.092,.176],[h*.44,.194],[h*.57,.165],
+        [h*.71,.089],[h*.82,.069],[h*.93,.083]],10,true);
+      const glaze=h>.65?"996250":h>.4?"715264":"9a5767";
+      solid.push(slab(base,x,0,z,glaze,M.brass));
+      const stopper=lathe([[h*.89,.073],[h*.93,.086],[h*.995,.076],[h*1.052,.065]],9,true);
+      solid.push(slab(stopper,x,0,z,"ae835f",M.wood));
+      solid.push(bar([x-.107,h*.21,z+.146],[x-.123,h*.43,z+.146],.022,.013,"c99678",M.brass));
+      aura.push(halo(x,.031,z,.54,.44,"251425",.74,true));
+    }
+  }
+
+  function appliance(pieces, far, near, aura, edge, x, z, enemy) {
+    const wood = enemy?"594049":"694246";
+    loft(pieces,[[.017,2.22,1.012,.32],[.098,2.22,1.012,.32],[.168,2.12,.94,.30],
+      [.222,2.02,.87,.27],[.368,2.015,.87,.27]],x,z,wood,M.wood);
+    loft(pieces,[[.115,2.16,.978,.29],[.155,2.16,.978,.29],[.178,2.057,.899,.22]],x,z,"966951");
+    loft(pieces,[[.384,2.03,.90,.26],[.458,2.03,.90,.26],[.510,1.947,.822,.23],[.554,1.846,.758,.195]],x,z,"6e4e50");
+    loft(pieces,[[.507,1.917,.798,.17],[.571,1.932,.797,.17],[.604,1.875,.749,.17]],x,z,"925e59");
+    ringOutline(pieces,x,z,.462,2.028,.898,.26,.022,"c19977",M.brass);
+    ringOutline(pieces,x,z,.560,1.94,.794,.178,.019,"a98173",M.brass);
+    ringOutline(near,x,z,.650,1.94,.763,.173,.038,enemy?"ac93a6":"b19fba",M.glass,.55);
+    aura.push(halo(x,.621,z,3.82,1.58,"35182d",.42,true));
+    for(const side of [-1,1]) {
+      const footX=x+side*1.722;
+      const foot = lathe([[.027,.089],[.072,.106],[.134,.091],[.198,.054]],9,true);
+      pieces.push(slab(foot,footX,0,z+.913,"ac7a5e",M.brass));
+      pieces.push(piece(gem,transform(footX,.293,z+.877,.115,.115,.018,0,0,PI/4),"bd9271",M.brass));
+      pieces.push(bar([x+side*.14,.296,z+.874],[x+side*1.31,.296,z+.874],.011,.021,"a36d5d",M.brass));
+      pieces.push(piece(gem,transform(x+side*.13,.295,z+.891,.074,.074,.021,0,0,PI/4),"d3a078",M.brass));
+      pieces.push(box(x+side*1.91,.712,z+.68,.061,.119,.069,"875d55",M.brass));
+      pieces.push(box(x+side*1.89,4.145,z+.64,.062,.106,.101,"9f6d57",M.brass));
+    }
+    far.push(slab(bevelShape(SHELL,[0,6,7]),x,0,z,enemy?"544662":"4d4a68",M.glass,.12,-1));
+    near.push(slab(bevelShape(SHELL,[1,2,4,5]),x,0,z,enemy?"ad87a8":"a09bc0",M.glass,.23,-1));
+    near.push(slab(bevelShape(SHELL,[3]),x,0,z,enemy?"a3779b":"9591b2",M.glass,.034,-1));
+    const belt = [[4.115,1.942,.765,.171],[4.164,1.945,.768,.172],[4.218,1.916,.751,.168]];
+    near.push(slab(bevelShape(belt,[1,2,3,4,5]),x,0,z,"c6a8c0",M.glass,.22));
+    const pane = [[.631,1.871,.719,.17],[.692,1.867,.734,.17],[4.12,1.875,.734,.17],[4.204,1.84,.711,.17]];
+    near.push(slab(bevelShape(pane,[1,2,4,5]),x,0,z,enemy?"936b9c":"8191bd",M.glass,.20));
+    for(const side of [-1,1]) {
+      const main = SHELL.map(([y,w,d,b])=>[x+side*(w-b+.033),y,z+d-.02]);
+      const crease = SHELL.map(([y,w,d,b])=>[x+side*w,y,z+d-b]);
+      for(let i=1;i<main.length-1;i++) {
+        near.push(bar(main[i-1],main[i],i===2?.018:.031,.035,"c5accc",M.glass,i===2?.47:.67));
+        near.push(bar(crease[i-1],crease[i],.028,.027,"87739f",M.glass,.56));
+      }
+      for(const [a,b,dx,strong] of [[.81,1.07,.030,.68],[1.16,1.22,.073,.26],[2.91,3.06,.016,.54],
+        [3.21,3.52,-.032,.71],[3.55,3.65,-.047,.92],[3.68,3.90,-.066,.56]]) {
+        const gx=x+side*(1.746+dx);
+        edge.push(bar([gx,a,z+.774],[gx,b,z+.777],strong>.7?.035:.020,.009,
+          side===1?"bb9ab9":"d3bad8",M.glass,strong*(side===1?.71:1)));
+      }
+    }
+
+    const neck = [[4.724,.687,.506,.12],[4.782,.681,.507,.12],[4.841,.62,.46,.10],[4.899,.645,.48,.112],
+      [4.948,.64,.472,.115],[4.975,.59,.452,.108]];
+    near.push(slab(bevelShape(neck,[1,2,3,4,5]),x,0,z,"b79bc2",M.glass,.56));
+    ringOutline(pieces,x,z,4.909,.641,.477,.12,.043,"ac7a5f",M.brass);
+    ringOutline(pieces,x,z,4.799,.653,.493,.12,.024,"b88e70",M.brass);
+    ringOutline(near,x,z,4.970,.594,.458,.114,.023,"e3bbcd",M.glass,.78);
+    for(const side of [-1,1]) {
+      pieces.push(box(x+side*.48,4.842,z+.416,.095,.177,.055,"ae795d",M.brass));
+      pieces.push(piece(gem,transform(x+side*.48,4.864,z+.453,.095,.071,.042),"d39d6d",M.brass));
+    }
+    // Back-of-glass etching leaves the floating symbols and live blood unobstructed.
+    for(let i=0;i<=5;i++) {
+      const xx = x+(i-2.5)*CELL, y = GRID_BASE+i*CELL;
+      far.push(bar([xx,GRID_BASE,z-.668],[xx,GRID_BASE+5*CELL,z-.668],.027,.011,"827e9c",M.glass,.17,-1));
+      far.push(bar([x-1.784,y,z-.670],[x+1.784,y,z-.670],.027,.013,"a486a2",M.glass,.18,-1));
+      const major=i%2===0;
+      edge.push(box(x-1.801,y,z+.768,major?.180:.112,.014,.017,"c1a7c5",M.glass,.49));
+      edge.push(box(x+1.805,y,z+.757,major?.12:.079,.013,.017,"c4a6c6",M.glass,.36));
+      if (i<5) {
+        for(let j=1;j<=4;j++) {
+          const xi=x+(j-2.5)*CELL;
+          far.push(box(xi,y,z-.656,.028,.026,.015,"b197b5",M.glass,.30,-1));
+        }
+      }
+    }
+    for(const [dx, y, w, h] of [[-.9,3.75,.039,.34],[-.958,3.73,.015,.12],[.41,1.13,.047,.31],[.46,1.10,.013,.16]]) {
+      edge.push(bar([x+dx,y,z+.766],[x+dx+.03,y+h,z+.766],w,.007,"af96b6",M.glass,.19));
+    }
+    aura.push(halo(x-.75,2.92,z-.705,3.15,3.14,enemy?"8b405f":"723953",.20));
+  }
+
+  function sceneSet() {
+    const solid = [], far = [], near = [], aura = [], edge = [];
+    wall(solid);
+    bench(solid,aura);
+    candleSet(solid,aura);
+    workbenchPieces(solid,aura);
+    appliance(solid,far,near,aura,edge,POSITION.player[0],POSITION.player[2],false);
+    appliance(solid,far,near,aura,edge,POSITION.enemy[0],POSITION.enemy[2],true);
+    return { solid, far, near, aura, edge };
+  }
+
+  root.AlchemySet = { POSITION, GRID_BASE, CELL, CANDLES, sceneSet, halo, ringOutline, noise };
+})(globalThis);

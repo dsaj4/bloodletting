@@ -1,0 +1,148 @@
+#pragma once
+// The ventricular wall and coronary tree share a surface parameterisation.
+// Each systole changes the long axis, girth, and vessel attachment points.
+struct HeartModel {
+    V origin;
+    float beat,stretch,flash,pulse;
+    V space(float x,float y,float z)const{
+        return origin+V{x*(1-.068f*beat),y*(1-.042f*stretch)+2.4f*stretch,z*(1-.085f*beat)};
+    }
+    V ventricle(float angle,float h)const{
+        float v=(h-.5f)*pi;
+        float y=-4+60*sinf(v);
+        float r=cosf(v)*(1-.32f*sinf(v));
+        float phi=angle+.42f*h-.21f;
+        float sept=expf(-powf((phi-.28f+.57f*h)*11,2.f));
+        float ch=sin(3*phi+2*h);
+        float lobes=1+.043f*ch+.026f*cosf(5*phi+h*2)-.046f*sept;
+        float x=57*r*sinf(phi)*lobes+22*h*h-7;
+        float z=45*r*cosf(phi)*lobes+6;
+        y+=r*(sinf(phi)*6.f+cosf(2*phi)*4);
+        return space(x,y,z);
+    }
+    void vessel(Mat mat,V a,V b,V c,V d,float r,float end){
+        curl(mat,space(a.x,a.y,a.z),space(b.x,b.y,b.z),space(c.x,c.y,c.z),space(d.x,d.y,d.z),r,end,22,14);
+    }
+    void tubeEnd(float x,float y,float z,float r,float tilt,Mat m){
+        V p=space(x,y,z);
+        V d={sinf(tilt),-cosf(tilt),0};
+        V v={cosf(tilt),sinf(tilt),0};
+        sweep(m,[=](float t){return p+(v*cosf(twopi*t)+Z*sinf(twopi*t))*r;},[=](float){return r*.24f;},20,7);
+        for(int i=0;i<20;i++){
+            float a=twopi*i/20,b=twopi*(i+1)/20;
+            face({rgb(0x210610),ENAMEL},p-d*2,p+(v*cosf(a)+Z*sinf(a))*r,p+(v*cosf(b)+Z*sinf(b))*r);
+        }
+    }
+    V atWall(float u,float v,float lift){
+        V base=ventricle(u,v),offset=base-space(10*v*v-5,-4,0);
+        return base+norm(offset)*lift;
+    }
+    void vein(Mat c,V a,V b,V d,V e,float r,float last,int n=20){
+        sweep(c,[=](float t){V uv=bezier(a,b,d,e,t); return atWall(uv.x+.009f*sinf(26*t),uv.y,lerp(r,last,t)*.48f+uv.z);},
+              [=](float t){return lerp(r,last,t)*(1.f+.073f*sinf(38*t));},n,7);
+    }
+    void draw(float x,float t,float hp,float hit,bool living){
+        float rate=1.02f;
+        float p=fract(t*rate);
+        float a=expf(-powf((p-.18f)*13,2.f)),b=expf(-powf((p-.36f)*16,2.f));
+        beat=(a+.61f*b-.13f*sinf(p*twopi))*(living?1.f:0.f);
+        stretch=(1.13f*b+.6f*a)*(living?1.f:0.f);
+        origin={x+4.6f*hit*sinf(t*74),123-2*beat+hit*2,6};
+        flash=hit*.77f;
+        V red=mix(rgb(0x551422),rgb(0xdb2530),.56f+hp*.44f);
+        Mat flesh={red,MUSCLE,flash};
+        Mat arch={red*V{.91f,1.24f,1.4f},MUSCLE,flash};
+        Mat dark={rgb(0x82172b),MUSCLE,flash};
+        Mat blue={rgb(0x581d36),MUSCLE,flash};
+        Mat artery={rgb(0xf5794d),VEIN,flash};
+        Mat cap={rgb(0xc6443b),VEIN,flash};
+        // Vena cava, aortic arch, and branching vessels.
+        vessel(blue,{-31,-14,-8},{-43,-34,-8},{-43,-50,-11},{-43,-73,-8},15,10);
+        tubeEnd(-43,-73,-8,9.4f,-.16f,blue);
+        vessel(dark,{29,-4,-10},{38,-50,-16},{57,-81,-8},{17,-79,-4},13,13);
+        vessel(arch,{-13,-19,22},{-21,-74,21},{-7,-84,8},{23,-79,-4},17,13.5f);
+        for(int i=0;i<3;i++){
+            float u=-9+16*i;float y=-93-5*sinf(i*2.8f);
+            vessel(arch,{u,-70,1},{u+1,-82,6},{u-3,-88,5},{u-5+i*4,y,3},6.9f-i*.25f,4.9f);
+            tubeEnd(u-5+i*4,y,3,4.75f,-.3f+i*.26f,arch);
+        }
+        vessel(dark,{-42,-31,-3},{-47,-46,-13},{-62,-46,-2},{-68,-55,1},11,7);
+        vessel(arch,{31,-15,-9},{51,-28,-14},{69,-34,-16},{69,-42,-18},12,8);
+        // Living ventricular body.
+        parametric(flesh,[&](float u,float v){return ventricle((u-.5f)*twopi,v);},34,60,true);
+        pearl(dark,space(-43,-30,14),{19,29,20},26,17,-.73f);
+        pearl(arch,space(35,-34,5),{21,26,22},26,17,.33f);
+        vessel(blue,{-38,-20,19},{-28,-52,31},{6,-34,17},{24,-54,17},11,10);
+        vessel(arch,{-12,-10,35},{-7,-41,45},{9,-55,22},{40,-60,17},13,9);
+        tubeEnd(40,-60,17,8.7f,.97f,arch);
+        vessel(arch,{34,-61,16},{43,-65,11},{51,-62,-1},{59,-58,0},8,6.8f);
+        vessel(blue,{18,-48,14},{11,-58,12},{9,-63,16},{10,-65,16},8,5);
+        // Coronary groove and branches, all conforming to the animated wall.
+        vein(dark,{-1.56f,.34f},{-.63f,.30f},{-.3f,.385f},{.27f,.366f},3.65f,2.44f);
+        vein(artery,{-1.41f,.326f},{-.56f,.31f},{-.2f,.377f},{.28f,.38f},1.9f,1.6f);
+        vein(dark,{.33f,.31f},{-.12f,.48f},{.13f,.61f},{-.67f,.94f},4.8f,.89f,35);
+        vein(artery,{.27f,.325f,2},{-.19f,.48f,3},{.065f,.61f,2},{-.67f,.94f},2.42f,.25f,38);
+        vein(blue,{.33f,.31f,1},{-.05f,.48f,1},{.18f,.61f,1},{-.61f,.91f},1.86f,.64f,31);
+        vein(artery,{.36f,.35f},{.6f,.34f},{.77f,.40f},{1.74f,.32f},2.7f,.8f);
+        vein(cap,{.71f,.365f},{.84f,.46f},{1.09f,.55f},{1.20f,.65f},1.67f,.24f);
+        vein(cap,{-.84f,.335f},{-.7f,.407f},{-1.05f,.51f},{-1.25f,.59f},1.5f,.31f);
+        for(int i=0;i<14;i++){
+            float sign=(i%2)?-1.f:1.f;
+            float g=ran(i+88);float h=.40f+.028f*i;
+            V uv=bezier({.28f,.325f},{-.13f,.48f},{.09f,.61f},{-.67f,.94f},float(i+2)/18);
+            float ex=uv.x+sign*(.25f+.89f*g);
+            Mat m=i%3==2?blue:(i%3?artery:cap);
+            V end={ex,minf(.945f,uv.y+.05f+.18f*ran(i*52)),0};
+            V v1={uv.x+sign*(.04f+.22f*g),uv.y+.075f,0};
+            V v2={ex-.04f*sign,end.y-.071f,0};
+            vein(m,uv,v1,v2,end,1.29f-.031f*i,.13f,15);
+            V branch=bezier(uv,v1,v2,end,.47f);
+            vein(m,branch,{branch.x+.02f*sign,branch.y+.04f},{branch.x+.086f*sign,branch.y+.052f},{branch.x+.17f*sign,minf(.96f,branch.y+.115f)},.71f,.10f,9);
+        }
+        flare({x,107,-12},rgb(0xff491d),130,128,.31f+.20f*beat);
+        if(hit>0){flare({x,108,108},ruby,136,124,hit*1.7f);flare({x-11,110,120},bone,122,125,hit*1.9f,STAR,-.49f);}
+    }
+};
+static void coronet(float x,int side){
+    V p={x,109,-54};
+    V accent=side?ember:aqua;
+    // Chased bronze reliquary behind the heart, rays cut out in pairs.
+    hoop(bronze,p,93,7,0,twopi,88);
+    hoop(gold,p+Z*4,90,1.36f,0,twopi,96);
+    hoop(brass,p+Z*4,97,1.4f,0,twopi,96);
+    hoop(brass,p,74,1.55f,0,twopi,84);
+    hoop({accent*.66f,ENAMEL,.22f},p+Z*6,94,.95f,0,twopi,96);
+    for(int i=0;i<96;i++){
+        float a=i*twopi/96;V d=polar(a);
+        float r=99+(i%4==0?23:i%2==0?9:2);
+        if(d.y>0.65f||p.y+d.y*r<4)continue;
+        lozenge(i%4?brass:gold,p+d*(r+99)*.5f,d*((r-99)*.5f+2),i%4?1.1f:2.8f,2.2f);
+        if(i%4==0){
+            lozenge(brass,p+d*84,d*7,2.4f,2.5f);
+            bead(gold,p+d*93+Z*7,1.87f);
+        }
+    }
+    for(float s=-1;s<=1;s+=2){
+        V q=p+X*s*104+Z*6;
+        gem(gold,q,11,15,5,0,4);
+        gem({accent,GEM,.31f},q+Z*5,6,9,5,0,4);
+        for(int i=0;i<3;i++){
+            float w=144-i*10,h=47+i*19;
+            curl(brass,q+Y*3,{x+w*s,120+15.f*i,-54},{x+(w-18)*s,112+h,-52},{x+48*s,148.f+15*i,-42},2.4f,.52f,20);
+        }
+    }
+    // Single metering nozzle directly below the apex.
+    V neck={x,175,2};
+    turned(blackmetal,neck,0,11,18,23);
+    ringY(gold,neck+Y*4,19,2.9f);
+    ringY(brass,neck+Y*10,23,3.4f);
+    turned(brass,neck,10,22,21,12);
+    turned({rgb(0x610617),GEM},neck,22,38,11,8);
+    ringY(gold,neck+Y*22,13,2.4f);
+    ringY(gold,neck+Y*37,10,1.8f);
+    for(int i=0;i<8;i++){
+        float a=i*twopi/8;
+        V d={sinf(a),0,cosf(a)};
+        pipe(gold,neck+d*13+Y*22,neck+d*9+Y*37,1.1f);
+    }
+}

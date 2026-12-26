@@ -1,0 +1,216 @@
+#pragma once
+using namespace battle;
+// Heart mesh. The two walls shear around separate pivots during systole.
+// Tube sizes progress from arteries to fine branching veins on the ventricle.
+float beat(float u){
+    float v=frac(u*1.19f);
+    return sq(sat(1-absf(v-.17f)*7))+.44f*sq(sat(1-absf(v-.43f)*8));
+}
+void heart(const Game& g,int index){
+    int mid=CX[index],side=index?1:-1;
+    float kick=sat(1-g.age(index?CUT:SLAM)*3.3f);
+    if(index)kick=bigger(kick,.48f*sat(1-g.age(RING)*3.3f));
+    if(!g.hp[index])kick=0;
+    float pump=g.hp[index]?beat(tm+index*.081f):0.f;
+    float a=1.f-.105f*pump+.074f*kick,b=1.f+.052f*pump-.09f*kick;
+    float dx=side*kick*3.8f*sinf(tm*97);
+    float center=35.f+1.1f*pump;
+    V origin=scr(mid+dx,center,2);
+    auto P=[&](float x,float y,float z)->V{return origin+V{x*a,y*b,z};};
+    glow(mid,32,42,46,0x8f1426,g.hp[index]?.44f+.47f*pump:0.f);
+    // Thin glass outlet seated in a gold iris.
+    V drain=scr(mid,50,0);
+    lathe(drain,4.8f,3.5f,18,STEEL);
+    band(drain+V{0,6,0},6.2f,3,BRASS);ring(drain+V{0,9,0},5.4f,1,GOLD);
+    rod(drain+V{0,9,3.7f},drain+V{0,17,3.7f},2.6f,CLOT);
+    for(int s:SIGNS){
+        cord(P(s*23,-29,-4),P(s*25,-21,-3),P(s*18,-19,-6),P(s*15,-12,-4),1.45f,1.f,BRASS);
+        egg(P(s*23,-29,-4),{2.3f,3.2f,2.3f},BRASS);
+    }
+    lift=kick*.37f+.035f*pump;
+    bool dead=!g.hp[index];
+    ash=dead;
+    // Great vessels and partial bifurcation behind the two atria.
+    cord(P(-12,-4,-3),P(-16,-11,-3),P(-14,-23,-1),P(-18,-25,-1),4.5f,3.3f,VEIN);
+    cord(P(6,-6,-5),P(15,-19,-3),P(5,-30,-5),P(-2,-20,-2),6.6f,5.1f,CLOT);
+    cord(P(-4,-6,-3),P(-9,-23,0),P(1,-27,1),P(6,-21,-5),5.f,5.5f,ARTERY);
+    for(int k=0;k<3;k++){
+        float x=-5.f+k*5;
+        V end=P(x+.16f*x,-29+(k==1?-2.f:0.f),-1);
+        cord(P(x,-19,-2),P(x-1,-22,-2),P(x,-26,-1),end,2.45f,1.8f,k==2?MEAT:ARTERY,6);
+        ring(end,1.91f,.87f,BRASS,.93f,10);
+    }
+    egg(P(10,-8,-1),{10*a,10*b,9},CLOT,-.24f);
+    egg(P(-11,-8,-1),{10*a,9*b,10},MEAT,.12f);
+    // Offset elliptical cross sections produce a single tapered apex.
+    struct Section{float y,x,r,depth;};
+    Section sec[]={{-14,0,7,4},{-11,0,14,9},{-6,0,18,12},{-2,-.3f,19.3f,13.8f},
+                   {4,1,18,13},{9,2,16,12},{14,4,13,10},{18,6,10,8},{21,8,7,6},{22.6f,9,3.2f,3},{23.6f,10,.12f,.14f}};
+    Vertex last[25],row[25];int total=int(sizeof(sec)/sizeof(Section));
+    for(int j=0;j<total;j++){
+        auto S=sec[j],A=sec[bigger(0,j-1)],B=sec[smaller(total-1,j+1)];
+        for(int i=0;i<=24;++i){
+            float t=TAU*i/24.f,cs=cosf(t),sn=sinf(t);
+            float shear=(B.x-A.x)*cs+(B.r-A.r);
+            float rib=.36f*cosf(9*t-.07f*S.y);
+            V loc=P(S.x+cs*(S.r+rib),S.y,sn*(S.depth+rib));
+            V norm=unit({cs,-shear/(B.y-A.y),1.1f*sn});
+            row[i]={loc,norm};
+            if(i&&j)quad(last[i-1],last[i],row[i],row[i-1],(cs<-.83f&&j<5)?CLOT:MEAT);
+        }
+        memcpy(last,row,sizeof(last));
+    }
+    egg(P(-11,-7,6),{8.4f*a,7.f*b,5.5f},CLOT,-.51f);
+    egg(P(10,-9,5),{8.7f*a,7.4f*b,5.7f},ARTERY,.26f);
+    // Pulmonary trunk crossing the aorta.
+    cord(P(-4,-1,8),P(-2,-12,10),P(8,-17,7),P(17,-17,3),5.3f,3.45f,MEAT);
+    cord(P(12,-16,4),P(16,-17,3),P(18,-13,2),P(21,-13,1),2.8f,2.4f,CLOT,5);
+    // Sulcus and spreading branches.
+    cord(P(-16,-1,7),P(-7,1,17),P(-4,0,16),P(7,-4,14),1.55f,1.f,VEIN);
+    cord(P(6,-5,13),P(1,1,16),P(0,11,13),P(10,22,5),1.8f,.48f,VEIN,12);
+    cord(P(4,-5,14),P(-1,1,16),P(-1,13,13),P(10,22,5),1.02f,.47f,ARTERY);
+    cord(P(1,5,15),P(-1,4,14),P(-9,12,10),P(-11,9,9),.82f,.26f,CLOT);
+    cord(P(2,9,13),P(7,6,13),P(9,7,11),P(15,4,9),1.f,.31f,CLOT);
+    cord(P(7,-4,13),P(10,-4,11),P(16,-1,10),P(17,2,8),1.24f,.52f,VEIN);
+    cord(P(-2,-4,10),P(-10,-5,15),P(-12,-4,12),P(-17,-9,9),.98f,.64f,MEAT);
+    cord(P(2,-2,14),P(-1,3,16),P(0,9,14),P(4,13,13),.86f,.54f,ARTERY,12);
+    cord(P(2,5,14),P(6,2,14),P(12,1,12),P(14,-1,10),.8f,.34f,CLOT,10);
+    cord(P(-1,1,15),P(-4,3,15),P(-6,3,15),P(-10,6,12),1.11f,.3f,VEIN,11);
+    ash=false;
+    lift=0;
+    if(!index&&g.armor){
+        float ratio=sat((g.shieldTill-g.t)/360.f);
+        arc(mid,33,28,29,0x315571);
+        arc(mid,33,27,28,0xc4ffff,-1.57f,TAU*ratio);
+        arc(mid,33,28,29,0x72d7ec,-1.57f,TAU*ratio);
+        float f=ratio*TAU-1.57f;flare(ir(mid+28*cosf(f)),ir(33+29*sinf(f)),0xd4ffff,3);
+        for(int d:SIGNS){
+            arc(mid,34,26,25,0x90fff7,d>0?-.62f:PI-.62f,1.24f,150);
+            glow(mid+d*24,36,12,29,0x54c9f5,.63f);
+        }
+    }
+}
+struct Profile {float y,w,d;};
+template<int S> void glassShell(int mid,const Profile (&profile)[S],Mat m,float roundness){
+    // Signed-power ellipse: low exponent gives gently bulging square sides.
+    Vertex up[65],lo[65];
+    auto spow=[](float u,float e)->float{return copysignf(powf(absf(u),e),u);};
+    for(int j=0;j<S;++j){
+        Profile s=profile[j],p=profile[bigger(0,j-1)],n=profile[smaller(S-1,j+1)];
+        for(int k=0;k<=64;++k){
+            float a=PI*k/64.f, x=spow(cosf(a),roundness), z=spow(sinf(a),roundness);
+            V flat=unit({spow(x,2/roundness-1)/s.w,0,spow(z,2/roundness-1)/s.d});
+            float tilt=((n.w-p.w)*x*flat.x+(n.d-p.d)*z*flat.z)/(n.y-p.y);
+            V norm=unit({flat.x+.094f*x,-tilt,flat.z});
+            lo[k]={{mid+x*s.w,s.y,z*s.d},norm};
+            if(k&&j)quad(up[k-1],up[k],lo[k],lo[k-1],m);
+        }
+        memcpy(up,lo,sizeof(up));
+    }
+}
+void brassStand(int m){
+    for(int side:SIGNS){
+        V p=scr(m+side*80.f,226,17);
+        egg(p+V{0,10,0},{9,5,8},BRONZE);
+        band(p+V{0,12,0},7,3,BRASS);
+        lathe(p+V{0,14,0},7,10,4,BRONZE);
+        ring(p+V{0,18,0},10,1,GOLD);
+    }
+    V p=scr(m,233,19);
+    cuboid(p+V{0,5,0},{163,7,10},IRON);
+    cuboid(p+V{0,7,0},{155,2,10},BRONZE);
+    rod(p+V{-79,7,6},p+V{79,7,6},1.5f,BRASS);
+    rod(p+V{-81,3,6},p+V{81,3,6},1.6f,GOLD);
+    for(int s:SIGNS){
+        V a=p+V{79.f*s,0,8};
+        // Swept arms clutch the glass corners.
+        cord(a+V{1.f*s,4,5},a+V{10.f*s,-2,0},a+V{8.f*s,-14,0},a+V{9.f*s,-19,-2},4.8f,.9f,BRASS);
+        cord(a+V{2.f*s,3,5},a+V{1.f*s,-6,5},a+V{-12.f*s,1,2},a+V{-18.f*s,-7,0},3.4f,.66f,GOLD);
+        cord(a+V{-8.f*s,2,3},a+V{-3.f*s,0,5},a+V{1.f*s,-11,0},a+V{.3f*s,-13,0},2.6f,.58f,GOLD);
+        jewel(a+V{0,1,8},4.5f,6.8f,GOLD);
+        jewel(a+V{0,1,11},2.9f,4.5f,GARNET);
+        for(int i=0;i<4;++i)jewel(p+V{(13.f+i*15)*s,4,8},2.f,2.9f,BRASS);
+    }
+    jewel(p+V{0,4,7},9,6.4f,BRASS);
+    jewel(p+V{0,4,10},5.3f,4.6f,GARNET);
+}
+void backBottle(int mid){
+    // Rear wall is a smoky indigo filter. The actual refracting front shell
+    // is rasterized after the streams, vessels and bottom reservoir.
+    for(int y=64;y<=238;++y){
+        float t=smooth((y-64)/18.f);
+        int w=ir(mix(24,86,t))-ir(5*sq(sat((y-226)/12.f)));
+        for(int x=-w;x<=w;++x){
+            float side=absf(x)/w, f=side*side;
+            C shade=tint(0x17132b,0x2d2343,ir(24+128*f+28*phase(y*.053f)));
+            if(y<82)shade=plus(shade,times(0x312c51,(82-y)*9));
+            if(side>.93f)shade=tint(shade,0x57446a,140);
+            fade(mid+x,y,shade,207);
+        }
+    }
+    for(int i=0;i<6;++i){
+        int y=TOP+STEP*i;
+        int x=ir(mid+STEP*(i-2.5f));
+        for(int j=0;j<155;++j){
+            int a=(j%6==0)?40:21;
+            if(i>0&&i<5)fade(mid-77+j,y,0x9079a8,a);
+            if(i>0&&i<5)fade(x,TOP+j,0x9079a8,a);
+        }
+        for(int k=1;k<5;++k)diamond(ir(mid+STEP*(k-2.5f)),y,1,0x493752);
+    }
+    for(int s:SIGNS){
+        box(mid+s*81,86,1,143,0x9782bb,74);
+        box(mid+s*78,87,1,143,0xffdda5,32);
+        for(int i=0;i<26;++i){
+            int y=ir(BOT-STEP*i*.2f),width=i%5==0?5:2;
+            stroke(mid+76*s,y,mid+(76-width)*s,y,i%5==0?0xa88782:0x64526b);
+        }
+        glow(mid+s*73,170,23,97,0x602d42,.24f);
+    }
+}
+void frontBottle(int mid){
+    Profile big[]={{62,24,10},{65,25,11},{67,37,12},{70,61,15},{73,75,18},{76,82,20},{80,86,22},
+                   {86,87,23},{109,87,23.5f},{212,87,23.5f},{226,86.5f,23},{230,85,22},{233,82,19},{236,75,15}};
+    glassShell(mid,big,GLASS,.29f);
+    V neck{(float)mid,59.4f,0};
+    band(neck,24.3f,5,BRONZE,32,.53f);
+    ring(neck,24.3f,1.5f,GOLD,.53f);
+    ring(neck+V{0,4,0},25.f,1.46f,BRASS,.55f);
+    lathe(neck+V{0,4.6f,0},26,31,2.6f,BRONZE,32,.54f);
+    ring(neck+V{0,6.9f,0},31.4f,1.05f,GOLD,.54f);
+    for(int i=-4;i<=4;++i){
+        V p=neck+V{i*5.f,1,13};
+        rod(p,p+V{0,3.f,0},.8f,i==0?GARNET:GOLD,5);
+    }
+    for(int s:SIGNS){
+        V a=neck+V{31.f*s,5,3};
+        cord(a,a+V{7.f*s,0,0},a+V{9.f*s,1,0},a+V{14.f*s,4,1},1.45f,.62f,BRASS);
+        int x=mid+85*s;
+        stroke(x,88,x,222,0xc8bde1,146);
+        stroke(x-s*3,90,x-s*3,221,0x816ca5,94);
+        stroke(mid+76*s,79,mid+82*s,84,0xf3e3eb,204);
+        stroke(mid+78*s,78,mid+70*s,75,0xf4bfd3,160);
+        stroke(mid+69*s,75,mid+49*s,72,0xb888aa,98);
+        for(int j=0;j<7;++j){
+            int y=86+j*19+rnd(j,mid)%8;
+            int spd=rnd(j,s)%11+2;
+            int alpha=ir(70+84*phase(tm*2.1f+j+mid));
+            box(x-s*2,y,1,spd,0xe2d6ff,alpha);
+            box(x+s,y+2,1,spd/2,0xffbf85,alpha);
+        }
+        // Broken rectangular window reflections, warm on candle side.
+        for(int i=0;i<9;++i){
+            int yy=86+i*3;
+            for(int k=0;k<(i<2?2:5);++k)
+                if(i!=5)fade(mid+s*(78-i-k),yy+k/2,0xb9b5ff,ir((9-i)*9));
+        }
+        int q=s<0?1:0;
+        box(mid+79*s,98+q*12,1,18,0xf9efff,137);
+        box(mid+79*s,181+q*13,1,13,0xf8b76d,146);
+    }
+    int f=int(tm*.54f)%2?-1:1;
+    float light=phase(tm*3.f);
+    if(light>.6f)flare(mid+f*82,84,0xb6a9eb,2);
+    brassStand(mid);
+}
+

@@ -1,0 +1,203 @@
+'use strict';
+// Every effect is a read-only echo of an already resolved simulation event.
+function sparks(x,y,r,age,n,colors,seed,down=0){
+  if(age<0||age>=1)return;
+  for(let k=0;k<n;k++){
+    const a=tau*hash(k,1,seed),speed=.35+.65*hash(k,2,seed);
+    const d=r*speed*(1-(1-age)**2);
+    const xx=x+cos(a)*d, yy=y+sin(a)*d+down*age**2;
+    const trail=(1-age)*3*speed;
+    const color=colors[k%colors.length];
+    if(hash(k,3,seed)+.26>age)
+      line(xx,yy,xx-trail*cos(a),yy-trail*sin(a),color,k%5?1:2);
+  }
+}
+function projectile(e,t){
+  const {id}=e,heavy=id===3;
+  const age=t/(heavy?.38:.32);
+  if(age>1)return;
+  const {x,y}=cupsXY[id];
+  const target=CENTERS[heavy?0:1],dir=heavy?-1:1;
+  const path=a=>{
+    const dx=mix(x,target,a);
+    const h=(1-a)**2*(y-12)+2*(1-a)*a*(heavy?57:id===2?35:7)+a*a*45;
+    return [dx,h];
+  };
+  const head=clamp(age*2.9),tail=clamp((age-.17)*1.32);
+  const length=max(1,round((head-tail)*90));
+  const pts=[];
+  for(let k=0;k<=length;k++)pts.push(...path(mix(tail,head,k/length)));
+  const [endX,endY]=path(head);
+  fade(clamp((1-age)*2.3),()=>{
+    trace(pts,clot,heavy?8:5);trace(pts,red,heavy?5:3);trace(pts,coral,heavy?2:1);
+    if(head<1){
+      glow(endX,endY,23,18,red,.8);
+      const v=heavy?7:4;
+      poly([endX+dir*v,endY-3,endX-dir*v,endY-v,endX-dir*2,endY,endX-dir*v,endY+v],flame);
+      line(endX,endY,endX-dir*13,endY+2,rose,2);
+    }
+    for(let k=0;k<18;k++){
+      const j=hash(k,9,id);
+      const [sx,sy]=path(mix(tail,head,j));
+      const off=round(12*hash(k,id)-6);
+      rect(sx,sy+off,1+round(j*4),1,k%2?red:flame);
+    }
+  });
+}
+function tremor(e,t) {
+  const age=t/.49;
+  if(age>=1)return;
+  const [u,v]=[216,464];
+  const head=clamp(age*3), tail=clamp((age-.23)*1.37);
+  const pts=[];
+  for(let x=round(mix(u,v,tail));x<=round(mix(u,v,head));x+=2){
+    const z=(x-u)/(v-u);
+    const y=mix(243,182,z)+sin(z*pi)*62+(3+sin(z*pi)*4)*sin(x*.29-age*17);
+    pts.push(x,y);
+  }
+  if(pts.length>2)fade(clamp((1-age)*2.5),()=>{
+    trace(pts,'#381849',8);trace(pts,'#724286',4);trace(pts,violet,2);
+    for(let i=2;i<pts.length;i+=8)rect(pts[i],pts[i+1]-2,1,4,white);
+  });
+  if(age>.21){
+    const a=clamp((age-.21)/.79);
+    fade(1-a,()=>{
+      const d=6+round(24*a);
+      corners(v-d,181-d*1.6,2*d+1,3.2*d,10,violet,2);
+      sparks(v,183,47,a,32,[white,violet,lilac,hot,coral],2,19);
+    });
+  }
+}
+function discharge(f,id,age,wet,spill=false){
+  if(age>=1||age<0)return;
+  const c=f.cups[id],p=cupsXY[id];
+  const color=spill?violet:accents[id];
+  const h=c.size*20;
+  const y0=p.y+h-6,target=BED-round(4*f.sides[c.side].pool/L);
+  const d=round(3+age*13);
+  fade(1-age,()=>{
+    corners(p.x-18-d,p.y-h-d,37+d*2,h*2+d*2,7,color);
+    sparks(p.x,p.y,38,age,20,[white,color,spill?violet:gold],id,wet?-28:10);
+  });
+  if(wet) {
+    fade(1-age,()=>{
+      for(let j=0;j<8;j++){
+        const x=p.x-14+4*j+sin(15*age+j)*2;
+        const y=p.y+10-27*age-hash(j,id)*18;
+        rect(x,y,1,5,gold);
+      }
+    });
+    return;
+  }
+  // Lateral spill avoids the labels below each cup.
+  for(let b of [-1,1]){
+    const width=id===0?28:id===3?31:25;
+    for(let i=0;i<14;i++){
+      const t=clamp((age-i*.026)*1.46);
+      const a=clamp((age-.014-i*.026)*1.46);
+      if(t<=a)continue;
+      const path=k=>[p.x+b*(8+(width-8)*sin(min(1,k*1.85)*pi/2)),
+        mix(y0,max(y0+4,target),k**1.8)+5*sin(pi*k)];
+      const [x1,y1]=path(a),[x2,y2]=path(t);
+      line(x1,y1,x2,y2,wine,6);line(x1,y1,x2,y2,hot,3);
+      if(i%3===0)dot(x1-1,y1,flame);
+    }
+    if(age>.47)sparks(p.x+b*width,target,15,(age-.47)/.53,12,[coral,hot,red,flame],9,8);
+  }
+}
+function floating(x,y,age,s,c) {
+  if(age<0||age>1)return;
+  const yy=round(y-9*age);
+  const w=ceil(s.length*5.6)+8;
+  oct(x-w/2,yy-7,w,15,3,ink);
+  rect(x-w/2+3,yy+7,w-6,1,c);
+  cn(s,x,yy,19,c);
+}
+function transient(f,fx,now) {
+  for(const e of fx){
+    const t=now-e.at;
+    if(t<0)continue;
+    const {type,id,a,b}=e;
+    const p=cupsXY[id];
+    if(type==='hit'){
+      projectile(e,t);
+      const heavy=id===3,x=CENTERS[heavy?0:1],age=(t-(heavy?.13:.108))/.43;
+      if(age>=0&&age<1){
+        const g=b>0?silver:flame;
+        fade(1-age,()=>{
+          glow(x,44,53,40,g,.34);
+          sparks(x,46,60,age,34,[g,white,b?mint:hot,gold],id,13);
+          if(b){
+            const n=6+round(27*age);
+            corners(x-n,44-n,n*2,n*2,8,g,2);
+          }else{
+            line(x-24,63+age*14,x+27,23-age*10,flame,3);
+            line(x-18,62+age*13,x+22,27-age*10,white);
+          }
+        });
+      }
+      if(t<.86){
+        const dmg=Number(a.toFixed(1));
+        const label=b>0?(dmg>0?'挡 '+b+'  −'+dmg:'格挡 '+b):'−'+dmg;
+        floating(heavy?x-52:x+(id===2?49:-49),129,t/.86,label,b?silver:flame);
+      }
+    }
+    if(type==='fire')discharge(f,id,t/.5,a);
+    if(type==='ward'&&t<.6){
+      const q=t/.6;
+      const yy=mix(155,42,clamp(q*2.1));
+      glow(176,yy,19,19,silver,.32*(1-q));
+      for(let d of [-1,1]){
+        let xx=176+d*16*sin(q*pi);
+        fade(1-q,()=>line(xx,yy+18,xx,yy,silver,2));
+      }
+      floating(225,128,q,'盾 +7',silver);
+    }
+    if(type==='tap'&&t<.17){
+      const n=t/.17;
+      fade(1-n,()=>corners(p.x-19-n*4,p.y-19-n*5,39+n*8,39+n*10,5,patina));
+    }
+    if(type==='full'&&id<3&&t<.32)sparks(p.x,p.y,29,t/.32,18,[accents[id],white],id,-5);
+    if(type==='quake'||type==='dull'){
+      tremor(e,t);
+      if(type==='quake')discharge(f,3,(t-.05)/.6,false,true);
+      if(t<1.08){
+        const tag=type==='dull'?a?'免震':'骨锤已空':(b?'打断 · 震洒':'震洒')+' '+Number(a.toFixed(1))+' L';
+        floating(464,126,t/1.08,tag,violet);
+      }
+    }
+    if(type==='warn'&&t<.27){
+      const a=t/.27,k=round(a*12);
+      fade(1-a,()=>corners(442-k,140-k,45+2*k,86+2*k,8,hot,2));
+    }
+    if(type==='level'&&a&&t<.36){
+      const n=t/.36;
+      sparks(p.x,p.y+14,31,n,14,[gold,white,brass],id,-30);
+    }
+    if(type==='expire'&&t<.43)floating(224,129,t/.43,'盾消退',mint);
+  }
+}
+function reactions(f,fx,now) {
+  const r={jolt:[0,0],bruise:[0,0],surface:[0,0],flash:[0,0,0,0],noise:0};
+  for(const e of fx){
+    let t=now-e.at;
+    if(t<0)continue;
+    if(e.type==='hit'){
+      const i=e.id===3?0:1;
+      const arrival=e.id===3?.13:.105;
+      const intensity=(i?.52:1)*clamp(1-(t-arrival)/.31);
+      if(t>arrival){
+        r.jolt[i]+=round(4*intensity*sin(t*85));
+        r.bruise[i]=e.a?intensity:0;
+        r.noise+=intensity;
+      }
+    }else if(e.type==='fire'&&!e.a){
+      r.surface[+(e.id===3)]=max(r.surface[+(e.id===3)],clamp(1-t/.75));
+    }else if(e.type==='quake'){
+      r.jolt[1]+=round(4*clamp(1-t/.39)*sin(t*90));
+      r.surface[1]=max(r.surface[1],clamp(1-t/.75));
+      r.noise+=clamp(1-t/.52);
+    }else if(e.type==='full')r.flash[e.id]=clamp(1-t/.27);
+  }
+  return r;
+}

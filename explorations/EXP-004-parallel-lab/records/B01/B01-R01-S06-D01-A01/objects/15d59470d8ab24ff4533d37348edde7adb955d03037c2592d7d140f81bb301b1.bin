@@ -1,0 +1,262 @@
+#pragma once
+struct UI{
+    bool intro=false,rmb=false;
+    int hover=-1,mx=-1,my=-1,post=-1;
+};
+inline void heartData(const Fight &g,int side,bool intro){
+    int x=C[side],h=side?g.e:g.p;
+    Color c=side?salmon:mint;
+    char a[64];wchar_t b[96];
+    int p=x-112;
+    int hit=side?g.t-g.lastEnemyHit:g.t-g.lastDamageTick;
+    bool low=h<15*L;
+    if(hit<68)glow(p+29,51,44,28,red,.24f*(1-hit/68.f));
+    box(p,28,3,8,c);label(p+7,25,side?L"敌方心血":L"己方心血",c,18,0,1);
+    snprintf(a,sizeof(a),"%.1f",litres(h));
+    glyphs(p,43,a,low?salmon:ivory,3,0,true);
+    glyphs(p+61,57,"L",sage);
+    for(int i=0;i<30;++i){
+        int u=p+i*2;
+        Color f=i*2*L<h?low?red:side?0xeb584b:0x8bc5ae:0x243535;
+        box(u,69,2,3,f);
+        if(i%5==4)span(u+1,u+1,69,ink);
+        if(i%5==4)box(u+1,70,1,3,ink);
+    }
+    if(hit<95){
+        int damage=side?g.lastEnemyAmount:g.lastWound;
+        snprintf(a,sizeof(a),"-%d",damage);glyphs(p+66,30,a,red,1,2,true);
+    }
+    int q=x+53;
+    label(q,25,L"放血流速",sage,16);
+    trace(q,49,51,side,side?salmon:mint,h>0);
+    glyphs(q,62,intro||!g.result?"2.0":"0.0",ivory,1);
+    label(q+21,59,L"L/s",mist,17);
+    if(!side&&g.shield){
+        swprintf(b,96,L"护盾 %d   %.1f s",g.shield,sec(g.shieldEnd-g.t));
+        label(q-2,72,b,cold,16,0,1);
+    }
+    if(side&&g.safe()){
+        swprintf(b,96,L"防震 %.1f s",sec(g.immuneEnd-g.t));
+        label(q-2,72,b,violet,16,0,1);
+    }
+}
+inline void tankData(const Fight &g,int side){
+    int x=C[side];
+    float v=float(litres(g.pool[side]));
+    float fraction=v/50;
+    label(x-104,318,L"底池",sage,16);
+    char a[32];snprintf(a,sizeof(a),"%.1f",v);
+    int end=glyphs(x-80,321,a,v>0?blush:sage);
+    glyphs(end+2,321,"L",steel);
+    for(int i=0;i<50;++i){
+        Color c=(i<50*fraction?red:i%10==0?0x4d6259:0x263a37);
+        box(x-45+i*3,322,2,i%5?4:6,c);
+    }
+}
+inline void connectors(const Fight &g,bool intro){
+    // Permanent names sit outside the interactive glass, never across a face.
+    wchar_t w[72];
+    int x=C[0]; bool on=g.split();
+    Color flow=on?mint:tea;
+    line(x-28,166,x-42,180,0x688382);line(x-42,180,x-85,180,0x688382);
+    dot(x-28,166,cold);
+    label(x-85,151,L"护盾",on?cold:mist,19,0,1);
+    glyphs(x-84,167,"+7",on?cold:sage);
+    label(x-65,164,L"3 秒",mist,16);
+    if(g.pool[0]>22*L||g.t-g.cups[0].last<61)veil(x-19,191,39,12,0x080e16,185);
+    swprintf(w,72,L"%.1f / 4 L",litres(g.cups[0].v));label(x,192,w,on?cold:mist,16,1);
+    line(x+26,167,x+45,183,0x4c6764);line(x+45,183,x+86,183,0x4c6764);
+    dot(x+26,167,flow);
+    label(x+84,151,g.result?L"已停流":intro?L"留满分流":g.cups[0].sub?L"浸没":on?L"双路分流":L"截流蓄盾",flow,18,2,1);
+    label(x+84,166,g.result?L"0 L/s":intro||on?L"各 1 L/s":g.cups[0].sub||g.cups[1].sub||g.cups[2].sub?L"下杯抽水":L"两侧停流",on?mist:0xd3a465,16,2);
+    for(int id=1;id<=2;++id){
+        int d=id==1?-1:1, u=x+d*STEP,y=cupY[id],q=u+d*34;
+        Color key=id==1?blush:0xd9adf3;
+        line(u+21*d,y+1,u+27*d,y+9,0x687465);line(u+27*d,y+9,u+42*d,y+9,0x687465);
+        if(g.pool[0]>=12*L||g.full(id))veil(q-11,y-16,23,23,0x040b10,160);
+        label(q,y-16,id==1?L"血刃":L"震铃",key,18,1,1);
+        label(q,y-4,id==1?L"伤 5":L"伤 2",mist,16,1);
+        if(g.pool[0]>5*L){
+            veil(u-20,y+24,41,g.cups[id].sub?23:12,0x080e16,172);
+            if(id==2)veil(q-12,y+12,25,12,0x080e16,143);
+        }
+        if(id==2)label(q,y+13,L"洒 3 L",violet,16,1);
+        swprintf(w,72,L"%.1f / 4 L",litres(g.cups[id].v));
+        label(u,y+24,w,g.full(id)?accent[id]:g.cups[id].sub?tea:mist,16,1);
+        if(g.cups[id].sub)label(u,y+36,g.full(id)?L"浸满":L"抽底水",tea,15,1);
+    }
+    x=C[1];
+    Color k=g.warn?salmon:g.safe()?violet:mist;
+    int q=x+69;
+    label(q,162,L"骨锤",g.warn?ivory:k,19,1,1);
+    label(q,176,L"伤 14",k,17,1,1);
+    line(x+24,187,x+49,199,0x764644);line(x+49,199,x+83,199,0x764644);
+    dot(x+24,187,red);
+    if(g.pool[1]>12*L||g.t-g.cups[3].last<66)veil(x-21,230,42,12,0x080e16,167);
+    swprintf(w,72,L"%.1f / 8 L",litres(g.cups[3].v));
+    label(x,231,w,k,17,1);
+    if(g.cups[3].sub)label(x,243,L"浸没抽水",tea,16,1);
+    // Receiving lane. Blink rate follows the actual warning window.
+    int u=x-73;
+    if(g.warn&&!g.result){
+        for(int i=0;i<3;++i){
+            int v=u-9+i*8;
+            Color c=tint(0x672029,0xff8752,frac(rt*2.5f+i*.31f));
+            line(v+5,174,v,181,c,2);line(v,181,v+5,188,c,2);
+        }
+        label(u,194,L"攻心",salmon,16,1,1);
+        for(int i=0;i<12;++i){
+            int y=128+i*9;
+            int width=ir(4+5*(.5f+.5f*sinf(rt*7+y*.08f)));
+            line(x+87-width,y,x+87,y,0x5f2429);
+        }
+    }else{
+        label(u,173,g.result?L"停止":g.safe()?L"防连震":L"蓄力",g.safe()?violet:sage,17,1);
+        for(int i=0;i<8;++i){
+            int v=u-15+i*4;box(v,190,3,5,g.cups[MAUL].v>i*L?0xe03b3a:0x303c38);
+        }
+    }
+}
+inline void warningMark(int x,int y,Color c){
+    line(x,y-10,x-12,y+10,c,2);line(x-12,y+10,x+12,y+10,c,2);line(x+12,y+10,x,y-10,c,2);
+    box(x-1,y-3,3,7,c);box(x-1,y+6,3,2,c);
+}
+inline void timer(const Fight &g,bool intro){
+    int x=320;
+    char s[64];
+    label(x,21,intro?L"待开闸":g.result?L"已终止":L"交战计时",intro?tea:sage,17,1);
+    snprintf(s,sizeof(s),"%04.1f",sec(g.t));
+    int u=glyphs(x-4,39,s,ivory,2,1,true);
+    glyphs(u+2,46,"s",sage);
+    line(x-22,60,x+22,60,dark);
+    for(int i=0;i<10;++i)box(x-22+5*i,60,1,2,i<g.t%HZ/12?mint:steel);
+}
+inline void sentinel(const Fight &g,bool intro){
+    int x=320;
+    char a[20]; wchar_t w[56];
+    float shock=(g.t-g.dismissed)/float(HZ),impact=(g.t-g.cups[MAUL].last)/float(HZ);
+    Color color=g.warn?0xff6040:shock<1.25f?violet:impact<1?salmon:mist;
+    float t=rt;
+    if(g.warn&&!g.result){
+        glow(320,174,52,83,red,.16f+.19f*alarm);
+        for(int d=-1;d<=1;d+=2){
+            int j=d<0?126:225;
+            scratches(295,j,50,4,6,tint(0x4f1822,0xe73533,alarm));
+            line(295,j+(d<0?5:-2),345,j+(d<0?5:-2),0xff473a);
+        }
+        warningMark(x,146,0xffb658);
+        label(x,161,L"重击 14",ivory,23,1,1);
+        snprintf(a,sizeof(a),"%.1f",ceil(sec(g.warn-g.t)*10-.0001)/10.);
+        glyphs(x-3,182,a,0xff7650,3,1,true);
+        glyphs(x+20,196,"s",tea);
+        for(int i=0;i<15;++i)box(x-22+i*3,211,2,6,g.warn-g.t>i*12?0xffb359:0x5e1a23);
+        return;
+    }
+    if(shock<1.35f){
+        glow(x,177,42,72,violet,.17f);
+        for(int d=-1;d<=1;d+=2)arc(x,159,12+d*3,12+d*3,t*6,t*6+4,violet,1,6);
+        label(x,177,L"已打断",color,24,1,1);label(x,195,L"震洒 3 L",mist,18,1);return;
+    }
+    if(impact<1.3f&&g.struck){
+        if(g.lastBlock){
+            shieldBadge(x,156,true);swprintf(w,56,L"抵挡 %d",g.lastBlock);
+            label(x,174,w,cold,20,1,1);
+        }
+        if(!g.lastBlock){warningMark(x,151,red);label(x,172,L"击中心脏",salmon,19,1,1);}
+        if(g.lastWound){
+            snprintf(a,sizeof(a),"-%d",g.lastWound);glyphs(x,193,a,salmon,2,1,true);
+        }else label(x,192,L"无伤",mint,18,1);
+        return;
+    }
+    for(int i=-19;i<=19;i+=2){
+        float z=sin(i*.44f+t*5)*cosf(i*.24f-t*1.2f);
+        int h=1+ir((7+beat(bphase(0))*7)*sq(z)*sat(1-absf(i)/20.f));
+        line(x+i,171-h,x+i,171+h,tint(steel,0x8aafa0,.35f+.65f*z*z));
+    }
+    label(x,188,intro?L"待机":L"监测中",sage,17,1);
+    line(x-16,208,x+16,208,0x223438);
+}
+
+inline void mouseIcon(int x,int y,bool right){
+    box(x-5,y-5,11,11,mist);box(x-4,y-6,9,13,mist);
+    box(x-4,y-4,9,9,ink);box(x-3,y-5,7,11,ink);
+    line(x-4,y,x+4,y,steel);line(x,y-5,x,y,steel);
+    box(x+(right?1:-4),y-5,4,5,right?tea:mint);
+}
+inline bool buttonHit(int x,int y){return abs(x-320)<69&&abs(y-341)<15;}
+inline int resultAt(int x,int y){
+    if(y<314||y>359)return -1;
+    if(x>=24&&x<=122)return 0;if(x>=130&&x<=232)return 1;
+    if(x>=406&&x<=509)return 2;if(x>=517&&x<=618)return 3;return -1;
+}
+inline void footer(const Fight &g,UI ui){
+    bool over=g.result!=0;
+    box(12,332,616,23,0x081013);line(15,332,625,332,0x35453f);
+    if((ui.rmb||(ui.intro&&ui.hover>=0))&&ui.hover>=0&&!over){
+        int k=ui.hover;
+        static const wchar_t *title[]={L"凝血护盾杯   4 L",L"分流血刃杯   4 L",L"震响碎铃杯   4 L",L"重击骨锤   8 L",L"常搏凡心   60 L",L"常搏凡心   60 L"};
+        static const wchar_t *desc[]={
+            L"获得 7 点护盾，维持 3 秒。留满供给左右，开盾后停止分流 2 秒。",
+            L"命中敌心，造成 5 点伤害。浸没时改从底池抽水，触发后直接消耗。",
+            L"伤敌心 2 点，震洒敌锤至多 3 L 入敌池。打断预警后目标防震 3 秒。",
+            L"蓄满后预警 1.5 秒，随后攻心 14 点。预警期间继续分流入底。",
+            L"每秒持续放血 2 L。心血归零即败，护盾只能抵消攻心伤害。",
+            L"每秒持续放血 2 L。敌心归零即胜，同刻归零判己方负。"};
+        label(34,336,title[k],k<4?accent[k]:salmon,19,0,1);label(156,336,desc[k],mist,18);
+        label(607,336,L"详情",sage,16,2);return;
+    }
+    if(over||ui.intro){
+        bool hot=buttonHit(ui.mx,ui.my);
+        int x=320;
+        veil(x-73,326,146,31,0x0a1113,250);
+        corners(x,341,67,13,7,hot?ivory:tea,2);
+        box(x-62,330,125,22,hot?0x804026:0x4d281b);
+        line(x-62,330,x+62,330,hot?ivory:tea);line(x-62,352,x+62,352,0xac6031);
+        label(x-1,334,ui.intro?L"开始放血":L"重新开闸",hot?ivory:0xffca76,23,1,1);
+        glyphs(272,338,">",tea);glyphs(362,338,">",tea);
+        if(over){
+            int u[]={72,182,456,568};
+            wchar_t b[48];
+            for(int i=0;i<4;++i){
+                switch(i){
+                    case 0:swprintf(b,48,L"护盾   挡下 %d",g.blocked);break;
+                    case 1:swprintf(b,48,L"血刃   伤害 %d",g.cups[1].presses*5);break;
+                    case 2:swprintf(b,48,L"震铃   伤 %d  断 %d",g.cups[2].presses*2,g.interruptCount);break;
+                    default:swprintf(b,48,L"骨锤   未挡 %d",g.wound);break;
+                }
+                if(ui.post==i){veil(u[i]-48,333,96,21,accent[i],39);corners(u[i],343,47,9,3,accent[i]);}
+                label(u[i],337,b,ui.post==i?ivory:accent[i],17,1);
+            }
+        }else{
+            mouseIcon(45,343,false);label(58,336,L"点击满杯释放  ·  留盾分流，开盾截流",mint,17);
+            mouseIcon(417,343,true);label(430,336,L"按住右键查看详情  ·  震铃可打断重击",mist,17);
+        }
+        return;
+    }
+    mouseIcon(37,343,false);label(49,336,L"左键释放满杯",mist,18);
+    mouseIcon(514,343,true);label(526,336,L"按右键查阅",mist,18);
+    int a=320;
+    const wchar_t *hint=L"留满盾杯，让血流进入两侧";
+    Color c=sage;
+    if(g.t-g.dismissed<145){hint=L"重击中断    血流仍在补充敌锤";c=violet;}
+    else if(g.t-g.cups[0].last<2*HZ&&!g.cups[1].sub){hint=L"护盾已开    两侧停流，盾杯正在回充";c=cold;}
+    else if(g.warn){
+        if(g.full(2)&&!g.safe()){hint=L"重击在即    点震铃打断，或点盾杯抵挡";c=tea;}
+        else if(g.full(0)){hint=L"点盾杯可抵挡 7 点    两侧将停流 2 秒";c=tea;}
+        else {hint=L"骨锤正在攻心    护盾优先抵伤";c=salmon;}
+    }else if(g.cups[1].sub||g.cups[2].sub){hint=L"浸没充能    下杯改从底池抽水";c=tea;}
+    else if(g.full(1)){hint=L"血刃已满    点血刃攻心，留震铃打断重击";c=blush;}
+    else if(g.split()){hint=L"留满分流    开盾可挡伤，也会截断两侧血流";c=mist;}
+    label(a,336,hint,c,18,1);
+}
+inline void verdict(const Fight &g){
+    bool victory=g.result>0;
+    Color key=victory?mint:salmon;
+    glow(320,174,49,93,key,.16f);
+    line(294,131,346,131,steel);line(294,214,346,214,steel);
+    label(320,144,victory?L"胜利":L"战败",key,30,1,1);
+    const wchar_t *cause=victory?(g.lastEnemyHit==g.t?L"击中心脏":L"敌心流干"):
+        (g.p==0&&g.e==0?L"同时流干":g.t==g.lastDamageTick?L"骨锤击杀":L"心血流干");
+    label(320,174,cause,ivory,18,1,1);
+    label(320,194,L"下方复盘",sage,15,1);
+}

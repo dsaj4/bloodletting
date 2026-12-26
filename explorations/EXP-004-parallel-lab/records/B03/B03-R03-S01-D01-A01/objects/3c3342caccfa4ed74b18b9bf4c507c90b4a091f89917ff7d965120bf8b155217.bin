@@ -1,0 +1,124 @@
+(() => {
+  "use strict";
+
+  const palette = {
+    black: "#0a0b11", field: "#0e1017", navy: "#141722", ink: "#1b1f2b",
+    shade: "#262937", grain: "#343743", slate: "#484a57", pewter: "#646674",
+    nickel: "#82848b", smoke: "#adaaa7", silver: "#d1c8b5", glare: "#f3e3c4",
+    wine: "#2a1022", maroon: "#401323", oxblood: "#58172a", ruby: "#88233b",
+    blood: "#b73547", coral: "#e55555", hot: "#ff856b",
+    custard: "#f0c17c", oldGold: "#87724e", toast: "#ac8c62",
+    violetDeep: "#322140", violet: "#755282", lilac: "#b287bd", frost: "#d9c2da"
+  };
+
+  function color(value) {
+    return palette[value] || value;
+  }
+
+  class Pixels {
+    constructor(canvas) {
+      this.ctx = canvas.getContext("2d", { alpha: false });
+      this.ctx.imageSmoothingEnabled = false;
+    }
+
+    rect(x, y, width, height, value) {
+      this.ctx.fillStyle = color(value);
+      this.ctx.fillRect(Math.round(x), Math.round(y), Math.round(width), Math.round(height));
+    }
+
+    dot(x, y, value) {
+      this.rect(x, y, 1, 1, value);
+    }
+
+    line(x, y, endX, endY, value, width = 1) {
+      x = Math.round(x);
+      y = Math.round(y);
+      endX = Math.round(endX);
+      endY = Math.round(endY);
+      const dx = Math.abs(endX - x);
+      const dy = -Math.abs(endY - y);
+      const stepX = x < endX ? 1 : -1;
+      const stepY = y < endY ? 1 : -1;
+      let error = dx + dy;
+      this.ctx.fillStyle = color(value);
+      for (;;) {
+        this.ctx.fillRect(x, y, width, width);
+        if (x === endX && y === endY) break;
+        const next = 2 * error;
+        if (next >= dy) {
+          error += dy;
+          x += stepX;
+        }
+        if (next <= dx) {
+          error += dx;
+          y += stepY;
+        }
+      }
+    }
+
+    path(points, value, width = 1, close = false) {
+      for (let i = 1; i < points.length; i++) {
+        this.line(...points[i - 1], ...points[i], value, width);
+      }
+      if (close) this.line(...points.at(-1), ...points[0], value, width);
+    }
+
+    shape(points, value) {
+      const top = Math.floor(Math.min(...points.map(point => point[1])));
+      const bottom = Math.ceil(Math.max(...points.map(point => point[1])));
+      this.ctx.fillStyle = color(value);
+      for (let y = top; y < bottom; y++) {
+        const cuts = [];
+        for (let i = 0; i < points.length; i++) {
+          const [x1, y1] = points[i];
+          const [x2, y2] = points[(i + 1) % points.length];
+          const sample = y + 0.5;
+          if (sample < Math.min(y1, y2) || sample >= Math.max(y1, y2)) continue;
+          cuts.push(x1 + (x2 - x1) * (sample - y1) / (y2 - y1));
+        }
+        cuts.sort((left, right) => left - right);
+        for (let i = 0; i + 1 < cuts.length; i += 2) {
+          const from = Math.ceil(cuts[i] - 0.5);
+          const to = Math.ceil(cuts[i + 1] - 0.5);
+          this.ctx.fillRect(from, y, to - from, 1);
+        }
+      }
+    }
+
+    ring(x, y, rx, ry, value, phase = 0, fraction = 1, dash = 0) {
+      const segments = Math.max(16, Math.round(Math.max(rx, ry) * 6));
+      let px = 0;
+      let py = 0;
+      for (let index = 0; index <= Math.ceil(segments * fraction); index++) {
+        const angle = phase + index * Math.PI * 2 / segments;
+        const nx = Math.round(x + Math.cos(angle) * rx);
+        const ny = Math.round(y + Math.sin(angle) * ry);
+        if (index && (!dash || Math.floor(index / dash) % 2 === 0)) this.line(px, py, nx, ny, value);
+        px = nx;
+        py = ny;
+      }
+    }
+
+    corners(x, y, w, h, size, ink) {
+      for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+        const cx = x + dx * (w - 1);
+        const cy = y + dy * (h - 1);
+        this.line(cx, cy, cx + (dx ? -size : size), cy, ink);
+        this.line(cx, cy, cx, cy + (dy ? -size : size), ink);
+      }
+    }
+  }
+
+  function seeded(seed) {
+    return () => {
+      seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+  }
+
+  function move(points, x, y, sx = 1, sy = sx) {
+    return points.map(([px, py]) => [Math.round(x + px * sx), Math.round(y + py * sy)]);
+  }
+
+  globalThis.PixelTools = { Pixels, move, seeded };
+})();

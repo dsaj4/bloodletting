@@ -1,0 +1,11 @@
+'use strict';
+// Run with Node 24 to generate the standalone offline entry. No dependencies.
+const fs=require('node:fs');
+const path=require('node:path');
+const read=name=>fs.readFileSync(path.join(__dirname,name),'utf8').replace(/^\uFEFF/,'');
+const html=read('index.html').replace(/<script src="([a-z]+\.js)"><\/script>/g,(_,name)=>
+  '<script>\n// '+name+'\n'+read(name)+'\n</script>');
+if(/<script src=/.test(html))throw Error('An external script is still referenced.');
+const target=path.resolve(__dirname,'..','build');
+fs.mkdirSync(target,{recursive:true});
+fs.writeFileSync(path.join(target,'index.html'),html,'utf8');

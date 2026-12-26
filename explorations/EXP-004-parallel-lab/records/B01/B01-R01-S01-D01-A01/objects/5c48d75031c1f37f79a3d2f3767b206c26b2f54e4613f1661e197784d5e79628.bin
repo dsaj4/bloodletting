@@ -1,0 +1,240 @@
+#pragma once
+#include "heart.hpp"
+namespace stage {
+inline void rosette(P p,float radius,U hue,float shade,int count=16){
+    ring(p,radius,radius,1.6f,hue,shade,0,TAU,144);
+    ring(p,radius*.93f,radius*.93f,1.6f,hue,shade*.85f,0,TAU,144);
+    ring(p,radius*.74f,radius*.74f,1.6f,hue,shade*.55f,0,TAU,100);
+    for(int j=0;j<count;j++){
+        float a=j*TAU/count,b=(j+1)*TAU/count;
+        P tip=p+offset((a+b)*.5f,radius*.92f);
+        for(float f:{a,b})
+            streak(p+offset(f,radius*.27f),p+offset(f,radius*.55f),p+offset(f,radius*.77f),tip,1.8f,1.15f,hue,shade*.73f);
+        line(p+offset(a,radius*.4f),p+offset(a,radius*1.04f),1.25f,hue,shade*.6f);
+        dot(p+offset(a,radius*.965f),3,hue,shade);
+    }
+}
+inline void night(float t){
+    // The far nave recedes behind the black table. No imported imagery.
+    for(int j=0;j<400;j++){
+        float x=1600*noise(j*61),y=fmodf(900*noise(2041-j)-t*(2.3f+noise(j)*5.1f)+9900,900);
+        float twinkle=.15f+.12f*sinf(t*1.8f+j);
+        if(j%17==0)star({x,y,-910},5,9,SILVER,twinkle);else dot({x,y,-910},2,GRAY,twinkle);
+    }
+    for(float d:{-1.f,1.f}){
+        for(int i=0;i<8;i++){
+            float dx=25+i*9;P a={800+d*(800-dx),0,-904};
+            line(a,a+P(0,840),i%3==1?3.f:1.3f,0x3a3846,.29f);
+            streak(a+P{0,270.f+i*8},a+P{-d*15,160},a+P{-d*92,83},a+P{-d*220,-60},1.8f,2.2f,0x393445,.48f);
+        }
+        for(float ox:{52.f,712.f}){
+            P c={800+ox*d,435,-901};
+            for(int k=0;k<7;k++){
+                float h=127-9*k,r=42-4*k;
+                for(float s:{-1.f,1.f}){
+                    streak(c+P{0,-h},c+P{s*r,-h*.35f},c+P{s*r,h*.35f},c+P{0,h},1.8f,1.8f,0x403946,.58f);
+                    streak(c+P{0,-h},c+P{s*r,-h*1.35f},c+P{s*r,-h*2.3f},c+P{s*65,-h*2.9f},1.6f,1.6f,0x393347,.25f);
+                }
+            }
+            star(c,12,81,0x817061,.24f);
+        }
+        rosette({800+960*d,510,-907},324,0x373142,.65f,24);
+        for(float side:{-1.f,1.f}){
+            P corner={800+778*d,450+428*side,-870};
+            line(corner,corner+P{-d*196,0},1.5f,GRAY,.58f);
+            line(corner,corner+P{0,-side*154},1.5f,GRAY,.58f);
+            line(corner+P{-d*64,0},corner+P{0,-side*64},1.5f,GRAY,.56f);
+            kite(corner+P{-d*14,-side*14},6,10,GOLD,.65f);
+            star(corner+P{-d*32,-side*32},10,12,BONE,.5f);
+        }
+    }
+    for(int j=0;j<6;j++){
+        float r=195+j*11;
+        for(float d:{-1.f,1.f})
+            streak({800+d*r,765,-890},{800+d*r,360,-890},{800+d*r,190,-890},{800,24.f-j*11,-890},1.6f,1.6f,0x5d4e57,.23f);
+    }
+    rosette({800,420,-880},180,0x564859,.24f,20);
+    for(float x:{px,ex}){
+        P p={x,104,-850};
+        glow(p,207,165,0x995554,.16f);
+        for(int i=0;i<96;i++){
+            float j=i*TAU/96,r=i%4==0?140+noise(i)*30:111+noise(i)*14;
+            if(abs(cosf(j))>.98f)r=120;
+            line(p+offset(j,86),p+offset(j,r),i%2==0?1.6f:1.f,0x937b64,.39f);
+        }
+        ring(p,94,94,1.3f,0xc2a984,.62f,0,TAU,108);
+        ring(p,101,101,2,0xccad8b,.39f,0,TAU,128);
+        ring(p,106,106,1.2f,BONE,.49f,0,TAU,128);
+        for(int i=0;i<12;i++)star(p+offset(i*TAU/12,101),6,8,GOLD,.68f);
+    }
+}
+inline void halfGlass(float x,float side){
+    auto h=[&](float u,float y,float z=-310){return P(x+side*u,y,z);};
+    auto sidewall=[&](float s){
+        if(s<=.25f)return bez(h(41,176),h(127,209),h(268,168),h(270,277),s*4);
+        if(s<=.75f)return h(270,lerp(277,695,(s-.25f)*2));
+        if(s<=.875f)return bez(h(270,695),h(270,757),h(256,769),h(189,769),(s-.75f)*8);
+        return h(lerp(189,0,(s-.875f)*8),769);
+    };
+    face(h(0,435,-340),h(0,176,-340),h(41,176,-340),0x13151e,.86f);
+    for(int i=0;i<48;i++){
+        P a=sidewall(i/48.f),b=sidewall((i+1)/48.f);
+        face(h(0,435,-340),a-Z*30,b-Z*30,0x13151e,.86f);
+    }
+    tube(sidewall,[](float){return 11.f;},0x7c879a,glass,68,12,.75f);
+    for(int k=0;k<5;k++){
+        float d=3+k*4.2f;
+        float alpha=k==0?.84f:k==4?.66f:.24f;
+        U hue=k==4?SILVER:k==0?WHITE:0x8b93a7;
+        P shift=h(0,0)-h(d,0);shift.z=18;
+        auto adj=[&](float f){
+            P p=sidewall(f)+shift;
+            if(f<.25f)p.y+=d*(1-4*f);
+            if(f>.75f)p.y-=d*sat((f-.75f)*8);
+            return p;
+        };
+        for(int j=0;j<76;j++)line(adj(j/76.f),adj((j+1)/76.f),k==0?2.1f:1.5f,hue,alpha);
+    }
+    for(int i=0;i<53;i++){
+        float a=noise(i+17),b=noise(i*6-23);
+        if(i<26){
+            float y=258+401*a;
+            line(h(254+b*13,y,-270),h(254+b*13,y+4+39*noise(i),-270),1.2f+2.6f*noise(i+21),i%3?SILVER:BLACK,.23f+b*.63f);
+        }else{
+            float z=91+a*145;
+            streak(h(z,211+b*5),h(z+10,212),h(z+17,215),h(z+28,222+b*15),2.8f,.6f,BONE,.12f+b*.35f,8);
+        }
+    }
+    for(int j=0;j<4;j++){
+        float w=j==0?10.f:j*3.f, k=6.f*j;
+        panel(h(248-k,278,-225),h(248-k-w,296,-225),h(243-k-w,340+k,-225),h(245-k,427,-225),SILVER,.03f+.023f*(3-j));
+        panel(h(248-k,565,-225),h(249-k-w,611,-225),h(244-k-w,707,-225),h(248-k,688,-225),ICE,.039f);
+    }
+    for(int j=0;j<37;j++){
+        float y=251+j*13.2f;
+        line(h(259,y,-275),h(273,y+11,-275),1.55f,0x7f8094,.42f);
+    }
+    for(int j=0;j<4;j++){
+        float u=j*6;
+        streak(h(46,185+u,-250),h(114,208+u,-250),h(203,188+u,-250),h(232,223+u,-250),j==0?4.f:1.6f,.4f,SILVER,j==0?.74f:.38f);
+        streak(h(222,711+u,-255),h(217,736+u,-255),h(167,743+u,-255),h(141,737+u,-255),2,1.2f,SILVER,.18f);
+    }
+}
+inline void calibration(float x,bool left){
+    rosette({x,498,-230},198,0x5d5968,.21f,20);
+    ring({x,498,-225},238,237,1.2f,0x484555,.4f,0,TAU,144);
+    for(int i=0;i<=5;i++){
+        float y=top+i*100;
+        for(int j=0;j<=5;j++){
+            float u=x-250+j*100;
+            P p={u,y,-210};
+            star(p,6,6,SILVER,.4f);
+            if(j<5&&i>0&&i<5)line(p+P{9,0},p+P{91,0},1.45f,GRAY,.16f);
+            if(i<5&&j>0&&j<5)line(p+P{0,9},p+P{0,91},1.45f,GRAY,.16f);
+        }
+        if(i==5)continue;
+        float d=left?-1.f:1.f;
+        float tx=x+d*245;
+        for(int j=0;j<10;j++){
+            float len=j==0?19:j==5?13:6;
+            line({tx,y+j*10,-170},{tx-d*len,y+j*10,-170},j==0?2.5f:1.6f,BONE,j==0?.84f:.38f);
+        }
+
+    }
+}
+inline void scaleLabels(){
+    for(float d:{-1.f,1.f})
+        for(int i=0;i<5;i++)
+            print((d<0?px:ex)+d*214,top+i*100-9,label(L"%d",50-i*10),17,0xaaa7a9,numbers);
+}
+inline void stud(P p,float w,U tint=BONE){
+    sphere(p,{w+3,w+3,4},0x382f32,metal,1,0,10,6);
+    sphere(p+Z*4,{w,w,w},tint,metal,1,0,10,6);
+    dot(p+P{-w*.3f,-w*.3f,w+5},2,WHITE);
+}
+inline void collar(float x){
+    P p={x,0,52};
+    turn(p,{{153,51,36},{161,65,41},{169,68,37},{176,62,39},{186,56,32},{192,64,33},{199,65,31},{206,51,27},{215,31,21}},0xbdb7ad,metal,1,56,.03f,.19f);
+    for(float h:{164.f,186.f,198.f}){
+        float r=h==186?59:67;
+        turn(p,{{h-4,r-3,35},{h-3,r,38},{h,r+1,39},{h+3,r,38},{h+5,r-3,35}},BONE,ivory,1,42,0,.21f);
+    }
+    for(int j=-6;j<=6;j++){
+        float u=j*9.f;
+        P c={x+u,181-u*u*.0015f,94};
+        stud(c,j%3?2.3f:4.2f,j%3?SILVER:GOLD);
+    }
+    // Hollow glass nozzle and etched ribs.
+    turn({x,0,30},{{203,43,21},{210,39,25},{216,27,19},{229,13,11},{237,13,11}},ICE,glass,.95f,32,.035f,.14f);
+    for(float side:{-1.f,1.f}){
+        horn({x+side*41,207,81},{x+side*38,216,78},{x+side*13,218,64},{x+side*12,237,63},3,1.4f,WHITE,ivory);
+    }
+    turn({x,0,62},{{232,14,12},{235,19,13},{238,18,12},{240,13,11}},BONE,metal);
+    kite({x,184,112},13,20,BLACK);kite({x,184,113},9,16,GOLD);
+    kite({x,184,114},6,12,0x621824);star({x,182,115},3,9,WHITE);
+}
+inline void shoulder(float x,float side){
+    auto p=[&](float u,float y,float z=13){return P(x+side*u,y,z);};
+    // A folded fan of five carved bone feathers gripping the shoulder.
+    horn(p(46,198,-28),p(115,186,-16),p(150,226,-18),p(250,169,-8),13,.7f,0x6d6970,ivory,24);
+    for(int j=0;j<5;j++){
+        float u=70+j*16.2f;
+        float v=183+j*3.f;
+        P start=p(u-15,v+9,j*4);
+        P tip=p(123+j*30,115+j*12,j*4);
+        P b=p(u+29,v-6,j*4+7),c=p(u+39+j*8,163-j*2,j*4+8);
+        horn(start,b,c,tip,11,1.1f,j==0?BONE:0xaaa49a,ivory,18,10);
+        streak(start+Z*12,b+Z*11,c+Z*9,tip+Z,2.2f,.2f,0x282229,.95f);
+        for(int k=0;k<8;k++){
+            float f=.15f+k*.076f;
+            P q=bez(start,b,c,tip,f)+Z*(12-10*f);
+            line(q+P{side*-2,-5},q+P{side*2,5},1.4f,0x25232b,.67f);
+        }
+    }
+    horn(p(35,204,39),p(66,180,41),p(158,216,37),p(226,175,36),9,.7f,BONE,ivory,28);
+    horn(p(58,193,36),p(118,139,31),p(193,216,52),p(285,142,31),7,.2f,0x9a8a79,metal,24);
+    for(int i=1;i<7;i++){
+        P a=p(56+i*17.f,191+i%3*2.f,50);
+        stud(a,3.3f,i==1?GOLD:SILVER);
+    }
+    // Lobed finial and the outer clamp.
+    horn(p(257,307),p(264,202),p(337,238),p(304,161),14,.4f,BONE,ivory,25);
+    horn(p(267,323,13),p(314,249,24),p(307,251,18),p(272,197,27),8,.5f,0x898387,metal,20);
+    horn(p(256,308),p(236,268),p(289,254),p(259,214),5,.6f,SILVER,ivory);
+    turn(p(269,0,28),{{264,9,11},{273,17,18},{282,17,16},{287,20,22},{294,14,16},{306,15,12},{324,5,6},{343,1,1}},0xb6aea6,metal,1,18,.09f);
+    stud(p(269,285,49),9,GOLD);
+    line(p(269,301,55),p(269,335,55),2.3f,SILVER);
+    for(int j=0;j<12;j++){
+        P a=p(278+j*2.2f,271-j*4.8f,24);
+        line(a,a+P{-side*11,-4},1.4f,0x17161c,.8f);
+    }
+}
+inline void footpiece(float x,float d){
+    auto p=[&](float u,float y,float z=42){return P(x+d*u,y,z);};
+    horn(p(267,650),p(264,737),p(271,778),p(100,765),.4f,14,BONE,ivory,35);
+    horn(p(220,760),p(185,745),p(320,766),p(301,635),13,.8f,0xcac3b4,ivory,28);
+    horn(p(260,742,39),p(280,713,41),p(314,746,34),p(321,681,23),9,.7f,0xb8b3aa,metal,23);
+    horn(p(268,730,43),p(250,747,47),p(273,796,36),p(319,792,47),17,.5f,0xc4bbad,ivory,25);
+    for(int j=0;j<4;j++){
+        float u=151+j*24.f;
+        horn(p(u-23,761,58),p(u+14,751,65),p(u+31,729-j*3,63),p(u+21,719-10*j,60),8,.55f,SILVER,ivory,14);
+    }
+    wire(p(0,766,70),p(210,766,70),8.2f,BONE,metal);
+    wire(p(0,777,66),p(181,777,66),3.6f,0x999699,ivory);
+    for(int i=0;i<12;i++)line(p(95+i*10,762,79),p(88+i*10,771,79),2,0x19171b);
+    stud(p(256,747,60),13,BONE);
+    stud(p(233,761,67),6,GOLD);
+    stud(p(203,768,78),4,BONE);
+    horn(p(58,768,68),p(83,802,77),p(130,802,70),p(158,783,74),8,.3f,0xaca8a8,ivory,18);
+    for(int k=0;k<4;k++){
+        P a=p(260+8*k,758+7*k,70);
+        line(a+P{-d*7,4},a+P{d*5,-3},1.4f,SOOT);
+    }
+}
+inline void glasswork(float x,int owner){
+    for(float d:{-1.f,1.f})halfGlass(x,d);
+    calibration(x,!owner);
+    for(float d:{-1.f,1.f}){shoulder(x,d);footpiece(x,d);}
+    collar(x);
+}
+}

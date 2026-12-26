@@ -1,0 +1,235 @@
+'use strict';
+
+const Battle = (() => {
+  const HZ = 120;
+  const RATE = 2;
+  const LIFE = 60;
+  const CAPACITY = 50;
+  const EPSILON = 1e-7;
+  const WARNING = 1.5 * HZ;
+  const PROTECTION = 3 * HZ;
+  const SUBMERGED_FILL_TIME = 3;
+
+  const devices = {
+    shield: { name: '凝血护盾杯', x: 2, y: 1, h: 1, capacity: 4 },
+    blade: { name: '分流血刃杯', x: 1, y: 3, h: 1, capacity: 4 },
+    bell: { name: '震响碎铃杯', x: 3, y: 3, h: 1, capacity: 4 },
+    hammer: { name: '重击骨锤', x: 2, y: 1, h: 2, capacity: 8 },
+  };
+
+  function makeSide(ids) {
+    return {
+      health: LIFE,
+      pool: 0,
+      shield: 0,
+      shieldUntil: 0,
+      vessels: ids.map(id => ({
+        id, ...devices[id], volume: 0, submerged: false, poolCharged: false,
+      })),
+    };
+  }
+
+  function create() {
+    return {
+      tick: 0,
+      player: makeSide(['shield', 'blade', 'bell']),
+      enemy: makeSide(['hammer']),
+      warningUntil: null,
+      immuneUntil: 0,
+      result: null,
+      events: [],
+      stats: { shield: 0, blade: 0, bell: 0, blocked: 0, interrupted: 0, hammer: 0 },
+    };
+  }
+
+  function event(state, type, details = {}) {
+    state.events.push({ type, tick: state.tick, ...details });
+  }
+
+  function isFull(vessel) {
+    return vessel.volume >= vessel.capacity - EPSILON;
+  }
+
+  function addPool(side, volume) {
+    side.pool = Math.min(CAPACITY, side.pool + volume);
+  }
+
+  function reconcileDepth(side) {
+    for (const vessel of side.vessels) {
+      const top = (5 - vessel.y) * 10;
+      const bottom = (5 - vessel.y - vessel.h) * 10;
+      if (side.pool + EPSILON >= top) {
+        vessel.submerged = true;
+      } else if (side.pool < EPSILON || side.pool + EPSILON < bottom) {
+        vessel.submerged = false;
+      }
+    }
+  }
+
+  function nextVessel(side, column, row) {
+    return side.vessels.find(vessel => vessel.x === column && vessel.y >= row);
+  }
+
+  function route(side, column, row, volume) {
+    const vessel = nextVessel(side, column, row);
+    if (!vessel || vessel.submerged) {
+      addPool(side, volume);
+      return;
+    }
+    const retained = Math.min(Math.max(0, vessel.capacity - vessel.volume), volume);
+    vessel.volume += retained;
+    const spill = volume - retained;
+    if (spill > EPSILON) {
+      route(side, vessel.x - 1, vessel.y + 1, spill / 2);
+      route(side, vessel.x + 1, vessel.y + 1, spill / 2);
+    }
+  }
+
+  function pumpFromPool(side) {
+    const requests = side.vessels
+      .filter(vessel => vessel.submerged && !isFull(vessel))
+      .map(vessel => ({
+        vessel,
+        amount: Math.min(vessel.capacity - vessel.volume, vessel.capacity / (SUBMERGED_FILL_TIME * HZ)),
+      }));
+    const requested = requests.reduce((total, request) => total + request.amount, 0);
+    const servedFraction = requested ? Math.min(1, side.pool / requested) : 0;
+    for (const { vessel, amount } of requests) {
+      const pulled = amount * servedFraction;
+      vessel.volume += pulled;
+      side.pool = Math.max(0, side.pool - pulled);
+      if (pulled > EPSILON && isFull(vessel)) vessel.poolCharged = true;
+    }
+  }
+
+  function release(side, vessel) {
+    const fromPool = vessel.submerged || vessel.poolCharged;
+    const volume = vessel.volume;
+    vessel.volume = 0;
+    vessel.poolCharged = false;
+    if (!fromPool) addPool(side, volume);
+    // A fresh fill must be latched by the top edge again after this charge is used.
+    vessel.submerged = false;
+    return { fromPool, volume };
+  }
+
+  function strike(state, side, amount, source) {
+    const target = state[side];
+    const blocked = Math.min(amount, target.shield);
+    const damage = amount - blocked;
+    target.shield -= blocked;
+    target.health = Math.max(0, target.health - damage);
+    if (side === 'player') state.stats.blocked += blocked;
+    event(state, 'strike', { side, amount, blocked, damage, source });
+  }
+
+  function settle(state, cause) {
+    if (state.player.health <= EPSILON) {
+      state.player.health = 0;
+      if (state.enemy.health <= EPSILON) state.enemy.health = 0;
+      state.result = { outcome: 'loss', cause: state.enemy.health === 0 ? 'tie' : cause };
+    } else if (state.enemy.health <= EPSILON) {
+      state.enemy.health = 0;
+      state.result = { outcome: 'win', cause };
+    }
+    if (state.result) event(state, 'end', state.result);
+  }
+
+  function step(state) {
+    if (state.result) return;
+    state.tick++;
+    const player = state.player;
+    if (state.tick >= player.shieldUntil) player.shield = 0;
+
+    for (const side of [player, state.enemy]) {
+      reconcileDepth(side);
+      const output = Math.min(side.health, RATE / HZ);
+      side.health -= output;
+      route(side, 2, 0, output);
+      reconcileDepth(side);
+      pumpFromPool(side);
+      reconcileDepth(side);
+    }
+
+    if (player.health <= EPSILON) {
+      settle(state, 'drain');
+      return;
+    }
+
+    const hammer = state.enemy.vessels[0];
+    if (state.warningUntil !== null && state.tick >= state.warningUntil) {
+      state.warningUntil = null;
+      state.stats.hammer++;
+      event(state, 'release', { side: 'enemy', id: 'hammer', ...release(state.enemy, hammer) });
+      strike(state, 'player', 14, 'hammer');
+      reconcileDepth(state.enemy);
+      settle(state, player.health <= EPSILON ? 'hammer' : 'drain');
+    } else if (state.enemy.health <= EPSILON) {
+      settle(state, 'drain');
+    } else if (state.warningUntil === null && isFull(hammer)) {
+      state.warningUntil = state.tick + WARNING;
+      event(state, 'warning');
+    }
+  }
+
+  function activate(state, id) {
+    if (state.result) return false;
+    const vessel = state.player.vessels.find(item => item.id === id);
+    if (!vessel || !isFull(vessel)) {
+      if (vessel) event(state, 'tap', { id, side: 'player' });
+      return false;
+    }
+
+    const player = state.player;
+    state.stats[id]++;
+    event(state, 'release', { side: 'player', id, ...release(player, vessel) });
+    if (id === 'shield') {
+      player.shield = Math.min(30, player.shield + 7);
+      player.shieldUntil = state.tick + PROTECTION;
+      event(state, 'shield', { amount: player.shield });
+    } else if (id === 'blade') {
+      strike(state, 'enemy', 5, id);
+    } else if (id === 'bell') {
+      const hammer = state.enemy.vessels[0];
+      strike(state, 'enemy', 2, id);
+      if (state.tick >= state.immuneUntil && hammer.volume > EPSILON) {
+        const lost = Math.min(3, hammer.volume);
+        const interrupted = state.warningUntil !== null;
+        hammer.volume -= lost;
+        hammer.poolCharged = false;
+        addPool(state.enemy, lost);
+        state.immuneUntil = state.tick + PROTECTION;
+        if (interrupted) {
+          state.warningUntil = null;
+          state.stats.interrupted++;
+        }
+        event(state, 'spill', { lost, interrupted });
+      } else {
+        event(state, 'ward', { empty: hammer.volume <= EPSILON });
+      }
+    }
+    reconcileDepth(player);
+    reconcileDepth(state.enemy);
+    settle(state, id);
+    return true;
+  }
+
+  function flow(side) {
+    const paths = [];
+    function trace(from, column, row, rate) {
+      const vessel = nextVessel(side, column, row);
+      const target = vessel && !vessel.submerged ? vessel : null;
+      paths.push({ from, column, target, rate });
+      if (target && isFull(target)) {
+        trace(target, target.x - 1, target.y + 1, rate / 2);
+        trace(target, target.x + 1, target.y + 1, rate / 2);
+      }
+    }
+    trace(null, 2, 0, RATE);
+    return paths;
+  }
+
+  return { HZ, RATE, LIFE, CAPACITY, devices, create, isFull, step, activate, flow };
+})();
+
+if (typeof module !== 'undefined') module.exports = Battle;

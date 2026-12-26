@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>巨坝之后 · Bloodletting 领奖演练</title>
+<style>
+:root{color-scheme:dark;--gold:#f2c78b;--ink:#f9edda;--muted:#c8b6a9;--rust:#e2826d;--line:#b0946d52;--mint:#a0e9cc}
+*{box-sizing:border-box}body{margin:0;background:#170f13;color:var(--ink);font:16px/1.65 'Microsoft YaHei',sans-serif}
+body:before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(107deg,#130d13c4,#23151b91 60%,#100a0ee6),url(../../../prototypes/first-playable/assets/atelier.png) center/cover}
+main{max-width:1020px;margin:auto;padding:26px 26px 34px}header,footer,.bar,.read{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+header{border-bottom:1px solid var(--line);padding-bottom:13px;font-size:13px;color:var(--gold)}
+.logo{font:700 16px Georgia,serif;letter-spacing:4px}
+h1,h2,strong{font-family:'STSong','SimSun',serif}h1{font-size:clamp(26px,4vw,40px);line-height:1.25;margin:0 0 10px;letter-spacing:2px}h2{font-size:22px;margin:0}
+p{margin:6px 0 12px}b{color:var(--gold)}.sub,small,footer{font-size:14px;color:var(--muted)}.kicker{letter-spacing:2px;font-size:14px;color:var(--gold);margin:18px 0 8px}
+.health{border-left:3px solid var(--rust);padding:4px 15px;margin:5px 0;background:#170f13a6}
+.health strong{font:32px Georgia;color:#ff9984}.health i{display:block;height:3px;margin-top:4px;background:#53312d}.health i span{height:3px;display:block;background:#fb8d77}
+#terms,.panel{border:1px solid var(--line);background:#1b1216eb;padding:16px 22px}
+#terms{margin:13px 0 16px;border-left:3px solid var(--gold)}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+button{font:inherit;color:inherit;cursor:pointer;border:1px solid #b4996f99;background:#291c20;padding:8px 15px;border-radius:3px;transition:border-color .12s,background .12s}
+button:hover,button:focus-visible,button[aria-pressed=true]{background:#4c2c26;border-color:var(--gold)}button:focus-visible,input:focus-visible{outline:2px solid #fff1bd;outline-offset:4px}
+.card{display:flex;align-items:center;flex-direction:column;gap:6px;min-width:0;text-align:left;padding:12px 20px 18px;background:radial-gradient(ellipse at 50% 20%,#5f3e30ad,#22161a 67%);box-shadow:inset 0 0 0 4px #17101199}
+.card canvas{object-fit:contain;width:100%;height:128px;mix-blend-mode:screen}.card strong{color:var(--gold);font-size:22px;letter-spacing:1px}
+.card .text{flex:1;min-height:3.4em;color:#edddca;font-size:15px}.take{text-align:center;color:var(--gold);margin-top:6px;width:100%;border-top:1px solid var(--line);padding-top:10px}
+.actions{margin:15px 0}label{cursor:pointer}input{accent-color:#d69f62;vertical-align:middle;width:16px;height:16px}
+#picked{color:var(--mint)}footer{margin-top:19px;border-top:1px solid var(--line);padding-top:12px}
+[hidden]{display:none!important}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}.tabs button{flex:auto}
+.panel{margin-top:12px}.score{color:var(--mint);font:26px Georgia}.read{align-items:baseline;margin-bottom:10px}
+table{border-collapse:collapse;width:100%;text-align:center;font-variant-numeric:tabular-nums}
+td,th{padding:7px;border-bottom:1px solid var(--line)}th{font-weight:400;color:var(--muted);font-size:14px}
+thead tr:first-child th{color:var(--gold)}tbody th{color:var(--ink);text-align:left;font-size:16px}td.mine{color:var(--mint);background:#24483e80;font-weight:bold}td.mine:before{content:'· ';color:var(--gold)}
+.note{background:#3b2625a6;padding:10px 15px;margin-top:14px}.details{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-top:8px}
+.details p{margin:4px 0;font-size:14px}.details div{padding:8px 12px;border-left:2px solid var(--gold);background:#150d0f7a}
+#why{color:var(--gold);margin:7px 0 0}#reset{font-size:14px}#back{font-size:14px;padding:5px 8px}
+summary{color:var(--gold);cursor:pointer;font-weight:bold}details[open] summary{margin-bottom:14px}
+.range{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:15px 0}
+#swaps{flex:1;min-width:110px;height:20px;cursor:pointer}#showCount{color:var(--gold);min-width:44px}
+#changes td:last-child{color:var(--mint)}.roll{color:var(--gold);margin-top:12px}
+@media(max-width:680px){
+main{padding:14px 12px}.logo{font-size:13px;letter-spacing:2px}header,footer,.bar{gap:6px}header{padding-bottom:9px}
+body{font-size:15px}.kicker{margin:12px 0 6px}.health{width:100%;padding:3px 12px}.health strong{font-size:24px}
+#terms,.panel{padding:10px 11px}#terms{margin:8px 0 11px}.cards,.details{grid-template-columns:1fr;gap:9px}
+.card{display:grid;grid-template-columns:60px 1fr;gap:1px 10px;padding:10px 12px}.card canvas{grid-row:1/5;width:60px;height:84px}
+.card strong{font-size:18px}.card .text{font-size:14px;min-height:auto}.take{text-align:left;font-size:13px;padding-top:0;margin:0;border:0}
+.card small{font-size:12px}.actions{gap:10px}.tabs{gap:5px}.tabs button{padding:6px 8px;font-size:14px}
+td,th{font-size:14px;padding:6px 1px}tbody th{font-size:14px}.note{padding:9px}.read{gap:2px}.score{font-size:22px}
+}
+</style>
+</head>
+<body>
+<main>
+<header><span class="logo">BLOODLETTING</span><span>第一幕　◆　3B 巨坝之后</span></header>
+<section id="play">
+<div class="kicker" id="step"></div>
+<div class="bar"><div><h1 id="title" tabindex="-1">你会带走哪一件？</h1>
+<div class="sub">常搏凡心　·　重击骨锤　·　护盾杯　·　穿盾血刃　·　破甲骨锥</div></div>
+<div class="health" aria-live="polite">回充后　<strong id="hp"></strong> / 60 L　<b>22 凝血</b><i><span id="fill"></span></i></div></div>
+<div id="terms"><b>先保通关，再争取让关底主炮来不及开火。</b><br>
+你打算先去 5A 工坊，把血刃、护盾杯、骨锥熔成 14 凝血，再花 7 L 心血买货熔出 6，一共够精修骨锤 7 次。7A 再免费精修一次。新奖励留到关底。
+<div class="sub">也可以先经 5B 快攻再进工坊。先按原计划选两次，揭晓后可以换路、改账或用旧件。</div></div>
+<div class="cards" id="cards"></div>
+<div class="bar actions"><button type="button" id="pass" data-n="0">放弃器物　＋5 凝血</button>
+<label><input type="checkbox" id="price"> 显示熟手记得的熔价</label></div>
+<div class="bar"><span id="picked" aria-live="polite"></span><button type="button" id="back" hidden>重选第一手</button></div>
+</section>
+<section id="review" hidden>
+<div class="kicker">两次领取　/　五种后续打法</div>
+<div class="bar"><h1 id="resultTitle" tabindex="-1">换个办法，还需要它吗？</h1><button id="reset">重新选择</button></div>
+<div class="tabs" id="tabs" aria-label="后续打法"></div>
+<div class="panel" aria-live="polite">
+<div class="read"><h2 id="plan"></h2><div id="total"></div></div><p id="line"></p>
+<table aria-label="每件奖励在两种血量下的通关与主炮未开次数"><thead>
+<tr><th rowspan="2">领取</th><th colspan="2">46.8 L</th><th colspan="2">35.5 L</th></tr>
+<tr><th>通关</th><th>炮前</th><th>通关</th><th>炮前</th></tr></thead><tbody id="rows"></tbody></table>
+<div class="sub">每格共 64 组操作。标亮的是你的选择。“炮前”只计通关且主炮未开，已包含在通关内。</div>
+<div class="note" id="explain"></div>
+<p class="kicker">你的两局　/　每 0.2 秒检查一次的回放摘录</p>
+<div class="details" id="details"></div>
+<p id="why"></p>
+</div>
+<details class="panel" id="spread">
+<summary>策划复盘　·　换成普通出手，再试着重排 120 份奖励</summary>
+<h2>这两手刻意拉开了血量</h2>
+<p>重新走原计划，3B 改为独锤承接，不故意拖延。把 64 种领奖前的操作分别配上 64 种后续操作。下列三种拿法都通关 4,096 次。</p>
+<table aria-label="三种选法的炮前次数">
+<thead><tr><th>选择办法</th><th>炮前</th><th>多赶上</th></tr></thead>
+<tbody><tr><th>总拿獠牙</th><td>3,584</td><td>—</td></tr>
+<tr><th>满 46 L 才改拿盘</th><td>3,592</td><td>+8</td></tr>
+<tr><th>事后看完再挑</th><td>3,656</td><td>+72</td></tr></tbody>
+</table>
+<p class="sub">最后一行给每段历史固定选一件，优先保通关。这个上限只适用于这两件和这批操作。</p>
+<h2>让更多人拿到用得上的东西</h2>
+<p>回到最初两种血量和原计划。将 120 种三选一各排一次。每次给两种血量都赶不上炮前的一组换入一件同价器物。试试从哪一组调货更好。</p>
+<label class="range" for="swaps">交换几对<input id="swaps" type="range" min="0" max="8" step="1" value="4"><output id="showCount" for="swaps"></output></label>
+<table aria-label="不同排法的结果">
+<thead><tr><th>拆开哪两件</th><th>高血可成</th><th>低血可成</th><th>需改选</th></tr></thead>
+<tbody id="changes"></tbody>
+</table>
+<p class="sub">“可成”表示至少一件有炮前记录。“需改选”表示找不到一件在两种血量下都达到同组最高炮前次数。</p>
+<div class="roll" id="roll" aria-live="polite"></div>
+</details>
+</section>
+<footer>种子 64　·　两次只改 3B 的首次出手时机。<span>本地原型演练　/　操作组数不代表真人胜率</span></footer>
+</main>
+<script src="offer-data.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+function compare(){
+  const n=Number($('swaps').value),d=distribution[0][n];
+  $('showCount').textContent=n+' 对';
+  $('changes').innerHTML=distribution.map((set,i)=>{
+    const row=set[n];
+    return '<tr><th>'+(i?'骨锥和骨爪':'獠牙和盘')+'</th><td>'+row.high+'</td><td>'+row.low+'</td><td>'+row.flip+'</td></tr>';
+  }).join('');
+  $('roll').textContent='两种排法下，均未达成的都有 '+d.none+' 份。120 份奖励里有 '+d.distinct+' 种不同组合。每件仍出现 36 次。';
+}
+$('swaps').oninput=compare;compare();
+const items=[
+  [8,'嗜血獠牙杯','獠牙','4 L · 单格','创击 2。全炉实伤的 50% 回心，至多为炉容量的 90%。',6,[606,273,186,243]],
+  [11,'血壁琥珀杯','琥珀','4 L · 单格','护盾 2。再获得等同整炉容量的护盾。',6,[64,538,173,246]],
+  [16,'干涸戒律盘','戒律盘','圣物 · 被动','洁净时，每次创击加 2。淋血或沾到底水时失效。',8,[11,806,273,276]],
+  [0,'放弃器物','放弃']
+];
+const short=n=>items.find(a=>a[0]===n)[2];
+const art=new Image(),choices=[],hp=[46.833,35.533];
+for(const [n,name,,type,effect,fee,rect] of items.slice(0,3)){
+  const b=document.createElement('button');b.className='card';b.dataset.n=n;
+  b.innerHTML='<canvas aria-hidden="true"></canvas><strong>'+name+'</strong><small>'+type+
+    '<span class="fee" hidden>　熔得 '+fee+' 凝血</span></small><span class="text">'+effect+'</span><span class="take">取走此件　›</span>';
+  const c=b.querySelector('canvas');c.width=rect[2];c.height=rect[3];
+  art.addEventListener('load',()=>c.getContext('2d').drawImage(art,...rect,0,0,c.width,c.height));
+  $('cards').append(b);
+}
+art.src='../../../prototypes/first-playable/assets/vessels.png';
+$('price').onchange=()=>document.querySelectorAll('.fee').forEach(e=>e.hidden=!$('price').checked);
+function show(first=false){
+  const i=choices.length;
+  $('review').hidden=true;$('play').hidden=false;
+  $('step').textContent=i?'第二手　/　同样的行囊，少了 11.3 L 心血':'第一手　/　两次领取后揭晓';
+  $('title').textContent=i?'这次还拿同一件吗？':'你会带走哪一件？';
+  $('hp').textContent=hp[i].toFixed(1);$('fill').style.width=hp[i]*100/60+'%';
+  $('picked').textContent=i?'第一手选了'+short(choices[0]):'';
+  $('back').hidden=!i;if(!first){$('title').focus({preventScroll:true});window.scrollTo(0,0)}
+}
+const modes={
+  push:['原计划','卖三件旧物，再花 7 L','5A 工坊 → 6A 快攻 → 7A 精修 → 8A 关底。獠牙或琥珀接在底排骨锤旁，戒律盘放高保持洁净。放弃时只用骨锤。',
+    '同为 23 创击，戒律盘让第一锤在第 4 秒落下，獠牙要等到第 6 秒。低血时，前者撑不到第二锤，后者第一锤能回 10 L。琥珀也能挡住快攻，但关底伤害差了一步。',
+    '两次都拿獠牙有 124 次通关、111 次炮前。高血拿盘、低血拿獠牙同样通关 124 次，多抢到 8 次炮前。'],
+  safe:['不花心血','少精修一次，留住 7 L','仍在 5A 卖三件旧物，取消放血购买，其余照旧。',
+    '低血拿獠牙或琥珀都能 64 次通关。你愿意为了关底少挨一炮，承担在前一战出局的风险吗？',
+    '如果只关心通关，两件都值得选。'],
+  sell:['按价熔掉','把新奖励也换成精修','沿用原计划的 7 L 交易，把新旧器物全熔掉，只带骨锤。放弃仍只加 5 凝血。',
+    '獠牙或琥珀共凑 48，戒律盘凑 50，三者都够 8 次精修。卖得贵 2 凝血，没能多买一次。低血的骨锤依旧来不及打出第二次。',
+    '看下一笔钱花在哪，才能判断卖价差有没有用。'],
+  reuse:['沿用旧件','工坊不动旧物，也不花心血','5A 只熔新奖励，若放弃就用那 5 凝血。6A 初始盾接骨锤，7A 精修，8A 改用穿盾血刃接骨锤。',
+    '旧盾负责活过快攻，旧刃负责补关底伤害。换两次摆法，四种拿法的通关和炮前次数相同。',
+    '沿原路也能化解选择。此时还能争的是余血、余钱和整理成本。'],
+  detour:['先过快攻','先带盾过 5B，再进 6C','旧盾接锤过 5B，有戒律盘时一并挂上。放弃 5B 奖励，6C 熔血刃、骨锥和领到的 3B 奖励，7A 再精修。全程不花心血。',
+    '直接放弃也能凑足 54 凝血，正好在工坊精修 9 次。7A 免费补到第 10 次，单锤两击就够。两种血量、四种领取都能在这批操作里抢在炮前。',
+    '戒律盘还能让快攻更早结束。只计炮前和通关，两者已无法区分。']
+};
+function review(key){
+  const [label,title,line,explain,why]=modes[key],data=results[key];
+  $('play').hidden=true;$('review').hidden=false;
+  for(const b of $('tabs').children)b.setAttribute('aria-pressed',String(b.dataset.mode===key));
+  $('plan').textContent=title;$('line').textContent=line;$('explain').textContent=explain;$('why').textContent=why;
+  const mine=choices.map((n,i)=>data[i][n]);
+  $('total').innerHTML='你的两手合计　<span class="score">'+(mine[0].score[0]+mine[1].score[0])+'</span> / 128 通关　其中 <b>'+(mine[0].score[1]+mine[1].score[1])+'</b> 次炮前';
+  $('rows').innerHTML=items.map(([n])=>'<tr><th scope="row">'+short(n)+'</th>'+
+    data.map((d,i)=>d[n].score.map(s=>'<td class="'+(choices[i]===n?'mine':'')+'">'+s+'</td>').join('')).join('')+'</tr>').join('');
+  $('details').innerHTML=mine.map(({gold,stage,fights},i)=>'<div><b>'+hp[i].toFixed(1)+' L · '+short(choices[i])+'</b>　'+
+    (stage==='zero'?'炮前通关':stage==='win'?'开炮后通关':stage+' 败退')+
+    (gold!=null?'<p>工坊精修前 '+gold+' 凝血　可精修 '+Math.floor(gold/6)+' 次</p>':'')+
+    fights.map(([node,start,left,t])=>'<p>'+node+'　'+start.toFixed(1)+' → '+left.toFixed(1)+' L　'+t.toFixed(2)+' 秒</p>').join('')+'</div>').join('');
+}
+for(const [k,[label]] of Object.entries(modes)){
+  const b=document.createElement('button');b.textContent=label;b.dataset.mode=k;b.onclick=()=>review(k);$('tabs').append(b);
+}
+for(const b of document.querySelectorAll('[data-n]'))b.onclick=()=>{
+  choices.push(Number(b.dataset.n));
+  if(choices.length===1)show();
+  else{review('push');$('resultTitle').focus({preventScroll:true});window.scrollTo(0,0)}
+};
+$('back').onclick=()=>{choices.length=0;show()};
+$('reset').onclick=()=>{choices.length=0;$('price').checked=false;$('price').onchange();
+  $('spread').open=false;$('swaps').value=4;compare();show()};
+show(true);
+</script>
+</body>
+</html>

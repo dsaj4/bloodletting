@@ -1,0 +1,174 @@
+'use strict';
+// One tick = 1/120 s. One unit = 1/720 L. The smallest stream (1/2 L/s)
+// and both pump speeds are therefore exact, including at the rim.
+const CLOCK = 120, L = 720;
+const TITLES = ['凝血护盾杯','分流血刃杯','震响碎铃杯','重击骨锤'];
+const cap = i => (i === 3 ? 8 : 4) * L;
+const makeCup = (id,col,row,height=1) => ({
+  id,col,row,height, v:0, max:cap(id), pump:false, pumpedFull:false,
+  flow:0, lit:-Infinity, cast:-Infinity, tap:-Infinity,
+  rim:(5-row)*10*L, base:(5-row-height)*10*L
+});
+const body = () => ({hp:60*L, pool:0, hit:-Infinity, shock:-Infinity, armor:0, until:0});
+class Duel {
+  constructor(effect=()=>{}){
+    this.tick=0;
+    this.hero=body();
+    this.rival=body();
+    this.cups=[makeCup(0,2,1),makeCup(1,1,3),makeCup(2,3,3),makeCup(3,2,1,2)];
+    this.warning=0;
+    this.lock=0;
+    this.block=0;
+    this.swings=0;
+    this.breaks=0;
+    this.spilled=0;
+    this.uses=[0,0,0,0];
+    this.result=0;
+    this.cause='';
+    this.effect=effect;
+    this.flowState();
+  }
+  get time(){ return this.tick / CLOCK }
+  get shieldTime(){ return Math.max(0, this.hero.until-this.tick)/CLOCK }
+  get immune(){ return Math.max(0,this.lock-this.tick)/CLOCK }
+  get remaining(){ return (this.warning-this.tick)/CLOCK }
+  actor(i){ return i===3 ? this.rival : this.hero }
+  emit(type,i,n=0,b=0){ this.effect(type,i,n,b,this.time) }
+  // Geometric hysteresis. Once filled by suction, the discharge is spent
+  // even if another cup has drawn the surface beneath its lower edge.
+  level(c,b){
+    if (b.pool>=c.rim) c.pump=true;
+    else if (b.pool<c.base || b.pool===0) c.pump=false;
+  }
+  refresh(){
+    for (let c of this.cups) this.level(c,this.actor(c.id));
+    this.flowState();
+  }
+  flowState(){
+    const [g,a,b,h]=this.cups;
+    g.flow=h.flow=12;
+    a.flow=b.flow=(!g.pump && g.v===g.max) ? 6 : 0;
+  }
+  fill(c,amount){
+    const accepted=Math.min(c.max-c.v,amount);
+    c.v+=accepted;
+    if(accepted && c.v===c.max){
+      c.lit=this.time;
+      c.pumpedFull=c.pump;
+      if(c.id===3){
+        this.warning=this.tick+CLOCK*1.5;
+        this.emit('wind',3);
+      }else this.emit('ready',c.id);
+    }
+    return amount-accepted;
+  }
+  route(c,b,input){
+    if(c.pump) { b.pool+=input; return }
+    const extra=this.fill(c,input);
+    if (!extra) return;
+    if (c.id===0) {
+      this.route(this.cups[1],b,extra/2);
+      this.route(this.cups[2],b,extra/2);
+    } else b.pool+=extra;
+  }
+  // The three 1-cell glasses and the 2-cell glass share one abstraction.
+  pump(b,first,last){
+    let demand=0;
+    for(let i=first;i<=last;i++){
+      let c=this.cups[i];
+      if(c.pump) demand+=Math.min(c.max-c.v,c.max/(3*CLOCK));
+    }
+    if(!demand) return;
+    const factor=Math.min(1,b.pool/demand);
+    for(let i=first;i<=last;i++){
+      let c=this.cups[i];
+      if(!c.pump) continue;
+      let take=Math.min(c.max-c.v,c.max/(3*CLOCK))*factor;
+      this.fill(c,take);
+    }
+    b.pool-=demand*factor;
+  }
+  // End the simulation immediately. Equal empty hearts resolve against us.
+  check(cause=''){
+    if(this.hero.hp>0&&this.rival.hp>0) return false;
+    this.result=this.hero.hp<=0 ? -1 : 1;
+    this.cause=cause||(this.result<0 ? (this.rival.hp<=0 ? '双心同时流干' : '己方心血流干') : '敌方心血流干');
+    this.emit('end',this.result);
+    return true;
+  }
+  cast(i){
+    if(this.result || i<0 || i>3) return false;
+    let c=this.cups[i], b=this.actor(i), h=this.cups[3];
+    if(c.v<c.max){
+      c.tap=this.time;
+      this.emit('tap',i);
+      return false;
+    }
+    // 1 & 2. Freeze the current origin before emptying the vessel.
+    const raised=(c.pump || c.pumpedFull) ? 0 : c.v;
+    c.v=0;
+    c.pumpedFull=false;
+    c.pump=false;
+    c.cast=this.time;
+    b.pool+=raised;
+    this.uses[i]++;
+    this.emit('cast',i,raised);
+    // 3. Protection is immediate. Refresh the clock on every addition.
+    if(i===0){
+      b.armor=Math.min(30,b.armor+7);
+      b.until=this.tick+3*CLOCK;
+    }else{
+      // 4. Spill the only hostile reservoir, if eligible. An immune
+      // reservoir does not suppress the separate 2-point heart strike.
+      if(i===2 && this.lock<=this.tick && h.v>0){
+        const lost=Math.min(3*L,h.v);
+        const cancel=!!this.warning;
+        this.rival.pool+=lost;
+        h.v-=lost;
+        this.spilled+=lost;
+        this.warning=0;
+        this.lock=this.tick+CLOCK*3;
+        this.rival.shock=this.time;
+        if(cancel) this.breaks++;
+        this.emit('break',3,lost,cancel);
+      }
+      if(i===3){
+        this.warning=0;
+        this.swings++;
+      }
+      let target=i===3 ? this.hero : this.rival;
+      const damage=i===3?14:i===2?2:5, blocked=Math.min(damage,target.armor);
+      target.armor-=blocked;
+      if(!target.armor)target.until=0;
+      this.block+=blocked;
+      target.hp=Math.max(0,target.hp-(damage-blocked)*L);
+      target.hit=this.time;
+      this.emit('hit',i,damage-blocked,blocked);
+    }
+    // 5. All later inputs, even in this same tick, see the new waterline.
+    this.refresh();
+    this.check(['','血刃刺穿敌心','碎铃震碎敌心','骨锤击碎己心'][i]);
+    return true;
+  }
+  step(){
+    if(this.result)return;
+    this.tick++;
+    const a=this.hero,b=this.rival;
+    if(a.until<=this.tick){a.armor=0;a.until=0}
+    // At 2 L/s with no healing the entire encounter ends by 30 s.
+    const da=Math.min(a.hp,12),db=Math.min(b.hp,12);
+    a.hp-=da;
+    b.hp-=db;
+    this.route(this.cups[0],a,da);
+    this.route(this.cups[3],b,db);
+    this.pump(a,0,2);
+    this.pump(b,3,3);
+    this.refresh();
+    if(this.check())return;
+    if(this.warning && this.tick>=this.warning) this.cast(3);
+  }
+  advance(seconds){
+    const target=Math.floor(seconds*CLOCK+1e-8);
+    while(!this.result && this.tick<target) this.step();
+  }
+}

@@ -1,0 +1,165 @@
+"use strict";
+// All blood volumes are integers in 1/360 L. A 120 Hz tick moves 6 units,
+// a split stream 3, a submerged cup 4 and a submerged hammer 8.
+const HZ = 120, L = 360;
+const TOOLS = [
+  {name:"凝血护盾杯",   col:2, row:1, h:1, cap:4, side:0},
+  {name:"分流血刃杯",   col:1, row:3, h:1, cap:4, side:0},
+  {name:"震响碎铃杯",   col:3, row:3, h:1, cap:4, side:0},
+  {name:"重击骨锤",     col:2, row:1, h:2, cap:8, side:1},
+];
+class Duel {
+  constructor(signal = ()=>{}) {
+    this.tick = 0;
+    this.signal = signal;
+    this.sides = [0,1].map(()=>({hp:60*L,pool:0,guard:0,expiry:0}));
+    this.items = TOOLS.map((tool,i)=>({...tool,i,max:tool.cap*L,
+      top:(5-tool.row)*10*L,bottom:(5-tool.row-tool.h)*10*L,
+      amount:0, wet:false, pumped:false, readyAt:-1,
+      casts:0, damage:0, intercepts:0, spill:0, absorbed:0}));
+    this.release = 0;
+    this.protect = 0;
+    this.finished = null;
+    this.effects = [];
+  }
+  get time(){ return this.tick/HZ; }
+  get warning(){ return this.release ? (this.release-this.tick)/HZ : 0; }
+  get protection(){return Math.max(0,this.protect-this.tick)/HZ;}
+  left(t){return Math.max(0,t-this.tick)/HZ;}
+  emit(kind,i,val=0,extra=0){
+    const event = {kind,i,val,extra,t:this.time};
+    this.effects.push(event);
+    this.signal(event);
+  }
+  stage() {
+    for(const cup of this.items){
+      const level = this.sides[cup.side].pool;
+      if(!cup.wet && level >= cup.top){
+        cup.wet = true;
+        this.emit('immerse',cup.i);
+      }
+      if(cup.wet && (level < cup.bottom || !level))cup.wet=false;
+    }
+  }
+  fill(cup, amount) {
+    cup.amount += amount;
+    if(cup.amount === cup.max){
+      cup.readyAt = this.tick;
+      if(cup.i === 3){
+        this.release = this.tick + 180;
+        this.emit('warn',3);
+      } else this.emit('ready',cup.i);
+    }
+  }
+  put(cup,amount){
+    if(cup.wet) return amount;
+    const inflow = Math.min(amount,cup.max-cup.amount);
+    if(inflow) this.fill(cup,inflow);
+    return amount-inflow;
+  }
+  flow(){
+    const [s,a,b,h] = this.items;
+    const [p,e] = this.sides;
+    const pl = Math.min(p.hp,6), en = Math.min(e.hp,6);
+    p.hp -= pl; e.hp -= en;
+    const excess = this.put(s,pl);
+    if(s.wet) p.pool += excess;
+    else if(excess){
+      p.pool += this.put(a,excess/2) + this.put(b,excess/2);
+    }
+    e.pool += this.put(h,en);
+    // Even the lowest active pump has a 10 L reserve at its bottom edge.
+    // Keep proportional allocation explicit to preserve water conservation.
+    for(let side=0;side<2;side++){
+      const bottle=this.sides[side];
+      let need=0;
+      for(const cup of this.items)
+        if(cup.side===side && cup.wet)need+=Math.min(cup.cap,cup.max-cup.amount);
+      if(!need)continue;
+      const scale=Math.min(1,bottle.pool/need);
+      for(const cup of this.items){
+        if(cup.side!==side||!cup.wet)continue;
+        const intake=Math.min(cup.cap,cup.max-cup.amount)*scale;
+        if(!intake)continue;
+        bottle.pool-=intake;
+        this.fill(cup,intake);
+        if(cup.amount===cup.max)cup.pumped=true;
+      }
+    }
+  }
+  damage(i,hits){
+    const cup=this.items[i], target=this.sides[1-cup.side];
+    const blocked=Math.min(target.guard,hits);
+    target.guard-=blocked;
+    this.items[0].absorbed+=blocked;
+    const loss=Math.min(target.hp,(hits-blocked)*L);
+    target.hp-=loss;
+    cup.damage+=loss;
+    this.emit('impact',i,loss/L,blocked);
+  }
+  endIfNeeded(cause){
+    const [p,e]=this.sides;
+    if(p.hp&&e.hp)return false;
+    this.finished={win:p.hp>0,cause,both:!p.hp&&!e.hp};
+    this.emit(p.hp?'victory':'loss',cause);
+    return true;
+  }
+  click(i){
+    if(this.finished||i<0||i>2)return;
+    const cup=this.items[i];
+    if(cup.amount!==cup.max){ this.emit('tap',i);return; }
+    this.trigger(i);
+  }
+  trigger(i){
+    const cup=this.items[i], bottle=this.sides[cup.side];
+    const drains=!cup.wet&&!cup.pumped;
+    if(drains) bottle.pool+=cup.amount;
+    cup.amount=0;
+    cup.readyAt=-1;
+    cup.wet=cup.pumped=false;
+    cup.casts++;
+    this.emit('cast',i,drains?cup.cap:0);
+    if(i===0){
+      bottle.guard=Math.min(30,bottle.guard+7);
+      bottle.expiry=this.tick+360;
+    } else if(i===1){
+      this.damage(1,5);
+    } else if(i===2){
+      this.damage(2,2);
+      const h=this.items[3];
+      if(h.amount>0 && this.tick>=this.protect){
+        const spill=Math.min(h.amount,3*L);
+        const stopped=!!this.release;
+        h.amount-=spill;
+        h.readyAt=-1;
+        if(!h.amount)h.pumped=false;
+        this.sides[1].pool+=spill;
+        this.protect=this.tick+360;
+        this.release=0;
+        cup.spill+=spill;
+        if(stopped)cup.intercepts++;
+        this.emit('spill',3,spill/L,stopped);
+      }else this.emit('resist',3,h.amount?1:0);
+    } else {
+      this.release=0;
+      this.damage(3,14);
+    }
+    this.stage();
+    this.endIfNeeded(i);
+  }
+  step(){
+    if(this.finished)return;
+    this.tick++;
+    const p = this.sides[0];
+    if(p.guard&&this.tick>=p.expiry){p.guard=0; this.emit('fade',0);}
+    this.flow();
+    this.stage();
+    if(this.endIfNeeded(-1))return;
+    if(this.release && this.tick>=this.release) this.trigger(3);
+    while(this.effects.length && this.time-this.effects[0].t>2)this.effects.shift();
+  }
+  advance(t){
+    const target=Math.floor(t*HZ+1e-7);
+    while(this.tick<target&&!this.finished)this.step();
+  }
+}

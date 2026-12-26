@@ -1,0 +1,102 @@
+{
+  "receipt": {
+    "id": "B05-R05-S01-D01-A02",
+    "commonId": "e25f378a49b9bbe3e24362d3b073995b0eae2f4a84920727d4cd02556d14e0b3",
+    "inputId": "d5268b93c5802e3846e870cdfdc445ce2ae787cd287c36316c7b491a77b30e00",
+    "mode": "interactive",
+    "status": "submitted",
+    "owner": "B05-R05-S01-D01-A02",
+    "actualInputs": "本件 BRIEF.txt，input 下的 events.json、GDD、S01、rule-03 至 rule-07、HRT-0001、BTL-0001、VSL-0001、0002、0004、0005。",
+    "commands": "双击 src/index.html 离线启动，点击开战。使用本机 Node.js 检查脚本，Python Playwright 驱动 Edge 实机取图。",
+    "environment": "Windows，Edge，原生 JavaScript、Canvas 2D、Web Audio 及系统中文字体。心脏和血流由自建三维点云与高斯泼溅实时绘制，刻线、像素图案及音效均为程序生成。",
+    "minutes": 38,
+    "observations": [],
+    "limitations": "仅本场战斗。按空杯三秒抽满的恒定抽速补足浸没杯剩余量。",
+    "entry": "src/index.html",
+    "files": [
+      "evidence/preview.png",
+      "src/battle.js",
+      "src/blood.js",
+      "src/chasing.js",
+      "src/dial.js",
+      "src/game.js",
+      "src/heart.js",
+      "src/index.html",
+      "src/ink.js",
+      "src/motion.js",
+      "src/relics.js",
+      "src/silver.js",
+      "src/sound.js"
+    ],
+    "preview": "evidence/preview.png",
+    "failure": ""
+  },
+  "files": [
+    {
+      "name": "evidence/preview.png",
+      "digest": "4d36931abbd9671abb7128c0e672114efa9d30cc4aa1538ea7f9c9a20fa02f6c",
+      "size": 266442
+    },
+    {
+      "name": "src/battle.js",
+      "digest": "50d21bba8b8e25548233d76bf7dc2e78a0e27a0293ed6560430f01af771dd646",
+      "size": 4738
+    },
+    {
+      "name": "src/blood.js",
+      "digest": "dc1767e8fda8764077329caeef90842321dab7b3d740c3e6435f982c1ec556de",
+      "size": 8271
+    },
+    {
+      "name": "src/chasing.js",
+      "digest": "fb5303a0b5956b92236bbd6c330366d973b88e3e92239d7a8778859581192a96",
+      "size": 6785
+    },
+    {
+      "name": "src/dial.js",
+      "digest": "b4ad90de21519156024f5aa271b92dab62e8613ece289c6a74e4470579358ff3",
+      "size": 12916
+    },
+    {
+      "name": "src/game.js",
+      "digest": "21173c64416e66a04da5c87a5b26717d86b81628c583e206fced5fec97e7f279",
+      "size": 5390
+    },
+    {
+      "name": "src/heart.js",
+      "digest": "f618fc60af42ced21e842c1badf3e954007399878741b12896c0c9a521ad13ba",
+      "size": 8242
+    },
+    {
+      "name": "src/index.html",
+      "digest": "df91cf88ac132332e86a93aedb5e78b2f5867350d3354f79403990a1b0d94699",
+      "size": 1327
+    },
+    {
+      "name": "src/ink.js",
+      "digest": "68b9b60d860c3dc1fca631fb3bae72632385af2817b34cd94f4d989743d73729",
+      "size": 8926
+    },
+    {
+      "name": "src/motion.js",
+      "digest": "237ccb3038af0bafca2a5c7fd669fa17405949347f7d337fdbbdd855e1a6f935",
+      "size": 6742
+    },
+    {
+      "name": "src/relics.js",
+      "digest": "060dd63b4d3e031b364e5f9449aba5deafd76217e20d63671a04c1081c1aa20e",
+      "size": 9022
+    },
+    {
+      "name": "src/silver.js",
+      "digest": "44a141261f06883be676694213acc50241b40dd9d7e0880994500278fc2345a1",
+      "size": 14192
+    },
+    {
+      "name": "src/sound.js",
+      "digest": "93e056282032cae408c5a7df9075ae4abdd1828f97f663d83aa6f361ff421858",
+      "size": 4638
+    }
+  ],
+  "collectedAt": "2026-12-12T17:13:37.148Z"
+}

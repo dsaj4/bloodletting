@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>放血监测</title>
+  <link rel="stylesheet" href="monitor.css">
+  <script defer src="hydro-match.js"></script>
+  <script defer src="splat.js"></script>
+  <script defer src="instrument.js"></script>
+  <script defer src="monitor.js"></script>
+</head>
+<body>
+  <main class="monitor" aria-label="放血监测 · 双瓶实时战斗">
+    <canvas id="screen" width="1440" height="810" aria-label="左侧己方，右侧敌方。器皿和液面位于各自心脏下方。"></canvas>
+    <section id="curtain" class="curtain" aria-labelledby="curtain-title">
+      <div class="window">
+        <p id="curtain-kicker" class="kicker">双瓶待机</p>
+        <h1 id="curtain-title">开启监测</h1>
+        <p id="curtain-copy">盾杯留满时会向左右分流。留意骨锤起手，再点盾杯挡伤，或点震杯打断。</p>
+        <ul id="contributions" aria-label="本场器皿回执" hidden></ul>
+        <button id="engage" type="button">开闸 <span aria-hidden="true">›</span></button>
+      </div>
+    </section>
+    <noscript>此战斗需要浏览器运行 JavaScript。</noscript>
+  </main>
+</body>
+</html>

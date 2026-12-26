@@ -1,0 +1,409 @@
+#pragma once
+static const char* screenVS=R"GLSL(#version 330
+out vec2 uv;
+void main(){
+    uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
+    gl_Position=vec4(uv*2.-1.,0.,1.);
+}
+)GLSL";
+static const char* geomVS=R"GLSL(#version 330
+layout(location=0)in vec3 P;
+layout(location=1)in vec3 N;
+layout(location=2)in vec3 col;
+layout(location=3)in vec4 m;
+out vec3 pos; out vec3 nor; out vec3 color;out vec3 st;
+flat out int kind;
+uniform int flatUI;
+void main(){
+    pos=P;nor=N;color=col;kind=int(m.x);st=m.yzw;
+    vec3 k=P;
+    if(flatUI==0)k.y+=k.z*.08;
+    gl_Position=vec4(k.x/800.-1.,1.-k.y/450.,-k.z/900.,1.);
+}
+)GLSL";
+static const char* bgFS=R"GLSL(#version 330
+in vec2 uv;
+out vec4 dst;
+uniform sampler2D texNoise;
+uniform vec4 clock;
+uniform vec4 power;
+uniform vec4 glints;
+float noise1(vec2 p){return texture(texNoise,p/512.).r;}
+float cloud(vec2 p){return .52*noise1(p)+.29*noise1(p*2.16)+.14*noise1(p*4.12)+.05*noise1(p*9.2);}
+float sat(float x){return clamp(x,0.,1.);}
+float smoothline(float x,float s){return exp2(-x*x/(s*s));}
+float shape(vec2 p,vec2 b,float r){ vec2 d=abs(p)-b+r;return length(max(d,vec2(0)))+min(max(d.x,d.y),0.)-r; }
+float gothic(vec2 p,float r){
+    p.x=abs(p.x);
+    return length(vec2(p.x+r,min(p.y,0.)))-2.*r;
+}
+vec3 altar(vec2 p){
+    // Clustered lancet windows, rose tracery, receding ribs and clerestory light.
+    float t=clock.x;
+    vec2 q=p-vec2(800.,378.); q.x=abs(q.x);
+    float x=q.x;
+    vec2 w=vec2(abs(mod(x+84.,168.)-84.),(p.y-82.)*.64);
+    float a=gothic(w,65.);
+    float f=noise1(floor(p/8.))*noise1(floor(p/3.));
+    float lead=abs(gothic(vec2(abs(w.x-23.),w.y-20.),20.));
+    float rad=length(w-vec2(0.,-33.));
+    float muntin=abs(mod(w.y+3.,80.)-40.);
+    float pane=sat((-a)/5.)*(.33+f*.32)*sat(lead/5.)*sat(abs(rad-17.)/3.)*sat(muntin/3.);
+    float brass=smoothline(a-7.,3.)+smoothline(a-15.,2.)*.5+smoothline(lead,1.5)*.4;
+    float roll=noise1(vec2(x*.026,q.y*.001));
+    float trim=smoothline(w.x-78.,2.)+smoothline(w.x-68.,1.);
+    vec3 glow=mix(vec3(.22,.44,.48),vec3(.64,.36,.22),smoothstep(400.,790.,x));
+    vec3 wall=vec3(.019,.024,.031)+glow*(pane*.27+brass*.078+trim*.041)*(.24+roll);
+    wall*=.42+.58*smoothstep(760.,-60.,p.y);
+    // Arch ribs behind the paired reliquaries.
+    vec2 v=vec2(abs(x-412.),(p.y-230.)*.95);
+    float d=gothic(v,289.);
+    float ribs=smoothline(d-7.,3.)+.5*smoothline(d-22.,9.)+.8*smoothline(d-46.,2.);
+    wall+=glow*ribs*.079;
+    wall*=1.-.74*smoothstep(216.,252.,v.x)*smoothstep(366.,318.,v.x);
+    wall+=glow*.045*smoothline(v.x-304.,7.);
+    wall+=glow*.024*smoothline(v.x-323.,3.);
+    // Candle-lit lower arcade and soft volumetric dust.
+    float ray=p.x+q.y*.22+16.*sin(p.x*.006);
+    float streak=cloud(vec2(ray*.014+t*.046,p.y*.0009));
+    float mist=cloud(p*.006-vec2(t*.036,t*.018));
+    float h=exp(-p.y*.0029);
+    wall+=vec3(.21,.275,.31)*h*(streak*streak+.32*mist);
+    wall+=mix(vec3(.013,.055,.067),vec3(.063,.022,.027),smoothstep(760.,840.,p.x))*mist;
+    float well=exp2(-dot(q/vec2(142.,570.),q/vec2(142.,570.)));
+    wall=mix(wall,vec3(.011,.017,.025),well*.89);
+    // Rounded arches in the rear ambulatory and tiny mullioned side lights.
+    vec2 ap=vec2(abs(mod(x+106.,212.)-106.),p.y-169.);
+    float arch=length(vec2(ap.x,min(0.,ap.y)))-91.;
+    float rail=smoothline(arch,2.7)+.5*smoothline(arch-6.,1.2)+.7*smoothline(arch+6.,2.4);
+    float high=.38+.62*sat((369.-p.y)/360.);
+    float alc=smoothstep(5.,-6.,arch);
+    float coffer=smoothline(abs(ap.x)-83.,2.7)*sat(ap.y/12.);
+    float vein=smoothline(sin((atan(ap.x,ap.y)+.16)*8.),.19)*smoothline(arch+32.,28.);
+    vec3 chalk=mix(vec3(.28,.48,.55),vec3(.57,.34,.22),smoothstep(451.,791.,x));
+    wall+=chalk*high*(.084*rail+.113*coffer+.052*vein+.087*alc*mist);
+    wall*=.64+.36*smoothstep(50.,389.,x);
+    vec2 wp=vec2(ap.x,(p.y-123.)*.73);
+    float warch=gothic(wp,37.);
+    float wy=wp.y+41.;
+    float bars=abs(sin((wp.x+wy)*.078))*abs(sin((wy-wp.x)*.078));
+    float windows=smoothstep(-2.,-9.,warch)*(.04+.14*bars)*sat((372.-p.y)/280.);
+    wall+=chalk*windows*(.52+.42*roll);
+    // Low ambient blue behind left glass and amber behind right glass.
+    vec2 lp=vec2(x-412.,p.y-496.);
+    vec3 tint=p.x<800.?vec3(.125,.357,.39):vec3(.352,.202,.157);
+    float tank=shape(lp,vec2(264.,264.),35.);
+    wall+=tint*(.38+.5*roll)*.11*smoothline(tank,95.);
+    float inner=smoothstep(2.,-8.,tank);
+    vec3 shade=wall*.46+vec3(.022,.027,.032)+tint*(.085+.125*mist)+vec3(.012,.009,.009)*roll;
+    shade*=.53+.47*smoothstep(0.,115.,-tank);
+    float caustic=abs(cloud(lp*.018+vec2(t*.1,t*.031))-.52);
+    shade+=tint*smoothline(caustic,.012)*.021;
+    float relief=smoothline(length(lp)-211.,1.3)+smoothline(length(lp)-207.,.63);
+    float rosette=smoothline(length(lp)-(176.+18.*cos(8.*atan(lp.x,lp.y))),1.38);
+    if(p.x>800.)shade+=tint*(.047*relief+.026*rosette)*(.38+roll);
+    wall=mix(wall,shade,inner);
+    float lamp=smoothline(length(vec2(x-412.,(p.y-112.)*.97)),112.);
+    wall+=vec3(.39,.105,.038)*lamp;
+    if(p.y>731.){
+        float k=(p.y-730.)/170.;
+        vec2 tile=vec2(x/(k+.45),k*270.);
+        float f=cloud(tile*vec2(.016,.085));
+        vec3 ground=vec3(.03,.033,.04)+tint*(.12+.22*smoothline(x-412.,130.))*f;
+        ground*=.55+.45*sat(k*3.);
+        wall=mix(wall,ground,smoothstep(733.,782.,p.y));
+    }
+    float glimmers=smoothline(p.x+p.y*.33-329.,121.)+.53*smoothline(p.x+p.y*.31-455.,27.);
+    wall+=vec3(.058,.078,.079)*glimmers*streak*h;
+    float warm=smoothline(x-764.,70.)*smoothline(p.y-736.,128.);
+    wall+=vec3(.23,.075,.018)*warm*(.64+.46*mist);
+    return wall;
+}
+void main(){
+    vec2 p=vec2(uv.x,1.-uv.y)*vec2(1600.,900.);
+    vec3 col=altar(p);
+    dst=vec4(col,1.);
+}
+)GLSL";
+
+static const char* sceneFS=R"GLSL(#version 330
+in vec3 pos,nor,color,st; flat in int kind; out vec4 dst;
+uniform vec4 clock;
+uniform vec4 power;
+uniform vec4 glints;
+uniform sampler2D texNoise;
+float sat(float x){return clamp(x,0.,1.);}
+vec3 hashnoise(vec2 p){return texture(texNoise,p/512.).rgb-.5;}
+float glint(float x,float w){return exp2(-abs(x)*w);}
+vec3 hall(vec3 r,float rough){
+    // Reflected strip windows, torchline, gold service bench and skylights.
+    float ax=abs(r.x),y=r.y;
+    float width=1.-.55*rough;
+    float q=sin(r.x*13.+r.z*7.);
+    float slices=.48+.52*smoothstep(.3,.48,q);
+    vec3 light=vec3(.055,.11,.175)*(.35+.65*sat(-y+.5));
+    light+=vec3(.51,.7,.84)*glint(y+.36+r.x*.16,7.*width)*slices;
+    light+=vec3(.83,.995,1.08)*glint(y+.73,19.*width)*.52;
+    light+=vec3(2.2,1.98,1.62)*glint(r.x+.50+r.z*.12,29.*width)*sat(.73-y)*slices;
+    light+=vec3(1.09,.88,.68)*glint(r.x-.82,18.*width)*(.68+q*.31);
+    light+=vec3(1.13,.59,.20)*glint(y-.44,19.*width)*sat(.64+r.x);
+    light+=vec3(.2,.066,.025)*sat(y);
+    return light;
+}
+float local(vec3 p,vec3 c,float r){p=(p-c)/r;return 1./(1.+dot(p,p));}
+void main(){
+    vec3 p=pos,albedo=color;
+    int k=kind;float t=clock.x;
+    vec3 noiseA=hashnoise(p.xy*.45+p.z*.16);
+    vec3 noiseB=hashnoise(p.xy*.081+noiseA.xy*.1);
+    vec3 N=normalize(nor);
+    float rough=(k==0?.044:k==2?.095:k==4?.013:.055);
+    N=normalize(N+rough*(noiseA*.48+noiseB*.58));
+    vec3 eye=normalize(vec3((800.-p.x)*.00018,-.13+(380.-p.y)*.00015,1.));
+    if(dot(N,eye)<0.)N=-N;
+    float facing=sat(dot(N,eye)),rim=pow(1.-facing,2.4);
+    vec3 r=reflect(-eye,N);
+    vec3 L=normalize(vec3(-.59,-.69,.53));
+    vec3 J=normalize(vec3(.74,-.17,.32));
+    vec3 H=normalize(eye+L);
+    float key=sat(dot(N,L)*.83+.17),fill=sat(dot(N,J));
+    float spec=pow(sat(dot(H,N)),58.);
+    float side=pow(sat(dot(normalize(eye+J),N)),32.);
+    vec3 env=hall(r,rough*6.);
+    vec3 diffuse=vec3(.132,.134,.16)+key*vec3(.84,.788,.72)+fill*vec3(.44,.25,.15);
+    vec3 reflectors=env*(.56+.6*rim)+vec3(1.,.84,.69)*(1.28*spec+.64*side);
+    float cx=p.x<800.?388.:1212.;
+    float bleed=(p.x<800.?glints.x:glints.y);
+    vec3 lamp=vec3(.86,.09,.016)*local(p,vec3(cx,118.,34.),65.)*(.58+bleed);
+    if(p.x<800.){
+        lamp+=vec3(.085,.64,.6)*power.x*local(p,vec3(388.,388.,74.),64.);
+        lamp+=vec3(.88,.05,.035)*power.y*local(p,vec3(284.,595.,86.),50.);
+        lamp+=vec3(.49,.13,.83)*power.z*local(p,vec3(492.,595.,86.),53.);
+    } else lamp+=vec3(.92,.19,.025)*power.w*local(p,vec3(1212.,433.,80.),97.);
+    vec3 col;
+    if(k==0){
+        float patina=smoothstep(.5,.83,noiseB.x+noiseA.z*.57+hashnoise(p.xy*.022).z*.3);
+        vec3 alloy=mix(albedo,vec3(.089,.23,.205),patina);
+        col=alloy*(.41*diffuse+reflectors*1.12+.28*rim);
+        col+=reflectors*alloy*alloy*.35;
+        col*=.94+.26*noiseA.r+.12*noiseB.g;
+        col+=lamp*(.31+rim*.89)+albedo*st.z;
+    }else if(k==1 || k==10 || k==11){
+        float fleck=hashnoise(vec2(p.x+p.y*.22,p.y*.14)*.58).r;
+        float grain=k==10?.58:.16;
+        col=albedo*diffuse*(.89+grain*fleck+.12*noiseA.b)+reflectors*(k==10?.12:.18);
+        col+=lamp*(.42+.65*rim)+albedo*st.z;
+    }else if(k==2||k==3){
+        // Wet striated myocardium with broad red backscatter.
+        vec2 fiber=vec2(p.x+.45*p.y+2.5*sin(p.y*.09)+noiseB.x,p.y*.15)*.69;
+        float bands=hashnoise(fiber).x*.75+noiseB.z*.47;
+        float mottling=hashnoise(p.xy*.036).y;
+        vec3 blood=albedo*(.84+bands*.26+mottling*.37);
+        float relief=.13*hashnoise(p.xy*.19+noiseA.xy*.5).x+.16*bands;
+        vec2 hp=(p.xy-vec2(cx,105.))/vec2(54.,44.);
+        float groove=smoothstep(.32,1.18,length(hp));
+        float occlusion=.50*smoothstep(.0,15.,p.z)*smoothstep(35.,9.,p.z);
+        col=blood*(.096+key*.81+fill*.31+relief);
+        col*=.88+.21*groove-occlusion;
+        col+=vec3(.47,.024,.016)*rim*(.83+.44*fill);
+        col+=vec3(.5,.072,.014)*pow(sat(dot(N,vec3(.34,-.82,-.38))),2.);
+        col+=vec3(.23,.14,.109)*reflectors*(.72+.8*rim+bands*.27);
+        col+=vec3(.63,.53,.46)*pow(sat(dot(H,N)),142.);
+        col+=lamp*(.04+rim*.18)+vec3(.83,.44,.23)*st.z;
+        float red=(p.x<800.?clock.y:clock.z);
+        col*=1.-.25*smoothstep(.41,0.,red);
+        if(red<.001)col=mix(vec3(.097,.052,.072),col,.23);
+        float fresnel=glint(r.y+.25,18.)*glint(r.x+.46,9.);
+        col+=vec3(.67,.5,.45)*fresnel;
+    }else if(k==4||k==8){
+        float b=hashnoise(vec2(p.x*.35+sin(p.y*.073+t*8.),(p.y-t*186.)*.043)).r;
+        float ripple=hashnoise(vec2(p.x*.104,p.y*.14-t*4.)).z;
+        // Absorption through a thick core, brighter transmitted edges.
+        if(k==8){
+            float lobe=smoothstep(.22,.9,facing);
+            float film=.48+.46*rim+.15*key+b*.23+ripple*.15;
+            col=albedo*film+vec3(.23,.003,.005)*(.34+fill*.21+st.z);
+            col+=vec3(.16,.051,.044)*reflectors*(1.+.9*b);
+            col+=vec3(.35,.12,.079)*spec+vec3(.72,.13,.037)*rim;
+            col+=vec3(.43,.025,.009)*glint(b*.75+.12,13.);
+            col+=vec3(.24,.034,.016)*glint(abs(N.x)-.74,12.);
+        }else{
+            float deep=smoothstep(.04,.95,st.y);
+            float edgeFade=pow(abs(st.x*2.-1.),2.);
+            float surface=glint(st.y,25.);
+            col=albedo*(.65+.16*facing+.12*key+.07*fill+ripple*.08);
+            col+=vec3(.9,.13,.043)*(.06+rim*.37+st.z*.29);
+            col+=reflectors*vec3(.19,.14,.12)*(.74+.8*b);
+            col+=vec3(.63,.27,.16)*spec;
+            col+=vec3(.11,.002,.017)*(1.-deep);
+            col*=1.-.15*edgeFade;
+        }
+    }else if(k==5){
+        float fold=fract(abs(r.x*2.+r.y*3.));
+        col=albedo*(.28+.54*key+.36*fill+fold*.29+st.z)+reflectors*.44+lamp*.37+rim*.24;
+    }else if(k==6){
+        col=albedo*(diffuse*.67+.14+st.z)+reflectors*.33+rim*vec3(.13,.15,.17)+lamp*.46;
+    }else col=albedo*(1.+st.z);
+    dst=vec4(max(col,vec3(0.)),1.);
+}
+)GLSL";
+
+static const char* glassFS=R"GLSL(#version 330
+in vec3 pos,nor,color,st;flat in int kind;out vec4 dst;
+uniform sampler2D texNoise,scene;
+uniform vec4 clock,power,glints;
+float sat(float x){return clamp(x,0.,1.);}
+float glint(float x,float w){return exp2(-abs(x)*w);}
+void main(){
+    vec2 size=vec2(textureSize(scene,0));
+    vec2 uv=gl_FragCoord.xy/size;
+    vec3 n=normalize(nor);
+    vec2 p=pos.xy;
+    float t=clock.x;
+    vec2 grit=texture(texNoise,p*.052/512.).rg-.5;
+    float facet=texture(texNoise,p*.32/512.).r;
+    if(kind==3){
+        // A continuous air / glass interface over the beveled glass body.
+        // The reflected windows bend into the edge where the wall turns back.
+        vec2 v=st.xy*2.-1.;
+        vec2 unit=abs(v);
+        vec2 dc=unit*vec2(260.,260.)-vec2(226.);
+        float wall=34.-length(max(dc,vec2(0.)))-min(max(dc.x,dc.y),0.);
+        if(wall<-.1)discard;
+        float side=v.x<0.?-1.:1.;
+        float curve=v.x*(1.+.053*v.y*v.y);
+        float warp=curve+.021*v.y-.0023*sin(v.y*4.+p.x*.056);
+        float hot=.55+.33*cos(v.y*2.9-side*1.3)+.12*cos(v.y*12.);
+        float border=glint(wall-1.7,.62)*.59+glint(wall-6.1,1.54)*.32+glint(wall-12.,.23)*.073;
+        float left=glint(warp+.915,96.)*.58+glint(warp+.893,236.)*.46+glint(warp+.854,38.)*.11;
+        float right=glint(warp-.958,132.)*.46+glint(warp-.902,47.)*.16+glint(warp-.882,138.)*.19;
+        float corner=exp(-length((unit-vec2(.88,.91))*7.));
+        float band=smoothstep(.72,.81,abs(warp))*smoothstep(.986,.90,abs(warp));
+        float trace=glint(warp+.66-.14*v.y,27.)*.04+glint(warp-.67-.095*v.y,28.)*.025;
+        float top=glint(v.y+.936-.034*unit.x,58.)*.27+glint(v.y-.966+.036*unit.x,130.)*.32;
+        float glaz=border*(.61+.32*cos(v.y*7.81+p.x*.013))+(left+right)*hot*(.9+.1*facet);
+        glaz+=corner*.096+band*.035+trace+top*(.63+.34*sin(p.x*.022));
+        float caustic=.2+.8*sat(1.-abs(v.y+.44)*2.);
+        vec3 cold=vec3(.61,.835,1.1);
+        vec3 warm=vec3(1.,.72,.46);
+        vec3 tint=mix(cold,warm,.33*sat(v.y)+.24*step(800.,p.x));
+        dst=vec4(tint*(.92+glaz*.29),clamp(glaz,0.,.86));
+        return;
+    }
+    if(kind==2){
+        float deep=st.y;
+        vec2 nudge=vec2(sin(p.y*.16+t*2.),cos(p.x*.067+t))*deep*.0012;
+        vec3 back=texture(scene,uv+nudge).rgb;
+        float dust=texture(texNoise,vec2(p.x,p.y-t*12.)*.039/512.).g;
+        float shadow=st.z;
+        vec2 coord=vec2(p.x*.011+t*.053,p.y*.021-t*.079);
+        vec2 eddy=texture(texNoise,coord/512.).rg-.5;
+        vec2 mistuv=(coord*.56+eddy*.65)/512.;
+        float cloud=texture(texNoise,mistuv).g;
+        float warp=.048*sin(.031*p.x+.7*t)+eddy.x*.075;
+        float ray=glint(fract(p.x*.011+warp+.37*eddy.g)-.5,15.);
+        float drag=smoothstep(1.,.22,deep);
+        vec3 murk=mix(vec3(.39,.007,.036),vec3(.053,.007,.027),deep)*(.44+dust*.25+cloud*.67);
+        murk+=vec3(.086,.001,.006)*drag*ray*(.3+.7*cloud);
+        float caust=glint((eddy.g+eddy.x*.51)+.26,22.)*drag;
+        murk+=vec3(.038,.002,.001)*caust;
+        vec3 c=mix(back*vec3(.93,.51,.58),murk,.51+.20*deep);
+        c+=vec3(.18,.024,.019)*shadow+vec3(.57,.15,.09)*glint(deep,36.);
+        c+=vec3(.63,.35,.25)*glint(deep-.008,170.)*(dust*.78);
+        dst=vec4(c,.83);
+        return;
+    }
+    bool tank=kind==1;
+    vec3 eye=normalize(vec3((800.-p.x)*.00025,-.12+(380.-p.y)*.00017,1.));
+    float rim=pow(1.-sat(abs(dot(n,eye))),1.66);
+    vec3 r=reflect(-eye,n);
+    vec2 d=n.xy*vec2(-1,1)*(.33+.67*rim)*(tank?14.:7.);
+    d+=grit*.8;
+    vec3 refr;
+    refr.r=texture(scene,uv+d*1.115/size).r;
+    refr.g=texture(scene,uv+d/size).g;
+    refr.b=texture(scene,uv+d*.86/size).b;
+    float y=r.y+p.y*.00072;
+    float x=r.x+p.x*.00093;
+    float w=tank?1.11:.86;
+    float highlights=(.12+rim*.85)*(.88+facet*.24);
+    float sky=glint(y+.12,5.)*.51+glint(y-.13,13.)*.35;
+    float trim=glint(sin(9.*x+.53*y),16.)*1.12+glint(sin(11.*y+1.34*x),22.)*.54;
+    float panes=glint(sin(3.12*x-.64*y),6.)*.83+glint(x+.62,37.)*.68;
+    vec3 light=vec3(.75,.97,1.16)*(panes+sky)+vec3(1.21,1.18,1.0)*trim;
+    vec3 lens=refr*(color*.35+.65)*(1.-.56*rim);
+    lens+=light*highlights*w;
+    lens+=vec3(.29,.56,.69)*rim*(tank?.47:.24);
+    lens+=color*(st.z*(tank?1.:.67)+max(0.,grit.y)*.022);
+    dst=vec4(lens,1.);
+}
+)GLSL";
+static const char* fxFS=R"GLSL(#version 330
+in vec3 color,st; flat in int kind;out vec4 dst;
+uniform sampler2D glyphs;
+void main(){
+    vec2 uv=st.xy*2.-1.;
+    float a=1.;
+    if(kind==0){
+        float d=length(uv);a=exp(-5.*d*d)*max(0.,1.-d*d);
+    }else if(kind==1){
+        vec2 d=abs(uv);
+        a=(pow(max(0.,1.-d.x),3.)*exp(-70.*d.y)+pow(max(0.,1.-d.y),3.)*exp(-65.*d.x));
+        a+=exp(-25.*dot(uv,uv))*.57;
+    }else if(kind==2){
+        a=texture(glyphs,st.xy).r;
+    }else if(kind==5){
+        a=exp2(-5.*uv.y*uv.y);
+    }else if(kind==6){
+        a=smoothstep(1.,.6,length(uv));
+    }
+    dst=vec4(color,a*st.z);
+}
+)GLSL";
+static const char* glowFS=R"GLSL(#version 330
+in vec2 uv;out vec4 dst;
+uniform sampler2D scene;
+uniform vec2 dir;
+uniform int extract;
+void main(){
+    vec2 d=dir/vec2(textureSize(scene,0));
+    if(extract!=0){
+        vec3 c=vec3(0.);
+        for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++){
+            vec3 s=texture(scene,uv+vec2(x,y)*d).rgb;
+            c+=s*smoothstep(.65,1.5,max(max(s.r,s.g),s.b));
+        }
+        dst=vec4(c*.1111111,1.);
+    }else{
+        vec3 c=texture(scene,uv).rgb*.227027;
+        c+=.316216*(texture(scene,uv+d*1.384615).rgb+texture(scene,uv-d*1.384615).rgb);
+        c+=.070270*(texture(scene,uv+d*3.230769).rgb+texture(scene,uv-d*3.230769).rgb);
+        dst=vec4(c,1.);
+    }
+}
+)GLSL";
+static const char* postFS=R"GLSL(#version 330
+in vec2 uv; out vec4 dst;
+uniform sampler2D scene,soft,wide,texNoise;
+uniform vec4 clock,glints;
+void main(){
+    vec2 p=uv*2.-1.;
+    vec2 d=p*.00023*dot(p,p);
+    vec3 c=texture(scene,uv).rgb;
+    c.r=texture(scene,uv-d).r;c.b=texture(scene,uv+d).b;
+    c+=.19*texture(soft,uv).rgb+.23*texture(wide,uv).rgb;
+    float side=uv.x<.5?glints.x:glints.y;
+    c+=vec3(.38,.026,.024)*side*pow(abs(p.x),3.);
+    c*=1.-smoothstep(.69,1.98,dot(p,p))*.46;
+    if(clock.w>.5){
+        float loss=uv.x<.5?step(clock.y,0.):step(clock.z,0.);
+        float mono=dot(c,vec3(.28,.49,.23));
+        c=mix(c,mix(vec3(.055,.034,.05),vec3(mono)*vec3(.69,.74,.88),.88),loss*.76);
+        c*=.81+.19*smoothstep(.6,.09,abs(p.x));
+    }
+    c=mix(c,vec3(.76)+.24*(1.-exp(-max(c-.76,vec3(0.))*4.16666)),step(.76,c));
+    c=pow(max(vec3(0.),c),vec3(1.015,1.02,1.005));
+    c+=(texture(texNoise,gl_FragCoord.xy/512.).r-.5)*.023;
+    dst=vec4(c,1.);
+}
+)GLSL";

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>幕间 · 瓶与心 | Bloodletting</title>
+<style>
+:root{color-scheme:dark;--ink:#f4e9da;--gold:#f7ce8d;--mute:#c7b9ac;--jade:#a1e6cd;--rose:#ffad99;--line:#e9c08b45;--panel:#21191bf2}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:#130f14;font:15px/1.65 "Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+body:before{content:"";position:fixed;inset:0;background:linear-gradient(#161014ac,#100d11ce 43%,#100c11ed),url(../../../prototypes/first-playable/assets/ritual.png) center top/cover;z-index:-1}
+main{max-width:1080px;margin:auto;padding:16px 24px 28px}
+header,footer,.line,.buttons,nav,.finish{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,footer,.line,.finish{justify-content:space-between}
+header,footer{border-bottom:1px solid var(--line);padding:8px 0 14px;color:var(--mute);font-size:14px}
+footer{border-bottom:none;border-top:1px solid var(--line);padding-top:14px;margin-top:20px}
+header b{color:var(--gold);font:bold 16px Georgia;letter-spacing:4px}
+h1,h2,h3,p{margin:0}h1{text-wrap:balance;font:600 clamp(27px,3.4vw,39px)/1.35 SimSun,serif;letter-spacing:.06em}h2{font-size:19px;color:var(--gold)}h3{font-size:16px}
+nav{margin:18px 0 10px}.hero{padding:12px 0 15px}.hero p{max-width:810px;margin-top:7px}
+a,summary{color:var(--gold)}small,.muted,label{color:var(--mute);font-size:14px}
+button,select,input{color:var(--ink);font:inherit;background:#301f21;border:1px solid #86684d;border-radius:5px;padding:7px 11px;min-width:0;max-width:100%}
+button,select,summary{cursor:pointer}button:hover,button[aria-pressed=true]{background:#563427;color:var(--gold);border-color:var(--gold)}button[aria-pressed=true]{box-shadow:inset 0 -3px var(--gold)}
+button:disabled{cursor:default;opacity:.54}button.main{background:#7c392d;border-color:#e18e6d;color:#fff1d7;font-weight:bold;padding:10px 18px}
+button.main:hover{background:#954739}button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--jade);outline-offset:3px}
+select,input{width:100%;margin-top:4px}nav button{font-size:14px;padding:6px 13px}select:disabled{opacity:1}
+.grid,.tw, .details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+section,details,.ribbon{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px 19px;min-width:0}
+.ribbon,details{margin:14px 0}.ribbon{background:linear-gradient(105deg,#3b2521fa,#251b1cef);border-left:3px solid var(--gold)}
+.ribbon p{margin-top:3px}.hero .muted{display:block}
+.bases{margin-bottom:14px}.bases section{display:flex;align-items:center;gap:15px;padding:16px;background:linear-gradient(115deg,#242026f5,#1f191bf0)}
+.bases h2{color:var(--ink);margin-bottom:3px}.bases b{color:var(--gold)}.bases svg{width:88px;height:98px;flex:none;mix-blend-mode:screen;filter:drop-shadow(0 0 14px #eb86522b)}
+.bases p{font-size:14px;color:#d5c3ad}
+.case h2{display:flex;align-items:center;gap:10px}.idx{font:italic 25px Georgia;color:#dfa885}
+.pick,.result{padding:12px 13px;border:1px solid var(--line);border-radius:6px;min-width:0}
+.pick{background:#171417;text-align:left}.pick strong{display:block;font-size:17px}.pick span{font:21px/1.6 Georgia;color:var(--gold)}
+.pick small{display:block} .tw{gap:9px;margin:10px 0}.selects{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.meta{margin-top:6px}.finish{margin-top:16px}.finish p{max-width:600px}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.goal{margin-left:auto}.goal button{font-size:14px}.goal b{color:var(--gold)}
+.good{color:var(--jade)}.bad{color:var(--rose)}
+.result{background:#161316}.result.best{background:#19302bf0;border-color:#84baa0}
+.value{font-weight:600;font-size:19px;margin:4px 0}
+.report small{display:block} .audit{margin-top:14px} .audit select{width:auto}
+table{border-collapse:collapse;font-size:14px;width:100%;margin:10px 0}
+th,td{text-align:right;padding:7px 4px;border-bottom:1px solid var(--line)}th{color:var(--mute);font-weight:400}th:first-child,td:first-child{text-align:left}
+tr.active{background:#392628}details p{margin:8px 0}summary{font-size:16px}
+[hidden]{display:none!important}
+@media(max-width:890px){.goal{margin-left:0}.grid:not(.bases){grid-template-columns:1fr}.bases section{display:block}.bases svg{float:right;width:62px;height:75px}.hero{padding-top:6px}}
+@media(max-width:620px){main{padding:9px 11px}header b{font-size:13px}nav{gap:6px}nav button{padding:5px 9px}
+.grid,.details{grid-template-columns:1fr;gap:9px}.bases section{padding:11px 13px}.bases svg{margin-left:10px}.bases h2{font-size:17px}.bases p{font-size:13px}
+section,.ribbon,details{padding:13px}.tw{gap:6px}.pick,.result{padding:8px}.selects{grid-template-columns:1fr}.pick strong{font-size:15px}.pick span{font-size:18px}.pick small,small{font-size:13px}
+.goal{margin-top:5px}th,td{font-size:12px;padding:6px 2px}.audit select{width:100%}.finish button.main{width:100%}.value{font-size:16px}header{gap:4px}.goal .buttons{gap:5px}}
+</style>
+</head>
+<body>
+<main>
+<header><b>BLOODLETTING</b><span>幕间试选　/　EXP–009</span></header>
+<nav id="nav" aria-label="选择一组记录"></nav>
+<div class="hero">
+<h1>还没看见下一幕，你换什么？</h1>
+<p>同一开局留下两份通关记录。给每份记录选一件底座，定好打法。两份都确认以后，先给一条路况，再让你改一次主意。</p>
+<small class="muted">第一幕由原型实跑。两件普通底座和后续两战仅供试算，沿用 55% 回充。无工坊，战利品折现。</small>
+</div>
+<div class="grid bases">
+<section><svg viewBox="72 0 1536 920" aria-hidden="true"><image href="../../../prototypes/first-playable/assets/wide.png" width="1681" height="936" preserveAspectRatio="none"/></svg><div><h2>宽腹圣坛瓶</h2><p><b>保留常搏</b>　每秒 2 L，心血不变。瓶身宽 7 格、高 4 格。水涨得慢，底排炉也要更晚才能浸没。</p></div></section>
+<section><svg viewBox="808 0 556 724" aria-hidden="true"><image href="../../../prototypes/first-playable/assets/heart.png" width="2172" height="724" preserveAspectRatio="none"/></svg><div><h2>双瓣裂心</h2><p><b>保留标准瓶</b>　双口合计每秒 2.4 L，按原比例换血。底排骨锤接住两股流，蓄得快，心血也流得快。</p></div></section>
+</div>
+<div id="phase" class="ribbon"></div>
+<div id="hands" class="grid"></div>
+<div id="actions" class="finish"></div>
+<div id="more"></div>
+<details><summary>换装和战斗怎样结算？</summary>
+<p>表面上相同的两件底座，换上后的数字取决于这局的当前心血、上限和候选强化标记。两条路都回收旧底座得 8 凝血。这里只显示换装后的数字，两战之内没有买东西的机会。</p>
+<p>锤盾把骨锤和护盾杯组成一炉，创击 14，护盾 7。锤牙换成獠牙杯，创击 16，按造成的实际伤害回心。两种都等对方护盾消退。锤刃创击 19，蓄满就打。已精修的骨锤额外增加相应创击。第一幕未使用的器物须在这里明确选上才起作用。</p>
+<p>战斗用时只数实际战斗。战胜巨坝后，先回充再加 6 心血上限。评价先看是否活过两战，两边都活才比较用时或回充后的绝对心血。没有给两种目标加权。</p>
+<p>六组局面由设计者特意挑选，战斗预先按原型计算。下一幕路线和揭晓路况的时点尚未定案。页面无外部请求，选择仅暂存于当前页面。重新选题会清空本次选择，可以先导出记录。</p>
+</details>
+<footer><span>隔离演练　·　T-056</span><span><a href="../milestone.md">设计判断</a>　<a href="../research/milestone-results.md">完整对照</a>　<a href="carry.html">上一轮</a></span></footer>
+</main>
+<script src="milestone-data.js"></script>
+<script src="milestone-ui.js"></script>
+</body>
+</html>

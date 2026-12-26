@@ -1,0 +1,178 @@
+'use strict';
+// The great arteries and chambers are two independently moving paintings.
+let arteries,ventricles;
+function flesh(d,g,rim='#ff5c48',depth=2){
+  line(d,'#110919',depth+2.2);
+  paint(d,g,lin(-48,-48,65,68,rim,'#501023','#1b0818',rim),depth*.6);
+  clip(d,()=>{
+    line(d,'#19091e5e',8);line(d,'#ffc6a132',3.5)
+  })
+}
+function vessel(d,w,light=false,dark=false){
+  let a=light?['#0c0e20','#24162b','#403052','#9287ac','#dce3ec']:
+        dark?['#1e0b21','#401024','#831127','#e14639','#ffab66']:
+        ['#3a0f1d','#661124','#cc151c','#fe4e2e','#fff29f'];
+  mat(0,w*.22,()=>line(d,'#170015aa',w*1.6));
+  line(d,a[0],w*1.24);line(d,a[1],w);
+  mat(-.18*w,-.15*w,()=>line(d,a[2],w*.73));
+  mat(-.23*w,-.24*w,()=>line(d,a[3],w*.39));
+  c.save();c.setLineDash([w*1.8,w*.95,w*.45,w*1.2]);
+  mat(-w*.29,-w*.29,()=>line(d,a[4],w*.15));c.restore()
+}
+function orbit(x,y,k,blue=false,rot=0){
+  mat(x,y,()=>{
+    oval(0,0,12,6.8,'#250d23',blue?'#645072':'#7c1825',1.5);
+    oval(-.2,0,10.6,5.2,lin(0,-5,0,6,'#0c0c18','#2d0a1e','#5c0d1c'),blue?'#d5b8bb':'#ff9e6c',1.4);
+    line('M-8 -3 Q-1 -7 6 -4','#ffead0a4',1.3);
+    line('M-5 6 Q1 7 7 5',blue?'#dfeaff':'#ffc57d',1.3)
+  },k,k,rot)
+}
+function greatVessels(){
+  // Superior vena cava.
+  const vena='M-61 -19 C-54 -40 -57 -64 -68 -76 L-45 -84 C-43 -60 -20 -55 -21 -25 L-43 -10Z';
+  flesh(vena,lin(-61,-43,-29,-56,'#121121','#511739','#928098','#433354','#171527'),'#ad8388');
+  orbit(-56.8,-79,.99,true,-.36);
+  line('M-52 -70 Q-44 -60 -44 -54M-44 -51L-41 -45','#c3bbd7bd',2.7);
+  // Pulmonary branches behind the aortic arch.
+  for(let s of [-1,1])mat(0,0,()=>{
+    let f='M17 -35 C39 -48 62 -41 71 -53 L82 -36 C61 -22 46 -23 33 -2Z';
+    flesh(f,lin(71,-49,79,-25,'#77132b','#ee372a','#ab1627','#480719','#19091a'));
+    orbit(76,-44,.91,false,1.08);
+    line('M62 -42 Q57 -38 48 -39','#ffab6b',1.3)
+  },s,1);
+  // Aorta and three neck vessels.
+  const arch='M-36 -16 C-40 -44 -39 -64 -26 -72 C-26 -79 -33 -85 -34 -91 L-20 -96 C-17 -88 -19 -83 -12 -80 Q-5 -83 -8 -100 L6 -99 L5 -80 Q11 -76 16 -98 L30 -93 Q17 -69 27 -69 C42 -62 47 -51 42 -25 L20 -21 Q16 -53 4 -48 C-9 -48 9 -28 1 -7Z';
+  flesh(arch,lin(-39,-47,39,-63,'#4c1028','#f53428','#ba131c','#e92116','#740c1e','#340b1b'),'#ff8d69');
+  clip(arch,()=>{
+    glow(-18,-64,51,23,'#ff7529',.91);
+    glow(18,-56,24,20,'#ff3e1e',.82);
+    glow(-14,-34,40,26,'#5c0516',.92);
+    for(let j=0;j<16;j++)
+      line('M'+(-37+j*2)+' -14 Q'+(-44+j*2)+' '+(-111+j*3)+' 39 '+(-56+j*2),j%3?'#ffb86218':'#40042452',.75);
+    line('M-26 -34 Q-31 -68 -10 -70 Q2 -71 11 -66','#ffbc777b',4.1);
+    line('M-27 -51 Q-26 -62 -18 -65 M-12 -69 L-7 -70M-1 -71 L6 -68','#fff1c2dc',1.95);
+    line('M-19 -77 L-28 -92 M-2 -82 L-2 -95 M15 -77 L22 -93','#ff845bc4',3.4);
+    line('M-37 -44 Q-20 -51 -4 -52','#79132c88',2)
+  });
+  orbit(-27,-93,.67,false,-.4);orbit(-1,-99,.649,false,.03);orbit(23,-95,.62,false,.36);
+  // Short bifurcated pulmonary trunk, desaturated at the roots.
+  let lung='M-13 -18 Q-14 -46 15 -53 Q43 -58 53 -72 L67 -55 Q56 -44 31 -36 Q17 -26 17 -14Z';
+  flesh(lung,lin(10,-54,26,-19,'#2d1834','#707695','#b27786','#68415b','#211629'),'#d5a697');
+  orbit(60,-63,.94,true,.92);
+  line('M-5 -28 Q-4 -44 18 -47 Q38 -50 56 -63','#d6bfcbad',3);
+  line('M4 -36 Q6 -44 17 -45M36 -52 Q46 -56 52 -60','#ffead3',1.2)
+}
+function myocardium(){
+  const rnd=random(28721);
+  // Left-ventricular wall and apex.
+  let body='M-64 -11 C-52 -40 -19 -40 2 -30 Q44 -54 62 -13 C86 26 60 78 39 86 C28 90 -2 82 -35 61 C-65 41 -78 13 -64 -11Z';
+  flesh(body,rad(25,4,75,'#ff481d','#ed1618','#981023','#5c0620','#290b20'),'#ffa05e');
+  clip(body,()=>{
+    glow(47,22,29,59,'#fa3212',.79);glow(69,69,30,78,'#34071f');
+    glow(21,72,37,33,'#d01419',.65);
+    for(let i=0;i<70;i++){
+      let u=rnd(-28,93),y=rnd(-26,15),x=u+20;
+      line('M'+u+' '+y+' Q'+(x+18)+' '+rnd(15,66)+' '+(15+u*.52)+' '+rnd(70,115),i%3?'#ff794627':'#27062440',rnd(.4,2));
+    }
+    for(let i=0;i<37;i++){
+      let y=rnd(-9,84),x=rnd(18,68);
+      line('M'+x+' '+y+' q4 6 1 12','#ffad6b37',rnd(.25,1.55));
+    }
+    line('M56 -14 Q86 24 50 76','#ffc16479',3);
+    line('M60 -8 Q73 17 67 24M66 31 Q62 48 59 54M59 56L54 67','#ffc39caa',1.7);
+    glow(43,20,16,29,'#ffc44a',.33);
+    glow(61,-3,16,28,'#ff7a52',.53);
+    glow(23,9,15,34,'#710311',.97)
+  });
+  // The more anterior right ventricle folds into a dark oblique groove.
+  let rv='M-63 -6 C-40 -39 -5 -23 12 -13 C32 3 9 11 22 30 Q37 48 31 62 Q32 77 42 83 Q21 92 -29 64 C-71 40 -76 17 -63 -6Z';
+  flesh(rv,rad(-24,9,72,'#ff5725','#ff2415','#c00c1d','#80081b','#300719'),'#fc6141',1.5);
+  clip(rv,()=>{
+    glow(2,43,40,51,'#ff190f',.61);glow(-59,0,44,51,'#590627',.65);
+    glow(0,92,73,59,'#440518',.84);
+    glow(-32,-4,25,43,'#ff4b28',.75);
+    for(let i=0;i<66;i++){
+      let u=rnd(-100,21),v=rnd(-26,12);
+      line('M'+u+' '+v+' C'+(u-6)+' 36 '+(u+38)+' 61 '+(u+75)+' 84',i%3?'#ff78542e':'#3800154f',rnd(.4,1.9));
+    }
+    for(let k=0;k<15;k++){
+      let y=-6+k*5;
+      line('M-66 '+y+' q38 -15 73 -4',k%4===2?'#ef4b2a49':'#250b231b',1)
+    }
+    line('M-65 15 Q-60 69 36 84','#ff525098',4);
+    line('M-68 12 Q-61 49 -38 54 M-32 58Q0 80 28 82','#fd9665b2',1.9);
+    line('M-17 -15 Q12 -17 8 16 Q8 32 15 38','#ff883884',4);
+    // Fine vascular branches just under the muscle.
+    for(let i=0;i<18;i++){
+      let x=rnd(-56,36),y=rnd(-16,61);
+      line('M'+x+' '+y+'q-8 3 -4 10t6 11','#480c294f',1.2)
+    }
+  });
+  // Auricles.
+  let left='M-67 15 Q-78 -6 -68 -27 Q-57 -42 -49 -43 Q-42 -43 -26 -37 C-18 -35 -13 -41 -8 -31 Q-3 -19 -22 -14 C-31 -13 -55 -14 -64 14Z';
+  flesh(left,rad(-48,-29,40,'#ff5430','#ac1325','#690921','#240b1a'),'#ff8a5c');
+  clip(left,()=>{
+    for(let k=0;k<22;k++){
+      let x=rnd(-73,-9);
+      line('M'+x+' -49q-10 19 -4 33',k%2?'#2b022440':'#f570532d',1.29)
+    }
+    line('M-64 -27Q-51 -43 -34 -35M-25 -31L-19 -31','#ffbc76b7',2.1);
+    line('M-68 -18 L-70 -9 M-58 -30Q-51 -35 -46 -35','#ffedbe',1.7);
+    glow(-57,-22,11,8,'#ff7948',.54)
+  });
+  let right='M16 -14Q8 -19 17 -29Q28 -31 31 -36Q55 -46 62 -29Q79 -21 68 0 Q59 -13 44 -12Q39 -7 33 -11Z';
+  flesh(right,rad(38,-25,33,'#fa5734','#ac1024','#620723','#260921'),'#ec6443');
+  clip(right,()=>{
+    line('M22 -24Q41 -38 48 -36Q56 -34 58 -30','#ffa95b',2);
+    line('M37 -29 L44 -32M50 -30 L55 -29 M44 -23L41 -21','#ffe199d5',1.67);
+    for(let j=0;j<10;j++)seg(14+j*6,-35,26+j*6,-10,'#ee726447',1)
+  });
+  // The paired coronary vessel emerges beneath the pulmonary root.
+  vessel('M-24 -15 C-57 -9 -61 16 -43 42 M-50 6 Q-45 29 -27 34 M-54 16Q-58 22-55 31',2.55,true);
+  vessel('M23 -21 Q8 -13 15 11 C18 24 10 20 24 38 Q34 47 31 62 Q30 73 39 79',5.3,true);
+  vessel('M-26 -11 C-22 6 -3 5 -9 21 Q-12 30 -4 35 M-9 17Q-13 15-18 18M3 -6Q-1 5 -20 3',2.02,true);
+  vessel('M19 0 Q39 -11 45 4 C52 13 44 33 52 38 M43 -3 L55 3 Q61 17 65 15 M37 25Q43 33 38 43',1.73,true);
+  vessel('M-6 -25 Q-6 -15 -21 -12 C-44 -11 -47 -4 -55 14 Q-58 30 -43 47',4.12,false,true);
+  vessel('M-43 -8 C-41 1 -37 8 -45 13 Q-46 24 -35 29 L-32 40M-44 17 Q-46 22 -41 30',2.05);
+  vessel('M-5 -27 Q6 -22 10 -12 C19 1 9 6 11 18 C13 28 24 32 26 44 C30 56 24 65 37 77',4.81);
+  vessel('M9 -12 Q-1 -8 -6 -4 Q-29 -1 -24 22 Q-21 34 -9 45 M-26 12 Q-33 10 -32 23 Q-30 38 -20 41 M-14 -1 Q-28 -4 -33 2',2.9);
+  vessel('M12 12 Q9 21 -1 22 Q-6 39 8 45 L12 54 M25 43 C22 54 19 62 23 68 M17 29 Q4 31 11 37',2.24);
+  vessel('M11 -5 Q22 -8 29 -11 Q43 -19 53 6 L58 25 M26 -10 Q20 9 36 16 Q40 16 43 24 M37 17 Q46 14 49 23',3.1);
+  vessel('M22 31 Q32 29 37 47 L36 59 M34 39Q43 37 46 50 M52 0 Q56 6 63 -4',1.68);
+  // Broken, wet brush glints.
+  for(let [x,y,a,b,t] of [[-30,0,4,8,-.4],[-41,17,2.4,7,-.28],[-11,13,4,9,-.27],[-4,41,2,5,-.56],[35,4,4,10,-.41],[54,25,2.7,9,.08],[45,49,1,6,.25],[-26,37,3,8,-.61],[-48,-25,4,2,-.48],[1,5,1,3,0]]){
+    oval(x,y,a*1.6,b*1.65,'#ffc79327',null,0,t);
+    oval(x,y,a,b,'#ffb26263',null,0,t);
+    oval(x-1,y-1,a*.51,b*.68,'#fff4b1d9',null,0,t);
+    for(let j=0;j<6;j++)dot(x+rnd(-6,6),y+rnd(-7,7),rnd(.28,1.21),'#ffebc1ab')
+  }
+}
+function makeHeart(){
+  arteries=sprite(206,218,()=>{greatVessels();grain(17,13,772)},2);
+  ventricles=sprite(192,204,()=>{myocardium();grain(19,14,12)},2);
+}
+function beat(t){
+  const q=fract(t*1.07);
+  return exp(-((q-.096)**2)/.0028)+.58*exp(-((q-.294)**2)/.0047)-.18*exp(-((q-.181)**2)/.002)
+}
+function beating(p,t,hp,hit,force=1){
+  const b=hp>0?beat(t+p*.095):0;
+  const vitality=clamp(hp/15);
+  const x=CX[p],y=120;
+  mat(x,y,()=>{
+    blend('lighter',()=>{
+      glow(0,0,141,136,'#ff3217',.16+.22*b);
+      glow(0,31,121,82,'#ff0808',.21+.29*b);
+    });
+    if(!hp)c.filter='grayscale(.82) brightness(.53)';
+    let thick=.97+.028*vitality;
+    mat(-2,-2-1.5*b,arteries,thick+.027*b,1+.018*b,-.034+.015*b);
+    mat(-7+2*b,2+2*b,ventricles,thick+b*.102,thick-.058*b,.119+b*.054);
+    c.filter='none';
+    if(hp>0)blend('lighter',()=>{
+      glow(-19,18,80,62,'#fe4311',.09+.14*b);
+      glow(-52,-17,30,28,'#ff6921',.09+.13*b);
+      if(hit>0)glow(0,0,181,186,'#ff3211',hit*.7)
+    });
+  },force,force)
+}

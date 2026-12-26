@@ -1,0 +1,441 @@
+"""Original parametric meshes and orthographic pixel rasterizer.
+
+Coordinates are screen-oriented (X right, Y down, Z away from the viewer).
+Depth still participates in projection, masking, normals and shading. All models
+are built here from profiles, sections and paths. No texture maps are imported.
+"""
+from dataclasses import dataclass
+from math import cos, pi, sin
+
+import numpy as np
+from PIL import Image, ImageDraw
+
+
+@dataclass(frozen=True)
+class Material:
+    shade: tuple
+    opacity: int = 255
+    shine: float = 0.0
+
+
+def material(*hex_colors, opacity=255, shine=0):
+    colors = tuple(tuple(bytes.fromhex(color)) for color in hex_colors)
+    return Material(colors, opacity, shine)
+
+
+MATERIALS = {
+    "muscle": material("241323", "4A172D", "6F2239", "962A43", "BE3951", "E05860", "F38477", shine=.17),
+    "artery": material("261723", "552033", "782C3E", "9F3B50", "C6505E", "EC776E", shine=.13),
+    "ridge": material("36192D", "60203A", "832746", "A93B52", "D05F63", "F18B7B", shine=.18),
+    "vein": material("281627", "442039", "632744", "833651", "A94D60", shine=.10),
+    "hole": material("150F1C", "241424", "371A2A"),
+    "violetGlass": material("1D1A32", "302844", "493A5A", "694E70", "8B708F", "AD94AF", "E0C6D2", opacity=184, shine=.36),
+    "glassBack": material("1A1729", "292035", "3C2D47", "4D3C55", "6E536D", "9C798C", opacity=122, shine=.30),
+    "glassSide": material("211B31", "30273F", "4A3A55", "645471", "826D8D", "AD93A5", opacity=139, shine=.28),
+    "glassFilm": material("201E32", "4E405B", "795B7B", "AE889D", opacity=26),
+    "glassChampagne": material("292035", "40334B", "615067", "80677A", "B08C88", "D7B2A0", "F5D7AE", opacity=211, shine=.35),
+    "glassSlate": material("251D36", "36304D", "554369", "765882", "9B7B9D", "CBA9CA", opacity=214, shine=.35),
+    "glassRuby": material("2B1C34", "492940", "694057", "8C5067", "AC6F7C", "D99798", opacity=190, shine=.28),
+    "coral": material("2D1728", "57273A", "803441", "AC4A4D", "D56A5D", "FCAD91", shine=.20),
+    "brass": material("211923", "3B272C", "594033", "78533C", "9E714C", "C68E5A", "E7B577", shine=.25),
+    "gold": material("3B2730", "65503E", "956748", "BA8A57", "E1AD70", "F8DA9A", shine=.25),
+    "darkMetal": material("171522", "2A2030", "42323A", "62464A", "815D56", "B08469", shine=.22),
+    "ivory": material("34273A", "594250", "80616B", "A98277", "C99E85", "E7C1A0", "FFE1B6", shine=.08),
+    "wax": material("472E3A", "685043", "9D6E51", "C49564", "E3B079", "FFD797"),
+}
+
+JAR_OUTER = [
+    (-26, 0), (26, 0), (27, 7), (36, 12), (56, 16), (62, 22),
+    (63, 34), (63, 130), (61, 139), (54, 144), (-54, 144),
+    (-61, 139), (-63, 130), (-63, 34), (-62, 22), (-56, 16),
+    (-36, 12), (-27, 7),
+]
+JAR_INNER = [
+    (-24, 5), (24, 5), (24, 10), (34, 16), (53, 20), (57, 25),
+    (58, 35), (58, 129), (56, 135), (52, 138), (-52, 138),
+    (-56, 135), (-58, 129), (-58, 35), (-57, 25), (-53, 20),
+    (-34, 16), (-24, 10),
+]
+PROFILES = {
+    "shield": (
+        [(-11,-8),(-8,-9),(-4,-8),(4,-8),(8,-9),(11,-8),(10,-3),(8,3),(5,8),
+         (-5,8),(-8,3),(-10,-3)],
+        [(-9,-7),(-7,-7),(-4,-6),(4,-6),(7,-7),(9,-7),(8,-3),(6,3),(4,6),
+         (-4,6),(-6,3),(-8,-3)],
+        "glassChampagne",
+    ),
+    "blade": (
+        [(-11,-7),(-8,-8),(-4,-7),(4,-7),(8,-8),(11,-7),(9,4),(7,8),
+         (-7,8),(-9,4)],
+        [(-9,-6),(-7,-6),(-4,-5),(4,-5),(7,-6),(9,-6),(7,3),(6,6),
+         (-6,6),(-7,3)],
+        "glassRuby",
+    ),
+    "bell": (
+        [(-9,-8),(9,-8),(11,-6),(9,0),(7,7),(3,9),(-3,9),(-7,7),(-9,0),(-11,-6)],
+        [(-8,-6),(8,-6),(9,-5),(7,0),(5,6),(2,7),(-2,7),(-5,6),(-7,0),(-9,-5)],
+        "glassSlate",
+    ),
+    "hammer": (
+        [(-9,-18),(-6,-20),(6,-20),(9,-18),(11,-14),(10,10),(8,17),(5,20),
+         (-5,20),(-8,17),(-10,10),(-11,-14)],
+        [(-7,-17),(-5,-18),(5,-18),(7,-17),(9,-13),(8,9),(6,15),(4,18),
+         (-4,18),(-6,15),(-8,9),(-9,-13)],
+        "glassChampagne",
+    ),
+}
+
+
+class Mesh:
+    def __init__(self, name):
+        self.name = name
+        self.vertices = []
+        self.normals = []
+        self.triangles = []
+
+    def vertex(self, point, normal=None):
+        self.vertices.append(point)
+        self.normals.append(normal)
+        return len(self.vertices) - 1
+
+    def face(self, indices, material_name):
+        for offset in range(1, len(indices) - 1):
+            self.triangles.append(([indices[0], indices[offset], indices[offset + 1]], material_name))
+
+    def polygon(self, points, material_name):
+        self.face([self.vertex(point) for point in points], material_name)
+
+
+def unit(vector):
+    vector = np.asarray(vector, dtype=float)
+    length = np.linalg.norm(vector)
+    return vector / length if length else vector
+
+
+def flat_points(profile, depth):
+    return [(x, y, depth) for x, y in profile]
+
+
+def join(mesh, section_a, section_b, mat):
+    for index in range(len(section_a)):
+        following = (index + 1) % len(section_a)
+        mesh.face([section_a[index], section_a[following], section_b[following], section_b[index]], mat)
+
+
+def glass_edge(mesh, outer, inner, far_depth, near_depth, material_name):
+    back = [mesh.vertex(point) for point in flat_points(outer, far_depth)]
+    lip = [mesh.vertex(point) for point in flat_points(outer, near_depth)]
+    bevel = [mesh.vertex(point) for point in flat_points(inner, near_depth - .7)]
+    join(mesh, back, lip, "glassSide")
+    join(mesh, lip, bevel, material_name)
+
+
+def cup_back(id):
+    outer, inner, _ = PROFILES[id]
+    mesh = Mesh(id + "_far_shell")
+    inset = 6 if id != "hammer" else 9
+    glass_edge(mesh, outer, inner, inset, inset - 2, "glassBack")
+    mesh.polygon(flat_points(inner, inset), "glassBack")
+    return mesh
+
+
+def cup_front(id):
+    outer, inner, mat = PROFILES[id]
+    mesh = Mesh(id + "_thick_lip")
+    glass_edge(mesh, outer, inner, 2.2, -0.6, mat)
+    mesh.polygon(flat_points(inner, 0), "glassFilm")
+    return mesh
+
+
+def loft(mesh, profile, mat, origin=(0, 0, 0), segments=20, flutes=0):
+    """Sections are (local y, center x, center z, X radius, Z radius)."""
+    rings = []
+    for row, (y, x, z, rx, rz) in enumerate(profile):
+        previous = profile[max(0, row - 1)]
+        following = profile[min(len(profile) - 1, row + 1)]
+        dy = following[0] - previous[0]
+        slope = (following[3] - previous[3]) / dy if dy else 0
+        points = []
+        for i in range(segments):
+            angle = i / segments * pi * 2
+            radial_x, radial_z = cos(angle), sin(angle)
+            perturb = 1 + flutes * cos(angle * 4 + row * .4)
+            point = (origin[0] + x + rx * radial_x * perturb,
+                     origin[1] + y,
+                     origin[2] + z + rz * radial_z * perturb)
+            normal = unit((radial_x, -slope, radial_z * rx / max(rz, .1)))
+            points.append(mesh.vertex(point, normal))
+        rings.append(points)
+    for index, (first, second) in enumerate(zip(rings, rings[1:])):
+        join(mesh, first, second, mat[index] if isinstance(mat, list) else mat)
+    if not np.allclose(profile[0], profile[-1]):
+        ends = mat[0] if isinstance(mat, list) else mat
+        mesh.face(list(reversed(rings[0])), ends)
+        mesh.face(rings[-1], ends)
+
+
+def lathe(mesh, profile, mat, origin=(0, 0, 0), ratio=1, segments=24):
+    loft(mesh, [(y, 0, 0, radius, radius * ratio) for y, radius in profile],
+         mat, origin, segments)
+
+
+def ellipsoid(mesh, center, radii, mat):
+    profile = []
+    for i in range(13):
+        angle = i / 12 * pi
+        profile.append((-cos(angle) * radii[1], 0, 0,
+                        max(.1, sin(angle) * radii[0]), max(.1, sin(angle) * radii[2])))
+    loft(mesh, profile, mat, center, segments=16)
+
+
+def pipe(mesh, path, mat, segments=10, cap_ends=True):
+    rings = []
+    for index, (*point, radius) in enumerate(path):
+        before = np.array(path[max(0, index - 1)][:3])
+        after = np.array(path[min(index + 1, len(path) - 1)][:3])
+        tangent = unit(after - before)
+        up = (1, 0, 0) if abs(tangent[1]) > .9 else (0, 1, 0)
+        u = unit(np.cross(tangent, up))
+        v = unit(np.cross(tangent, u))
+        ring = []
+        for i in range(segments):
+            theta = i / segments * pi * 2
+            normal = cos(theta) * u + sin(theta) * v
+            ring.append(mesh.vertex(point + normal * radius, normal))
+        rings.append(ring)
+    for first, second in zip(rings, rings[1:]):
+        join(mesh, first, second, mat)
+    if cap_ends:
+        mesh.face(list(reversed(rings[0])), mat)
+        mesh.face(rings[-1], "hole")
+
+
+def block(mesh, middle, scale, corner, mat):
+    x, y, z = middle
+    w, h, d = (dim / 2 for dim in scale)
+    section = [
+        (-w + corner, -d), (w - corner, -d), (w, -d + corner),
+        (w, d - corner), (w - corner, d), (-w + corner, d),
+        (-w, d - corner), (-w, -d + corner),
+    ]
+    bevel = min(corner, h * .75)
+    inner = [(px * (1 - bevel / w), pz * (1 - bevel / d)) for px, pz in section]
+    levels = [(y - h, inner), (y - h + bevel, section),
+              (y + h - bevel, section), (y + h, inner)]
+    rings = [[mesh.vertex((x + px, depth, z + pz)) for px, pz in profile]
+             for depth, profile in levels]
+    for first, second in zip(rings, rings[1:]):
+        join(mesh, first, second, mat)
+    mesh.face(list(reversed(rings[0])), mat)
+    mesh.face(rings[-1], mat)
+
+
+def make_heart():
+    mesh = Mesh("heart")
+    loft(mesh, [
+        (-15, 3, 0, 2, 3), (-13, 1, 1, 10, 9), (-8, 0, 0, 15, 10),
+        (-3, -1, 1, 17, 12), (1, -1, 0, 17, 12), (6, -1, 0, 14, 10),
+        (11, 2, 0, 11, 8), (15, 4, -1, 7, 6), (18, 6, -1, 3, 3),
+        (19, 6, -1, .5, .5),
+    ], "muscle", segments=28, flutes=.05)
+    ellipsoid(mesh, (-6, -6, -1), (12, 10, 10), "ridge")
+    ellipsoid(mesh, (6, -7, 2), (11, 9, 9), "muscle")
+    pipe(mesh, [(-7,-8,3,6),(-10,-15,4,5),(-8,-20,4,4),
+                (-3,-22,4,3.8),(2,-20,4,4),(4,-16,4,3.5)], "artery")
+    pipe(mesh, [(7,-8,-1,5),(9,-13,-3,4),(12,-15,-2,3.8),
+                (15,-17,0,3.3)], "ridge")
+    pipe(mesh, [(-2,-9,-8,3.2),(-4,-13,-9,3.5),
+                (-10,-14,-8,3.3),(-15,-13,-5,2.8)], "artery")
+    pipe(mesh, [(3,-12,-11,1.3),(2,-6,-13,1.2),(0,-1,-13,1.0),
+                (1,6,-11,.8),(5,11,-8,.5)], "vein", segments=7)
+    pipe(mesh, [(1,-5,-13,1),(-4,-1,-14,.9),(-8,0,-13,.7),(-12,5,-8,.4)],
+         "vein", segments=7)
+    pipe(mesh, [(1,6,-11,.8),(7,5,-10,.65),(10,7,-7,.43)], "vein", segments=7)
+    return mesh
+
+
+def jar_models():
+    far = Mesh("bottle_far_shell")
+    rear = [far.vertex(point) for point in flat_points(JAR_OUTER, 23)]
+    leading = [far.vertex(point) for point in flat_points(JAR_OUTER, 3)]
+    far.face(rear, "glassBack")
+    join(far, rear, leading, "glassSide")
+
+    near = Mesh("bottle_near_shell")
+    glass_edge(near, JAR_OUTER, JAR_INNER, 3, 0, "violetGlass")
+    near.polygon(flat_points(JAR_INNER, 0), "glassFilm")
+
+    collar = Mesh("neck_and_glass_spout")
+    lathe(collar, [(2,26),(1,29),(-2,29),(-4,26),(-4,21),(-1,20),(2,23),(2,26)],
+          ["brass","darkMetal","brass","gold","brass","darkMetal","brass"],
+          origin=(0, 3, 10), ratio=.63, segments=36)
+    lathe(collar, [(3,16),(1,19),(-1,18),(-2,14),(-1,12),(3,14),(3,16)],
+          "glassChampagne", origin=(0, 2, 8), ratio=.63)
+    lathe(collar, [(-14,6),(-12,6),(-10,4),(-4,4),(-3,5),(-1,3),(4,3),(5,2)],
+          "glassChampagne", origin=(0, 0, 0), ratio=.7)
+    lathe(collar, [(-11,6),(-9,6),(-8,5)], "brass", ratio=.7)
+    return far, near, collar
+
+
+def cup_core(id):
+    mesh = Mesh(id + "_emblem")
+    if id == "shield":
+        outer = [(-5,-4),(0,-7),(5,-4),(4,1),(0,5),(-4,1)]
+        inner = [(-3,-3),(0,-5),(3,-3),(2,1),(0,3),(-2,1)]
+        glass_edge(mesh, outer, inner, -3, -4, "glassChampagne")
+        mesh.polygon(flat_points(outer, -3.3), "brass")
+        mesh.polygon(flat_points(inner, -4.4), "ivory")
+        mesh.polygon([(0,-5,-5),(2,-2,-5),(0,2,-5),(-1,-2,-5)], "gold")
+    elif id == "blade":
+        p1 = mesh.vertex((-4,5,-4))
+        p2 = mesh.vertex((-2,-3,-5))
+        p3 = mesh.vertex((4,-7,-5))
+        p4 = mesh.vertex((2,2,-5))
+        spine = mesh.vertex((0,1,-7))
+        for a,b,mat in [(p1,p2,"coral"),(p2,p3,"ivory"),(p3,p4,"coral"),(p4,p1,"coral")]:
+            mesh.face([a,b,spine], mat)
+        pipe(mesh, [(-5,3,-5,1),(-2,5,-6,1),(1,6,-5,1)], "brass", segments=7)
+    elif id == "bell":
+        lathe(mesh, [(3,5),(1,5),(-1,3),(-4,2),(-5,1),(-5.8,1)], "brass", origin=(0,0,-4))
+        lathe(mesh, [(3,5.6),(3.5,5),(3.5,3.7),(2.4,3.7),(2,5.6),(3,5.6)],
+              "gold", origin=(0,0,-4))
+        ellipsoid(mesh, (0,4,-6), (1.4,1.6,1.4), "ivory")
+        pipe(mesh, [(1,-4,-6,.45),(0,-1,-7,.55),(1.7,0,-8,.42),(0,2,-8,.4)],
+             "darkMetal", segments=5)
+    else:
+        block(mesh, (0,-8,-3), (13,6,7), 1.3, "ivory")
+        for center_x in [-5, 5]:
+            ellipsoid(mesh, (center_x,-8,-4), (3.3,4.2,3.8), "ivory")
+            ellipsoid(mesh, (center_x,-11,-2), (2.6,2.8,2.7), "ivory")
+        pipe(mesh, [(0,-6,-4,2.0),(1,2,-4,1.8),(0,12,-4,1.6),(0,14,-4,2)],
+             "ivory", segments=9)
+        for line_y in [7, 9, 11]:
+            lathe(mesh, [(line_y,2.15),(line_y + .8,2.3)], "brass", (0,0,-4), segments=10)
+    return mesh
+
+
+def make_pedestal():
+    mesh = Mesh("altar_base")
+    block(mesh, (0,0,13), (137,6,33), 3, "darkMetal")
+    block(mesh, (0,-4,13), (134,4,32), 4, "brass")
+    block(mesh, (0,-7,13), (125,3,26), 3, "darkMetal")
+    block(mesh, (0,-8,12), (122,1.7,24), 3, "brass")
+    for x in [-58, 58]:
+        block(mesh, (x,3.2,8), (8,5,11), 2, "darkMetal")
+    block(mesh, (0,1,-6), (54,5,2.5), 1.3, "gold")
+    return mesh
+
+
+def make_candle(height=29):
+    mesh = Mesh("candlestick")
+    lathe(mesh, [(3,3),(2,13),(0,15),(-2,14),(-3,6),(-5,5),
+                 (-7,3),(-10,2),(-12,3),(-14,8),(-15,9),(-16,8),(-17,6)],
+          ["darkMetal","brass","gold","brass","gold","brass","darkMetal",
+           "brass","gold","brass","gold","darkMetal"], ratio=.76, segments=26)
+    loft(mesh, [(-17-height, .4,0,3.7,3.6),(-16-height,0,0,4.7,4.5),
+                (-13-height,0,0,5.3,4.8),(-22,0,0,5.7,5.2),(-17,0,0,5.8,5.4)],
+         "wax", segments=20, flutes=.05)
+    pipe(mesh, [(-3,-15-height,-3,1.35),(-4,-12-height,-3,1.4),
+                (-4,-7-height,-3,.9)], "wax", segments=8)
+    pipe(mesh, [(0,-16-height,0,.48),(0,-20-height,0,.5),(1,-21-height,0,.4)],
+         "hole", segments=5)
+    return mesh
+
+
+def rasterize(mesh, size, origin, light=(-.66, -.79, -.47)):
+    vertices = np.asarray(mesh.vertices)
+    x, y, z = vertices.T
+    xv, yv = np.mgrid[0:size[1], 0:size[0]][::-1]
+    screen = np.stack([origin[0] + x + z * .42, origin[1] + y - z * .39], axis=1)
+    depth = z + .39 * y - .42 * x
+    view = unit((.42, -.39, -1))
+    key = unit(light)
+    edge = unit((.83, -.35, .37))
+    half = unit(key + view)
+    colors = np.zeros((size[1], size[0], 4), dtype=np.float32)
+    zbuf = np.full((size[1], size[0]), np.inf)
+
+    ordered_faces = sorted(mesh.triangles,
+        key=lambda face: (MATERIALS[face[1]].opacity != 255, -sum(depth[face[0]])))
+    for indices, mat_name in ordered_faces:
+        mat = MATERIALS[mat_name]
+        a, b, c = screen[indices]
+        bounds = np.stack([a, b, c], axis=0)
+        left, top = np.maximum(0, np.floor(bounds.min(axis=0)).astype(int))
+        right, bottom = np.minimum(size, np.ceil(bounds.max(axis=0)).astype(int))
+        if right <= left or bottom <= top:
+            continue
+        region = (slice(top, bottom), slice(left, right))
+        dx, dy = xv[region] + .5 - a[0], yv[region] + .5 - a[1]
+        ba, ca = b - a, c - a
+        area = ba[0] * ca[1] - ba[1] * ca[0]
+        if abs(area) < .001:
+            continue
+        u = (dx * ca[1] - dy * ca[0]) / area
+        v = (ba[0] * dy - ba[1] * dx) / area
+        w = 1 - u - v
+        current_depth = w * depth[indices[0]] + u * depth[indices[1]] + v * depth[indices[2]]
+        mask = (u >= 0) & (v >= 0) & (w > 0) & (current_depth < zbuf[region])
+        if not mask.any():
+            continue
+        vertex_normals = [mesh.normals[i] for i in indices]
+        if all(normal is not None for normal in vertex_normals):
+            normals = (u[mask, None] * vertex_normals[1] + v[mask, None] * vertex_normals[2]
+                       + w[mask, None] * vertex_normals[0])
+            lengths = np.linalg.norm(normals, axis=-1, keepdims=True)
+            normals /= np.maximum(lengths, .001)
+        else:
+            normal = unit(np.cross(vertices[indices[1]] - vertices[indices[0]],
+                                   vertices[indices[2]] - vertices[indices[0]]))
+            if np.dot(normal, view) < 0:
+                normal = -normal
+            normals = np.broadcast_to(normal, (mask.sum(), 3))
+        normals = np.where((normals @ view)[:, None] < 0, -normals, normals)
+        scanx, scany = xv[region][mask], yv[region][mask]
+        dither = (((scanx ^ (scany * 29)) * 53) % 17 - 8) * .001
+        cast = np.clip(normals @ key, 0, 1)
+        fill = np.clip(normals @ edge, 0, 1)
+        specular = np.power(np.clip(normals @ half, 0, 1), 12)
+        facing = np.clip(normals @ view, 0, 1)
+        brightness = (.08 + .76 * cast + .31 * fill + .085 * facing
+                      + specular * mat.shine + dither)
+        index = np.clip((brightness * len(mat.shade)).astype(int), 0, len(mat.shade) - 1)
+        rgb = np.array(mat.shade)[index] / 255
+        alpha = mat.opacity / 255
+        pixels = colors[region][mask]
+        colors[region][mask, :3] = rgb * alpha + pixels[:, :3] * (1 - alpha)
+        colors[region][mask, 3] = alpha + pixels[:, 3] * (1 - alpha)
+        if alpha == 1:
+            zbuf[region][mask] = current_depth[mask]
+
+    straight = colors.copy()
+    straight[:, :, :3] /= np.maximum(colors[:, :, 3:], .0001)
+    return Image.fromarray(np.uint8(np.clip(straight * 255 + .5, 0, 255)))
+
+
+def write_obj(meshes, filename):
+    """Also keep a DCC-editable version of the original meshes."""
+    lines = ["# Original meshes. Separate meshes arranged on a display sheet.", "mtllib atelier.mtl"]
+    base = 1
+    for mesh, offset in meshes:
+        lines.append("o " + mesh.name)
+        for point in mesh.vertices:
+            x, y, z = np.asarray(point) + offset
+            lines.append(f"v {x:.5f} {-y:.5f} {-z:.5f}")
+        previous = ""
+        for indices, mat in mesh.triangles:
+            if mat != previous:
+                lines.append("usemtl " + mat)
+                previous = mat
+            lines.append("f " + " ".join(str(base + i) for i in indices))
+        base += len(mesh.vertices)
+    filename.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    materials = []
+    for name, mat in MATERIALS.items():
+        shade = [value / 255 for value in mat.shade[len(mat.shade) // 2]]
+        materials.append(
+            f"newmtl {name}\nKd {shade[0]:.3f} {shade[1]:.3f} {shade[2]:.3f}\n"
+            f"d {mat.opacity/255:.3f}\nillum 2\n"
+        )
+    filename.with_suffix(".mtl").write_text("\n".join(materials), encoding="utf-8")
+

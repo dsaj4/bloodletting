@@ -1,0 +1,83 @@
+#pragma once
+inline double clockSeconds(){
+    LARGE_INTEGER f,t; QueryPerformanceFrequency(&f);QueryPerformanceCounter(&t);
+    return t.QuadPart/double(f.QuadPart);
+}
+constexpr Command reel[]={{540,GUARD},{1200,BELL},{1224,BLADE},{1440,GUARD}};
+inline int movie(){
+    // Optional encoder is a local system tool. Pipe only original live frames.
+    char encoder[MAX_PATH*2]={};
+    if(!GetEnvironmentVariableA("FFMPEG",encoder,sizeof(encoder)))return 10;
+    FILE *log=fopen("logs/capture.txt","wb");if(!log)return 11;
+    double start=clockSeconds();
+    constexpr int fps=30,duration=14;
+    Run sim{Fight{},reel,4};
+    Audio::wave("cache/mix.wav",sim,duration*Audio::rate);
+    SECURITY_ATTRIBUTES sa={sizeof(sa),nullptr,TRUE};
+    HANDLE rd,wr;
+    if(!CreatePipe(&rd,&wr,&sa,0))return 12;
+    SetHandleInformation(wr,HANDLE_FLAG_INHERIT,0);
+    STARTUPINFOA si={sizeof(si)};
+    PROCESS_INFORMATION pi={};
+    HANDLE logH=CreateFileA("logs/encoder.txt",GENERIC_WRITE,FILE_SHARE_READ,&sa,CREATE_ALWAYS,FILE_ATTRIBUTE_NORMAL,nullptr);
+    si.dwFlags=STARTF_USESTDHANDLES|STARTF_USESHOWWINDOW;
+    si.hStdInput=rd;si.hStdOutput=si.hStdError=logH;si.wShowWindow=SW_HIDE;
+    char args[2048];
+    snprintf(args,sizeof(args),"\"%s\" -hide_banner -y -f rawvideo -pixel_format bgra -video_size 1280x720 -framerate 30 -i pipe:0 -i cache/mix.wav -c:v libx264 -threads 4 -preset veryfast -crf 15 -pix_fmt yuv420p -c:a aac -b:a 112k -movflags +faststart -shortest evidence/play.mp4",encoder);
+    BOOL started=CreateProcessA(encoder,args,nullptr,nullptr,TRUE,CREATE_NO_WINDOW,nullptr,nullptr,&si,&pi);
+    CloseHandle(rd);CloseHandle(logH);
+    if(!started){CloseHandle(wr);fclose(log);return 13;}
+    int frames=0;
+    for(int i=0;i<duration*fps;++i){
+        sim.advance(i*(HZ/fps),log);
+        UI ui{};
+        int next=sim.done;
+        if(next<4&&reel[next].at-sim.g.t<28)ui.hover=reel[next].part;
+        render(sim.g,ui,float(sec(sim.g.t)));
+        DWORD bytes=0,amount=PW*PHYS*4;
+        if(!WriteFile(wr,surface.pixels,amount,&bytes,nullptr)||bytes!=amount)break;
+        ++frames;
+    }
+    CloseHandle(wr);
+    WaitForSingleObject(pi.hProcess,INFINITE);
+    DWORD code=1;GetExitCodeProcess(pi.hProcess,&code);
+    CloseHandle(pi.hThread);CloseHandle(pi.hProcess);
+    fprintf(log,"%d deterministic in-game frames, 1280x720 at %d fps. Time %.3fs. Encoder exit %lu.\n",frames,fps,clockSeconds()-start,code);
+    fclose(log);
+    return code||frames!=duration*fps?14:0;
+}
+inline int still(char* mode){
+    UI ui{};
+    Run run;
+    int target=576;
+    const char *file="evidence/preview.png";
+    if(!mode||!strcmp(mode,"preview")){}
+    else if(!strcmp(mode,"counter")){run.commands=counter;run.count=2;target=ticks(10.14);file="evidence/counter.png";}
+    else if(!strcmp(mode,"guard")){run.commands=defense;run.count=1;target=ticks(4.8);file="evidence/shield.png";}
+    else if(!strcmp(mode,"intro")){ui.intro=true;target=0;file="cache/intro.png";}
+    else if(!strcmp(mode,"attack")){target=ticks(5.68);file="cache/attack.png";}
+    else if(!strcmp(mode,"ready")){target=ticks(9.83);file="cache/ready.png";}
+    else if(!strcmp(mode,"lost")){target=ticks(17);ui.post=3;file="cache/lost.png";}
+    else if(!strcmp(mode,"surge")){target=ticks(14.3);run.commands=mixed;run.count=15;file="cache/surge.png";}
+    else if(!strcmp(mode,"won")){target=ticks(25);run.commands=mixed;run.count=15;ui.post=2;file="cache/won.png";}
+    else return 2;
+    run.advance(target);render(run.g,ui,ui.intro?.79f:float(sec(run.g.t)));
+    return png(file);
+}
+inline int custom(){
+    char *end=strtok(nullptr," \t");if(!end)return 2;
+    double target=atof(end);
+    if(!(target>=0&&target<=90))return 3;
+    FILE *out=fopen("logs/trace.txt","wb");if(!out)return 4;
+    Fight g;
+    while(char *a=strtok(nullptr," \t")){
+        char *mode=nullptr;double t=strtod(a,&mode);
+        int part=*mode=='g'?GUARD:*mode=='b'?BLADE:*mode=='q'?BELL:-1;
+        if(part<0||t<0||t>target||ticks(t)<g.t){fclose(out);return 5;}
+        g.until(ticks(t));
+        if(g.result)break;
+        g.press(part);snapshot(out,g,a);
+    }
+    g.until(ticks(target));snapshot(out,g,"final");fclose(out);
+    render(g,UI{},float(sec(g.t)));return png("cache/trace.png");
+}

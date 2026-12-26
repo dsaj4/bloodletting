@@ -1,0 +1,384 @@
+'use strict';
+const itemNames=['凝血盾杯','分流血刃','震响碎铃','重击骨锤'];
+const roundUp=x=>(Math.ceil(x*10-1e-6)/10).toFixed(1);
+const seconds=x=>x.toFixed(1)+' s';
+const colorTitle=['#b0f7ff','#ffd5b2','#e9c0ff','#ffd6a8'];
+function inscription(value,x,y,size,col=cream,align='center',outline=3,face=song){
+  text(value,x,y,size,col,face,'bold',align,outline)
+}
+function small(value,x,y,size,col=cream,align='center',edge=3){
+  text(value,x,y,size,col,sans,500,align,edge)
+}
+function divider(x,y,len,col='#d4ad6a'){
+  mat(x,y,()=>{
+    both(()=>{
+      let g=lin(0,0,len,0,col,col+'a0',col+'00');
+      seg(9,0,len,0,g,1.5);
+      diamond(17,0,9,2,col+'ad')
+    });
+    diamond(0,0,4,5,col)
+  })
+}
+function bracket(x,y,w,l,c1='#dfba73'){
+  mat(x,y,()=>{
+    both(()=>{
+      diamond(w,0,4.2,5,c1);
+      let g=lin(w,0,w+l,0,c1,c1+'00');
+      seg(w+3,0,w+l,0,g,1.56)
+    })
+  })
+}
+function beadIcon(x,y,size,col){
+  mat(x,y,()=>{
+    let d='M0 -14 Q5 -5 8 -1 C17 16 -18 15 -8 0Z';
+    paint(d,rad(-2.5,3,10,col,'#9b0718','#380c19'),'#ffc48d',1.4);
+    line('M-5 1 Q-8 6 -3 8','#ffedc5',1.7)
+  },size/26)
+}
+function mouseIcon(x,y,side,col=cream){
+  mat(x,y,()=>{
+    box(-10,-15,20,30,10,'#0d111d',col,1.9);
+    mat(0,0,()=>{
+      paint('M-8 -2L-1 -2 V-13 Q-9 -12 -8 -2Z',col)
+    },side,1);
+    seg(-10,-1,10,-1,col,1.4);seg(0,-1,0,-13,col,1)
+  })
+}
+function vitalityBar(x,y,w,val,dmg){
+  mat(x,y,()=>{
+    let d='M'+(-w*.5-10)+' 0 L'+(-w*.5)+' -10 h'+w+'l10 10 -10 10h-'+w+'Z';
+    line(d,'#100c19',5);
+    paint(d,lin(0,-10,0,10,'#150908','#351221','#0d0f1b'),gradBronze(-63,-26,17,31),2.5);
+    const v=clamp(val/60);
+    let a=-w*.5,b=mix(a,-a,v);
+    if(val>0){
+      clip(d,()=>{
+        rect(a,-7.4,b-a,14.8,lin(0,-7.4,0,7.4,'#ffe49f','#ff644b','#f2111e','#bc0517','#6c0918','#db4134'));
+        if(dmg>0)rect(b,-7,min(w-b,dmg*w/60),14,'#ffd084bd');
+        for(let i=1;i<6;i++)seg(a+i*w/6,-7.5,a+i*w/6,7.5,'#210d1e9a',2);
+        glow(b,0,22,11,'#fd5b2a',.62);
+        seg(b,-7.1,b,7.1,'#ffd799',2)
+      })
+    }
+    both(()=>diamond(-a+6,0,6,8,'#2e1b1f','#d5a458',1.42))
+  })
+}
+function cardiacNumbers(f,p,t,fx){
+  const outward=p?1:-1,col=TINT[p],hp=f.hp[p]/L;
+  let damage=0;
+  for(let e of fx){
+    if(e.name==='hit'&&(e.i===3?0:1)===p)damage+=e.v*(1-smooth(.2,.9,t-e.t));
+  }
+  const x=CX[p]+outward*258;
+  const inner=CX[p]-outward*236;
+  glow(x,103,197,130,'#060611',.82);
+  glow(x,108,163,49,'#060611',.83);
+  mat(x,0,()=>{
+    bracket(0,56,51,53,col);
+    inscription(p?'敌 方':'我 方',0,57,29,col);
+    let color=hp>14?'#fff1d3':'#ff8465';
+    let v=hp>0&&hp<.05?'0.1':hp.toFixed(1);
+    num(v,25,104,57,color,'right',4.4);
+    text('/ 60 L',34,112,24,'#d4c6ae',serif,'bold','left',3.4);
+    vitalityBar(0,157,204,hp,damage);
+    if(hp>0&&hp<=14)glow(0,148,193,57,'#ef241b',.17+.13*sin(t*9));
+  });
+  glow(inner,118,111,82,'#060810',.75);
+  beadIcon(inner-48,111,29,'#ff4738');
+  num(hp?'2':'0',inner-16,108,36,'#ffe9c7','center',3.5);
+  text('L/s',inner+21,113,23,'#f2dfbe',serif,'bold','center',3.4);
+  if(!p&&f.guard>0){
+    glow(inner,160,139,37,'#185367',.86);
+    small('盾 '+f.guard+'  ·  '+roundUp(f.guarded)+' 秒',inner,156,22,ice)
+  }
+  if(p&&f.protected>0){
+    glow(inner,156,160,49,'#402657',.78);
+    small('防震  '+roundUp(f.protected)+' 秒',inner,156,22,'#e6ccff')
+  }
+}
+function poolText(f,p){
+  const x=CX[p],y=937;
+  inscription('底池',x-52,y+1,24,'#c8b49b','center',2.6);
+  num(units(f.pool[p]),x+18,y-1,30,'#ffdfbf','center',2.7);
+  text('L',x+65,y+1,20,'#cfb494',serif,'bold')
+}
+function smallPlumes(x,y,len,col){
+  mat(x,y,()=>{
+    both(()=>{
+      const g=lin(len,0,len+33,0,col,col+'00');
+      seg(len+2,-1,len+41,-1,g,1.7);
+      diamond(len+2,-1,5,3,col)
+    })
+  })
+}
+function sideLabels(f,t,mode){
+  let active=mode==='play',setup=mode==='setup';
+  let ready=f.full(0)&&active,label=ready?'开盾 +7':'护盾 +7';
+  const shieldY=Y[0]+101,px=X[0];
+  glow(px,shieldY+8,105,56,'#070914',.99);
+  glow(px,shieldY+2,103,65,'#030616',.81);
+  if(ready){
+    glow(px,shieldY,91,33,'#5ccbee',.24+.05*cos(t*6));
+    mouseIcon(px-62,shieldY,1,'#eaffff')
+  }
+  inscription(label,px+(ready?12:0),shieldY,29,ready?'#dfffff':ice);
+  if(setup||ready)small('截流 2 秒',px,shieldY+35,22,'#e3d6c3');
+  else small(units(f.vol[0])+' / 4 L',px,shieldY+34,22,'#e1d9c7');
+  for(let i of [1,2]){
+    let q=i===1?-1:1,x=X[i],y=Y[i]+98,col=colorTitle[i],full=f.full(i);
+    if(!setup){
+      let tx=x+q*64,ty=562;
+      let rate=f.pump[i]?'抽水':f.split?'1 L/s':'断流';
+      let c0=f.pump[i]?'#ffe18b':f.split?'#ffc4a6':'#b7bbc4';
+      glow(tx,ty,59,37,'#070917',.77);
+      text(rate,tx,ty,22,c0,f.split&&!f.pump[i]?serif:sans,'bold','center',3.3);
+      if(f.split&&!f.pump[i]){
+        for(let j=0;j<2;j++){
+          let z=ty+17+j*8;
+          alpha(.69+.29*sin(-t*6+j*3.14),()=>line(poly([tx-7,z,tx,z+6,tx+7,z],false),c0,1.8))
+        }
+      }
+    }
+    glow(x,y+12,138,58,'#020513',.98);
+    glow(x,y+8,105,50,'#070717',.87);
+    if(full&&active){
+      glow(x,y,117,40,PAL[i],.19+.07*cos(t*5));
+      mouseIcon(x-72,y,1,col);
+    }
+    inscription(i===1?'血刃  5 伤':'震铃  2 伤',x+(full?13:0),y,26,col);
+    if(full&&active){
+      small(i===1?'点击攻心':f.protected?'敌锤防震中':'震洒 3 L',x,y+35,23,cream)
+    }else if(setup){
+      small(i===1?'直接攻心':'震洒 3 L',x,y+35,22,'#decdb1')
+    }else small(units(f.vol[i])+' / 4 L',x,y+35,23,'#e4dac7')
+  }
+}
+function enemyStatus(f,t,mode,fx){
+  let danger=f.danger&&mode==='play',x=X[3],y=780;
+  glow(x,y,155,100,'#090718',.96);glow(x,y+16,139,67,'#0a0613',.92);
+  const status=mode==='setup'?'满后 1.5 秒落击':danger?'攻心 · 14 伤':units(f.vol[3])+' / 8 L';
+  if(danger){
+    inscription('重 击',x,y-16,32,'#ffba79');smallPlumes(x,y-17,55,'#ff8652');
+    small(status,x,y+29,25,'#ffedcf')
+  }else{
+    inscription('骨锤  14 伤',x,y-16,28,'#ffd1ad');
+    small(status,x,y+24,23,'#dbcfbb')
+  }
+}
+function warningSigil(x,y,glint){
+  mat(x,y,()=>{
+    both(()=>{
+      let d='M11 7 Q41 -1 71 -16 Q59 -2 33 5 Q44 5 52 4 Q38 16 14 11Z';
+      paint(d,lin(17,-9,63,7,'#7d2621','#ffae68','#ee4a2f','#802521'),'#feb675',1.2);
+      seg(25,6,58,-8,'#66121d',1.6)
+    });
+    gem(0,0,12,20,'#ff2819',1);shine(-3,-9,9,'#ffded4',glint)
+  })
+}
+function warClock(f,t,fx){
+  let x=960,y=488;
+  const left=f.remaining,guardian=(f.guard&&f.guarded>left),dmg=14-(guardian?min(f.guard,14):0);
+  const canBreak=f.full(2)&&!f.protected;
+  const caution=f.danger;
+  if(caution){
+    glow(x,y,219,266,'#300816',.91);
+    glow(x,y+12,163,212,'#010414',.99);
+    glow(x,y-24,164,177,'#bf1c14',.28+.06*sin(t*10));
+    warningSigil(x,y-147,.78+.16*sin(t*8));
+    text('重击将至',x,y-79,39,'#ffe1ae',song,'bold','center',4);
+    num(roundUp(left),x-14,y-4,85,'#fff0cb','center',5);
+    inscription('秒',x+73,y+14,26,'#ffd399');
+    divider(x,y+56,115,'#fca26c');
+    small(dmg>0?'将承受 '+dmg+' 伤害':'护盾可挡下此击',x,y+90,24,dmg>0?'#ffaf92':ice);
+    let help=canBreak?'震铃可打断':f.full(0)&&dmg?'开盾可抵 7 点':guardian?'护盾生效中':'等待满杯';
+    let clr=canBreak?lilac:f.full(0)||guardian?ice:'#eac995';
+    glow(x,y+144,127,39,'#050a1a',.96);
+    inscription(help,x,y+142,27,clr);smallPlumes(x,y+142,98,clr)
+  }else{
+    let last=fx.findLast(e=>['hit','spill','guard','fade'].includes(e.name)&&t-e.t<1.52);
+    let spill=fx.findLast(e=>e.name==='spill'&&t-e.t<1.44);
+    let head='',main='',tail='',col='#dfc397';
+    if(spill){
+      head=spill.v2?'重击中断':'震铃命中';
+      main='震洒 '+Number(spill.v.toFixed(1))+' L';tail='敌池上升，重新蓄力';col=lilac;
+    }else if(last?.name==='hit'&&last.i===3){
+      head=last.v2?'护盾抵挡 '+last.v2:'重击命中';
+      main=last.v?'−'+last.v+' 心血':'完全格挡';tail='敌锤重新蓄力';col=last.v2?ice:'#ff9a83'
+    }else if(last?.name==='hit'){
+      head=last.i===1?'血刃命中':'震铃命中';
+      main='−'+last.v+' 敌心';tail=last.i===2&&f.protected?'防震中，未震洒':'';col=colorTitle[last.i]
+    }else if(last?.name==='fade'){
+      head='护盾消退';main='盾值归零';tail='预警时开盾可抵伤';col='#efc499'
+    }else if(!f.split){
+      head=f.guard?'护盾生效':'上杯蓄血';
+      main=f.guard?'截流中':'等待分流';tail=f.guard?'暂时停止向下供血':'盾杯蓄满后自动分流';col=ice
+    }else if(f.full(2)&&!f.protected){
+      head='震铃已满';main='可打断重击';tail='等预警再震洒';col=lilac
+    }else{
+      head='盾杯已满';main='保留分流';tail='开盾会断流 2 秒';col=ice
+    }
+    glow(x,y,169,165,'#070815',.86);
+    divider(x,y-116,111,col);
+    inscription(head,x,y-63,28,col);
+    inscription(main,x,y-6,39,cream);
+    small(tail,x,y+51,22,'#e1d4bb');
+    divider(x,y+99,92,col)
+  }
+}
+function sceneFooter(f,mode){
+  if(mode==='play'){
+    let x=960,y=932;
+    glow(x,y,122,58,'#040715',.87);
+    bracket(x,y,66,49,'#cca771');
+    num(f.t.toFixed(1),x-9,y-2,34,'#f6e6c7','center',3.1);
+    text('s',x+39,y+1,26,'#e9d5ac',serif,'bold','center',3.1)
+  }
+  if(mode!=='end'){
+    let y=1027;
+    glow(960,y,528,47,'#070810',.94);
+    bracket(960,y,245,170,'#d0a66a');
+    mouseIcon(753,y,1,'#cde5e0');small('左键释放满杯',855,y,24,'#dad9cb');
+    diamond(960,y,4.6,6.6,'#dfb877');
+    mouseIcon(995,y,-1,'#cde5e0');small('按住右键查看',1099,y,24,'#dad9cb')
+  }
+}
+function reading(f,t,mode,fx){
+  for(let p=0;p<2;p++){cardiacNumbers(f,p,t,fx);poolText(f,p)}
+  sideLabels(f,t,mode);enemyStatus(f,t,mode,fx);
+  if(mode==='play')warClock(f,t,fx);
+  sceneFooter(f,mode)
+}
+
+// Combat does not pause when this note is held open.
+const notes=[
+  ['凝血盾杯','留满时，向两侧各分一半。','点击得 7 盾，维持 3 秒。','可叠至 30，刷新时长。'],
+  ['分流血刃','对敌心造成 5 点伤害。','满杯不点，余血流向瓶底。'],
+  ['震响碎铃','攻心 2 点，震洒至多 3 L。','预警时震洒可打断重击。','敌锤受震后防震 3 秒。'],
+  ['重击骨锤','蓄满后预警 1.5 秒。','攻心 14 点，先抵扣护盾。','受震后需重新蓄满。']
+];
+function note(f,i,y=783){
+  if(i<0)return;
+  const n=notes[i],cul=f.pump[i]?'抽底血充能，释放时消耗。':'释放后，杯中血流入底池。';
+  let lines=[n[1],n[2]];
+  if(n[3])lines.push(n[3]);
+  lines.push(cul);
+  const h=212,w=318;
+  mat(960,y,()=>{
+    shadow('#040712',15,0,6);
+    let p=poly([-w/2,-h/2+14,-w/2+14,-h/2,w/2-14,-h/2,w/2,-h/2+14,w/2,h/2-14,w/2-14,h/2,-w/2+14,h/2,-w/2,h/2-14]);
+    paint(p,lin(0,-h/2,0,h/2,'#292438','#131828','#0e1220'),gradBronze(32,-116,6,121),5);
+    unshadow();
+    line(p,'#e6bd7c',1);
+    inscription(n[0],-51,-66,26,colorTitle[i]);
+    num(units(f.vol[i])+' / '+capacity(i)/L+' L',76,-68,22,cream);
+    divider(0,-42,142,'#bb915c');
+    lines.forEach((v,j)=>small(v,5,-17+j*31,21,'#ece1cd','center',0))
+  })
+}
+function actionButton(label,y,t,hover,victory=false){
+  const lit=hover?.86:.6+.14*cos(3*t);
+  mat(960,y,()=>{
+    glow(0,0,165,83,hover?'#f38a33':'#ff5924',lit*.41);
+    const d='M-134 0 L-110 -32 L-27 -32 L0 -41 L27 -32 L110 -32 L134 0 L110 32 L27 32 L0 41 L-27 32 L-110 32 Z';
+    line(d,'#090b17',12);
+    line(d,gradBronze(-101,-48,29,48),9);
+    paint(d,victory?lin(0,-32,0,32,'#32667b','#173b4a','#092334'):lin(0,-32,0,32,'#a83728','#701622','#3e0e1e'),'#ffde94',1.6);
+    clip(d,()=>{
+      glow(0,-9,144,52,hover?'#ff9d58':victory?'#c6ffff':'#ff4b1c',lit*.61);
+      seg(-112,26,112,26,'#ffd79162',1.36)
+    });
+    both(()=>{
+      gem(114,0,7,11,victory?ice:'#ff5c21');
+      paint('M66 -1L96 -4L91 0L96 4L66 1Z','#ffd786c4');
+      shine(109,-6,7,'#ffdda3',lit)
+    });
+    inscription(label,0,0,36,hover?'#fffde4':'#ffe9ba','center',2.5)
+  })
+}
+const startY=645,againY=813;
+function prologue(t,hover){
+  glow(960,464,236,308,'#030310',.86);glow(960,486,179,219,'#050917',.89);
+  warningSigil(960,324,.8+.15*sin(t*3));
+  text('放 血',960,406,83,lin(0,366,0,448,'#fffcd8','#ffe7ad','#d89b58'),'KaiTi, SimSun, serif','bold','center',6.1);
+  divider(960,467,120,'#e5bd7e');
+  inscription('心血流尽即败',960,512,29,'#ffdfb2');
+  small('盾杯留满，分流两侧',960,563,23,'#cde1e8');
+  actionButton('开 始',startY,t,hover);
+  glow(960,740,136,65,'#090915',.78);
+  small('红环亮起后',960,731,23,'#f5c195');
+  small('开盾抵伤，震铃打断',960,767,23,'#ead6be')
+}
+function deathReason(f){
+  if(f.end.draw)return '同时流尽，己方落败';
+  return f.end.cause==='drain'?(f.end.win?'敌方心血流尽':'己方心血流尽'):
+    f.end.win?(f.end.cause==='blade'?'血刃击穿敌心':'震铃击穿敌心'):'骨锤击穿己心'
+}
+function finalWord(f,t,hi,hover){
+  const win=f.end.win,col=win?ice:'#ffa782',stat=f.stats;
+  const y=259,w=183;
+  mat(960,0,()=>{
+    glow(0,570,344,508,'#030413',.87);
+    let d='M-179 300 L-123 277 L-45 277 L0 250 L45 277 L123 277 L179 300 V830 L145 872 L52 872 L0 904 L-52 872 L-145 872 L-179 830Z';
+    line(d,'#080914',12);line(d,gradBronze(-230,550,245,612),8);
+    paint(d,lin(0,278,0,861,win?'#142c3b':'#341a28','#101322','#090b17','#231822'),'#ebce98',1.46);
+    clip(d,()=>{
+      glow(0,336,243,144,col,.29);
+      both(()=>{
+        seg(169,320,169,824,'#ddaf6e80',1.4);
+        for(let a of [303,836]){pearl(153,a,5);pearl(141,a,2.8)}
+      })
+    });
+    warningSigil(0,266,.83);
+    inscription(win?'胜 利':'败 北',0,346,59,win?'#f1fffd':'#ffd5b3');
+    small(deathReason(f),0,406,26,col);
+    divider(0,446,146,'#d4ab74');
+    const lines=[
+      ['盾杯','抵挡 '+stat.blocked+' 点'],
+      ['血刃','攻心 '+stat.blade+' 点'],
+      ['震铃',stat.bell+' 伤 · 打断 '+stat.breaks+' 次'],
+      ['敌锤','实伤 '+stat.hit+' 点']
+    ];
+    for(let i=0;i<4;i++){
+      let v=lines[i],y=484+i*49;
+      if(hi===i)rect(-151,y-22,302,44,lin(-149,0,149,0,PAL[i]+'18',PAL[i]+'5a',PAL[i]+'19'));
+      diamond(-138,y,4.1,6,PAL[i]);
+      inscription(v[0],-119,y,24,colorTitle[i],'left');
+      small(v[1],136,y,23,cream,'right')
+    }
+    divider(0,665,145,'#d4ab74');
+    small('交锋 '+f.t.toFixed(1)+' 秒',0,696,23,'#dbceba');
+    let tip=win?'再试一次不同的出手时机':!stat.blocked?'等红环亮起再开盾':!stat.breaks?'留震铃打断下一次预警':!stat.blade?'血刃蓄满就能攻心':'用血刃抢在重击前出手';
+    small(tip,0,741,22,win?'#a7f4ed':'#fac58e')
+  });
+  actionButton('再 战',againY,t,hover,win)
+}
+function receipts(f,t,fx){
+  for(const e of fx){
+    let a=t-e.t;
+    if(a>1.03||a<.01)continue;
+    let col=cream,txt='',x=X[e.i],y=Y[e.i],size=26;
+    if(e.name==='hit'){
+      const p=e.i===3?0:1;
+      col=e.v?'#ff9168':ice;txt=e.v?'−'+e.v:'格挡';
+      x=CX[p]+(p?-1:1)*157;
+      y=195+(e.i===2?-61:0);size=38
+    }else if(e.name==='spill'){
+      x+=139;y+=54;col=lilac;txt='−'+Number(e.v.toFixed(1))+' L'
+    }else if(e.name==='guard'){
+      col=ice;txt='盾 '+e.v;x-=161;y=214;size=30
+    }else if(e.name==='knock'){
+      if(a>.48)continue;
+      col='#ddd5c7';txt='未满';y-=44;size=24
+    }else if(e.name==='cast'&&e.v){
+      const side=e.i===3;
+      const flood=fx.filter(ev=>ev.name==='cast'&&ev.v&&t-ev.t<1.02&&(ev.i===3)===side);
+      if(e!==flood[flood.length-1])continue;
+      x=side?CX[1]+197:CX[0];
+      y=901;col='#ffae87';txt='入池 +'+flood.reduce((v,k)=>v+k.v,0)+' L';size=23
+    }else continue;
+    alpha(clamp(a*25)*(1-smooth(.48,1.01,a)),()=>{
+      let top=y-56*sqrt(a);glow(x,top,75,32,'#050715',.81);
+      inscription(txt,x,top,size,col,'center',4.6,sans)
+    })
+  }
+}

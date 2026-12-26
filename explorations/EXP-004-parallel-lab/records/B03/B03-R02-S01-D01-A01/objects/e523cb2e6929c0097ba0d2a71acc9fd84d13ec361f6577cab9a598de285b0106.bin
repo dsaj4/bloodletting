@@ -1,0 +1,14 @@
+悬血 · 截流与反制
+
+双击 build/index.html，用本机浏览器离线进入双瓶战斗。左键点满杯触发，按住器皿上的右键查看。胜负后可重开。
+
+src/models 中的 OBJ 是原创网格。src/bake.py 定义参数曲面，src/mesh.py 包含软件光栅器与排线，src/glass.py 生成厚壁玻璃前后片。build/art 是 2× 像素画面的烘焙材料。src/pixels.js 逐帧按同一战斗状态合成液面、活水与回执。
+
+从本目录重新渲染，使用本机 Python 3.14、NumPy 与 Pillow。
+
+  $env:OPENBLAS_NUM_THREADS = '2'
+  $env:OMP_NUM_THREADS = '2'
+  py -B src/bake.py
+
+视觉依据为随件 S01 文字，三维形体、纹样、纹理和音色在本件生成。界面使用 Windows 本地字体。战斗数值来自随件 events.json、规则与条目。
+局部漫顶时保留 50 L 上限和溢出表现。输入未定漫顶加速与溢出失血的换算，切片继续采用题面的 2.0 L/s。

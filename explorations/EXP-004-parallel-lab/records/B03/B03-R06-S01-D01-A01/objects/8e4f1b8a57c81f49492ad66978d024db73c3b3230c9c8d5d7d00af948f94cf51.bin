@@ -1,0 +1,260 @@
+"use strict";
+
+(() => {
+  const TICKS = 120;
+  const EPSILON = 1e-7;
+  const RATE = 2;
+  const MAX_HEART = 60;
+  const POOL_CAPACITY = 50;
+  const SHIELD_LIMIT = 30;
+  const SHIELD_TIME = 3 * TICKS;
+  const WARNING_TIME = 1.5 * TICKS;
+  const PROTECTION_TIME = 3 * TICKS;
+  const DRAW_TIME = 3;
+
+  const EQUIPMENT = {
+    shield: { id: "shield", col: 2, row: 1, height: 1, cap: 4, name: "凝血护盾杯" },
+    blade: { id: "blade", col: 1, row: 3, height: 1, cap: 4, name: "分流血刃杯" },
+    bell: { id: "bell", col: 3, row: 3, height: 1, cap: 4, name: "震响碎铃杯" },
+    hammer: { id: "hammer", col: 2, row: 1, height: 2, cap: 8, name: "重击骨锤" }
+  };
+
+  const ready = item => item.cap - item.water < EPSILON;
+  const createSide = (id, items) => ({
+    id,
+    hp: MAX_HEART,
+    pool: 0,
+    guard: 0,
+    guardUntil: 0,
+    items: items.map(name => ({
+      ...EQUIPMENT[name],
+      water: 0,
+      submerged: false,
+      filledFromPool: false,
+      protectedUntil: 0,
+      attackAt: 0
+    }))
+  });
+
+  class Battle {
+    constructor() {
+      this.phase = "ready";
+      this.tick = 0;
+      this.player = createSide("player", ["shield", "blade", "bell"]);
+      this.enemy = createSide("enemy", ["hammer"]);
+      this.events = [];
+      this.stats = { shielded: 0, bladeDamage: 0, interrupted: 0 };
+      this.cause = "";
+    }
+
+    record(type, payload = {}) {
+      this.events.push({ type, tick: this.tick, ...payload });
+    }
+
+    start() {
+      this.phase = "running";
+      this.record("start");
+    }
+
+    advance(tick) {
+      while (this.phase === "running" && this.tick < tick) {
+        this.step();
+      }
+    }
+
+    get hammer() {
+      return this.enemy.items[0];
+    }
+
+    get seconds() {
+      return this.tick / TICKS;
+    }
+
+    addPool(side, water) {
+      const next = side.pool + water;
+      const overflow = Math.max(0, next - POOL_CAPACITY);
+      if (next >= POOL_CAPACITY && (side.pool < POOL_CAPACITY - EPSILON || overflow >= .05)) {
+        this.record("overtop", { side: side.id, overflow });
+      }
+      side.pool = Math.min(POOL_CAPACITY, next);
+      return overflow;
+    }
+
+    pour(side, col, after, water, source, trace) {
+      const target = side.items.find(item => item.col === col && item.row >= after);
+      if (trace) trace.push({ col, source, target: target?.id ?? "pool", rate: water });
+      if (!target || target.submerged) {
+        if (!trace) this.addPool(side, water);
+        if (trace && target) {
+          trace.push({ col, source: target.id, target: "pool", rate: water, bypass: true });
+        }
+        return;
+      }
+
+      const retained = trace ? (ready(target) ? 0 : water) : Math.min(target.cap - target.water, water);
+      if (!trace) target.water += retained;
+      const excess = water - retained;
+      if (excess < EPSILON) return;
+
+      const nextRow = target.row + target.height;
+      this.pour(side, col - 1, nextRow, excess / 2, target.id, trace);
+      this.pour(side, col + 1, nextRow, excess / 2, target.id, trace);
+    }
+
+    streams(side) {
+      const trace = [];
+      if (this.phase === "running") this.pour(side, 2, 0, RATE, "heart", trace);
+      return trace;
+    }
+
+    refreshSubmersion(side) {
+      for (const item of side.items) {
+        const top = (5 - item.row) * 10;
+        const bottom = (5 - item.row - item.height) * 10;
+        if (item.submerged) {
+          if (side.pool < bottom - EPSILON || side.pool <= EPSILON) item.submerged = false;
+        } else if (side.pool >= top - EPSILON) {
+          item.submerged = true;
+          this.record("submerge", { side: side.id, item: item.id });
+        }
+      }
+    }
+
+    drawFromPool(side) {
+      const active = side.items.filter(item => item.submerged && !ready(item));
+      const demands = active.map(item => Math.min(item.cap - item.water, item.cap / DRAW_TIME / TICKS));
+      const total = demands.reduce((sum, amount) => sum + amount, 0);
+      if (total <= EPSILON) return;
+      const available = Math.min(side.pool, total);
+      side.pool -= available;
+      for (let i = 0; i < active.length; i++) {
+        const item = active[i];
+        item.water += demands[i] * available / total;
+        if (ready(item)) item.filledFromPool = true;
+      }
+    }
+
+    step() {
+      this.tick++;
+      for (const side of [this.player, this.enemy]) {
+        if (side.guardUntil <= this.tick) side.guard = 0;
+        // Rule 05 leaves the local overload coefficients open. This encounter
+        // uses its specified 2 L/s through the cap and shows the physical spill.
+        const water = Math.min(RATE / TICKS, side.hp);
+        side.hp -= water;
+        this.pour(side, 2, 0, water, "heart");
+        this.refreshSubmersion(side);
+        this.drawFromPool(side);
+        this.refreshSubmersion(side);
+      }
+
+      if (this.hammer.attackAt && this.hammer.attackAt <= this.tick) {
+        this.releaseHammer();
+      } else if (ready(this.hammer) && !this.hammer.attackAt && this.enemy.hp > EPSILON) {
+        this.hammer.attackAt = this.tick + WARNING_TIME;
+        this.record("warning");
+      }
+
+      this.resolve(this.player.hp <= EPSILON ? (this.cause || "flow") : "flow");
+    }
+
+    empty(side, item) {
+      const water = item.water;
+      const consumed = item.submerged || item.filledFromPool;
+      item.water = 0;
+      item.submerged = false;
+      item.filledFromPool = false;
+      if (!consumed) this.addPool(side, water);
+      this.record(consumed ? "consume" : "pour", { side: side.id, item: item.id, water });
+    }
+
+    strike(side, damage) {
+      const blocked = Math.min(side.guard, damage);
+      side.guard -= blocked;
+      const removed = Math.min(side.hp, damage - blocked);
+      side.hp = Math.max(0, side.hp - removed);
+      this.record("hit", { side: side.id, blocked, damage: removed, amount: damage });
+      return blocked;
+    }
+
+    releaseHammer() {
+      this.hammer.attackAt = 0;
+      this.empty(this.enemy, this.hammer);
+      const blocked = this.strike(this.player, 14);
+      this.stats.shielded += blocked;
+      if (this.player.hp <= EPSILON && blocked < 14) this.cause = "hammer";
+      this.refreshSubmersion(this.enemy);
+    }
+
+    quake() {
+      const hammer = this.hammer;
+      if (hammer.water <= EPSILON || hammer.protectedUntil > this.tick) {
+        this.record("resist", { item: hammer.id, protected: hammer.protectedUntil > this.tick });
+        return;
+      }
+
+      const water = Math.min(3, hammer.water);
+      const interrupted = hammer.attackAt > 0;
+      hammer.water -= water;
+      hammer.attackAt = 0;
+      hammer.protectedUntil = this.tick + PROTECTION_TIME;
+      hammer.filledFromPool = false;
+      const overflow = this.addPool(this.enemy, water);
+      if (interrupted) this.stats.interrupted++;
+      this.record("quake", { water, overflow, interrupted });
+    }
+
+    use(id) {
+      if (this.phase !== "running") return false;
+      const item = this.player.items.find(candidate => candidate.id === id);
+      if (!item) return false;
+      if (!ready(item)) {
+        this.record("knock", { item: id });
+        return false;
+      }
+
+      const intercept = id === "shield" && !item.submerged;
+      this.empty(this.player, item);
+      if (id === "shield") {
+        const guard = this.player.guard;
+        this.player.guard = Math.min(SHIELD_LIMIT, this.player.guard + 7);
+        this.player.guardUntil = this.tick + SHIELD_TIME;
+        this.record("guard", { amount: this.player.guard - guard, intercept });
+      } else if (id === "blade") {
+        const previous = this.enemy.hp;
+        this.strike(this.enemy, 5);
+        this.stats.bladeDamage += previous - this.enemy.hp;
+      } else if (id === "bell") {
+        this.strike(this.enemy, 2);
+        this.quake();
+      }
+
+      this.refreshSubmersion(this.player);
+      this.refreshSubmersion(this.enemy);
+      this.resolve(id);
+      return true;
+    }
+
+    resolve(cause) {
+      if (this.player.hp <= EPSILON) {
+        this.player.hp = 0;
+        if (this.enemy.hp <= EPSILON) this.enemy.hp = 0;
+        this.phase = "lost";
+        this.cause = this.enemy.hp === 0 ? "tie" : cause;
+      } else if (this.enemy.hp <= EPSILON) {
+        this.enemy.hp = 0;
+        this.phase = "won";
+        this.cause = cause;
+      } else {
+        return;
+      }
+      this.record("end");
+    }
+  }
+
+  const exports = { Battle, EQUIPMENT, TICKS, WARNING_TIME, PROTECTION_TIME, SHIELD_TIME, ready };
+  if (typeof module === "object") module.exports = exports;
+  else window.BloodBattle = exports;
+})();
+
+

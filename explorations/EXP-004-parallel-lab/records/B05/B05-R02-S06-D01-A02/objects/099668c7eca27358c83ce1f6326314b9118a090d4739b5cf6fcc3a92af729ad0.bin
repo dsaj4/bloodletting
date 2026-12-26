@@ -1,0 +1,239 @@
+"""Free-blown glass shells with a square bore and rolled lip.
+The two plates surround the moving liquid and its live reflections at runtime.
+XY pixel units, +Z toward the camera. No sampled textures or source images.
+"""
+from relief import *
+
+FERRO='04090c 0a1214 132222 213333 39514d 536b63 869b84 bac8a6 f3e9c7'
+WALL=palette('060c0d 0c1617 162727 243938 3e5551 5d7770 8aa396 b8ceb9 e4efce fffdda')
+
+def stroke(img):
+    dr=ImageDraw.Draw(img)
+    def line(pts,color,width=1):
+        dr.line(pts,fill=rgb(color),width=width)
+    def box(x,y,u,v,color):
+        dr.rectangle((x,y,u,v),fill=rgb(color))
+    def dot(x,y,c):
+        dr.point((x,y),fill=rgb(c))
+    return line,box,dot
+
+def glass():
+    g=Mold(224,248)
+    x,y=g.x-112,g.y-34
+    a=np.abs(x)
+    # Cockled shoulders slope into the neck. Outer and inner walls have
+    # independent radii so they accumulate glass at the square heel.
+    shoulder=clip((83-a)/57)*7.4
+    rise=shoulder*clip((34-y)/25)
+    d=rect_sdf(x,y+rise-95,103,104,15)
+    di=rect_sdf(x,y+rise-95,95.2,95.8,10.7)
+    outer=d<=.25
+    inner=di<=0
+    g.mat[outer]=1
+    def skin(distance,z,bevel):
+        return (z-bevel+bevel*np.sqrt(1-clip((distance+bevel)/bevel)**2))
+    g.z[:]=skin(d,28,13.8)
+    g.z[~outer]=-128
+    nx,ny,nz=g.surface()
+    z_inner=skin(di,23,11)
+    # First-order displacement for the reflected edges of the strip lights.
+    s=nx*.91+ny*.9
+    rx=x+nz*nx*10
+    ry=y+nz*ny*10
+    stripe=rx+.25*ry-.29*np.sin(ry*.105)+.5*nx
+    t=clip((g.z-z_inner)/5)
+    # The rear pane has a dark green cast and bright fold caustics.
+    edge=clip((di+20)/22)
+    m=clip(.7*edge+.2*np.sin(ry*.052-.8)+.13*np.cos(stripe*.15))**2
+    m+=.26*clip((np.abs(x)-80)/14)**2
+    n=g.noise*.5+g.screen*.42
+    backcolor=np.stack([7+8*m,14+21*m,15+20*m],axis=2)
+    backcolor+=np.floor(n[...,None]*1.45+.6)
+    backcolor[~inner]=[10,17,17]
+    back=image(np.dstack((backcolor,np.where(outer,255,0))))
+    # Two windows, high reflected sky and a darker lower Fresnel band.
+    window=clip(-nx*.83-ny*.64+nz*.16)
+    glint=clip(np.cos(ry*.086-1)*.55+np.sin(ry*.052)*.22+.31)
+    echo=clip(.43+np.cos(rx*.12+.8)*.37+np.sin(rx*.33)*.25)
+    f=(1-nz)**.5
+    caustic=.35+.31*np.cos(d*1.57)+.13*np.sin(di*2.15)
+    lum=.056+.43*f+.14*caustic+.23*window+f*(.22*glint+.07*echo)
+    lum+=.20*f*clip(nx+.3)*glint+.35*f*clip(ny)*echo
+    lum+=.49*clip(-.56*nx-.5*ny+.79*nz)**22*(.11+glint*.57+echo*.32)
+    lum+=.34*clip(.48*nx+.45*ny+.75*nz)**20*glint
+    lum+=np.where((d<-.32)&(d>-1.55),.22,0)
+    lum+=np.where((d<-1.6)&(d>-3.4),-.26,0)
+    lum+=np.where((di<=.35)&(di>-.76),.17+.1*glint,0)
+    lum+=np.where((di<-1.2)&(di>=-2.1),-.08,0)
+    lum+=n*.078
+    alpha=clip((di+7)*.19)*.86+.10
+    alpha=np.where(di<-6, (edge**2)*.43,alpha)
+    alpha=np.where(inner,alpha,.97)
+    # Few oblique, interrupted reflections on the flat part of the pane.
+    r=np.zeros_like(lum)
+    r+=((stripe>-79)&(stripe<-72))*.121
+    r+=((stripe>-82)&(stripe<-81))*.065
+    r+=((stripe>-69)&(stripe<-67))*.049
+    r+=((stripe>102)&(stripe<111))*.107
+    r+=((stripe>114)&(stripe<116))*.17
+    r+=((stripe>-4)&(stripe<8))*.045
+    r+=((stripe>10)&(stripe<12))*.026
+    r+=((stripe>50)&(stripe<76))*.038
+    r+=((stripe>81)&(stripe<84))*.038
+    r*=clip(.67+.56*np.cos(ry*.023+.5))*clip(-di*.23)
+    r+=clip((a-67)*.04)*clip(-di/3)*.08
+    base=ramp(WALL,lum)
+    color=base*(alpha[...,None])+np.array([172,204,179])*r[...,None]
+    al2=alpha+r
+    rgba=np.dstack((color/np.maximum(.0001,al2[...,None]),np.where(outer,255*clip(al2),0)))
+    # Only the physical silhouette receives an outline. A near-transparent
+    # reflection inside the glass must not turn into a black contour.
+    rgba[dilate(outer)&(~outer)] = (*rgb('070b0d'),255)
+    face=image(rgba)
+    def xy(x,y):return round(x+112),round(y+34)
+    line,b,pt=stroke(face)
+    def L(coords,col,w=1):line([xy(*p) for p in coords],col,w)
+    def B(x,y,r,t,col):b(*xy(x,y),*xy(r,t),col)
+    def P(x,y,col):pt(*xy(x,y),col)
+    # Tiny chips in the edge. Keep liquid and bell windows unobscured.
+    L([(-101,40),(-101,16),(-99,11)],'8baf9b')
+    L([(-99,70),(-99,28)],'779688')
+    L([(-98,47),(-98,19),(-97,16)],'ecf4d3')
+    L([(-98,58),(-98,52)],'d2e4c8')
+    L([(-97,34),(-97,20),(-96,18)],'fffbd8')
+    L([(-99,84),(-99,76)],'50675f')
+    L([(-98,119),(-98,134)],'b5ccac')
+    L([(-97,126),(-97,130)],'77968b')
+    L([(-101,171),(-101,178)],'bbd4bb')
+    L([(-98,161),(-98,180),(-97,182)],'6a887e')
+    L([(99,21),(99,34),(98,39)],'6b877c')
+    L([(97,83),(97,115)],'63877d')
+    L([(98,85),(98,94)],'bdceb4')
+    L([(101,55),(101,69)],'a2b99b')
+    L([(101,158),(101,176)],'b1c6ac')
+    L([(99,169),(99,177),(97,183)],'dcf4c9')
+    L([(97,156),(97,168)],'8aa592')
+    L([(-88,-6),(-80,-6),(-77,-7),(-68,-7)],'dcecd3')
+    L([(-78,-5),(-50,-9),(-49,-10),(-35,-12)],'739988')
+    L([(-54,-13),(-47,-14),(-42,-14)],'d5dcc1')
+    L([(26,-14),(36,-14),(43,-13)],'97aa93')
+    L([(55,-11),(71,-9)],'acbfa4')
+    L([(65,-6),(79,-4),(85,-4)],'576d5d')
+    L([(-44,194),(-18,194)],'8aa79b')
+    L([(-19,193),(-13,193)],'d7e7be')
+    L([(14,197),(49,197)],'819989')
+    L([(26,194),(36,194)],'e3f0ca')
+    L([(48,194),(53,194)],'88ab99')
+    for sg in (-1,1):
+        L([(sg*94,187),(sg*91,190),(sg*86,191)],'c4d7b7')
+        L([(sg*96,185),(sg*96,182)],'829f87')
+        L([(sg*95,184),(sg*92,188)],'e9f2cd')
+        P(sg*92,190,'f5f9c8')
+        L([(sg*96,7),(sg*93,2),(sg*91,1)],'bacdb4')
+        P(sg*95,2,'deefd0')
+        L([(sg*91,0),(sg*88,-1),(sg*84,-1)],'789080')
+        # Short glass shear streaks.
+        for xx,yy,nn in ((92,34,8),(89,38,4),(91,42,4),(90,128,7),(87,132,2),(93,145,8)):
+            if sg==1: yy+=18
+            L([(xx*sg,yy),((xx-2)*sg,yy+nn)],'a4c3b44a')
+        # Tapered metal shoes grip the heel and outline the corner.
+        for j in range(7):
+            u=sg*(54+j);v=sg*(83-j//2)
+            L([(u,197+j),(v,197+j)],('192829','899685','33493f','293733','141f1e','0c1214','040709')[j])
+        for k,c in enumerate(('070d11','394640','1a2722','0c1618','030a0b')):
+            L([(sg*(58-k),195),(sg*(64-k),203)],c)
+            L([(sg*(79+k),195),(sg*(74+k),203)],c)
+        L([(sg*62,197),(sg*74,197)],'7b8b76')
+        L([(sg*64,198),(sg*69,198)],'acb496')
+        P(sg*63,200,'b58a52');P(sg*64,200,'ebcc7c')
+        # Pressure clips at the curved shoulder.
+        for j in range(4):
+            L([(sg*(99+j),-3),(sg*(102+j),0),(sg*(102+j),13)],('090f13','435850','182522','091013')[j])
+        L([(sg*90,-9),(sg*96,-8),(sg*100,-4),(sg*101,-1)],'48594c')
+        L([(sg*88,-8),(sg*97,-8),(sg*99,-6)],'cad0a9')
+        L([(sg*93,-5),(sg*96,-4),(sg*99,-1)],'7f8e7b')
+        L([(sg*104,6),(sg*104,11)],'758776')
+        P(sg*102,4,'c29355')
+    return back,face
+
+
+def collar():
+    m=Mold(88,51)
+    x,y=m.x-44,m.y-43
+    def lathe(profile,mat=1,z=0,depth=1):
+        v=np.interp(y,[r[0] for r in profile],[r[1] for r in profile])
+        inside=(y>=profile[0][0])&(y<=profile[-1][0])&(np.abs(x)<=v)
+        m.merge(np.where(inside,z+depth*np.sqrt(np.maximum(0,v*v-x*x)),-128),mat)
+    # Compression ring, glass neck, inner drain and metal seals.
+    lathe([(-39,7),(-35,11),(-33,11),(-29,8),(-22,7),(-20,5),(-9,5),(-5,4),(0,3)],2)
+    lathe([(-34,15),(-33,18),(-30,16),(-27,10),(-26,9)],1,1,.9)
+    lathe([(-28,9),(-26,10),(-20,10),(-18,13),(-13,16)],2,-1,1)
+    lathe([(-23,19),(-22,21),(-20,21),(-19,19),(-17,18),(-14,32),(-12,37),(-11,32)],2,-3,.55)
+    lathe([(-26,18),(-25,22),(-24,23),(-20,23),(-19,22),(-18,19)],1,1,1)
+    lathe([(-21,13),(-20,14),(-17,14),(-15,12),(-14,10)],1,10,.92)
+    lathe([(-15,7),(-14,8),(-13,7),(-11,6),(-10,7),(-9,7)],1,18,.92)
+    lathe([(-9,5),(-7,5),(-5,4),(-2,4),(-1,3)],2,18,.9)
+    for sg in (-1,1):
+        m.tube([(18*sg,-24,6,2.3),(24*sg,-23,7,2.5),(29*sg,-17,5,2.2),(38*sg,-15,4,2)],1)
+        m.bulb(23*sg,-23,8,3.7,4,3,1)
+    met=m.metal(FERRO,.02)
+    glass=m.metal('142024 203232 405551 617d76 90b2a3 cedbc2 fdf7d7',.09)
+    base=m.plate(np.where((m.mat==2)[...,None],glass,met))
+    line,box,pt=stroke(base)
+    def B(x,y,r,t,col): box(x+44,y+43,r+44,t+43,col)
+    for sg in (-1,1):
+        u=sg*23
+        B(u-1,-24,u+1,-22,'855939')
+        B(u-1,-24,u,-23,'efbd6a')
+        B(u,-23,u,-23,'fff5bd')
+        for i in (11,14,17,20):
+            u=i*sg
+            B(u,-24,u,-21,'182525')
+            B(u-1,-24,u-1,-23,'6f8072')
+        B(3*sg,-8,3*sg,-6,'ecebc9')
+        B(6*sg,-13,6*sg,-11,'9ca890')
+        B(8*sg,-16,8*sg,-16,'c7d0a2')
+    B(-5,-32,5,-32,'676e5a')
+    B(-6,-31,6,-31,'1b211f')
+    B(-4,-27,4,-26,'91aba0')
+    B(-9,-23,9,-20,'111a19')
+    B(-8,-24,8,-24,'46574e')
+    B(-8,-19,8,-19,'617269')
+    for n in range(-7,9,3):
+        B(n,-22,n+1,-21,'a93026')
+        B(n,-22,n,-22,'ff7854')
+    B(-2,-9,2,-2,'3c0c17')
+    B(-1,-8,1,-2,'c41325')
+    B(-2,-8,-2,-6,'f4784b')
+    B(-3,-2,3,-2,'728c7a')
+    B(-2,-1,2,-1,'480e17')
+    return outline(base,'090c10')
+
+def loom():
+    """Leads above the artery stubs. Their dark ends disappear into the bezels."""
+    m=Mold(232,108)
+    def wire(pts,mat):
+        m.tube([(116+x,6+y,z,r) for x,y,z,r in pts],mat)
+    wire([(-87,-9,1,4.4),(-87,7,4,4.3),(-79,19,6,4.3),(-56,23,6,4.3),(-40,22,5,4.4),(-33,26,4,4)],1)
+    wire([(-65,-11,1,2.6),(-61,6,4,2.7),(-55,12,3,2.6),(-35,12,3,2.9),(-24,20,4,3.1)],2)
+    wire([(-106,-6,0,1.1),(-103,3,1,1.4),(-96,8,2,1.4),(-51,6,1,1.5),(-30,11,3,1.5),(-25,22,2,1.7)],1)
+    wire([(-38,-8,3,3),(-37,2,4,3),(-31,9,4,3),(-23,16,4,3.8)],1)
+    wire([(37,-10,5,3.7),(36,1,6,3.5),(29,10,7,3.5),(13,15,4,3.6),(10,24,3,3.6)],1)
+    wire([(89,-10,2,4.1),(89,5,4,4.2),(82,11,4,4),(51,13,3,3.9),(33,17,5,4),(24,23,3,4)],1)
+    wire([(73,-12,2,2.2),(68,3,2,2.3),(63,6,3,2.2),(48,7,2,2.2),(41,23,3,2.7),(26,33,6,3.1)],2)
+    wire([(119,-7,1,1.4),(114,2,2,1.5),(105,9,3,1.5),(83,18,3,1.5),(60,20,4,1.4),(40,34,4,1.45),(24,41,4,1.5)],1)
+    # Dark ribbed metal sleeves.
+    for x,y in ((-69,22),(-52,23),(56,13),(72,12)):
+        for i in (-3,-1,1,3):
+            wire([(x+i,y-4,10,1.32),(x+i,y+4,10,1.32)],3)
+    a=m.metal('030707 060e0e 0a1515 101e1d 1b2a27 293e39 3a5248',-.05)
+    b=m.metal('0f080b 200d12 311116 51151a 77171e a12724',0)
+    c=m.metal('05090a 10201e 1b2d29 283c33 4a5c49 758067',.05)
+    return outline(m.plate(np.where((m.mat==1)[...,None],a,np.where((m.mat==2)[...,None],b,c))),'050908')
+
+if __name__=='__main__':
+    back,face=glass()
+    back.save(BUILD/'jar_back.png')
+    face.save(BUILD/'jar_front.png')
+    collar().save(BUILD/'collar.png')
+    loom().save(BUILD/'leads.png')

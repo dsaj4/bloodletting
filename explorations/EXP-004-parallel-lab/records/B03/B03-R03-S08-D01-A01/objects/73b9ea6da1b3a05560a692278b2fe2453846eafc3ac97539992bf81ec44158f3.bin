@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>截流与反制</title>
+  <link rel="stylesheet" href="table.css">
+  <script defer src="simulation.js"></script>
+  <script defer src="scene.js"></script>
+  <script defer src="render.js"></script>
+  <script defer src="table.js"></script>
+</head>
+<body>
+  <main id="table" aria-label="截流与反制双瓶战斗">
+    <canvas id="paint" width="480" height="270" aria-hidden="true"></canvas>
+    <h1>截流与反制</h1>
+    <p class="control">左键释放满杯 <span>·</span> 按住右键查词</p>
+    <time id="clock" aria-label="战斗计时，秒">00.0</time>
+
+    <div class="heart own">
+      <span class="heart-label">己方心血</span>
+      <div><strong id="own-heart">60.0</strong> <small>L</small></div>
+    </div>
+    <div class="heart foe">
+      <span class="heart-label">敌方心血</span>
+      <div><strong id="foe-heart">60.0</strong> <small>L</small></div>
+    </div>
+    <div class="rate own">
+      <span>心口流速</span>
+      <strong id="own-rate">2.0 L/s</strong>
+      <small id="ward"></small>
+    </div>
+    <div class="rate foe">
+      <span>心口流速</span>
+      <strong id="foe-rate">2.0 L/s</strong>
+    </div>
+
+    <div class="flux">
+      <h2 id="flow-title">闸门未开</h2>
+      <p id="flow-note">开闸后恒流</p>
+    </div>
+    <div class="pressure" id="pressure">
+      <h2 id="pressure-title">骨锤蓄力</h2>
+      <strong id="pressure-value">0.0 / 8 L</strong>
+      <p id="pressure-note">蓄满后预警 1.5 秒</p>
+    </div>
+    <div class="pool own">底池 <strong id="own-pool">0.0 L</strong></div>
+    <div class="pool foe">底池 <strong id="foe-pool">0.0 L</strong></div>
+    <div id="cue" role="status" hidden></div>
+
+    <div id="vessels"></div>
+    <div class="legends" id="legends">
+      <div class="legend ward">
+        <div><strong>盾杯</strong><span id="ward-fill"></span></div>
+        <p>开盾抵伤，暂断两侧来流</p>
+      </div>
+      <div class="legend blade">
+        <div><strong>血刃</strong><span id="blade-fill"></span></div>
+        <p>创击 5 点心血</p>
+      </div>
+      <div class="legend bell">
+        <div><strong>震杯</strong><span id="bell-fill"></span></div>
+        <p>打断重击，震洒至多 3 L</p>
+      </div>
+    </div>
+    <div id="details" hidden>
+      <strong id="detail-title"></strong>
+      <p id="detail-body"></p>
+    </div>
+
+    <section class="plaque" id="opening" aria-label="开闸">
+      <h2>开闸</h2>
+      <p>留着满盾杯，让两侧蓄水。<br>重击亮起时，开盾硬接，或抢先震洒。<br>心血流尽的一方落败。</p>
+      <button id="start" type="button">开始战斗</button>
+    </section>
+    <section class="plaque" id="result" aria-label="战斗结果" hidden>
+      <h2 id="result-title"></h2>
+      <p id="result-cause"></p>
+      <div id="recap"></div>
+      <button id="restart" type="button">重新开闸</button>
+    </section>
+  </main>
+</body>
+</html>
+

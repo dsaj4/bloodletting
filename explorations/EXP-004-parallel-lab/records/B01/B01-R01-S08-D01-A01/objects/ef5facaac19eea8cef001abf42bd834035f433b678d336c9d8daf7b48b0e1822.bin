@@ -1,0 +1,130 @@
+#pragma once
+// All volumes use 720 units per litre. At 120 Hz this makes 2, 1, 4/3,
+// 8/3 and 1/2 litres per second exact. The scene reads a completed tick.
+namespace battle {
+constexpr int rate=120, L=720, maxPool=50*L, cap[]={4*L,4*L,4*L,8*L};
+enum Slot {GUARD, BLADE, BELL, MAUL};
+enum Phase {TITLE, DUEL, LOST, WON};
+enum Event {PARRY, CUT, RING, SLAM, SPILL, CRACK, DRY, FILL, WARN, TAP, BLOCK, DEFEAT, VICTORY, BREAK, START, STOP, OVER, COUNT};
+static int low(int a,int b){return a<b?a:b;}
+static int high(int a,int b){return a>b?a:b;}
+static double litres(int v){return v/double(L);}
+struct Game{
+    Phase phase;
+    int t, hp[2], pool[2], fill[4], uses[4];
+    int armor, shieldTill, immuneTill, due, failedTap, lastBlocked;
+    int when[COUNT], ready[4], drained[2], spent[2], damage[2], absorbed, splashed, interrupts, lastSplash;
+    bool sub[4], diedByHit;
+    void (*emit)(int,int);
+    void init(bool playing=false, void (*callback)(int,int)=nullptr){
+        *this=Game{};
+        hp[0]=hp[1]=60*L;
+        for (int& x:when) x=-100000;
+        for (int& x:ready)x=-100000;
+        phase=playing?DUEL:TITLE; emit=callback;
+        if(playing)event(START);
+    }
+    void event(Event e){when[e]=t;if(emit)emit(t,e);}
+    float age(Event e)const{return (t-when[e])/float(rate);}
+    float elapsed()const{return t/float(rate);}
+    bool check(bool hit=false){
+        if(hp[0]&&hp[1])return false;
+        diedByHit=hit;
+        phase=hp[0]?WON:LOST;
+        event(hp[0]?VICTORY:DEFEAT); return true;
+    }
+    bool full(int i)const{return fill[i]>=cap[i];}
+    bool split()const{return !sub[0]&&full(0);}
+    bool active(int i)const{return i==GUARD||i==MAUL||split();}
+    void scan(){
+        for(int i=0;i<4;++i){
+            int v=pool[i==MAUL];
+            int ceiling=(i==GUARD||i==MAUL?40:20)*L;
+            int floor=ceiling-(i==MAUL?20:10)*L;
+            if(v>=ceiling)sub[i]=true;
+            if(v<floor)sub[i]=false;
+        }
+        if(full(MAUL)&&!due){due=t+180; event(WARN);}
+        if(!full(MAUL))due=0;
+    }
+    // No equipment can increase total blood. Every trigger, spill, strike
+    // or pump transfer has a matching debit in one of these reservoirs.
+    bool conserved(int k)const{
+        int held= k?fill[MAUL]:fill[0]+fill[1]+fill[2];
+        return hp[k]+damage[k]+spent[k]+held+pool[k]==60*L && pool[k]>=0 && pool[k]<=maxPool;
+    }
+    int store(int i,int amount){
+        int take=low(cap[i]-fill[i],amount);
+        fill[i]+=take;
+        if(take && full(i)){ready[i]=t;if(i!=MAUL)event(FILL);}
+        return amount-take;
+    }
+    void drain(int i){
+        ++uses[i];int k=i==MAUL;
+        if(!sub[i])pool[k]+=fill[i];
+        else spent[k]+=fill[i];
+        fill[i]=0; sub[i]=false;
+    }
+    void dmg(int k,int strength){
+        int taken=low(hp[k],strength*L);
+        damage[k]+=taken; hp[k]-=taken;
+    }
+    void release(){
+        due=0; drain(MAUL);
+        lastBlocked=low(14,armor);
+        if(lastBlocked){absorbed+=lastBlocked; armor-=lastBlocked;event(BLOCK);}
+        dmg(0,14-lastBlocked);
+        event(SLAM);scan();check(true);
+    }
+    bool click(int i){
+        if(phase!=DUEL||i<0||i>2)return false;
+        if(!full(i)){failedTap=i;event(TAP);return false;}
+        drain(i);
+        if(i==GUARD){
+            armor=low(30,armor+7); shieldTill=t+360; event(PARRY);
+        }
+        if(i==BLADE){dmg(1,5);event(CUT);}
+        if(i==BELL){
+            dmg(1,2);event(RING);
+            if(immuneTill<=t&&fill[MAUL]){
+                lastSplash=low(3*L,fill[MAUL]);
+                splashed+=lastSplash;
+                fill[MAUL]-=lastSplash;pool[1]+=lastSplash;
+                immuneTill=t+360;event(SPILL);
+                if(due){++interrupts;event(CRACK);}
+                due=0;
+            }
+        }
+        scan();check(true);return true;
+    }
+    void tick(){
+        if(phase!=DUEL)return;
+        ++t;
+        if(armor && t>=shieldTill){armor=0;event(DRY);}
+        for(int k=0;k<2;++k){
+            int out=low(hp[k],2*L/rate);
+            hp[k]-=out;drained[k]+=out;
+            int first=k?MAUL:GUARD;
+            int over=sub[first]?out:store(first,out);
+            if(!k&&!sub[GUARD]){
+                int a=over/2,b=over-a;
+                over=(sub[BLADE]?a:store(BLADE,a))+(sub[BELL]?b:store(BELL,b));
+            }
+            pool[k]+=over;
+        }
+        // The lowest submerged intake stays active down to 10 L.
+        // Even all three pumps together draw less than 0.034 L per tick.
+        // Therefore proportional rationing cannot be reached in this loadout.
+        for(int i=0;i<4;++i)if(sub[i]&&!full(i)){
+            int k=i==MAUL;
+            int got=low(pool[k],cap[i]/(3*rate));
+            pool[k]-=got-store(i,got);
+        }
+        scan();
+        if(check())return;
+        if(due && due<=t)release();
+    }
+    void advance(int end){while(t<end && phase==DUEL)tick();}
+};
+}
+

@@ -1,0 +1,288 @@
+"use strict";
+/* Rendering only. The Battle owns every litre. A vertical jet is a swept
+ * tube with a changing cross-section. The pool's mean plane is fixed by the
+ * measured volume, and a damped, zero-mean wave runs along that plane. */
+const Fluid=(()=>{
+  const {Mesh,M,TAU,clamp,mix,material,project}=F;
+  const {sqrt,sin,cos,pow,exp,floor,ceil,PI,min,max,abs}=Math;
+  const {X,base,step}=Chapel;
+  const capillary=material('4e0217 8c0117 d71424 f51838 ff4c43 ff8977 ffd5ac fff2da','flow',1,.07);
+  const foam=material('460818 b30d22 e81a22 fb3540 ff6f5f ffb691 ffe6b2','wet',1,.09);
+  const skin=material('430e26 730c20 980520 a2142a d7323a ff634f f49a74','wet',.87,.06);
+  const murk=material('230b22 2d0a1c 500926 7b0826 940e26 be182e f55a60','wet',.8,-.07);
+  const ripples=material('660421 a20722 ce102c ff3543 ff7d63 ffc991 fff7c7','glass',.96,.08);
+  const line=material('230818 7f031c b6031b ee1328 ff3633 ff6b51 ffa85f','flow',1,.035);
+  const N=43;
+  const emit=(q)=>q.full&&!q.wet;
+  class Pool {
+    constructor(){
+      this.h=new Float32Array(N);this.v=new Float32Array(N);this.next=new Float32Array(N);
+      this.t=0;this.drops=[];this.jets=[];
+    }
+    impact(p,amount){
+      const k=(N-1)*clamp(.5+p/420);
+      for(let i=0;i<N;i++)this.v[i]-=amount*exp(-pow((i-k)*.59,2));
+    }
+    simulate(time,level){
+      this.level=level;
+      const n=max(0,min(42,floor((time-this.t)*90)));
+      for(let j=0;j<n;j++){
+        let mean=0;
+        for(let i=0;i<N;i++){
+          const h=this.h[i];
+          const adj=this.h[i>0?i-1:1]+this.h[i<N-1?i+1:N-2]-2*h;
+          const a=.26*adj-.009*h;
+          const v=this.v[i]=(this.v[i]+a)*.954;
+          this.next[i]=h+v;mean+=h+v;
+        }
+        mean/=N;
+        for(let i=0;i<N;i++)this.h[i]=clamp(this.next[i]-mean,-21,18);
+      }
+      this.t=n<42 ? this.t+n/90:time;
+      if(level>0)for(let u of this.jets)this.impact(u,.14+.06*sin(time*18+u));
+    }
+    height(u,z,t){
+      const v=clamp((u+210)/420)*(N-1),i=floor(v);
+      const h=mix(this.h[i],this.h[min(N-1,i+1)],v-i);
+      let noise=1.24*sin(.046*u+3*t+.013*z)+.74*cos(.073*u-4.7*t-.15*z)+.42*sin(.23*u+.1*z+5.1*t);
+      return base-step*this.level/10 - (h+noise)*clamp(this.level*.87);
+    }
+    draw(x,t){
+      const v=this.level;
+      if(v<.003)return;
+      const m=new Mesh(),depth=-68;
+      // Wet side and the oxidized, much darker bulk of the liquid.
+      const surface=base-step*v/10;
+      let prev;
+      const thick=clamp((base-surface)*.4);
+      const bands=[0,.045,.11,.2,.31,.45,.63,.82,1],lights=[.04,.14,.126,.094,.053,.01,-.024,-.078,-.13];
+      for(let j=0;j<bands.length;j++){
+        const row=[];
+        for(let i=0;i<N;i++){
+          const u=mix(-207,207,i/(N-1)),y=this.height(u,3,t);
+          const z=3+sin(i*.51+t)*.58;
+          const k=bands[j];
+          row.push(m.add([x+u,mix(y,605,k),z-1.2*k]));
+        }
+        if(prev)m.join(prev,row,j===1?skin:murk,lights[j],false);
+        prev=row;
+      }
+      // A small perspective grid across the top catches moving red highlights.
+      prev=null;
+      for(let j=0;j<=6;j++){
+        const row=[],z=mix(depth,3,j/6);
+        for(let i=0;i<N;i++){
+          const u=mix(-207,207,i/(N-1));
+          const y=this.height(u,z,t);
+          row.push(m.add([x+u,y,z]));
+        }
+        if(prev)for(let i=0;i<N-1;i++){
+          const band=.053*sin(i*.8+j*.1+t)+.064*cos(i*.54+t*.3);
+          const hot=this.jets.reduce((f,p)=>max(f,exp(-pow(((i*.1-2.10)*100-p)/21,2))),0);
+          m.quad(prev[i],prev[i+1],row[i+1],row[i],skin,band+hot*.15-.22+j*.025);
+        }
+        prev=row;
+      }
+      const p=[];
+      for(let i=0;i<N;i++){
+        let u=mix(-207,207,i/(N-1));
+        p.push([x+u,this.height(u,3,t),4,1.05+.35*sin(i*.72+t*5)]);
+      }
+      m.pipe(p,1.47,ripples,6);
+      for(let j=0;j<18;j++){
+        let u=-194+j*22.4+sin(j*2.6+t)*5.5;
+        let z=-5-18*(j%3);
+        let w=8+5.24*sin(2.2*t+j*5);
+        m.rod([x+u,this.height(u,z,t)-.4,z],[x+u+w,this.height(u+w,z,t)-.5,z+2],.76,ripples,4,.03);
+      }
+      F.draw(m,0,0,0,{light:t});
+      for(let u of this.jets){
+        const [a,b]=project(x+u,this.height(u,-28,t),-28);
+        F.blend(a,b,49,[225,12,13],.25*thick);
+      }
+    }
+  }
+  function droplet(m,x,y,z,w,h,mat=M.jet,tilt=0){
+    let a=m.add([x-h*tilt,y-h,z]),b=m.add([x+h*tilt,y+h,z]);
+    let ps=[];
+    for(let i=0;i<5;i++){
+      let t=TAU*i/5;
+      ps.push(m.add([x+w*cos(t),y+.22*h,z+w*sin(t)]));
+    }
+    for(let i=0;i<5;i++){
+      m.tri(ps[i],ps[(i+1)%5],a,mat,.12);
+      m.tri(ps[i],ps[(i+1)%5],b,mat,-.055);
+    }
+  }
+  function jet(m,x,y,Y,z,r,t,split=0,startAt=0,bend=1){
+    const seed=x*.831+y*.314;
+    t+=seed*.27;
+    const out=[];
+    if(split){
+      const s=split>0?1:-1,d=abs(split);
+      const p=[];
+      for(let j=0;j<=16;j++){
+        const a=j/16, drift=sin(a*PI)*cos(t*5.2+a*3.4);
+        let slope=a*(2-a),w=1.33-.5*a+.14*sin(t*12.72-9*a);
+        let xx=x-s*d*(1-slope)+drift*2.05;
+        let yy=y+1.2+36*a*a-(10.8+1.6*sin(t*3.25))*sin(a*PI)+1.86*drift;
+        p.push([xx,yy,z+2.5*drift,w]);
+      }
+      out.push(...p);
+      const lip=x-s*d;
+      m.orb(lip+s*3,y-.72,z,9,4.4,5,foam,9,4,.027);
+      const spray=(.5+.5*cos(t*5.72));
+      m.pipe([[lip+2*s,y,z-4,1.04],[lip+s*15,y-3.5-spray*5,z-3,.72],
+        [lip+s*29,y-1.5-spray*4,z+1,.41],[lip+s*33,y+1,z+1,.12]],2.1,capillary,5,3,.04);
+      for(let i=0;i<4;i++){
+        let q=(t*(1.79+i*.16)+i*.541)%1;
+        let a=x-s*d*(1-q)+s*7*q;
+        droplet(m,a,y-q*(1-q)*49-2+7*q*q,z+3,.94,1.57,foam,.42*s);
+      }
+      y+=37;
+    }
+    const length=Y-y;
+    if(length<=1)return;
+    const seg=max(9,ceil(length/8));
+    for(let i=0;i<=seg;i++){
+      let u=i/seg,d=u*length,bias=clamp(d/20);
+      const phase=2.3*(sqrt(d+19)-4.36)-t*17;
+      const w=(.88-.195*u+.15*sin(phase)+.1*sin(phase*.58)+.09*cos(phase*1.86))*bend;
+      const a=x+bias*(1.31*sin(d*.032-t*3.43)+.91*sin(d*.046-t*6.21)+.45*cos(phase*1.2));
+      out.push([a,y+d,z+.8*sin(d*.087-t*14),w+(i===seg?.56:(i===seg-1?.09:0))]);
+    }
+    if(startAt>0)out.splice(0,floor(out.length*startAt));
+    if(out.length<2)return;
+    m.pipe(out,r,line,9,0,.03);
+    const edge=out.map(([u,v,w,k],j)=>[u-k*r*(.31+.11*sin(j*.55-t*9)),v,w+r*k*.95,.86+.36*sin(j*.85-t*12)]);
+    for(let j=0;j<4;j++){
+      const k=(j*.261+t*1.3)%1,idx=floor((out.length-1)*k);
+      const [xx,yy,zz,b]=out[idx];
+      droplet(m,xx-r*b*.48,yy,zz+r*b,r*.23,r*.63,foam,.13);
+    }
+    m.pipe(edge,max(.66,r*.26),capillary,5,0,.14);
+    for(let i=0;i<max(3,length/13);i++){
+      let tt=(t*(1.1+i*.031)+i*.331)%1,dist=length*(.42*tt+.58*tt*tt);
+      let s=(i%2?1:-1);
+      let a=x+s*(r+.91+1.81*sin(t*9+i*8.5)+2.72*abs(cos(t*4+i*29)));
+      let w=.54+.76*abs(sin(i*1.41));
+      if(dist/length>startAt)droplet(m,a,y+dist,z+sin(t+i*5)*5,w,.8+2.7*w,capillary,.09);
+    }
+  }
+  function splash(m,x,y,z,r,t,n=10,mat=foam){
+    for(let i=0;i<n;i++){
+      const u=(t*(2.5+sin(i*4)*.66)+i*.1227+x)%1;
+      const s=(i%2?1:-1);
+      const a=x+s*r*u*(.72+.91*abs(sin(36*i+3)));
+      const b=y-r*(.65+.82*cos(i*9)**2)*4*u*(1-u);
+      let d=(.9+1.35*cos(9.16*i)*cos(9.16*i))*(1.14-.34*u);
+      droplet(m,a,b,z+sin(i*4)*9,d,d*1.35,mat,s*(.5-u)*1.2);
+    }
+  }
+  class Water {
+    constructor(){
+      this.pools=[new Pool(),new Pool()];
+      this.falls=[];
+    }
+    pour(time,side,x,y,size,shaken=false){
+      this.falls.push({time,side,u:x-X[side],y,size,shaken});
+      const p=this.pools[side];
+      p.impact(x-X[side],-size*1.13);
+      p.impact(x-X[side]-61,size*.58);
+      p.impact(x-X[side]+61,size*.58);
+    }
+    run(b,time,moving,events){
+      let m=new Mesh();
+      const h=[b.p.level,b.e.level];
+      const active=moving&&!b.done;
+      const fork=b.fork&&active;
+      for(let j=0;j<2;j++){
+        const p=this.pools[j],x=X[j];
+        const c=j?b.mallet:b.ward;
+        p.jets=[];
+        if(c.wet&&active)p.jets.push(0);
+        else if(j&&active&&emit(c))p.jets.push(-84,84);
+        else if(!j&&fork) {
+          if(b.blade.wet)p.jets.push(-84);
+          else if(b.blade.full)p.jets.push(-168,0);
+          if(b.bell.wet)p.jets.push(84);
+          else if(b.bell.full)p.jets.push(0,168);
+        }
+        p.simulate(time,h[j]);
+        if(active) {
+          const bottom=c.wet?p.height(0,-25,time):273.8;
+          jet(m,x,176,bottom,-7,8.16,time);
+          splash(m,x,bottom-1,-15,14.7,time,13);
+          if(emit(c)){
+            for(let s of [-1,1]){
+              const k=s<0?b.blade:b.bell;
+              const Y=j||k.wet?p.height(s*84,-24,time):442;
+              jet(m,x+s*84,272,Y,-18,5.84,time,48*s);
+              splash(m,x+s*84,Y-2,-17,13,time,9);
+              if(!j&&emit(k)){
+                for(let d of [-1,1]){
+                  const a=s*84+d*84+((s+d)===0?3.4*s:0);
+                  const y=p.height(a,-31,time);
+                  jet(m,x+a,439,y,-23,3.68,time,d*46);
+                  splash(m,x+a,y-1,-23,9,time,6);
+                }
+              }
+            }
+          }
+        }
+      }
+      this.falls=this.falls.filter(e=>time-e.time<.77);
+      for(let {time:t0,side,u,y,size,shaken} of this.falls){
+        const k=time-t0,p=this.pools[side],x=X[side]+u;
+        const y1=p.height(u,-24,time);
+        if(k<.43 && y1>y){
+          for(let i=0;i<3;i++){
+            let l=clamp((k-.12-i*.038)*4.4),r=clamp((k-i*.028)*5.3);
+            if(r<=l)continue;
+            const pts=[];
+            for(let j=0;j<=11;j++){
+              const u=mix(l,r,j/11);
+              const a=shaken?(i-1)*(.71+.29*sin(7*u))*(36+86*sin(u*PI)):(i-1)*(5+u*11);
+              const Y=shaken?y-48*sin(u*PI)+u*(y1-y):y+(y1-y)*u*u;
+              pts.push([x+a+sin(j+time*16)*3,Y,-20+i*.7,1.14-.47*sin(k*4)+.18*sin(j+t0)]);
+            }
+            m.pipe(pts,1+size*(i===1?1.36:.86),M.pulse,7);
+          }
+        }
+        if(k>.08)splash(m,x,y1,1,clamp(1-k/.77)*43,time,19,foam);
+      }
+      F.draw(m,0,0,0,{light:time*2});
+      for(let j=0;j<2;j++)this.pools[j].draw(X[j],time);
+    }
+    bubbles(t){
+      const g=F.ctx;
+      g.save();
+      for(let i=0;i<2;i++){
+        const p=this.pools[i],x=X[i],h=p.level*step/10;
+        if(h<2)continue;
+        g.save();
+        g.beginPath();g.rect(x-203,605-h+2,406,h-4);g.clip();
+        const f=g.createLinearGradient(0,605-h,0,606);
+        f.addColorStop(0,'#eb1f2e31');f.addColorStop(.43,'#b40e3120');f.addColorStop(1,'#4b071b17');
+        g.fillStyle=f;g.fillRect(x-204,605-h,408,h);
+        for(let k=0;k<14;k++){
+          let u=x-199+k*29;
+          const H=min(h,96),len=H*(.25+.54*cos(k*13+t*.6)**2);
+          const top=605-h;
+          g.globalAlpha=.062+.038*sin(t*2+u);
+          const v=g.createLinearGradient(0,top,0,top+len);
+          v.addColorStop(0,'#ff1636');v.addColorStop(1,'#d2564e00');
+          g.fillStyle=v;g.fillRect(u,top,9+7*cos(u*.12),len);
+        }
+        g.restore();
+        for(let k=0;k<h*.46+5;k++){
+          let q=(t*(.15+(k%7)*.03)+.2391*k)%1;
+          let u=x+190*sin(k*5.82)+sin(t*7+k)*1.6,y=604-q*h;
+          g.globalAlpha=.21+.32*q;g.fillStyle=k%2?'#f86e62':'#ff8f7b';g.fillRect(u,y,1.7+sin(k)*.6,1.8);
+        }
+      }
+      g.restore();
+    }
+  }
+  return {Water};
+})();

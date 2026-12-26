@@ -1,0 +1,72 @@
+{
+  "receipt": {
+    "id": "B03-R04-S06-D01-A01",
+    "commonId": "82e415b81215d162e1205dc88bf8be5c76e7291e2fe544ac7e428c458a1de3bf",
+    "inputId": "8eaa5f069c9a4fe441117e11210252e980270869e4aea9b5f66397b577c392cf",
+    "mode": "interactive",
+    "status": "submitted",
+    "owner": "B03-R04-S06-D01-A01",
+    "actualInputs": "input/events.json、S06、GDD、rule-01 至 rule-07、HRT-0001、BTL-0001、VSL-0001、VSL-0002、VSL-0004、VSL-0005。",
+    "commands": "使用 Microsoft Edge 打开 src/index.html，点击「开闸战斗」即可离线游玩。",
+    "environment": "Windows。原生 WebGL 1、HTML/CSS/JavaScript、Web Audio 和系统字体。模型、像素着色、图标与声音由本任务源码生成。本机 Node.js 用于实机检查和截屏。",
+    "minutes": 30,
+    "observations": [],
+    "limitations": "范围为题定固定阵容。浸没按空杯 3 秒的恒定抽速处理。漫顶过载的加速与溢出失血系数在规则中待定。",
+    "entry": "src/index.html",
+    "files": [
+      "evidence/preview.png",
+      "src/battle.js",
+      "src/chamber.js",
+      "src/index.html",
+      "src/instruments.js",
+      "src/monitor.css",
+      "src/monitor.js",
+      "src/render.js"
+    ],
+    "preview": "evidence/preview.png",
+    "failure": ""
+  },
+  "files": [
+    {
+      "name": "evidence/preview.png",
+      "digest": "d5a95c93abb182321a62f9963e4523b00370b07ce748a451247bf760236fea89",
+      "size": 726550
+    },
+    {
+      "name": "src/battle.js",
+      "digest": "fa9321f7602cd62690bb1767e7a6831252286a4b0fdca87339e8d23fbd8da1a0",
+      "size": 7412
+    },
+    {
+      "name": "src/chamber.js",
+      "digest": "bb49a3d3a59208c9aba992055e5434d369f2d13ad98d105f42be9e0a8946c7e9",
+      "size": 22323
+    },
+    {
+      "name": "src/index.html",
+      "digest": "e02ec58e97e5d091d70660ebec3598b7044c595dc24633811b08bcf0690944b9",
+      "size": 6607
+    },
+    {
+      "name": "src/instruments.js",
+      "digest": "6c3f4aeb84d1d1cda728ca015f7398bfa76ae565124aaf57599510b10c586eda",
+      "size": 16419
+    },
+    {
+      "name": "src/monitor.css",
+      "digest": "a8fa5a06849860f6a1938460525ddf0a4779cbfb851616dee7895b2fb1d837d1",
+      "size": 17758
+    },
+    {
+      "name": "src/monitor.js",
+      "digest": "5ab5e240599c214046ba397a5388173a43dfb4120a4b951e76744434479d7db0",
+      "size": 16181
+    },
+    {
+      "name": "src/render.js",
+      "digest": "3eb25422f789cd76892dd3971cec3e6e8277f0fa920ba49b55873ca7ce79b360",
+      "size": 13615
+    }
+  ],
+  "collectedAt": "2026-12-12T08:53:29.852Z"
+}

@@ -1,0 +1,392 @@
+'use strict';
+// 数字由两套手绘字模组成。高分辨率排印中文，保证小号字也能分清笔画。
+const screenCanvas=document.querySelector('canvas');
+const screenG=screenCanvas.getContext('2d',{alpha:false});
+function fitPage() {
+  const units=round(min(window.innerWidth/16,window.innerHeight/9)*window.devicePixelRatio);
+  const wide=16*clamp(units,80,160);
+  if(screenCanvas.width!==wide) {
+    screenCanvas.width=wide;screenCanvas.height=wide*9/16;
+  }
+  screenG.setTransform(wide/1280,0,0,wide/1280,0,0);
+  screenG.imageSmoothingEnabled=false;
+}
+fitPage();
+window.addEventListener('resize',fitPage);
+const typeLines=[];
+const tallDigits={
+  '0':['0111110','1100011','1100011','1100011','1100011','1100011','1100011','1100011','1100011','1100011','0111110'],
+  '1':['0001100','0111100','0001100','0001100','0001100','0001100','0001100','0001100','0001100','0001100','0111111'],
+  '2':['0111110','1100011','1000011','0000011','0000110','0001100','0011000','0110000','1100001','1100011','1111111'],
+  '3':['0111110','1100011','0000011','0000011','0000110','0011100','0000110','0000011','0000011','1100011','0111110'],
+  '4':['0000110','0001110','0001110','0010110','0110110','1100110','1100110','1111111','0000110','0000110','0001111'],
+  '5':['1111111','1100001','1100000','1100000','1111110','0000011','0000011','0000011','0000011','1100011','0111110'],
+  '6':['0011110','0110011','1100000','1100000','1111110','1100011','1100011','1100011','1100011','1100011','0111110'],
+  '7':['1111111','1100011','1000011','0000110','0000110','0001100','0001100','0011000','0011000','0011000','0011000'],
+  '8':['0111110','1100011','1100011','1100011','0100010','0011100','0110110','1100011','1100011','1100011','0111110'],
+  '9':['0111110','1100011','1100011','1100011','1100011','1100011','0111111','0000011','0000011','1100110','0111100'],
+  '.':['00','00','00','00','00','00','00','00','00','11','11'],
+  's':['00000','00000','00000','00000','01111','11000','11000','01110','00011','00011','11110'],
+  'L':['00000','00000','00000','11000','11000','11000','11000','11000','11000','11001','11111'],
+  '+':['0000000','0000000','0001000','0001000','0001000','1111111','0001000','0001000','0001000','0000000','0000000'],
+  '-':['00000','00000','00000','00000','00000','11111','00000','00000','00000','00000','00000'],
+  ' ':['00','00','00','00','00','00','00','00','00','00','00']
+};
+const smallDigits={
+ '0':['01110','10001','10001','10001','10001','10001','01110'],
+ '1':['0010','0110','0010','0010','0010','0010','0111'],
+ '2':['01110','10001','00001','00010','00100','01000','11111'],
+ '3':['11110','00001','00001','01110','00001','00001','11110'],
+ '4':['00010','00110','01010','10010','11111','00010','00010'],
+ '5':['11111','10000','10000','11110','00001','00001','11110'],
+ '6':['01111','10000','10000','11110','10001','10001','01110'],
+ '7':['11111','00001','00010','00010','00100','00100','00100'],
+ '8':['01110','10001','10001','01110','10001','10001','01110'],
+ '9':['01110','10001','10001','01111','00001','00001','11110'],
+ '.':['0','0','0','0','0','0','1'],
+ ':':['0','0','1','0','0','1','0'],
+ '-':['0000','0000','0000','1111','0000','0000','0000'],
+ '+':['00000','00000','00100','11111','00100','00000','00000'],
+ '/':['0001','0001','0010','0010','0010','0100','0100'],
+ 's':['0000','0000','0111','1000','0110','0001','1110'],
+ 'L':['1000','1000','1000','1000','1000','1000','1111'],
+ ' ':['00','00','00','00','00','00','00']
+};
+function digits(val,x,y,h,color,align='center',shade=true) {
+  val=String(val);
+  let font=h>=10?tallDigits:smallDigits;
+  let glyphs=Array.from(val,k=>font[k]||font[' ']);
+  let w=glyphs.reduce((acc,c)=>acc+round(c[0].length*h/c.length),0);
+  let gap=max(1,round(h*.13));
+  w+=gap*(val.length-1);
+  let u=round(x-(align==='center'?w*.5:align==='left'?0:w)),v=round(y-h*.5);
+  for(const lines of glyphs) {
+    const len=lines.length, width=round(lines[0].length*h/len);
+    let palette=Array.isArray(color)?color:null;
+    for(let i=0;i<len;i++){
+      let current=palette?palette[clamp(floor(i*palette.length/len),0,palette.length-1)]:color;
+      for(let j=0;j<lines[i].length;j++) {
+        if(lines[i][j]!=='1') continue;
+        let x0=u+round(j*h/len), y0=v+round(i*h/len), w0=u+round((j+1)*h/len)-x0,h0=v+round((i+1)*h/len)-y0;
+        if(shade) R(x0,y0+1,w0,h0,ink);
+        R(x0,y0,w0,h0,current);
+      }
+    }
+    u+=width+gap;
+  }
+}
+function print(text,x,y,size,color,align='center',weight=600,style='ui',outline=2) {
+  typeLines.push({text,x,y,size,color,align,weight,style,outline});
+}
+function finishPage() {
+  const o=screenG;
+  o.drawImage(frame,0,0,1280,720);
+  o.textBaseline='middle';o.lineJoin='round';
+  for(const line of typeLines) {
+    const {text,x,y,size,color,align,weight,style,outline}=line;
+    o.globalAlpha=line.alpha??1;
+    const stack=style==='title'?'"STZhongsong", "华文中宋", "SimSun", serif':style==='brush'?'"STXingkai","华文行楷","KaiTi",serif':'"Microsoft YaHei UI","Microsoft YaHei","SimHei",sans-serif';
+    o.font=weight+' '+size+'px '+stack;
+    o.textAlign=align;
+    const u=round(x*2),v=round(y*2)+1;
+    if(outline) {
+      o.strokeStyle='#090811';o.lineWidth=outline;
+      o.strokeText(text,u,v+1);
+    }
+    o.fillStyle=color;o.fillText(text,u,v);
+  }
+  o.globalAlpha=1;
+  typeLines.length=0;
+}
+function decimal(n) {return (round(n*10)/10).toFixed(1)}
+function timeLeft(n) {return (ceil(n*10-1e-6)/10).toFixed(1)}
+function droplet(x,y,p=reds) {
+  gem(x,y,3,5,p[3],p[1]);oval(x,y+1,3,3,p[3]);oval(x-1,y,2,2,p[5]);
+  P(x-1,y-1,p[7]);hpix(x,y+2,2,p[4]);
+}
+function dial(t,life) {
+  at(320,31,()=>{
+    const m=golds;
+    oval(0,0,28,28,m[0]);ring(0,0,28,m[2],2);ring(0,0,27,m[4]);ring(0,0,26,m[1]);
+    ring(0,0,23,m[3]);ring(0,0,22,m[1]);
+    oval(0,0,20,20,'#151420');ring(0,0,20,'#393244');
+    for(let i=0;i<60;i++) {
+      let a=TAU*i/60;
+      line(24*cos(a),24*sin(a),(i%5?25:26)*cos(a),(i%5?25:26)*sin(a),m[i%5?3:5]);
+    }
+    for(let i=0;i<4;i++) stud(28*cos(i*PI*.5),28*sin(i*PI*.5),2,m);
+    gem(0,-26,3,4,m[3],m[0]);gem(0,-25,1,3,m[6]);
+    if(life) {
+      const a=-PI/2+t*TAU/30;
+      arc(0,0,22,22,-PI/2,a,m[5]);
+      star(22*cos(a),22*sin(a),2,m[7]);
+    }
+    // 沙漏徽记
+    hpix(-3,-15,7,m[5]);hpix(-3,-9,7,m[4]);
+    cross(0,-12,2,m[5]);P(0,-11,m[6]);
+    digits(decimal(t).padStart(4,'0'),0,1,11,['#fff4d3','#ffde99','#ecb975']);
+    gem(0,13,2,3,m[4]);hpix(-8,13,5,m[3]);hpix(4,13,5,m[3]);
+  });
+}
+function vitals(a,t,side) {
+  const hp=a.hp[side]/L,rate=hp/60,x=side?565:75;
+  const m=alloy[side], j=stones[side];
+  const f=heartbeat(t+side*.044);
+  at(x,0,()=>{
+    // 标题和生命刻度
+    for(let d of [-1,1]) at(0,0,()=>{
+      hpix(17,11,23,m[3]);hpix(17,10,11,m[2]);
+      gem(16,11,2,2,j[3]);P(16,11,j[6]);P(42,11,m[4]);
+    },d);
+    digits(decimal(hp),-4,29,18,hp>15?['#fffce8','#fff0cb','#f3c688']:['#ffefb2','#ff946b','#ff5553']);
+    digits('L',27,32,10,m[6]);
+    const w=84;
+    ribbon(0,46,w+4,8,m[1],m[0]);
+    hpix(-42,42,85,m[4]);hpix(-42,50,85,m[3]);hpix(-25,42,24,m[5]);
+    hpix(27,42,8,m[6]);R(-42,44,w,5,'#170c16');
+    const amount=round(rate*w);
+    const x0=side ? 42-amount : -42;
+    if(amount>0) {
+      castBar(x0,44,amount,[5,4,3,3,2],reds,false);
+      hpix(x0,44,amount,'#ff9871');
+      for(let i=1;i<6;i++) vline(-42+i*14,44,5,'#2f0c1c9b');
+      let ux=side ? x0 : x0+amount-1;
+      vline(ux,44,5,'#fff1b6');
+      glow(ux,46,10,'#ff5c37',.31+.25*f,6);
+    }
+    cabochon(-46,46,2,3,j,m);cabochon(46,46,2,3,j,m);
+    droplet(-20,59);
+    digits('2.0 L/s',4,60,7,'#d3c6bc');
+  });
+  print(side?'敌 方':'我 方',x,10,19,side?'#ffa286':'#a8f5eb','center',700,'title',3);
+  if(a.mode==='live'&&((!side&&a.guard)||(side&&a.immune))){
+    const u=side?402:238,col=side?'#e6bcff':'#95f2f2';
+    glow(u,45,37,side?'#9d54de':'#41d7e6',.19,16);
+    print(side?'防连震':'护盾  '+a.guard,u,39,18,col);
+    digits(timeLeft(side?a.immune:a.ward)+'s',u,53,10,col);
+  }
+}
+function scaleNumbers(a,side) {
+  const x=X[side],d=side?1:-1;
+  for(let i=1;i<=5;i++) {
+    let y=FLOOR-i*CELL;
+    if(i===5) hpix(x+d*94-(d===-1?2:0),y,3,'#75a3b7');
+    digits(i*10,x+d*(i===5?86:92),y,7,a.pool[side]>=i*10*L?'#f49d91':'#80a5b7');
+  }
+  droplet(x-30,319);
+  print('底池',x-13,319,17,'#d9bc98','center',600,'title');
+  digits(decimal(a.pool[side]/L)+' L',x+16,319,7,'#ffe7bf');
+}
+function toolMouse(x,y,which) {
+  const c='#e0c295';
+  R(x-4,y-4,9,9,ink);box(x-4,y-4,9,9,c);
+  hpix(x-2,y-5,5,c);hpix(x-2,y+5,5,c);
+  R(x+(which===0?-3:1),y-4,3,4,c);
+  hpix(x-3,y,7,c);vline(x,y-4,4,c);
+}
+function guidance() {
+  const x=320,y=345;
+  for(let d of [-1,1]) {
+    hpix(x+d*104-(d===-1?39:0),y,39,golds[2]);
+    gem(x+d*101,y,2,2,golds[4]);gem(x+d*145,y,1,1,golds[3]);
+  }
+  gem(x,y,2,3,golds[3]);
+  toolMouse(x-87,y,0);print('左击满杯释放',x-74,y,18,'#f2d4ae','left',500,'ui');
+  toolMouse(x+17,y,1);print('按住右键查看',x+30,y,18,'#e1c9ae','left',500,'ui');
+}
+function captions(a,t) {
+  let [s,b,q,h]=a.cups;
+  for(let c of [s,b,q,h]) {
+    let id=c.id,[x,cy]=POS[id];
+    let y=cy+(id===3?53:31);
+    if(id===3&&a.warning) {
+      let k=a.warning;
+      // 读条下方的红绶带与实数秒数同步。
+      glow(x,261,42,'#e0361d',.19+.1*sin(t*12),32);
+      poly([x-34,242,x+34,242,x+29,253,x+34,267,x+24,279,x,286,x-24,279,x-34,267,x-29,253],'#310a1cc2');
+      hpix(x-24,241,49,'#a92636');
+      for(let d of [-1,1]){
+        path([x+d*29,244,x+d*25,244,x+d*29,250,x+d*24,255],'#fa6139');
+        path([x+d*29,272,x+d*22,278,x,284],'#c1352e');
+        P(x+d*23,278,'#ff9d55');
+      }
+      print('重击  14',x,248,22,'#ffb471','center',800,'ui',3);
+      digits(timeLeft(k),x-3,267,16,['#fffbd7','#ffe6a5','#ffba6c']);
+      digits('s',x+18,270,10,'#ffe4ae');
+      gem(x,284,2,2,'#ffad60');
+      continue;
+    }
+    const full=c.full;
+    const submerged=c.consumes;
+    const col=full?cupsColor[id]:['#c9edec','#ffbe9d','#e8caff','#ffba8f'][id];
+    let name=['开盾 +7','创击 5','震洒 3 L','重击 14'][id];
+    const poolY=FLOOR-a.pool[id===3?1:0]/L*4.2;
+    const nearWater=poolY<y+23 && poolY>y-15;
+    const spilling=(a.tick-c.emptyAt)/HZ<.42;
+    if(nearWater||spilling) {
+      if(!full) ribbon(x,y,44,12,'#0b101cba');
+      ribbon(x,y+13,43,10,'#0b101cd9');
+    }
+    if(!id&&!full) name=c.sub?'浸没抽水':c.uses?'截流中':'护盾 +7';
+    let secondary=decimal(c.fill/L)+' / '+c.cap/L+' L';
+    if(full) {
+      fade(.68+.24*pulse(t*6+id*.54),()=>{
+        ribbon(x,y,50,13,'#0a1020',id===0?'#397880':trims[id][3]);
+        for(let d of [-1,1]) gem(x+d*30,y,1,2,col);
+      });
+    }
+    print(name,x,y,full?20:19,col,'center',700,'ui',3);
+    if(full) {
+      const low=submerged?'浸没 · 可用':id===0?'点击截流 2 秒':'可释放';
+      print(low,x,y+13,16,submerged?'#f9c979':id===0?'#c5ddd7':col,'center',500,'ui',3);
+    } else {
+      digits(secondary,x,y+13,7,submerged?'#ffd36a':'#c5d2de');
+    }
+  }
+}
+
+
+const hints = [
+  ['凝血护盾杯  ·  4 L','护盾 +7，持续 3 秒，最多 30。','留满分流。开盾后截流 2 秒。'],
+  ['分流血刃杯  ·  4 L','对敌方心脏造成 5 点伤害。','留满后向两侧溢流。'],
+  ['震响碎铃杯  ·  4 L','伤害 2，震洒骨锤最多 3 L。','打断预警。受震后免震 3 秒。'],
+  ['重击骨锤  ·  8 L','满杯预警 1.5 秒，重击伤害 14。','预警时敲铃打断，或开盾抵伤。'],
+  ['常搏凡心  ·  60 L','每秒放血 2 L，耗尽即败。','护盾只抵挡打击，不能阻止放血。'],
+  ['标准透明瓶  ·  50 L','底池每 10 L 升一行。','没过杯口时从池中抽血快充。']
+];
+const startButton={x:320,y:253,w:116,h:26};
+const endButton={x:320,y:266,w:118,h:26};
+const summaryY=[151,176,201,226];
+function inBox(pt,b) {
+  return abs(pt.x-b.x)<=b.w*.5 && abs(pt.y-b.y)<=b.h*.5;
+}
+function summaryFocus(pt) {
+  if(abs(pt.x-320)>69) return -1;
+  return summaryY.findIndex(y=>abs(pt.y-y)<=10);
+}
+function getVessel(pt) {
+  return POS.findIndex(([x,y],i)=>abs(pt.x-x)<=23&&abs(pt.y-y)<=(i===3?42:22));
+}
+function getDetail(pt,pre) {
+  const i=getVessel(pt);
+  if(i>=0) return i;
+  for(let x of X) if(hypot(pt.x-x,pt.y-35)<30) return 4;
+  if(!pre && X.some(x=>abs(pt.x-x)<=109)&&pt.y>=95&&pt.y<=321) return 5;
+  return -1;
+}
+function surround(x,y,w,h,p=golds,thin=false) {
+  at(x,y,()=>{
+    let a=w/2,b=h/2;
+    const shape=(w,h,c)=>poly([-w+7,-h,w-7,-h,w,-h+7,w,h-7,w-7,h,-w+7,h,-w,h-7,-w,-h+7],c);
+    shape(a+2,b+2,'#090811d9');
+    shape(a,b,p[4]);shape(a-1,b-1,p[0]);shape(a-3,b-3,'#191621');shape(a-5,b-5,'#100f1b');
+    hpix(-a+16,-b,w-32,p[5]);hpix(-a+21,b,w-42,p[2]);
+    if(!thin){
+      fade(.35,()=>ramp(-a+5,-b+6,w-10,h-12,['#281b2c','#141422','#15141d','#351a24']));
+      for(let d of [-1,1]) {
+        for(let k of [-1,1]) {
+          path([d*(a-3),k*(b-23),d*(a-3),k*(b-11),d*(a-12),k*(b-3),d*(a-27),k*(b-3)],p[3]);
+          gem(d*(a-6),k*(b-6),4,4,p[2],p[1]);gem(d*(a-6),k*(b-6),2,2,p[5]);
+          P(d*(a-6),k*(b-7),p[7]);
+          path([d*(a-1),k*(b-18),d*(a+3),k*(b-12),d*(a+2),k*(b-7),d*(a-2),k*(b-3)],p[3]);
+          path([d*(a+2),k*(b-15),d*(a+3),k*(b-10)],p[5]);
+        }
+        gem(d*(a-2),0,4,16,p[2],p[0]);gem(d*(a-2),0,2,7,p[4]);
+      }
+    }
+  });
+}
+function beginButton(pt,button,word,t) {
+  const hot=inBox(pt,button), m=golds, b=button;
+  glow(b.x,b.y,b.w*.66,'#f4892b',hot?.34:.13+.06*pulse(t*3),29);
+  at(b.x,b.y,()=>{
+    ribbon(0,0,b.w+1,b.h+3,m[0],m[3]);
+    ribbon(0,0,b.w-4,b.h,m[2],hot?m[7]:m[5]);
+    ribbon(0,0,b.w-7,b.h-4,hot?'#ffd58a':'#e6ad62',m[3]);
+    hpix(-b.w/2+3,-10,b.w-5,m[6]); hpix(-b.w/2+3,10,b.w-5,m[4]);
+    for(let d of [-1,1]) at(0,0,()=>{
+      let k=hot?-2:0;
+      gem(48,0,2,4,m[3]);P(48,-1,m[5]);
+      path([41+k,-4,37+k,0,41+k,4],m[3]);
+      path([45+k,-2,43+k,0,45+k,2],m[4]);
+    },d);
+    if(hot) star(-48,-10,3,m[7]);
+  });
+  print(word,b.x,b.y-.5,25,'#2a1621','center',800,'title',0);
+}
+function tabletHeader(y,col) {
+  at(320,y,()=>{
+    mirrored(()=>{
+      poly([1,7,7,-4,18,-7,29,-7,34,-11,31,-4,23,2,11,6],golds[2],golds[0]);
+      path([9,1,17,-4,26,-4,32,-8],golds[5]);path([10,5,24,0,29,-4],golds[4]);
+      hpix(14,3,30,golds[3]);P(27,-4,golds[6]);
+    });
+    cabochon(0,0,5,9,col);
+  });
+}
+function intro(pt,t) {
+  surround(320,183,162,206);
+  tabletHeader(81,ruby);
+  glow(320,110,61,'#e82c2c',.17,35);
+  print('血 祷',320,111,66,'#ffe2ad','center',400,'brush',2);
+  decoRule(320,132,50);
+  const i=getDetail(pt,true);
+  if(i>=0) {
+    let [name,first,second]=hints[i];
+    print(name,320,153,22,cupsColor[i]||'#ebae85','center',700,'title');
+    print(first,320,180,17,'#fff0d3','center',500);
+    print(second,320,200,17,'#ffe2c2','center',500);
+  } else {
+    print('先流尽心血的一方落败',320,148,21,'#ffe6c0','center',700,'title');
+    print('盾杯留满，向下分流',320,171,19,'#bcddd9','center',500);
+    print('开盾抵伤，截流两秒',320,189,19,'#bcddd9','center',500);
+    print('红环亮起，敲铃打断',320,207,19,'#ffb29d','center',500);
+  }
+  decoRule(320,225,38);
+  beginButton(pt,startButton,'开 闸',t);
+  gem(320,284,3,4,golds[3],golds[1]);P(320,283,golds[6]);
+}
+function detail(a,id) {
+  if(id<0) return;
+  let [name,first,second]=hints[id],cup=a.cups[id];
+  const col=cupsColor[id]||bone;
+  let y=117;
+  surround(320,y,158,76,golds,true);
+  print(name,320,y-23,20,col,'center',700,'title');
+  print(first,320,y-4,17,'#ffedd0','center',500);
+  print(second,320,y+10,17,'#ffe3bd','center',500);
+  if(cup) {
+    const msg=cup.consumes?'浸没蓄水 · 释放后消耗':'活水蓄杯 · 释放后排入底池';
+    print(msg,320,y+25,16,'#92c7cf','center',500);
+  } else {
+    print(id===4?'双方同时流尽时我方落败':'浸没空杯 3 秒抽满，释放不回流',320,y+25,16,'#9bc2d7','center',500);
+  }
+}
+function score(a,pt,t) {
+  const won=a.mode==='win',focus=summaryFocus(pt);
+  surround(320,178,164,246);
+  tabletHeader(56,won?jade:ruby);
+  const mood=won?'#f3e5a5':'#ffa681';
+  glow(320,87,64,won?'#fcd96f':'#e72727',.2,30);
+  print(won?'胜 利':'落 败',320,85,57,mood,'center',500,'brush',2);
+  print(a.result,320,111,22,'#f7dfbe','center',700,'title');
+  decoRule(320,129,51);
+  const blade=a.cups[1].damage, quake=a.cups[2].damage;
+  const label=n=>String(round(n*10)/10);
+  const vals=[a.blocked,blade,quake,a.hurt],biggest=max(1,...vals);
+  const info=['抵挡 '+a.blocked,'创击 '+label(blade),'创击 '+label(quake)+'  ·  打断 '+a.breaks,'实伤 '+label(a.hurt)];
+  const names=['护盾','血刃','碎铃','骨锤'];
+  for(let i=0;i<4;i++) {
+    let y=summaryY[i],col=cupsColor[i];
+    if(i===focus) {
+      ribbon(320,y-2,134,21,'#372432',golds[3]);
+      gem(256,y-3,1,3,col);
+    }
+    print(names[i],261,y-4,19,col,'left',700,'title');
+    print(info[i],379,y-4,17,'#f0e0cb','right',500);
+    hpix(261,y+5,118,'#30283b');hpix(261,y+5,round(vals[i]/biggest*118),col);
+  }
+  beginButton(pt,endButton,'再来一局',t);
+  print('移到条目上查看对应器皿',320,289,15,'#b5a298','center',500);
+}
+

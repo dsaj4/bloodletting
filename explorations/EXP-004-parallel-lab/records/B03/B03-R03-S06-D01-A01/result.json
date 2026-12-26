@@ -1,0 +1,77 @@
+{
+  "receipt": {
+    "id": "B03-R03-S06-D01-A01",
+    "commonId": "82e415b81215d162e1205dc88bf8be5c76e7291e2fe544ac7e428c458a1de3bf",
+    "inputId": "8eaa5f069c9a4fe441117e11210252e980270869e4aea9b5f66397b577c392cf",
+    "mode": "interactive",
+    "status": "submitted",
+    "owner": "B03-R03-S06-D01-A01",
+    "actualInputs": "BRIEF.txt 与冻结的 input。画面为原创 Canvas 2D 像素簇，中文使用系统字形。",
+    "commands": "双击 src/index.html，点击开启血路。左键点满杯，按住右键查器皿。",
+    "environment": "Windows 本地浏览器离线运行，已用 Microsoft Edge 启动。验看使用本机 Node.js 和 Edge。",
+    "minutes": 19,
+    "observations": [
+      {
+        "id": "E01",
+        "result": ""
+      },
+      {
+        "id": "E02",
+        "result": ""
+      },
+      {
+        "id": "E03",
+        "result": ""
+      },
+      {
+        "id": "E04",
+        "result": ""
+      }
+    ],
+    "limitations": "漫顶沿用本题 2 L/s 并显示溢流。规则 05 的过载增速和额外失血系数待定。",
+    "entry": "src/index.html",
+    "files": [
+      "src/index.html",
+      "src/screen.css",
+      "src/combat.js",
+      "src/pixels.js",
+      "src/screen.js",
+      "evidence/preview.png"
+    ],
+    "preview": "evidence/preview.png",
+    "failure": ""
+  },
+  "files": [
+    {
+      "name": "src/index.html",
+      "digest": "4ae077ef040dfce303ccf4d10aa7dc015c12090a3115bb964454f07f330f2daa",
+      "size": 4938
+    },
+    {
+      "name": "src/screen.css",
+      "digest": "23c01b7d76f58e1410fad8e5570f8abdfca4f6ae3dfafcd6a9f437556bffc6b6",
+      "size": 9735
+    },
+    {
+      "name": "src/combat.js",
+      "digest": "e90a34ae4c71f299aece876cc61b02a8f8c6e2fef7fa0934bd36ab3486e692b3",
+      "size": 7785
+    },
+    {
+      "name": "src/pixels.js",
+      "digest": "8ed492d94470e911403a8db07d1cd0fc55f07a9850af2a07bccc68e11ef1edfb",
+      "size": 38041
+    },
+    {
+      "name": "src/screen.js",
+      "digest": "a3424ad49e4c1b2c4e8edc652dfcb3db845335f633f486445c7b7b4ca908bbbe",
+      "size": 12396
+    },
+    {
+      "name": "evidence/preview.png",
+      "digest": "e3862545bd27e75958e4deaa7baeaced1d884a9c0c03f187c9d134e04bd6a15b",
+      "size": 90488
+    }
+  ],
+  "collectedAt": "2026-12-12T08:42:58.825Z"
+}

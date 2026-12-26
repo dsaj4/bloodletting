@@ -1,0 +1,219 @@
+(() => {
+  "use strict";
+
+  const FPS = 60;
+  const HEART_MAX = 60;
+  const FLOW = 2;
+  const ROW_CAPACITY = 10;
+  const POOL_MAX = 50;
+  const PUMP_SECONDS = 3;
+  const WARNING_TICKS = 90;
+  const SHIELD_TICKS = 180;
+  const IMMUNITY_TICKS = 180;
+  const EPSILON = 1e-8;
+
+  function vessel(id, col, row, height, capacity) {
+    return {
+      id, col, row, height, capacity, fill: 0,
+      immersed: false, chargedFromPool: false, immuneUntil: 0,
+      upperEdge: (5 - row) * ROW_CAPACITY,
+      lowerEdge: (5 - row - height) * ROW_CAPACITY
+    };
+  }
+
+  function side(vessels) {
+    return { heart: HEART_MAX, pool: 0, overflow: 0, shield: 0, shieldUntil: 0, vessels };
+  }
+
+  function full(item) {
+    return item.fill >= item.capacity - EPSILON;
+  }
+
+  function addPool(owner, volume) {
+    const total = owner.pool + volume;
+    owner.overflow += Math.max(0, total - POOL_MAX);
+    owner.pool = Math.min(POOL_MAX, total);
+  }
+
+  function refreshImmersion(owner) {
+    for (const item of owner.vessels) {
+      const edge = item.immersed ? item.lowerEdge : item.upperEdge;
+      item.immersed = owner.pool > EPSILON && owner.pool + EPSILON >= edge;
+    }
+  }
+
+  function route(owner, col, row, volume) {
+    if (volume < EPSILON) return;
+    const item = owner.vessels.find(target => target.col === col && target.row >= row);
+    if (!item || item.immersed) {
+      addPool(owner, volume);
+      return;
+    }
+    const held = Math.min(item.capacity - item.fill, volume);
+    item.fill += held;
+    const branch = (volume - held) / 2;
+    route(owner, col - 1, item.row + 1, branch);
+    route(owner, col + 1, item.row + 1, branch);
+  }
+
+  function pump(owner) {
+    const demands = owner.vessels.filter(item => item.immersed && !full(item)).map(item => ({
+      item, volume: Math.min(item.capacity - item.fill, item.capacity / (PUMP_SECONDS * FPS))
+    }));
+    const total = demands.reduce((sum, demand) => sum + demand.volume, 0);
+    if (!total) return;
+    const fraction = Math.min(1, owner.pool / total);
+    for (const { item, volume } of demands) {
+      const drawn = volume * fraction;
+      item.fill += drawn;
+      owner.pool = Math.max(0, owner.pool - drawn);
+      if (full(item)) item.chargedFromPool = true;
+    }
+  }
+
+  function empty(owner, item) {
+    const outflow = item.immersed || item.chargedFromPool ? 0 : item.fill;
+    addPool(owner, outflow);
+    item.fill = 0;
+    item.chargedFromPool = false;
+    return outflow;
+  }
+
+  function strike(owner, amount) {
+    const blocked = Math.min(owner.shield, amount);
+    owner.shield -= blocked;
+    const remainder = amount - blocked;
+    const damage = Math.min(owner.heart, remainder);
+    owner.heart -= damage;
+    return { blocked, damage };
+  }
+
+  class Battle {
+    constructor() {
+      this.player = side([
+        vessel("shield", 2, 1, 1, 4),
+        vessel("blade", 1, 3, 1, 4),
+        vessel("bell", 3, 3, 1, 4)
+      ]);
+      this.enemy = side([vessel("hammer", 2, 1, 2, 8)]);
+      this.hammer = this.enemy.vessels[0];
+      this.tick = 0;
+      this.phase = "ready";
+      this.warningUntil = 0;
+      this.events = [];
+      this.result = "";
+      this.cause = "";
+      this.stats = { shield: 0, blade: 0, bell: 0, blocked: 0, interrupted: 0 };
+    }
+
+    start() {
+      if (this.phase === "ready") this.phase = "running";
+      return this;
+    }
+
+    get time() { return this.tick / FPS; }
+    get warningLeft() { return this.warningUntil ? this.warningUntil - this.tick : 0; }
+
+    note(type, values = {}) {
+      const entry = { type, tick: this.tick, ...values };
+      this.events.push(entry);
+      if (this.events.length > 90) this.events.shift();
+      return entry;
+    }
+
+    advanceTo(tick) {
+      while (this.phase === "running" && this.tick < tick) this.step();
+    }
+
+    step() {
+      this.tick++;
+      if (this.player.shield > 0 && this.player.shieldUntil <= this.tick) {
+        this.player.shield = 0;
+        this.note("shieldEnd");
+      }
+
+      for (const owner of [this.player, this.enemy]) {
+        const reaped = Math.min(FLOW / FPS, owner.heart);
+        owner.heart = Math.max(0, owner.heart - reaped);
+        route(owner, 2, 0, reaped);
+        refreshImmersion(owner);
+        pump(owner);
+        refreshImmersion(owner);
+      }
+      if (this.resolve("flow")) return;
+
+      if (!this.warningUntil && full(this.hammer)) {
+        this.warningUntil = this.tick + WARNING_TICKS;
+        this.note("windup");
+      }
+      if (this.warningUntil && this.tick >= this.warningUntil) this.releaseHammer();
+    }
+
+    releaseHammer() {
+      this.warningUntil = 0;
+      const poured = empty(this.enemy, this.hammer);
+      const result = strike(this.player, 14);
+      this.stats.blocked += result.blocked;
+      this.note("hammer", { poured, ...result });
+      refreshImmersion(this.enemy);
+      this.resolve("hammer");
+    }
+
+    activate(id) {
+      if (this.phase !== "running") return null;
+      const item = this.player.vessels.find(cup => cup.id === id);
+      if (!item) return null;
+      if (!full(item)) return this.note("empty", { id });
+
+      const poured = empty(this.player, item);
+      let entry;
+      this.stats[id]++;
+      if (id === "shield") {
+        const increase = Math.min(7, 30 - this.player.shield);
+        this.player.shield += increase;
+        this.player.shieldUntil = this.tick + SHIELD_TICKS;
+        entry = this.note("shield", { poured, increase });
+      } else if (id === "blade") {
+        const result = strike(this.enemy, 5);
+        entry = this.note("blade", { poured, ...result });
+      } else {
+        const result = strike(this.enemy, 2);
+        const protectedNow = this.hammer.immuneUntil > this.tick;
+        let spill = 0;
+        let interrupted = false;
+        if (!protectedNow && this.hammer.fill > EPSILON) {
+          spill = Math.min(this.hammer.fill, 3);
+          this.hammer.fill -= spill;
+          this.hammer.chargedFromPool = false;
+          addPool(this.enemy, spill);
+          this.hammer.immuneUntil = this.tick + IMMUNITY_TICKS;
+          interrupted = Boolean(this.warningUntil);
+          this.warningUntil = 0;
+          if (interrupted) this.stats.interrupted++;
+        }
+        entry = this.note("bell", { poured, spill, protectedNow, interrupted, ...result });
+      }
+
+      refreshImmersion(this.player);
+      refreshImmersion(this.enemy);
+      this.resolve(id);
+      return entry;
+    }
+
+    resolve(cause) {
+      const playerDry = this.player.heart < EPSILON;
+      const enemyDry = this.enemy.heart < EPSILON;
+      if (!playerDry && !enemyDry) return false;
+      if (playerDry) this.player.heart = 0;
+      if (enemyDry) this.enemy.heart = 0;
+      this.result = playerDry ? "defeat" : "victory";
+      this.cause = playerDry && enemyDry ? "both" : cause;
+      this.phase = "ended";
+      this.warningUntil = 0;
+      this.note("end", { result: this.result, cause: this.cause });
+      return true;
+    }
+  }
+
+  globalThis.Duel = { Battle, full, FPS, FLOW, HEART_MAX, POOL_MAX, WARNING_TICKS };
+})();

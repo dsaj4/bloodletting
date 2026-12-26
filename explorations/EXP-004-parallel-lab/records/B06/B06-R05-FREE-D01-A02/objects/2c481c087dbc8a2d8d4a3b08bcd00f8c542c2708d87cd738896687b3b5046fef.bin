@@ -1,0 +1,177 @@
+'use strict';
+// 充能产生两类体积点云。取样的是弯曲羽轴上的三维纤维，不使用图片、遮罩或骨骼贴片。
+// 每个点有局部轴角、深度、散射强度和散焦半径。共用量化协方差核减少每帧 exp 运算。
+const Plumes=(()=>{
+  const width=288,height=428,origin=225,size=width*height;
+  const scratch=document.createElement('canvas');
+  scratch.width=width;scratch.height=height;
+  const ink=scratch.getContext('2d',{willReadFrequently:true});
+  const rgba=ink.createImageData(width,height),packed=new Uint32Array(rgba.data.buffer);
+  const mass=new Float32Array(size),kernels=[],fields=[],palettes=[];
+  const R=random(53704);
+  const stride=11;
+  for(let j=0;j<5;j++){
+    const [rx,ry]=[[.79,.58],[1.47,.78],[2.4,.98],[3.9,1.83],[5.5,3.2]][j];
+    for(let dir=0;dir<12;dir++){
+      const a=dir*PI/12,x=cos(a),y=sin(a),k=[],v=[];
+      let rad=ceil(rx*2.4);
+      for(let y0=-rad;y0<=rad;y0++)for(let x0=-rad;x0<=rad;x0++){
+        let u=(x0*x+y0*y)/rx,w=(y0*x-x0*y)/ry;
+        let q=.5*(u*u+w*w);
+        if(q<3.12){k.push(x0+width*y0);v.push(exp(-q));}
+      }
+      kernels.push({at:Int16Array.from(k),weight:Float32Array.from(v)});
+    }
+  }
+  for(let side=0;side<3;side++){
+    let lut=new Uint32Array(2048);
+    const stops=[
+      [[26,102,115,0],[42,152,164,76],[94,185,183,128],[152,222,203,176],[238,255,223,228],[255,246,202,248]],
+      [[115,4,27,0],[147,11,31,82],[210,27,28,150],[250,58,26,184],[255,137,43,236],[255,234,157,250]],
+      [[57,13,107,0],[75,32,123,102],[128,59,177,142],[168,107,213,181],[232,184,255,213],[255,237,236,244]]
+    ][side];
+    for(let i=0;i<lut.length;i++){
+      const k=clamp(sqrt(i/61),0,4.999),j=floor(k),a=k-j;
+      let bits=0;
+      for(let b=0;b<4;b++)bits|=round(lerp(stops[j][b],stops[j+1][b],a))<<(8*b);
+      lut[i]=bits;
+    }
+    palettes.push(lut);
+  }
+  function seed(enemy){
+    const result=[];
+    function place(x,y,z,theta,r,light,length,drift=0){
+      result.push(x,y,z,theta,r,light,length,drift,R()*TAU,R()*TAU,R());
+    }
+    function feather(tip,root,camber,w,charge,index){
+      const [x0,y0,z0]=root,[x1,y1,z1]=tip;
+      const [bx,by,bz]=camber;
+      const depth=z1-z0,dist=Math.hypot(x1-x0,y1-y0);
+      const steps=ceil(dist*.76);
+      let asym=enemy?.24:.13;
+      function locus(u){
+        let t=PI*u,f=sin(t),g=PI*cos(t);
+        let x=x0+(x1-x0)*u+f*bx,y=y0+(y1-y0)*u+f*by;
+        let z=z0+depth*u+f*bz;
+        return [x,y,z,atan2(y1-y0+g*by,x1-x0+g*bx)];
+      }
+      for(let i=0;i<steps;i++){
+        let u=(i+.55*R())/steps;
+        let [x,y,z,theta]=locus(u);
+        let peak=pow(sin(PI*u),enemy?.71:.61),r=w*peak;
+        let power=charge*(.36+.54*peak+.53*u);
+        if(enemy)power*=.72+.24*cos(tip[1]*.21+u*5.5)+.19*R();
+        place(x,y,z,theta,1,power*(.54+1.08*R()),u);
+        if(i%2===0){
+          const offset=r*.7;
+          place(x+sin(theta)*offset,y-cos(theta)*offset,z+4,theta,1,power*(.17+R()*.57),u);
+        }
+        if(i%3===0)place(x,y,z-4,theta,4,power*.087,u);
+        // 纹理纤维从羽梗两边长出来，偏转和厚度随末端角度变化。
+        for(let j=0;j<6;j++){
+          let side=j%2?1:-1;
+          let m=side*sqrt(R()),b=m*r*(1+asym*side);
+          let shift=abs(m)*w*(.26+u*.8)*(1-u*u),q=theta+.19*m;
+          let xx=x-sin(q)*b+shift*cos(q),yy=y+cos(q)*b+shift*sin(q);
+          let zz=z+abs(m)*5+sin(u*6+index)*b*.5;
+          let l=(.28+.76*R())*power*(1-abs(m)*.37);
+          let brush=R();
+          let sz=brush<.49?0:brush<.88?1:brush<.968?2:3;
+          place(xx,yy,zz,q+.27*m,sz,l*(sz===0?1.6:sz===1?.59:sz===2?.28:.141),u);
+        }
+        if(R()<.74) {
+          let side=R()>.5?1:-1,swing=r*(.7+R()**2*1.9)*side;
+          place(x-sin(theta)*swing,y+cos(theta)*swing,z+R()*27,theta,R()<.96?0:1,(.29+R()**4*4.4)*power,u,.43+R());
+        }
+      }
+    }
+    for(let tier=0;tier<2;tier++){
+      const n=tier?7:enemy?11:9;
+      for(let j=0;j<n;j++){
+        let u=j/(n-1);
+        if(enemy){
+           let far=tier?156:202,tip=[far+30*sin(u*PI)-52*u*u,-183+306*u+tier*(53-98*u),-17+13*sin(u*5)+22*tier];
+           let root=[43+9*u,-83+127*u,11-16*u];
+           feather(tip,root,[3+33*u,63-83*u,28-14*u],(tier?9:11)*(.9+.16*R()),tier?.65:.95,j);
+        }else{
+           let far=tier?165:225;
+           let tip=[far+13*sin(PI*u)-u*u*(tier?89:111),-140+187*u+tier*(62-77*u),-12+21*cos(u*5)+24*tier];
+           let root=[41+26*(1-u),-22+31*u,4+16*tier];
+           feather(tip,root,[5+23*u,35-19*u,32-14*u],(tier?6.2:6.95)*(.86+.19*R()),tier?.86:.98,j);
+        }
+      }
+    }
+    return Float32Array.from(result);
+  }
+  fields.push(seed(false),seed(true));
+  function light(k,t,opening,fall,alternate){
+    let field=fields[k];
+    mass.fill(0);
+    const flap=sin(t*(k?6.3:3.25)+k),yaw=(1-opening)*.93+flap*.145;
+    const sn=sin(yaw),cs=cos(yaw),spin=sin(2.65*t);
+    const sweep=(k?-.025:.06)*flap+(1-opening)*.48;
+    let sinA=sin(sweep),cosA=cos(sweep);
+    for(let j=0;j<field.length;j+=stride){
+      const r=field[j+4],u=field[j+6],drift=field[j+7],a=field[j+8],b=field[j+9],rand=field[j+10];
+      const dx=field[j]-40,y=field[j+1],z=field[j+2];
+      let xr=dx*cs+z*sn,depth=z*cs-dx*sn;
+      let dyn=sin(u*5.8+t*(k?5.8:3.4));
+      xr+=dyn*u*2.3;
+      const f=772/(772-depth);
+      let x=40+(xr*cosA-y*sinA)*f;
+      let yy=origin+(xr*sinA+y*cosA)*f+(8*u+5)*dyn*u;
+      let jitter=drift*11+fall*(27+61*rand);
+      if(jitter>0){x+=jitter*sin(a+t*2.21);yy+=jitter*cos(b+t*2.7)-fall*(67+82*u);}
+      const left=(x+.5)|0,top=(yy+.5)|0;
+      if(left<14||left>=width-15||top<14||top>=height-15)continue;
+      let tilt=field[j+3]+sweep+dyn*.09;
+      let dir=((round(tilt*(12/PI))%12)+12)%12;
+      let kernel=kernels[12*r+dir];
+      let power=field[j+5]*(.72+.16*dyn+rand*.3)*f;
+      if(drift>0)power*=.68+.62*cos(4.1*t+a);
+      let base=left+top*width;
+      const at=kernel.at,weights=kernel.weight;
+      for(let i=0;i<at.length;i++)mass[base+at[i]]+=power*weights[i];
+    }
+    const lut=palettes[alternate?2:k];
+    for(let j=0;j<size;j++)packed[j]=lut[min(2047,floor(mass[j]*99))];
+    ink.putImageData(rgba,0,0);
+  }
+  function draw(k,d,t){
+    if(d.result)return;
+    const enemy=!!k;
+    const id=enemy?3:0,ratio=d.v[id]/CAP[id];
+    const shatter=enemy&&Aura.pulse('break',3,t,.53);
+    const released=Aura.pulse('empty',id,t,.38);
+    const awake=enemy?!!d.due:d.full(0);
+    const after=max(shatter,released);
+    const build=clamp((ratio-.43)*1.74);
+    if(!awake&&after<.01&&build<.04)return;
+    let age=enemy?1.5-d.warning:10;
+    if(!enemy){
+      const start=Aura.latest('ready',0,t,.6);if(start)age=t-start.t;
+    }
+    let bloom=awake?ease(clamp(age/.37)):0;
+    let strength=awake?.28+.72*bloom:max(.21*build,after);
+    let spread=awake?.68+.32*bloom:after>.05?1:.52+.16*build;
+    light(k,t,spread,!awake&&after>.05?1-after:0,shatter>.03);
+    const cy=CY[id];
+    for(let s of [-1,1])local(X[k],cy,()=>{
+      const alpha=(enemy?.82:.81)*strength;
+      add(()=>{
+        glow(122,-39,155,enemy?201:130,shatter?'#6f31c4':enemy?'#c5141b':'#247779',alpha*.32);
+      });
+      opacity(alpha,()=>c.drawImage(scratch,0,-origin));
+      add(()=>{
+       opacity(alpha*.28,()=>c.drawImage(scratch,0,-origin));
+       const n=enemy?42:32;
+       for(let i=0;i<n;i++){
+         let u=i/n,v=(sin(8*i+3*t)+1)*.5;
+         let x=68+98*u+59*cos(37*u+t*1.06),y=-12+sin(i*2.4+t*.94)*(enemy?146:82)-27*u;
+         Dust.point(x,y,2+v**3*4.9,shatter?'violet':enemy?'ember':'mist',alpha*(.28+v*.5));
+       }
+      });
+    },s,0,1);
+  }
+  return {draw};
+})();

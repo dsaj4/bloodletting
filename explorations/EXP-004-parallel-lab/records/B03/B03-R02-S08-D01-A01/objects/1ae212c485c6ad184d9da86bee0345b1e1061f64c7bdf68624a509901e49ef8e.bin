@@ -1,0 +1,621 @@
+/* A 512×288 composite. The cloth of the scene is baked; its liquids are live. */
+(function () {
+  "use strict";
+
+  const canvas = document.querySelector("#art");
+  const pen = canvas.getContext("2d", { alpha: false });
+  pen.imageSmoothingEnabled = false;
+  const pictures = {};
+  const centers = [158, 354];
+  const GRID = { top: 105, bottom: 215, cell: 22 };
+  const PAINT = {
+    shield: { low: "#8a6658", high: "#edc88e", light: "#fff0b7" },
+    blade: { low: "#87405a", high: "#e47979", light: "#ffb397" },
+    bell: { low: "#654e83", high: "#bb87c9", light: "#ead0ef" },
+    hammer: { low: "#944553", high: "#f28e73", light: "#ffd3a1" },
+  };
+  const figures = ["shield", "blade", "bell", "hammer"];
+  const basePictures = [
+    "atelier", "glass-back", "glass-front", "glass-front-opponent",
+    "collar", "heart", "heart-opponent",
+  ];
+  const sources = basePictures.concat(
+    figures.flatMap((id) => [id + "-back", id + "-front", id + "-core"]),
+  );
+
+  const ready = Promise.all(sources.map((name) => new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => { pictures[name] = image; resolve(); };
+    image.onerror = () => reject(new Error("Missing baked art: " + name));
+    image.src = "assets/" + name + ".png";
+  })));
+
+  function dot(x, y, color, w = 1, h = 1) {
+    pen.fillStyle = color;
+    pen.fillRect(Math.round(x), Math.round(y), w, h);
+  }
+
+  function path(points, close = false) {
+    pen.beginPath();
+    pen.moveTo(...points[0]);
+    for (let index = 1; index < points.length; index += 1) pen.lineTo(...points[index]);
+    if (close) pen.closePath();
+  }
+
+  function shape(points, color) {
+    path(points, true);
+    pen.fillStyle = color;
+    pen.fill();
+  }
+
+  function pixline(points, color, size = 1) {
+    pen.fillStyle = color;
+    for (let index = 1; index < points.length; index += 1) {
+      const [x0, y0] = points[index - 1];
+      const [x1, y1] = points[index];
+      const len = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))));
+      for (let step = 0; step <= len; step += 1) {
+        const k = step / len;
+        pen.fillRect(Math.round(x0 + (x1 - x0) * k), Math.round(y0 + (y1 - y0) * k), size, size);
+      }
+    }
+  }
+
+  function shift(points, x, y) {
+    return points.map(([px, py]) => [x + px, y + py]);
+  }
+
+  function sprite(name, x, y, ox, oy) {
+    pen.drawImage(pictures[name], Math.round(x - ox), Math.round(y - oy));
+  }
+
+  function itemX(center, item) { return center + (item.x - 2) * GRID.cell; }
+  function itemY(item) { return GRID.top + (item.y + item.height / 2) * GRID.cell; }
+  function poolY(side) { return GRID.bottom - side.pool / 10 * GRID.cell; }
+
+  function atPoint(side, center, x, y) {
+    return side.vessels.find((item) => (
+      Math.abs(x - itemX(center, item)) <= GRID.cell / 2 + 1 &&
+      Math.abs(y - itemY(item)) <= item.height * GRID.cell / 2 + 1
+    ));
+  }
+
+  function hit(state, x, y) {
+    const player = atPoint(state.player, centers[0], x, y);
+    if (player) return { item: player, player: true };
+    const enemy = atPoint(state.enemy, centers[1], x, y);
+    return enemy ? { item: enemy, player: false } : null;
+  }
+
+  function drawFlame(x, y, age) {
+    const flutter = Math.round(Math.sin(age * 9.5) * .8 + Math.sin(age * 16) * .47);
+    const height = Math.round(10 + 1.6 * Math.sin(age * 12) + 1.2 * Math.sin(age * 17));
+    const glow = pen.createRadialGradient(x, y - 5, 1, x, y - 5, 30);
+    glow.addColorStop(0, "rgba(238,164,92,.26)");
+    glow.addColorStop(.28, "rgba(209,111,62,.13)");
+    glow.addColorStop(1, "rgba(139,60,54,0)");
+    dot(x - 30, y - 35, glow, 60, 62);
+    shape(shift([[-3,0],[-4,-3],[-2,-6],[flutter,-height],
+      [2+flutter,-height+4],[4,-3],[3,0],[1,2],[-1,2]], x, y), "#cc7049");
+    shape(shift([[-2,-1],[-2,-4],[flutter,-height+2],[2,-4],[2,0],[0,1]], x, y), "#ffc078");
+    shape(shift([[-1,0],[-1,-3],[0,-6],[1,-2],[1,0]], x, y), "#ffedab");
+    dot(x, y, "#fff4c0");
+    dot(x, y + 2, "#7e4546");
+    const ember = (age * .78) % 1;
+    if (ember < .5) dot(x + Math.sin(age * 8) * 3 - 2, y - 9 - ember * 33,
+      "rgba(230,147,85," + (.5 - ember) + ")");
+  }
+
+  function drawGrid(center) {
+    const x0 = center - GRID.cell * 2.5;
+    const y0 = GRID.top;
+    for (let i = 0; i <= 5; i += 1) {
+      const x = x0 + i * GRID.cell;
+      const y = y0 + i * GRID.cell;
+      dot(x0, y, "rgba(153,127,157,.18)", GRID.cell * 5);
+      dot(x, y0, "rgba(153,127,157,.13)", 1, GRID.cell * 5);
+      for (let j = 0; j <= 5; j += 1) {
+        dot(x, y0 + j * GRID.cell, "rgba(205,161,187,.30)");
+      }
+    }
+  }
+
+  const digit = {
+    0: [7,5,5,5,7], 1: [2,6,2,2,7], 2: [7,1,7,4,7],
+    3: [7,1,7,1,7], 4: [5,5,7,1,1], 5: [7,4,7,1,7],
+  };
+
+  function drawEtchings(center) {
+    for (let i = 0; i < 5; i += 1) {
+      const y = GRID.top + i * GRID.cell;
+      const x = center + 52;
+      dot(x - 2, y, "#886c7c", 7, 1);
+      const colors = [i === 4 ? "#d0a296" : "#ac8791", "#8b6d7d"];
+      [5 - i, 0].forEach((value, index) => {
+        digit[value].forEach((row, iy) => {
+          for (let ix = 0; ix < 3; ix += 1) {
+            if (row & 1 << (2 - ix)) dot(x + ix + index * 4, y + iy + 2, colors[index]);
+          }
+        });
+      });
+    }
+  }
+
+  function drawPool(side, center, t, afterObjects = false) {
+    if (side.pool < .02) return;
+    const y = poolY(side);
+    const x0 = center - 55;
+    const x1 = center + 55;
+    const softWave = (x) => (
+      Math.sin(.12 * x + t * 3.3) * .75 + Math.sin(.22 * x - t * 2.5) * .32
+    );
+    const ridge = Array.from({length: 29}, (_, i) => [
+      x0 + i * (x1 - x0) / 28,
+      y + softWave(x0 + 4 * i),
+    ]);
+    const reflection = ridge.map(([x, py]) => [x + 1, py - 3]);
+    if (afterObjects) {
+      pen.save();
+      pen.globalAlpha = .62;
+      pixline(ridge, "#bd6878");
+      pen.restore();
+      for (let i = 0; i < 9; i += 1) {
+        const x = x0 + 3 + i * 12 + ((t * 7 + i * 3) % 5);
+        dot(x, y + softWave(x), i % 4 === 0 ? "#ffd1ac" : "#b36273", i % 4 === 0 ? 3 : 2);
+      }
+      return;
+    }
+    shape([...ridge, [x1, 214], [x1 - 3, 216], [x0 + 3, 216], [x0, 214]],
+      "rgba(115,29,63,.56)");
+    shape([...ridge, ...reflection.reverse()], "rgba(140,37,68,.70)");
+    for (let i = 0; i < 17; i += 1) {
+      const x = x0 + (i * 17 + (t * (i % 3 + 2))) % 108;
+      const depth = (i * 13 % 19) / 19;
+      const y1 = y + 2 + (213 - y) * depth;
+      if (y1 < 214) dot(x, y1, "rgba(210,114,135,.24)", i % 3 + 1, 1);
+    }
+    for (let i = 0; i < 5; i += 1) {
+      const x = x0 + 11 + i * 19 + Math.sin(t * 3 + i) * 5;
+      const age = (t * (4 + i) + i * 5) % Math.max(3, (213 - y));
+      const yy = 214 - age;
+      if (yy > y + 2) dot(x, yy, "rgba(240,169,158,.40)");
+    }
+  }
+
+  function poolImpact(x, y, t, color = "#dd657a") {
+    const pulse = (t * 4.4 + (x % 9) * .13) % 1;
+    const radius = 1 + pulse * 4;
+    pixline([[x-radius,y],[x-1,y-1],[x+1,y-1],[x+radius,y]], color);
+    dot(x, y - 1.5 - pulse * 2.8, pulse < .43 ? "#ffb08c" : "#a74568");
+    if (pulse < .5) dot(x + 2, y - 1 - pulse * 6, "#e66778");
+  }
+
+  function waterStream(points, t, thick = false, tip = true) {
+    pixline(points.map(([x, y]) => [x + 1, y]), thick ? "#4e1c39" : "#57223c", 1);
+    pixline(points, thick ? "#b92b4d" : "#a1274e", thick ? 2 : 1);
+    for (let index = 1; index < points.length; index += 1) {
+      const [ax, ay] = points[index - 1];
+      const [bx, by] = points[index];
+      const length = Math.max(Math.abs(ax-bx), Math.abs(ay-by), 1);
+      for (let step = 0; step < length; step += 1) {
+        const f = step / length;
+        const y = ay + (by - ay) * f;
+        const x = ax + (bx - ax) * f;
+        const wave = ((y - t * (thick ? 68 : 53)) % 12 + 12) % 12;
+        if (wave < 4) dot(x, y, wave < 2 ? "#f36172" : "#e54669");
+        if (thick && wave < 2 && index % 2) dot(x + 1, y, "#f9ac8b");
+      }
+    }
+    if (tip) poolImpact(...points.at(-1), t);
+  }
+
+  function streamToLevel(points, level, t) {
+    if (points[0][1] >= level) return;
+    const visible = [points[0]];
+    for (let index = 1; index < points.length; index += 1) {
+      const next = points[index];
+      if (next[1] >= level) {
+        const [x, y] = visible.at(-1);
+        const part = (level - y) / Math.max(.01, next[1] - y);
+        visible.push([x + part * (next[0] - x), level]);
+        break;
+      }
+      visible.push(next);
+    }
+    if (visible.at(-1)[1] < level) visible.push([visible.at(-1)[0], level]);
+    waterStream(visible, t);
+  }
+
+  function spoutTo(center, target, t, side) {
+    const pool = poolY(side);
+    const destination = itemY(target) - (target.height === 2 ? 18 : 7);
+    const tip = Math.min(destination, pool);
+    waterStream([[center,84],[center,tip]], t, true, pool <= destination);
+  }
+
+  function drawStreams(side, center, t, enemy) {
+    const [main, left, right] = side.vessels;
+    const pool = poolY(side);
+    spoutTo(center, main, t, side);
+    if (main.immersed || !Duel.isFull(main)) return;
+
+    const itemLip = itemY(main) - (enemy ? 15 : 6);
+    for (const sign of [-1, 1]) {
+      const x = center + sign * GRID.cell;
+      const lower = sign === -1 ? left : right;
+      const lowerLip = lower ? itemY(lower) - 7 : pool;
+      const end = Math.min(lowerLip, pool);
+      streamToLevel([[center + sign * 8,itemLip], [center + sign * 13,itemLip + 3],
+        [x,itemLip + 11]], end, t + sign * .09);
+      if (!lower || lower.immersed || !Duel.isFull(lower)) continue;
+
+      for (const branch of [-1, 1]) {
+        const finalX = x + GRID.cell * branch + (branch === -sign ? sign * 1.7 : 0);
+        streamToLevel([[x + branch * 8, lowerLip], [x + branch * 14, lowerLip + 7],
+          [finalX, lowerLip + 16]], pool, t + branch * .17);
+      }
+    }
+  }
+
+  function cupLiquid(item, x, y, t) {
+    if (item.volume < .02) return;
+    const profile = GlassProfiles[item.id];
+    const min = Math.min(...profile.map((point) => point[1]));
+    const bottom = Math.max(...profile.map((point) => point[1]));
+    const level = y + bottom - item.volume / item.cap * (bottom - min);
+    const shimmer = Math.round(Math.sin(t * 6 + x) * .5);
+    pen.save();
+    path(shift(profile, x, y), true);
+    pen.clip();
+    const dark = item.immersed ? "#9b3e57" : "#822342";
+    const red = item.immersed ? "#e17a62" : "#bd2e56";
+    dot(x - 12, level, dark, 24, Math.ceil(y + bottom - level + 2));
+    dot(x - 12, level, red, 24, Math.max(2, (y + bottom - level) * .51));
+    pixline([[x-10,level+1],[x-5,level],[x+3,level],[x+7+shimmer,level+1],[x+11,level+1]],
+      item.immersed ? "#ffc193" : "#ed7e7d");
+    dot(x - 6, level + 1, "#ffd4aa", 3, 1);
+    for (let j = 0; j < 9; j += 1) {
+      const px = x - 9 + (j * 31 % 18);
+      const py = level + 1 + (j * 13 % 11) * Math.max(0, y + bottom - level) / 12;
+      if ((t * 3 + j) % 4 > 1.7) dot(px, py, j % 4 ? "#a94965" : "#ffd0ad", j % 3 === 0 ? 2 : 1);
+    }
+    pen.restore();
+  }
+
+  function bracket(x, y, w, h, paint, age, armed = true) {
+    const corners = [[-1,-1], [1,-1], [-1,1], [1,1]];
+    for (const [sx, sy] of corners) {
+      const xx = x + sx * w;
+      const yy = y + sy * h;
+      const len = armed ? 3 : 2;
+      pixline([[xx-sx*len,yy], [xx,yy], [xx,yy-sy*len]], paint.low);
+      dot(xx - (sx === 1 ? 1 : 0), yy, paint.light, 2, 1);
+      dot(xx, yy - sy * 2, paint.high);
+    }
+    if (!armed) return;
+    for (let index = 0; index < 4; index += 1) {
+      const travel = (age * 14 + index * (w+h)/2) % (w+h);
+      const x1 = x + (index < 2 ? -w : w) + (index < 2 ? 1 : -1) * Math.min(travel, w);
+      const y1 = y + (index % 2 ? -h : h) + (index % 2 ? 1 : -1) * Math.max(0, travel - w);
+      if (travel < w) dot(x1, y1, paint.high);
+    }
+  }
+
+  function warmHalo(x, y, width, height, color) {
+    const grad = pen.createRadialGradient(x,y,1,x,y,Math.max(width,height));
+    grad.addColorStop(0, color);
+    grad.addColorStop(1, "transparent");
+    dot(x - width, y - height, grad, width * 2, height * 2);
+  }
+
+  function drawPumpTrails(side, center, t) {
+    for (const item of side.vessels) {
+      if (!item.immersed || Duel.isFull(item)) continue;
+      const x = itemX(center, item);
+      const top = Math.max(poolY(side), itemY(item) - item.height * 9);
+      const trace = 216 - top;
+      for (let index = 0; index < 16; index += 1) {
+        const f = ((t * 1.62 + index / 16) % 1);
+        const sign = index % 2 === 0 ? -1 : 1;
+        const offset = sign * (13 + Math.sin(f * Math.PI) * 7);
+        dot(x + offset,216 - f * trace,index % 4 ? "#a95970" : "#f4a47d",1,1);
+      }
+    }
+  }
+
+  function drawCup(item, center, t, emphasis) {
+    const x = itemX(center, item);
+    const y = itemY(item);
+    const oy = item.id === "hammer" ? 29 : 18;
+    const armed = Duel.isFull(item);
+    const paint = PAINT[item.id];
+    const warning = item.warningAt !== null;
+    if (warning || (armed && item.id !== "hammer")) {
+      const rgb = {shield: "249,190,118", blade: "222,82,85",
+        bell: "185,132,225", hammer: "244,78,85"}[item.id];
+      const amplitude = warning ? .25 : .12;
+      const intensity = amplitude + amplitude * .22 * Math.sin(t * (warning ? 15 : 6.6));
+      warmHalo(x,y,24,item.height === 2 ? 31 : 21,
+        "rgba(" + rgb + "," + intensity + ")");
+    }
+
+    dot(x - 10, y + (item.height === 2 ? 19 : 8), "rgba(16,11,26,.63)", 21, 2);
+    sprite(item.id + "-back", x, y, 16, oy);
+    cupLiquid(item, x, y, t);
+    const tension = warning ? Math.ceil(2 * Math.min(1, (t - item.warningAt / Duel.HZ) / 1.5)) : 0;
+    const rattle = item.id === "bell" && armed ? Math.round(Math.sin(t * 42)) : 0;
+    sprite(item.id + "-core", x + rattle, y - tension, 16, oy);
+    sprite(item.id + "-front", x, y, 16, oy);
+
+    if (armed || emphasis || item.immersed) {
+      const h = item.height === 2 ? 22 : 10;
+      const current = item.immersed
+        ? { low: "#a86652", high: "#f2aa73", light: "#ffe3a3" }
+        : paint;
+      bracket(x,y,13,h,current,t,armed);
+      if (emphasis && armed) {
+        pixline([[x-16,y-2],[x-14,y],[x-16,y+2]], current.light);
+        pixline([[x+16,y-2],[x+14,y],[x+16,y+2]], current.light);
+      }
+    }
+
+    if (warning) {
+      const age = Math.max(0, t - item.warningAt / Duel.HZ);
+      const fraction = Math.max(0, 1 - age / 1.5);
+      dot(x - 10, y + 24, "#552436", 21, 1);
+      dot(x - 10, y + 24, "#ffa981", Math.ceil(fraction * 21), 1);
+      for (const sign of [-1, 1]) {
+        const offset = Math.round(2 * Math.sin(t * 12));
+        const left = x + sign * (18 + offset);
+        pixline([[left+sign*2,y-4],[left,y],[left+sign*2,y+4]], "#e68976");
+      }
+    } else if (item.id === "hammer" && t * Duel.HZ < item.struckUntil) {
+      bracket(x,y,13,22,PAINT.bell,t,false);
+      dot(x-12,y+24,"#7e5a95", Math.ceil((item.struckUntil - t * Duel.HZ) / 360 * 23), 1);
+    }
+
+    if (item.immersed && !armed) {
+      const phase = (t * 12 + x) % 18;
+      for (const sign of [-1,1]) {
+        const bx = x + sign * (17 + Math.sin(t * 4 + sign) * 2);
+        const by = y + 10 - phase;
+        if (by > y - item.height * 11) dot(bx, by, "#c7826c");
+      }
+    }
+  }
+
+  function drawShield(center, target, t) {
+    if (!target.shield) return;
+    const left = Math.max(0, (target.shieldUntil / Duel.HZ - t) / 3);
+    warmHalo(center, 60, 31, 29, "rgba(241,181,122,.23)");
+    for (let i = 0; i < 64; i += 1) {
+      const angle = i / 64 * Math.PI * 2;
+      if ((i + 5) % 16 < 2) continue;
+      const tick = i < 64 * left;
+      const col = tick ? "#e3b282" : "#805565";
+      const x = center + Math.sin(angle) * 25;
+      const y = 59 - Math.cos(angle) * 23;
+      dot(x, y, col, tick ? 2 : 1);
+      if (tick && (i + 9) % 16 < 7) dot(x + Math.sin(angle) * 2, y - Math.cos(angle) * 2, "#ffe2aa");
+    }
+  }
+
+  function heartbeat(center, side, t, enemy, enemyDamage) {
+    const id = enemy ? "heart-opponent" : "heart";
+    const img = pictures[id];
+    const alive = side.heart > 0;
+    const beat = alive ? (t + (enemy ? .18 : 0)) % .82 : .4;
+    const amplitude = Math.max(0, 1 - beat * 13)
+      + Math.max(0, 1 - Math.abs(beat - .14) * 23) * .65;
+    const phase = Math.max(0, 1 - enemyDamage * 8);
+    const squeeze = Math.round(amplitude * 3 - phase * 2.5);
+    const low = .60 + Math.min(1, side.heart / 34) * .40;
+    pen.save();
+    if (low < 1) pen.filter = "brightness(" + low + ")";
+    pen.drawImage(img,
+      Math.round(center - 29 - squeeze / 2),
+      Math.round(62 - 30 + squeeze / 2),
+      img.width + squeeze, img.height - squeeze);
+    pen.restore();
+  }
+
+  function pour(fromX, fromY, bottom, t, event, color, traveled = 0) {
+    if (event.spilled === 0 && traveled === 0) return;
+    const life = .42;
+    if (t < 0 || t > life) return;
+    for (let index = 0; index < 19; index += 1) {
+      const f = (t - (index / 18 * .19)) / .24;
+      if (f < 0 || f > 1.15) continue;
+      const fan = ((index * 13) % 17) - 8;
+      const x = fromX + Math.sin(f * 3 + index) * 1.5 + fan * (.3 + f);
+      const fall = Math.min(1, f * f * .87 + f * .13);
+      const y = fromY + (bottom - fromY) * fall;
+      dot(x, y, index % 4 === 0 ? "#ffb88e" : color, index % 3 ? 1 : 2, f > .2 ? 2 : 1);
+      if (fall > .95) poolImpact(x, bottom, t * 1.3, color);
+    }
+  }
+
+  function attackArc(event, age, enemy) {
+    const x0 = enemy ? centers[1] : centers[0];
+    const x1 = enemy ? centers[0] : centers[1];
+    const speed = event.kind === "hammer" ? .25 : .21;
+    if (age > speed + .22) return;
+
+    const color = enemy ? "#dd5a62" : "#c84963";
+    const bright = enemy ? "#ffab84" : "#ffc49d";
+    const progress = Math.min(1, age / speed);
+    const tail = Math.max(0, progress - .48 + Math.max(0, age - speed) * 3);
+    const points = [];
+    for (let f = tail; f <= progress; f += .015) {
+      points.push([x0 + (x1 - x0) * f, 65 + Math.sin(Math.PI * f) * 32]);
+    }
+    if (points.length > 1) {
+      pixline(points.map(([x,y]) => [x,y+1]), "#60233c", 2);
+      pixline(points, color);
+      if (progress < 1) {
+        const tip = points.at(-1);
+        dot(tip[0] - 1, tip[1], bright, 3, 2);
+        dot(tip[0], tip[1] - 1, "#ffe0ac");
+      }
+    }
+    if (age >= speed) {
+      const flash = 1 - (age - speed) / .22;
+      warmHalo(x1, 61, 25, 22, "rgba(245,95,83," + (.27 * flash) + ")");
+      for (let i = 0; i < 9; i += 1) {
+        const angle = i / 9 * Math.PI * 2;
+        dot(x1 + Math.cos(angle) * (19 + flash * 8),
+          62 + Math.sin(angle) * (15 + flash * 6), i % 2 ? color : bright);
+      }
+    }
+  }
+
+  function quakeWave(event, age, side) {
+    const speed = .28;
+    if (age > .62) return;
+    const progress = Math.min(1, age / speed);
+    const tail = Math.max(0, progress - .6 + Math.max(0, age - speed) * 3);
+    const startX = centers[0] + GRID.cell;
+    const endX = centers[1];
+    const points = [];
+    for (let f = tail; f <= progress; f += .0125) {
+      points.push([startX + (endX - startX) * f,
+        182 - 33 * f + Math.sin(Math.PI * f) * (19 + Math.sin(f * 27 - age * 34) * 7)]);
+    }
+    if (points.length > 1) {
+      pixline(points.map(([x,y]) => [x,y+2]), "#543866", 2);
+      pixline(points, "#ba83c5");
+      if (progress < 1) {
+        const tip = points.at(-1);
+        shape(shift([[-4,-5],[1,-3],[3,0],[1,3],[-4,5],[-1,0]], ...tip), "#e8b3e8");
+      }
+    }
+    if (event.isProtected && age > speed) {
+      bracket(endX,150,14,22,PAINT.bell,age,true);
+    }
+    if (event.shaken > 0) {
+      pour(endX, 148, poolY(side), age - .12, event, "#d45d83", event.shaken);
+      if (event.interrupted) {
+        const jump = age * 15;
+        for (let i = 0; i < 8; i += 1) {
+          const theta = (i + .5) / 8 * Math.PI * 2;
+          dot(endX + Math.cos(theta) * (15 + jump), 150 + Math.sin(theta) * (19 + jump),
+            i % 3 ? "#b789be" : "#f3c4ec", 2, 1);
+        }
+      }
+    }
+  }
+
+  function flare(center, y, age, paint) {
+    if (age > .34) return;
+    const grow = 6 + age * 45;
+    for (let i = 0; i < 12; i += 1) {
+      const angle = i / 12 * Math.PI * 2;
+      const radius = grow * (i % 2 + 3) / 4;
+      dot(center + Math.cos(angle) * radius, y + Math.sin(angle) * radius * .72,
+        i % 3 ? paint.high : paint.light, i % 3 ? 1 : 2);
+    }
+  }
+
+  function breakWard(x, age) {
+    if (age < .20 || age > .56) return;
+    const radius = 24 + (age - .2) * 30;
+    for (let i = 0; i < 32; i += 1) {
+      const angle = i * Math.PI / 16 + (age - .2) * 1.7;
+      if (i % 4 === 0) continue;
+      const next = radius + i % 3;
+      dot(x + Math.cos(angle) * next,62 + Math.sin(angle) * next * .86,
+        i % 4 === 1 ? "#ffe4a7" : "#ce976f", i % 2 ? 1 : 2, 1);
+    }
+  }
+
+  function overpour(center, age) {
+    if (age > .55) return;
+    const level = 104 + age * 162;
+    for (const direction of [-1,1]) {
+      const x = center + direction * 59;
+      const points = [[x - direction * 6,101],[x,102],[x + direction * 4,107],
+        [x + direction * 4,Math.max(107,level)]];
+      if (age < .41) pixline(points,"#b14661");
+      for (let i = 0; i < 6; i += 1) {
+        const yy = Math.max(103,level - i * 5);
+        dot(x + direction * (4 + i % 3),yy,i % 2 ? "#d06b76" : "#f49e87");
+      }
+    }
+  }
+
+  function drawEffects(state, t) {
+    for (const event of state.events.slice(-28)) {
+      const age = t - event.t;
+      if (age < 0 || age > .68 || event.kind === "warning") continue;
+      if (event.overflow > .01) overpour(centers[event.playerOverflow ? 0 : 1], age);
+      if (event.kind === "hammer") {
+        pour(centers[1], 170, poolY(state.enemy), age,event,"#d45365");
+        attackArc(event, age, true);
+        if (event.blocked) breakWard(centers[0], age);
+        continue;
+      }
+      const id = event.id || event.kind;
+      const item = state.player.vessels.find((candidate) => candidate.id === id);
+      const x = itemX(centers[0], item);
+      const y = itemY(item);
+      if (event.kind === "tap") {
+        if (age < .2) dot(x, y - 11 - age * 12, "#b595ad", 2);
+      } else {
+        pour(x,y+4,poolY(state.player),age,event,PAINT[id].high);
+        flare(x,y,age,PAINT[id]);
+        if (id === "blade") attackArc(event,age,false);
+        if (id === "bell") {
+          if (event.shaken > 0 || event.isProtected) quakeWave(event,age,state.enemy);
+          attackArc(event,age * 1.25,false);
+        }
+      }
+    }
+  }
+
+  function drawBottle(side, center, t, active, enemy, emphasis, jolts) {
+    const shiftX = jolts.glass < .24
+      ? Math.round(Math.sin(jolts.glass * 80) * 2.2 * (1 - jolts.glass / .24)) : 0;
+    const actualX = center + shiftX;
+    sprite("glass-back",actualX,80,67,18);
+    drawGrid(actualX);
+    drawPool(side,actualX,t);
+    if (active && side.heart > 0) {
+      drawStreams(side,actualX,t,enemy);
+      drawPumpTrails(side,actualX,t);
+    }
+    for (const item of side.vessels) drawCup(item,actualX,t,emphasis === item.id);
+    drawPool(side,actualX,t,true);
+    sprite(enemy ? "glass-front-opponent" : "glass-front",actualX,80,67,18);
+    drawEtchings(actualX);
+    sprite("collar",actualX,80,30,21);
+    drawShield(actualX,side,t);
+    heartbeat(actualX,side,t,enemy,jolts.heart);
+  }
+
+  function draw(state, phase, ambientTime, emphasis, aftermath) {
+    const t = phase === "idle" ? ambientTime : state.tick / Duel.HZ;
+    sprite("atelier",0,0,0,0);
+    drawFlame(61,178,ambientTime);
+    drawFlame(451,184,ambientTime + .4);
+    const playerJolts = { glass: 1, heart: 1 };
+    const enemyJolts = { glass: 1, heart: 1 };
+    for (const event of state.events.slice(-9)) {
+      if (event.kind === "hammer") playerJolts.heart = Math.max(0, t-event.t-.22);
+      if (event.kind === "blade" || event.kind === "bell") enemyJolts.heart = Math.max(0,t-event.t-.18);
+      if (event.kind === "bell" && event.shaken) enemyJolts.glass = Math.max(0,t-event.t-.11);
+    }
+    if (phase !== "idle") {
+      const fromPlayer = state.events.findLast((event) => event.kind === "blade" || event.kind === "bell");
+      const fromEnemy = state.events.findLast((event) => event.kind === "hammer");
+      if (fromPlayer && t - fromPlayer.t < .18) enemyJolts.heart = 1;
+      if (fromEnemy && t - fromEnemy.t < .22) playerJolts.heart = 1;
+      if (fromPlayer && t - fromPlayer.t < .11) enemyJolts.glass = 1;
+    }
+    drawBottle(state.player,centers[0],t,phase === "playing",false,emphasis,playerJolts);
+    drawBottle(state.enemy,centers[1],t,phase === "playing",true,emphasis,enemyJolts);
+    drawEffects(state,t + aftermath);
+  }
+
+  globalThis.Atelier = { ready, hit, draw };
+}());
+

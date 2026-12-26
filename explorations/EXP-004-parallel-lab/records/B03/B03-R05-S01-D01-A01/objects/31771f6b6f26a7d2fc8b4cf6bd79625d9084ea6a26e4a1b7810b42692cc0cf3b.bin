@@ -1,0 +1,261 @@
+"use strict";
+
+const PALE = "#f0d9ad";
+const BLOOD = "#e85663";
+const BLOOD_LIT = "#ffd095";
+const AMETHYST = "#d696e1";
+
+const LIQUID_COLOR = {
+  shield: ["#26131e", "#711c36", "#cf5263"],
+  blade: ["#271320", "#8c203e", "#ee626d"],
+  bell: ["#261526", "#662550", "#d96ca4"],
+  hammer: ["#260e17", "#94243d", "#f36560"],
+};
+
+function pixelSplat(ctx, x, y, strength, pigment, angle = 0) {
+  const px = Math.round(x);
+  const py = Math.round(y);
+  ctx.globalAlpha = strength * 0.22;
+  rect(ctx, px - 1, py, 3, 1, pigment);
+  rect(ctx, px, py - 1, 1, 3, pigment);
+  if (angle) {
+    rect(ctx, px + angle, py + 1, 1, 1, pigment);
+    rect(ctx, px - angle, py - 1, 1, 1, pigment);
+  }
+  ctx.globalAlpha = strength;
+  rect(ctx, px, py, 1, 1, pigment);
+  ctx.globalAlpha = 1;
+}
+
+function vesselSilhouette(vessel, x, y, h) {
+  const top = y + 2;
+  const bot = y + h - 2;
+  switch (vessel.id) {
+    case "shield":
+      return [
+        [x - 14, top], [x + 14, top], [x + 14, top + 4], [x + 11, top + 7],
+        [x + 10, bot - 5], [x + 6, bot], [x - 6, bot], [x - 10, bot - 5],
+        [x - 11, top + 7], [x - 14, top + 4],
+      ];
+    case "blade":
+      return [
+        [x - 15, top], [x - 8, top + 3], [x + 8, top + 3], [x + 15, top],
+        [x + 12, top + 9], [x + 9, bot - 7], [x + 6, bot], [x - 6, bot],
+        [x - 9, bot - 7], [x - 12, top + 9],
+      ];
+    case "bell":
+      return [
+        [x - 12, top], [x + 12, top], [x + 11, top + 6], [x + 13, top + 12],
+        [x + 11, bot - 5], [x + 8, bot], [x - 8, bot], [x - 11, bot - 5],
+        [x - 13, top + 12], [x - 11, top + 6],
+      ];
+    default:
+      return [
+        [x - 12, top], [x + 12, top], [x + 14, top + 6], [x + 12, bot - 9],
+        [x + 7, bot], [x - 7, bot], [x - 12, bot - 9], [x - 14, top + 6],
+      ];
+  }
+}
+
+function vesselGlass(ctx, vessel, fraction, time) {
+  const { x, y, h } = slot(vessel);
+  const shape = vesselSilhouette(vessel, x, y, h);
+  const top = y + 2;
+  const floor = y + h - 3;
+  const surface = mix(floor, top + 3, fraction);
+  const colors = LIQUID_COLOR[vessel.id];
+  const brim = vessel.id === "bell" ? "#c7a28b" : "#b7aaa7";
+  const contrast = vessel.id === "bell" ? "#d3abcfc9" : "#ebe0c9";
+
+  const rear = shape.map(([px, py]) => [px + 1.8, py - 1.3]);
+  paint(ctx, rear, "#50414f");
+  stroke(ctx, rear, "#6c5669", 1, true);
+  paint(ctx, shape, "#191623");
+  ctx.save();
+  path(ctx, shape, true);
+  ctx.clip();
+  rect(ctx, x - 13, y + 2, 26, h, "#15111c");
+  for (let k = 0; k < h / 2; k += 1) {
+    const shade = k % 3 === 0 ? "#87768156" : "#6b596d38";
+    rect(ctx, x - 14, y + k * 2 + 3, 5 + (k % 3), 1, shade);
+    rect(ctx, x + 9 + (k % 2), y + k * 2 + 4, 4, 1, shade);
+  }
+  if (fraction > 0.001) {
+    const tint = ctx.createLinearGradient(0, surface, 0, floor + 1);
+    tint.addColorStop(0, colors[1]);
+    tint.addColorStop(1, colors[0]);
+    const ripple = Math.sin(time * 4.7 + x) * 0.8;
+    paint(ctx, [
+      [x - 16, surface - 1], [x - 6, surface + ripple], [x + 6, surface - ripple], [x + 16, surface - 1],
+      [x + 16, floor + 1], [x - 16, floor + 1],
+    ], tint);
+    for (let i = 0; i < h; i += 1) {
+      const led = grain(i * 28 + x);
+      const z = fract(grain(i * 19) + time * (0.13 + led * 0.18));
+      const px = x + (led - 0.5) * 26 + (z - 0.5) * 2.8;
+      const py = mix(floor, surface + 1, z);
+      pixelSplat(ctx, px, py, (0.18 + z * 0.30) * (0.3 + led * 0.7), colors[2], 1);
+    }
+    stroke(ctx, [[x - 15, surface - 1], [x - 6, surface + ripple], [x + 6, surface - ripple], [x + 15, surface - 1]], colors[2], 1);
+    rect(ctx, x - 9, surface + 2, 5, 1, "#ff94789a");
+    rect(ctx, x + 4, surface + 2, 3, 1, "#ffb28383");
+  }
+
+  if (vessel.id === "hammer") boneHammer(ctx, x, y);
+  if (vessel.id === "shield") shieldInsignia(ctx, x, y + 15);
+  if (vessel.id === "blade") bladeInsignia(ctx, x, y + 16);
+  if (vessel.id === "bell") bellInsignia(ctx, x, y + 14);
+  ctx.restore();
+
+  stroke(ctx, shape, brim, 1, true);
+  stroke(ctx, [[x - 9, top + 4], [x - 7, floor - 4], [x - 5, floor - 2]], "#ddc9ce92", 0.8);
+  stroke(ctx, [[x + 10, top + 4], [x + 8, floor - 4], [x + 5, floor - 2]], "#9d8397", 0.8);
+  stroke(ctx, [[x - 11, top + 1], [x - 8, top + 3], [x + 8, top + 3], [x + 11, top + 1]], contrast, 1);
+  rect(ctx, x - 4, floor + 1, 8, 1, "#b4959f");
+  if (vessel.submerged) {
+    stroke(ctx, bevel(x - 15.5, y + 0.5, 31, h - 1, 4), "#e4bc8ccb", 1, true);
+    rect(ctx, x - 13, y + h, Math.max(1, Math.floor(26 * fraction)), 1, PALE);
+  }
+}
+
+function shieldInsignia(ctx, x, y) {
+  const face = [[x - 6, y - 7], [x + 6, y - 7], [x + 7, y - 4], [x + 5, y + 3], [x, y + 8], [x - 5, y + 3], [x - 7, y - 4]];
+  paint(ctx, face, "#967574");
+  paint(ctx, [[x, y - 7], [x + 6, y - 7], [x + 6, y - 2], [x + 4, y + 4], [x, y + 8]], "#5a4657");
+  stroke(ctx, face, "#e0cdb3", 1, true);
+  stroke(ctx, [[x, y - 5], [x, y + 5]], "#e2c4a5");
+  stroke(ctx, [[x - 5, y + 1], [x - 2, y - 2]], "#c7a890", 0.8);
+  stroke(ctx, [[x + 1, y + 2], [x + 5, y - 2]], "#a78586", 0.8);
+  diamond(ctx, x, y - 1, 2, "#f5dcbc");
+}
+
+function bladeInsignia(ctx, x, y) {
+  paint(ctx, [[x + 7, y - 9], [x + 6, y], [x - 2, y + 6], [x - 5, y + 5], [x - 2, y + 2], [x - 1, y - 4]], "#882f4a");
+  paint(ctx, [[x + 7, y - 9], [x + 6, y], [x - 2, y + 6], [x + 2, y - 1]], "#d57267");
+  stroke(ctx, [[x + 7, y - 8], [x + 5, y - 1], [x - 2, y + 5]], "#f4b18a");
+  stroke(ctx, [[x - 7, y + 1], [x - 1, y + 8]], "#c78878", 2);
+  stroke(ctx, [[x - 5, y + 5], [x - 8, y + 8]], "#9b687c", 2);
+}
+
+function bellInsignia(ctx, x, y) {
+  paint(ctx, [[x - 7, y + 5], [x - 5, y], [x - 4, y - 6], [x, y - 8], [x + 4, y - 5], [x + 5, y], [x + 8, y + 5]], "#8b5c66");
+  paint(ctx, [[x, y - 7], [x + 4, y - 5], [x + 5, y], [x + 8, y + 5], [x + 1, y + 5]], "#573547");
+  stroke(ctx, [[x - 7, y + 5], [x - 5, y], [x - 4, y - 6], [x, y - 8], [x + 4, y - 5], [x + 5, y], [x + 8, y + 5]], "#deaf9e", 1, true);
+  stroke(ctx, [[x + 1, y - 4], [x - 1, y], [x + 2, y + 1], [x, y + 5]], "#2a1829");
+  rect(ctx, x - 8, y + 5, 16, 1, "#ba958a");
+  diamond(ctx, x, y + 7, 2, "#d9b0b6");
+}
+
+function boneHammer(ctx, x, y) {
+  const bone = [
+    [x - 8, y + 10], [x - 4, y + 7], [x + 4, y + 8], [x + 8, y + 12],
+    [x + 8, y + 21], [x + 5, y + 26], [x + 2, y + 25], [x + 1, y + 39],
+    [x + 4, y + 44], [x + 1, y + 49], [x - 3, y + 49], [x - 6, y + 46],
+    [x - 5, y + 41], [x - 4, y + 26], [x - 8, y + 23], [x - 10, y + 17],
+  ];
+  paint(ctx, bone, "#b39a88");
+  paint(ctx, [[x - 5, y + 12], [x + 1, y + 12], [x + 3, y + 16], [x + 2, y + 24], [x - 1, y + 42], [x - 1, y + 46], [x - 3, y + 47], [x - 5, y + 44], [x - 4, y + 25], [x - 8, y + 20], [x - 7, y + 15]], "#e1c5a5");
+  paint(ctx, [[x + 4, y + 9], [x + 8, y + 12], [x + 8, y + 21], [x + 5, y + 26], [x + 2, y + 25], [x + 1, y + 42], [x + 3, y + 46], [x, y + 47], [x - 1, y + 40], [x, y + 25], [x + 4, y + 20]], "#76606a");
+  stroke(ctx, bone, "#c5ae99", 0.8, true);
+  stroke(ctx, [[x - 6, y + 11], [x - 4, y + 9], [x + 3, y + 9]], "#f1dcc0", 1);
+  stroke(ctx, [[x - 7, y + 14], [x - 6, y + 20], [x - 3, y + 24]], "#a98b86", 1);
+  for (let i = 1; i < 7; i += 1) {
+    stroke(ctx, [[x + 2 + i % 3, y + 9 + i * 2], [x + 5 + i % 3, y + 13 + i * 2]], "#59445499", 0.8);
+  }
+  for (let i = 0; i < 6; i += 1) {
+    stroke(ctx, [[x - 5, y + 31 + i * 2], [x + 1, y + 30 + i * 2]], i % 2 ? "#6a4955" : "#c1937b", 1);
+  }
+  rect(ctx, x + 4, y + 12, 2, 4, "#43313d");
+  rect(ctx, x + 3, y + 17, 2, 2, "#503945");
+  rect(ctx, x - 4, y + 13, 2, 1, "#f4dfbd");
+}
+
+function poolSurface(pool) {
+  return GRID_FLOOR - CELL * 5 * pool / MAX_POOL;
+}
+
+function drawPool(ctx, bottle, pool, time) {
+  if (pool < 0.03) return;
+  const y = poolSurface(pool);
+  const left = bottle.left + 6;
+  const right = bottle.right - 6;
+  const breadth = right - left;
+  ctx.save();
+  path(ctx, bottle.inside, true);
+  ctx.clip();
+  const pigment = ctx.createLinearGradient(0, Math.min(y - 3, 290), 0, 299);
+  pigment.addColorStop(0, "#9a2f435f");
+  pigment.addColorStop(0.32, "#632a3f91");
+  pigment.addColorStop(1, "#361b34c8");
+
+  const wave = Math.sin(time * 2.35 + bottle.cx) * 0.65;
+  paint(ctx, [
+    [left, y - 2], [left + 13, y + wave], [bottle.cx, y + 1], [right - 12, y - wave], [right, y - 2],
+    [right, 301], [left, 301],
+  ], pigment);
+  paint(ctx, [
+    [left, y - 3], [right, y - 3], [right - 10, y + 1],
+    [left + 11, y + 1.6],
+  ], "#b6535a45");
+
+  for (let i = 0; i < Math.round(34 + pool * 4.6); i += 1) {
+    const layer = grain(i * 81 + bottle.cx);
+    const t = fract(grain(i * 27 + bottle.cx) + time * 0.015 * (0.6 + layer));
+    const x = left + t * breadth - (layer - 0.5) * 6;
+    const p = fract(grain(i * 9) + time * 0.04 * (0.5 + layer));
+    const py = mix(297, y + 1, p) - 1.8 * (layer - 0.5);
+    const shade = i % 7 ? "#b74c69" : "#ff9d81";
+    pixelSplat(ctx, x, py, 0.12 + 0.28 * layer, shade, 1);
+  }
+
+  stroke(ctx, [[left, y - 2], [left + 13, y + wave], [bottle.cx, y + 1], [right - 12, y - wave], [right, y - 2]], "#cf6c7b", 1);
+  for (let i = 0; i < 18; i += 1) {
+    const f = fract(grain(i * 25 + bottle.cx) + time * (i % 3 ? 0.005 : -0.007));
+    rect(ctx, left + f * breadth, y + 2, 1 + Math.floor(5 * grain(i)), 1, i % 4 ? "#da869196" : "#ffc696c9");
+  }
+  ctx.restore();
+}
+
+function streamGeometry(bottle, link, model, pool) {
+  const x = bottle.cx + (link.col - 2) * CELL;
+  const from = link.origin ? slot(model.vessels[link.origin]) : null;
+  const target = link.target ? slot(model.vessels[link.target]) : null;
+  const endY = target ? target.y + 4 : Math.min(GRID_FLOOR, poolSurface(pool) + 1);
+  if (!from) return [[x, SPOUT_Y], [x, SPOUT_Y + 10], [x, endY - 8], [x, endY]];
+  if (link.bypass) return [[x + 6, from.y], [x + 16, from.y + 11], [x + 15, endY - 11], [x + 5, endY]];
+  const side = Math.sign(link.col - model.vessels[link.origin].col);
+  const startX = from.x + side * 10;
+  const y = from.y + 4;
+  return [[startX, y], [startX + side * 20, y - 2], [x, y + 35], [x, Math.max(y + 8, endY)]];
+}
+
+function liveStream(ctx, geometry, amount, time, key) {
+  const start = geometry[0];
+  const end = geometry[3];
+  const length = Math.hypot(end[0] - start[0], end[1] - start[1]);
+  const heavy = amount > 1.5;
+  const curve = t => cubic(...geometry, t);
+  const points = Array.from({ length: 17 }, (_, index) => curve(index / 16));
+  stroke(ctx, points, heavy ? "#8e2239a8" : "#88334c9b", heavy ? 2.25 : 1.50);
+  stroke(ctx, points, heavy ? "#df4f579b" : "#c34a5487", 0.74);
+
+  const count = Math.ceil(length * (heavy ? 0.86 : 0.60));
+  for (let i = 0; i < count; i += 1) {
+    const depth = grain(i * 31 + key * 17);
+    const speed = 0.50 + depth * 0.25;
+    const t = fract(grain(i * 11 + key) + time * speed);
+    const pos = curve(t);
+    const width = (heavy ? 4.0 : 2.7) * (Math.abs(depth - 0.5) + 0.37 + t * 0.3);
+    const dx = (grain(i * 73 + key) - 0.5) * width * 1.8;
+    const dy = -depth * 0.8;
+    const shade = i % 8 === 0 ? BLOOD_LIT : (i % 3 ? BLOOD : "#9d3657");
+    pixelSplat(ctx, pos[0] + dx, pos[1] + dy, 0.30 + depth * 0.50, shade, Math.sign(dx));
+  }
+  if (!heavy && length > 14) {
+    for (let i = 0; i < 7; i += 1) {
+      const t = fract(time * 2.64 + grain(i * 32 + key));
+      const d = (grain(i * 11 + key) - 0.5) * 11;
+      pixelSplat(ctx, end[0] + d * t, end[1] - (1 - t) * t * 15, (1 - t) * 0.58, BLOOD, Math.sign(d));
+    }
+  }
+}

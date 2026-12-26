@@ -1,0 +1,336 @@
+{
+  "chrome": "158.0.8127.109",
+  "indexSHA256": "9930d8d3336911852669c391e9cf6d026a9cd7c30df801eadb0731c5c80448c3",
+  "externalRequests": [],
+  "exceptions": [],
+  "checked": [
+    {
+      "plate": "duel",
+      "version": 8,
+      "difference": [
+        0
+      ]
+    },
+    {
+      "plate": "duel",
+      "version": 0,
+      "difference": [
+        0
+      ]
+    },
+    {
+      "plate": "hook",
+      "version": 8,
+      "difference": [
+        0
+      ]
+    },
+    {
+      "plate": "hook",
+      "version": 0,
+      "difference": [
+        0
+      ]
+    },
+    {
+      "plate": "set",
+      "version": 8,
+      "difference": [
+        0
+      ]
+    },
+    {
+      "plate": "set",
+      "version": 0,
+      "difference": [
+        0
+      ]
+    },
+    {
+      "plate": "quiet",
+      "version": 8,
+      "difference": [
+        0
+      ]
+    },
+    {
+      "plate": "quiet",
+      "version": 0,
+      "difference": [
+        0
+      ]
+    },
+    {
+      "plate": "full",
+      "version": 8,
+      "difference": [
+        0
+      ]
+    },
+    {
+      "plate": "full",
+      "version": 0,
+      "difference": [
+        0
+      ]
+    },
+    {
+      "plate": "start",
+      "version": 8,
+      "difference": [
+        0
+      ]
+    },
+    {
+      "plate": "start",
+      "version": 0,
+      "difference": [
+        0
+      ]
+    },
+    {
+      "plate": "fork",
+      "version": 8,
+      "difference": [
+        0
+      ]
+    },
+    {
+      "plate": "fork",
+      "version": 0,
+      "difference": [
+        0
+      ]
+    },
+    {
+      "plate": "bead",
+      "version": 8,
+      "difference": [
+        0
+      ]
+    },
+    {
+      "plate": "bead",
+      "version": 0,
+      "difference": [
+        0
+      ]
+    },
+    {
+      "plate": "hit",
+      "version": 8,
+      "difference": [
+        0
+      ]
+    },
+    {
+      "plate": "hit",
+      "version": 0,
+      "difference": [
+        0
+      ]
+    },
+    {
+      "plate": "bone",
+      "version": 8,
+      "difference": [
+        0
+      ]
+    },
+    {
+      "plate": "bone",
+      "version": 0,
+      "difference": [
+        0
+      ]
+    },
+    {
+      "plate": "cast",
+      "version": 8,
+      "difference": [
+        0
+      ]
+    },
+    {
+      "plate": "cast",
+      "version": 0,
+      "difference": [
+        0
+      ]
+    },
+    {
+      "plate": "ward",
+      "version": 8,
+      "difference": [
+        0
+      ]
+    },
+    {
+      "plate": "ward",
+      "version": 0,
+      "difference": [
+        0
+      ]
+    },
+    {
+      "plate": "block",
+      "version": 8,
+      "difference": [
+        0
+      ]
+    },
+    {
+      "plate": "block",
+      "version": 0,
+      "difference": [
+        0
+      ]
+    },
+    {
+      "plate": "call",
+      "version": 8,
+      "difference": [
+        0
+      ]
+    },
+    {
+      "plate": "call",
+      "version": 0,
+      "difference": [
+        0
+      ]
+    },
+    {
+      "plate": "claw",
+      "version": 8,
+      "difference": [
+        0
+      ]
+    },
+    {
+      "plate": "claw",
+      "version": 0,
+      "difference": [
+        0
+      ]
+    },
+    {
+      "plate": "sheet",
+      "version": 8,
+      "difference": [
+        0
+      ]
+    },
+    {
+      "plate": "sheet",
+      "version": 0,
+      "difference": [
+        0
+      ]
+    },
+    {
+      "plate": "rack0",
+      "version": 8,
+      "difference": [
+        0
+      ]
+    },
+    {
+      "plate": "rack1",
+      "version": 8,
+      "difference": [
+        0
+      ]
+    },
+    {
+      "plate": "cups",
+      "version": 8,
+      "difference": [
+        0
+      ]
+    },
+    {
+      "plate": "duel",
+      "version": 8,
+      "difference": [
+        0
+      ]
+    },
+    {
+      "plate": "duel",
+      "version": 0,
+      "difference": [
+        0
+      ]
+    }
+  ],
+  "layouts": [
+    [
+      1920,
+      1080,
+      "duel"
+    ],
+    [
+      1440,
+      900,
+      "duel"
+    ],
+    [
+      1280,
+      720,
+      "duel"
+    ],
+    [
+      1061,
+      700,
+      "duel"
+    ],
+    [
+      1024,
+      768,
+      "duel"
+    ],
+    [
+      768,
+      990,
+      "duel"
+    ],
+    [
+      390,
+      844,
+      "duel"
+    ],
+    [
+      320,
+      680,
+      "duel"
+    ],
+    [
+      1366,
+      768,
+      "controls"
+    ],
+    [
+      375,
+      810,
+      "compare"
+    ],
+    [
+      820,
+      1020,
+      "compare"
+    ],
+    [
+      1280,
+      720,
+      "compare"
+    ]
+  ],
+  "continuousPlay": [
+    "hands",
+    "flow",
+    "bone",
+    "ward",
+    "claw"
+  ]
+}

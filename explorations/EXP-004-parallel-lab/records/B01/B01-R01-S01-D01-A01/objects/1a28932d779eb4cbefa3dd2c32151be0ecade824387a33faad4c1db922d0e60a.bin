@@ -1,0 +1,17 @@
+codec_name=h264
+codec_type=video
+width=1600
+height=900
+pix_fmt=yuv420p
+r_frame_rate=24/1
+duration=13.750000
+nb_frames=330
+codec_name=aac
+codec_type=audio
+sample_rate=48000
+r_frame_rate=0/0
+duration=13.750000
+nb_frames=646
+duration=13.750000
+size=7895958
+full_decode_exit=0

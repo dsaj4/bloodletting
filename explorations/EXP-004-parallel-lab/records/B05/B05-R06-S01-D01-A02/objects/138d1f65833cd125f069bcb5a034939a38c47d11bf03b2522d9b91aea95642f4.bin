@@ -1,0 +1,121 @@
+'use strict';
+// A tiny modal synthesizer. All sounds are made on demand, at the user's first click.
+const Chime=(()=>{
+  let ctx,bus,grit,alarm=null,lastBeat=-1,quietTap=-1;
+  function start(){
+    try{
+      if(!ctx){
+        ctx=new AudioContext();
+        bus=ctx.createGain();bus.gain.value=.32;bus.connect(ctx.destination);
+        grit=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);
+        let data=grit.getChannelData(0),q=rng(163);
+        for(let i=0;i<data.length;i++)data[i]=q(-1,1);
+      }
+      if(ctx.state==='suspended')ctx.resume().catch(()=>{});
+      hush();
+      lastBeat=-1;
+      bell(392,.235,-.2);
+      tone(99,49,.59,.28);
+      splash(.08,0);
+    }catch(_){ctx=null;}
+  }
+  function tone(hz,end,dur,vol,delay=0,pan=0,shape='sine',target=bus){
+    if(!ctx)return;
+    const v=ctx.createOscillator(),g=ctx.createGain(),stereo=ctx.createStereoPanner(),t=ctx.currentTime+delay;
+    v.type=shape;
+    v.frequency.setValueAtTime(hz,t);
+    v.frequency.exponentialRampToValueAtTime(end,t+dur);
+    g.gain.setValueAtTime(.0001,t);
+    g.gain.exponentialRampToValueAtTime(vol,t+.007);
+    g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    stereo.pan.value=pan;
+    v.connect(g);g.connect(stereo);stereo.connect(target);
+    v.start(t);v.stop(t+dur+.03);
+  }
+  function bell(note,volume,pan,when=0){
+    [1,2.03,2.79,4.13,6.2].forEach((a,i)=>{
+      const len=1.2/(1+i*.38);
+      tone(note*a,note*a*.998,len,volume/(1+i*1.7),when,pan);
+    });
+  }
+  function splash(vol,pan,freq=480,len=.46,delay=0){
+    if(!ctx)return;
+    const b=ctx.createBufferSource(),g=ctx.createGain(),f=ctx.createBiquadFilter(),p=ctx.createStereoPanner();
+    b.buffer=grit;b.loop=true;p.pan.value=pan;
+    const start=ctx.currentTime+delay;
+    f.type='bandpass';f.frequency.setValueAtTime(freq,start);
+    f.frequency.exponentialRampToValueAtTime(freq*.38,start+len);
+    g.gain.setValueAtTime(.00001,start);g.gain.linearRampToValueAtTime(vol,start+.025);
+    g.gain.exponentialRampToValueAtTime(.00001,start+len);
+    b.connect(f);f.connect(g);g.connect(p);p.connect(bus);
+    b.start(start);b.stop(start+len);
+  }
+  function heartbeat(t){
+    if(!ctx)return;
+    const i=floor((t-.1)/.82);
+    if(i<=lastBeat)return;
+    lastBeat=i;
+    tone(103,47,.28,.18,0,-.1);
+    tone(129,58,.23,.13,.165,.05);
+  }
+  function hush() {
+    if(!alarm)return;
+    const a=alarm;
+    a.gain.cancelScheduledValues(ctx.currentTime);
+    a.gain.setTargetAtTime(.0001,ctx.currentTime,.017);
+    alarm=null;
+  }
+  function event(e){
+    if(!ctx)return;
+    const p=e.i===3?.58:-.58;
+    switch(e.type){
+      case 'tap':
+        if(ctx.currentTime-quietTap>.06){
+          tone(471,394,.11,.12,0,p);tone(850,797,.08,.05,0,p);
+          quietTap=ctx.currentTime;
+        }
+        break;
+      case 'ready':
+        if(e.i<3)bell([523.25,659.26,783.99][e.i],.087,p,e.i===2?.071:0);
+        break;
+      case 'submerge':
+        tone(184,500,.4,.14,0,p);splash(.2,p,720);
+        break;
+      case 'shield':
+        bell(330,.21,-.54);bell(493.88,.19,-.44,.077);
+        tone(170,480,.31,.16,.09,-.62,'triangle');splash(.22,p);
+        break;
+      case 'blade':
+        splash(.31,p,2077,.24);tone(800,140,.32,.18,.015,-.18,'triangle');
+        bell(293.66,.136,.53,.16);tone(225,60,.2,.26,.18,.36);
+        break;
+      case 'bell':
+        if(e.interrupt)hush();
+        bell(221,.33,p);bell(225,.23,.3);
+        tone(156,35,.63,.36,.06,.52,'triangle');
+        if(e.spill)splash(.37,.62,1620,.64,.12);
+        break;
+      case 'warn':
+        hush();alarm=ctx.createGain();alarm.connect(bus);
+        for(let i=0;i<3;i++){
+          tone(130.8,114,.45,.32,.5*i,.51,'triangle',alarm);
+          tone(391,373,.39,.09,.5*i,.51,'sine',alarm);
+          tone(75,53,.32,.4,.5*i,.5,'sine',alarm);
+        }
+        tone(57,179,2,.16,0,.3,'triangle',alarm);
+        break;
+      case 'smash':
+        hush();splash(.36,.14,1366,.34);tone(144,42,.31,.43);
+        tone(151,31,.74,.62,.164,-.58,'triangle');splash(.56,-.6,382,.61,.17);
+        if(e.blocked)bell(493,.27,-.57,.17);
+        break;
+      case 'vanish':
+        bell(370,.088,-.42);break;
+      case 'over':
+        hush();
+        (e.win?[196,294,392,494]:[196,146.8,116,98]).forEach((f,i)=>bell(f,.232,0,.27+i*.143));
+        break;
+    }
+  }
+  return {start,event,heartbeat};
+})();

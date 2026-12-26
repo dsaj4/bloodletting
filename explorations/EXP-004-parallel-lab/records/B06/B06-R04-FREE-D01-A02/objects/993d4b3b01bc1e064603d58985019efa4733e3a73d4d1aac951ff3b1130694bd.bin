@@ -1,0 +1,217 @@
+"use strict";
+
+/*
+ * The reservoirs use fixed units. A litre has 360 quanta. At 120 updates/s
+ * the tap gives 6, each fork gives 3, and a submerged small cup takes 4.
+ * Only the display converts the state to litres / seconds.
+ */
+const Game = (() => {
+  const Hz = 120, L = 360, tap = 2 * L / Hz;
+  const types = {
+    ward:   {name:'凝血护盾杯', cap:4, row:1, h:1, col:2},
+    blade:  {name:'分流血刃杯', cap:4, row:3, h:1, col:1},
+    bell:   {name:'震响碎铃杯', cap:4, row:3, h:1, col:3},
+    mallet: {name:'重击骨锤',   cap:8, row:1, h:2, col:2}
+  };
+
+  class Cup {
+    constructor(key){
+      Object.assign(this, types[key]);
+      this.key = key;
+      this.cap *= L;
+      this.top = L * (5 - this.row) * 10;
+      this.base = this.top - L * this.h * 10;
+      this.q = 0;
+      this.wet = this.subFull = false;
+      this.charges = this.releases = this.dealt = 0;
+      this.lit = this.released = -500;
+    }
+    get ratio(){return this.q/this.cap}
+    get full(){return this.q === this.cap}
+    get litres(){return this.q/L}
+    sense(level){
+      if (level >= this.top) this.wet = true;
+      else if (level < this.base || !level) this.wet = false;
+      if (this.wet && this.full) this.subFull = true;
+    }
+    pour(q){
+      const n = Math.min(this.cap - this.q, q);
+      this.q += n;
+      return q-n;
+    }
+  }
+  class Tank {
+    constructor(keys){
+      this.cups = keys.map(key => new Cup(key));
+      this.hp = 60*L;
+      this.pool = this.spent = this.taken = this.vented = 0;
+    }
+    get heart(){return this.hp/L}
+    get level(){return this.pool/L}
+    get brim(){return this.pool>=50*L}
+    sense(){
+      // A late bell can push a submerged, fully charged mallet beyond the
+      // vessel's lip. Keep the excess outside the bottle. The speed and
+      // damage multipliers for overfilling are unspecified in rule 05.
+      if(this.pool>50*L){
+        this.vented+=this.pool-50*L;
+        this.pool=50*L;
+      }
+      for(const c of this.cups) c.sense(this.pool);
+    }
+    draw(){
+      let want=0;
+      for(const c of this.cups) {
+        c.need = c.wet ? Math.min(c.cap-c.q, c.cap / (3*Hz)) : 0;
+        want+=c.need;
+      }
+      const scale = want > this.pool ? this.pool/want : 1;
+      if(want) for(const c of this.cups) if(c.need) {
+        const amount=c.need*scale;
+        this.pool -= amount;
+        c.pour(amount);
+      }
+      this.sense();
+    }
+    release(c,t){
+      const consumed = c.wet || c.subFull;
+      if(consumed) this.spent += c.q;
+      else this.pool += c.q;
+      c.released = t;
+      c.releases++;
+      c.q = 0;
+      c.wet = c.subFull = false;
+      return consumed;
+    }
+    bleed(){
+      let q = Math.min(tap, this.hp);
+      this.hp-=q;
+      const [head,left,right] = this.cups;
+      if(head.wet) this.pool += q;
+      else {
+        const out = head.pour(q);
+        if(!left) this.pool += out;
+        else if(out>0) {
+          this.pool += left.wet ? out*.5 : left.pour(out*.5);
+          this.pool += right.wet ? out*.5 : right.pour(out*.5);
+        }
+      }
+      this.draw();
+    }
+    harm(amount){
+      const real=Math.min(amount*L,this.hp);
+      this.hp-=real;
+      this.taken+=real;
+      return real/L;
+    }
+  }
+  class Battle {
+    constructor(emit=()=>{}){
+      this.p = new Tank(['ward','blade','bell']);
+      this.e = new Tank(['mallet']);
+      this.cups = [...this.p.cups,...this.e.cups];
+      [this.ward,this.blade,this.bell,this.mallet]=this.cups;
+      this.tick = 0;
+      this.shield = this.until = this.protect = this.deadline = 0;
+      this.blocks = this.spills = this.breaks = this.hits = 0;
+      this.done = false;
+      this.result = '';
+      this.emit=emit;
+    }
+    get time(){return this.tick/Hz}
+    get warning(){return Math.max(0,(this.deadline-this.tick)/Hz)}
+    get safe(){return Math.max(0,(this.protect-this.tick)/Hz)}
+    get armor(){return this.shield ? (this.until-this.tick)/Hz : 0}
+    get fork(){return this.ward.full && !this.ward.wet}
+    get spill(){return this.mallet.full && !this.mallet.wet}
+    finish(reason){
+      if(this.p.hp && this.e.hp) return false;
+      this.done = true;
+      this.win = this.p.hp>0;
+      this.result = (!this.p.hp && !this.e.hp) ? '双方心血同时流尽' : reason;
+      this.emit('end',{win:this.win});
+      return true;
+    }
+    update(){
+      this.tick++;
+      if(this.shield && this.tick>=this.until){
+        this.shield=0;
+        this.emit('fade');
+      }
+      this.p.bleed();
+      this.e.bleed();
+      if(this.finish(!this.p.hp?'己方心血流尽':'敌方心血流尽')) return;
+      for(const cup of this.cups){
+        if(!cup.full || cup.charges > cup.releases) continue;
+        cup.charges++;
+        cup.lit=this.time;
+        if(cup===this.mallet){
+          this.deadline=this.tick+Hz*1.5;
+          this.emit('warn');
+        } else this.emit('ready',{cup});
+      }
+      if(this.deadline && this.tick>=this.deadline){
+        this.deadline=0;
+        const wet=this.e.release(this.mallet,this.time);
+        const block=Math.min(14,this.shield);
+        this.shield-=block;
+        this.blocks+=block;
+        const harm=this.p.harm(14-block);
+        this.mallet.dealt+=harm;
+        ++this.hits;
+        this.emit('hit',{wet,harm,block});
+        this.e.sense();
+        this.finish('骨锤击碎了你的心脏');
+      }
+    }
+    advanceTo(t){
+      const target=Math.floor(t*Hz+1e-6);
+      while(this.tick<target && !this.done) this.update();
+    }
+    use(key){
+      if(this.done) return;
+      const c=this[key];
+      if(!c || c===this.mallet || !c.full) {
+        this.emit('tap',{cup:c});
+        return;
+      }
+      const wet=this.p.release(c,this.time);
+      if(c===this.ward){
+        const block=Math.min(7,30-this.shield);
+        this.shield+=block;
+        this.until=this.tick+Hz*3;
+        this.emit('ward',{wet,block});
+      } else if(c===this.blade) {
+        const harm=this.e.harm(5);
+        c.dealt+=harm;
+        this.emit('blade',{wet,harm});
+      } else if(c===this.bell){
+        const harm=this.e.harm(2);
+        c.dealt+=harm;
+        let spilled=0, broken=false;
+        const m=this.mallet;
+        if(!this.safe && m.q){
+          spilled=Math.min(3*L,m.q);
+          this.e.pool+=spilled;
+          this.spills+=spilled/L;
+          if(this.warning) {
+            broken=true;
+            this.breaks++;
+            m.charges--;
+            this.deadline=0;
+          }
+          m.q-=spilled;
+          m.subFull=false;
+          this.protect=this.tick+Hz*3;
+        }
+        const overflow=Math.max(0,this.e.pool/L-50);
+        this.emit('bell',{wet,harm,spilled:spilled/L,broken,overflow});
+      }
+      this.p.sense();
+      this.e.sense();
+      this.finish(c===this.bell?'碎铃震碎了敌心':'血刃刺穿了敌心');
+    }
+  }
+  return {Hz,L,Battle,types};
+})();
+if(typeof module!=='undefined') module.exports=Game;

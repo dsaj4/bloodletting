@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file: data:; connect-src 'none'; style-src 'self' file: 'unsafe-inline'; object-src 'none'">
+<base href="../../../prototypes/first-playable/">
+<title>第一锤 · 刻度复盘</title>
+<link rel="stylesheet" href="../../explorations/EXP-009-content-generation/prototypes/first-hit.css">
+<style>
+.view{display:block;width:100%;height:auto;border:1px solid var(--edge);margin:12px 0}
+.line{align-items:start;gap:20px}
+.line fieldset{display:grid;gap:7px}.line legend{font-size:14px;color:var(--muted)}
+.block h3{font-size:19px;margin-bottom:4px}.block p{margin-top:6px}.block{padding:15px}
+.r{letter-spacing:.04em;font-size:17px}
+</style>
+</head>
+<body>
+<main>
+<header><div class="brand"><i></i> BLOODLETTING</div><span>战后复盘　/　已含解法</span></header>
+<div class="head"><h1>这一锤够不够淹过底排？</h1>
+<p>金框标出可点的炉，瓶壁刻度标出浸没高度。对照两次出手前的画面，再看结算。</p></div>
+<section class="pane line">
+<fieldset><legend>宽瓶每行容量</legend><div class="choices"><label><input type="radio" name="row" value="14" checked>14 L</label><label><input type="radio" name="row" value="15">15 L</label></div></fieldset>
+<fieldset><legend>选择比较时点</legend><div class="choices"><label><input type="radio" name="compare" value="tick" checked>相差一步</label><label><input type="radio" name="compare" value="frame">金框与刻度</label><label><input type="radio" name="compare" value="clock">原记录的两次机会</label></div></fieldset>
+<fieldset><legend>画面</legend><div class="choices"><label><input type="checkbox" id="overlay" checked>加上预计水线</label></div></fieldset>
+</section>
+<canvas id="scene" width="1600" height="900" hidden></canvas>
+<div class="grid" id="pair" aria-live="polite"></div>
+<section class="pane stack"><div><h2 id="result">正在重放…</h2><p id="reason"></p></div>
+<p class="note">截取自第一幕双瓶画面。两边冻结相同的美术动画相位，避免把波纹变化误当成高度差。浅蓝虚线只预演本次释放后底水的平均高度。所有结算均由战斗引擎重放。</p></section>
+<footer><span>EXP–009　/　T-058</span><a href="../../explorations/EXP-009-content-generation/prototypes/first-hit.html?repeat=1">回到可操作复盘</a></footer>
+</main>
+<script src="src/cards.js"></script>
+<script src="src/engine.js"></script>
+<script src="src/art.js"></script>
+<script src="../../explorations/EXP-009-content-generation/prototypes/first-hit-core.js"></script>
+<script src="../../explorations/EXP-009-content-generation/prototypes/first-hit-data.js"></script>
+<script src="../../explorations/EXP-009-content-generation/prototypes/first-hit-review.js"></script>
+</body>
+</html>

@@ -1,0 +1,336 @@
+{
+  "receipt": {
+    "id": "B06-R02-FREE-D01-A02",
+    "commonId": "bc57ac6e8816399c597ebae7952474745d2d10279c079a5ff0aecb943972937b",
+    "inputId": "f646f062e04287ccb503295d0bf3d20b16357d15445be3260c2235ca2cccaff8",
+    "mode": "interactive",
+    "status": "submitted",
+    "owner": "B06-R02-FREE-D01-A02",
+    "actualInputs": "BRIEF.txt 与 input/ 中的 events.json、GDD、规则 01–07、HRT-0001、BTL-0001、VSL-0001/0002/0004/0005。三维造型、渲染、像素描绘与音效均为本件自制。",
+    "commands": "双击 build/index.html 离线启动。根目录执行 python src/render.py 可串行重绘全部 33 层图像。",
+    "environment": "Windows，原生 Canvas 2D 与 Web Audio。离线建模渲染使用本机 Python 3.14、NumPy 2.4.3、SciPy 1.18.1、Pillow 12.2。自查使用本机 Node.js 24、Playwright 1.60 和 Edge 159。",
+    "minutes": 45,
+    "observations": [],
+    "limitations": "仅本题固定双瓶战斗。半杯浸没按规则 05 建议，以容量每秒 1/3 抽取差额。重击独立预警按 events.json 取 1.5 秒。",
+    "entry": "build/index.html",
+    "files": [
+      "build/audio.js",
+      "build/battle.js",
+      "build/hydraulics.js",
+      "build/index.html",
+      "build/interface.js",
+      "build/media/clasp.png",
+      "build/media/cog.png",
+      "build/media/corona.png",
+      "build/media/cup0b.png",
+      "build/media/cup0f.png",
+      "build/media/cup1b.png",
+      "build/media/cup1f.png",
+      "build/media/cup2b.png",
+      "build/media/cup2f.png",
+      "build/media/cup3b.png",
+      "build/media/cup3f.png",
+      "build/media/dial.png",
+      "build/media/heart0.png",
+      "build/media/heart1.png",
+      "build/media/heart2.png",
+      "build/media/heart3.png",
+      "build/media/heart4.png",
+      "build/media/heart5.png",
+      "build/media/heart6.png",
+      "build/media/heart7.png",
+      "build/media/heart8.png",
+      "build/media/icon0.png",
+      "build/media/icon1.png",
+      "build/media/icon2.png",
+      "build/media/icon3.png",
+      "build/media/room.jpg",
+      "build/media/setting0.png",
+      "build/media/setting1.png",
+      "build/media/standard.png",
+      "build/media/switch.png",
+      "build/media/valve.png",
+      "build/media/wall0.png",
+      "build/media/wall1.png",
+      "build/play.js",
+      "build/stage.js",
+      "evidence/preview.png",
+      "src/chapel.py",
+      "src/dial.py",
+      "src/finish.py",
+      "src/flask.py",
+      "src/heart.py",
+      "src/liturgy.py",
+      "src/mounts.py",
+      "src/relics.py",
+      "src/render.py",
+      "src/studio.py",
+      "src/valve.py"
+    ],
+    "preview": "evidence/preview.png",
+    "failure": ""
+  },
+  "files": [
+    {
+      "name": "build/audio.js",
+      "digest": "400e6fb08516e898f44e89958e44bd5854fcd7bfecd939dceccf8e2d71de26b8",
+      "size": 4320
+    },
+    {
+      "name": "build/battle.js",
+      "digest": "983fb74bbf3b96af178b5b97f90c4d3ef365b058794e27b3827092d60fec2b74",
+      "size": 5228
+    },
+    {
+      "name": "build/hydraulics.js",
+      "digest": "26e80a481299d7e7452220b2c707f8b0800c2777a5e7479984ded905c9701c63",
+      "size": 15351
+    },
+    {
+      "name": "build/index.html",
+      "digest": "a717a3f75496098a474d9c57aa97d3ff8868f799be3c942d2f05791a77811196",
+      "size": 1004
+    },
+    {
+      "name": "build/interface.js",
+      "digest": "16745f382603580345dca30d3efa53392b9b57103545ec19b6a0dd896a5eaaa3",
+      "size": 11911
+    },
+    {
+      "name": "build/media/clasp.png",
+      "digest": "1e8bd0432d38fad32a13872e67c0886bd29eb5d8975eba23f4d49a324b63c12c",
+      "size": 12316
+    },
+    {
+      "name": "build/media/cog.png",
+      "digest": "79d161a992de94867a33e3fc4660c74d2d818db5dc8f2f76852c34c1b2573491",
+      "size": 49949
+    },
+    {
+      "name": "build/media/corona.png",
+      "digest": "813e5233cd533fb0b97454b2247a5526a604b258753174bc8afb591176602ed3",
+      "size": 369416
+    },
+    {
+      "name": "build/media/cup0b.png",
+      "digest": "56ee9cfcce2a6e04c5fffce5b9ed37ebe81b11fa0a203e769724d6dadeb9e2ef",
+      "size": 42611
+    },
+    {
+      "name": "build/media/cup0f.png",
+      "digest": "c5ebc71e1e53b3965962d80b7d7a0d1fdc016e050965e1b325ddce04f8cf2401",
+      "size": 62490
+    },
+    {
+      "name": "build/media/cup1b.png",
+      "digest": "d045f1a0eab3bb46e00ce5215037e9ee1bee6d329acfb9fc84d4ef7cddde68ac",
+      "size": 41718
+    },
+    {
+      "name": "build/media/cup1f.png",
+      "digest": "2c92e7908e142e22d78a95000f43de959ba3f48050f44296fba07580194ee179",
+      "size": 62772
+    },
+    {
+      "name": "build/media/cup2b.png",
+      "digest": "fc2b68c2ef7ef5211460a0613049d62544ae29a88a280b843fec2d31e0d05f99",
+      "size": 41641
+    },
+    {
+      "name": "build/media/cup2f.png",
+      "digest": "2aa55bdefe21f78f94c44432ff16a999bdc5205e6741c715f57c385cae9a44ab",
+      "size": 67186
+    },
+    {
+      "name": "build/media/cup3b.png",
+      "digest": "3633b169a45733d22570c0e7fd93a749b8e00d043e8dfe5a9e00fbf2978b2a6d",
+      "size": 42954
+    },
+    {
+      "name": "build/media/cup3f.png",
+      "digest": "9df1791b45e4d5d30556c5354b904d9b17e473588adeadaf09a442f0fd81dcba",
+      "size": 88655
+    },
+    {
+      "name": "build/media/dial.png",
+      "digest": "daacd4ba63b5bdf10ba16f9a2303e1aac1be70593415b9691641181569b61bcc",
+      "size": 120378
+    },
+    {
+      "name": "build/media/heart0.png",
+      "digest": "06887086ea785f5ad4b99700945ce3e1bf39f0b31385af10d67f9ff8f2a0cc00",
+      "size": 103705
+    },
+    {
+      "name": "build/media/heart1.png",
+      "digest": "6056bbe0f40c3ef0739aa36e3ae1eb870021403372128b996eb25dcd3a864aa6",
+      "size": 103094
+    },
+    {
+      "name": "build/media/heart2.png",
+      "digest": "8502ba414fa9a44ebd6d553377a545c359b1ccb75e1cd2e864b61919d9d36f2f",
+      "size": 102420
+    },
+    {
+      "name": "build/media/heart3.png",
+      "digest": "ee2a34eb0eb1ad29324a00441c29d1187a11524e2ed2a889b48e9a7d704c55e6",
+      "size": 101563
+    },
+    {
+      "name": "build/media/heart4.png",
+      "digest": "a1d55e3460c5e0f8dc8ebdc65da8be8deb3f37aa6155d5c9d7df9d04a91dfff9",
+      "size": 100676
+    },
+    {
+      "name": "build/media/heart5.png",
+      "digest": "c4a7f4dcbecc571df3d4341cd8750541e05cf1e193db9aae138fceeffd9af1f0",
+      "size": 100032
+    },
+    {
+      "name": "build/media/heart6.png",
+      "digest": "d1afa90d364abf6386fbc696a2e23bb4c2a0ee89be298e386f58e228c2cc297c",
+      "size": 99171
+    },
+    {
+      "name": "build/media/heart7.png",
+      "digest": "c4bc93276c510cbc5b7930f300236615e6478d300504b0a66e318557193ac2b9",
+      "size": 98280
+    },
+    {
+      "name": "build/media/heart8.png",
+      "digest": "488c6b087fc7d902914bcd36c0f23c55b2a34606acad5bfec316ff050211b6ff",
+      "size": 97721
+    },
+    {
+      "name": "build/media/icon0.png",
+      "digest": "b1ab55bafe95bda26a027160d06c52f946b0499305a9c2b85020ae2231595d4e",
+      "size": 23808
+    },
+    {
+      "name": "build/media/icon1.png",
+      "digest": "ba2aa85d187f7deccf7d302cff780df8631c9b872bd926452e554158a7449a9c",
+      "size": 13140
+    },
+    {
+      "name": "build/media/icon2.png",
+      "digest": "586d2ac2adba07feb77b7798cfb794f17e109c83ec0c23815af0f4514cbd2c45",
+      "size": 25376
+    },
+    {
+      "name": "build/media/icon3.png",
+      "digest": "c99f69437d62c7eead8036d4f7efca991e59028750b4071606867d272c98b52f",
+      "size": 45565
+    },
+    {
+      "name": "build/media/room.jpg",
+      "digest": "f5c9c01c63b16afd749936f3174ba0c8beb43db4ba640f7d2dbb47cb73c4c8d7",
+      "size": 943584
+    },
+    {
+      "name": "build/media/setting0.png",
+      "digest": "012a2f2e1ead5c9ec542b7f0c16b57601195bf67d3e629e6123e9622cf5e91f8",
+      "size": 732635
+    },
+    {
+      "name": "build/media/setting1.png",
+      "digest": "72c9e0f04b63f0dda7678c5add1f790ee620f143a08fe4c56e0878db0fde6f08",
+      "size": 726538
+    },
+    {
+      "name": "build/media/standard.png",
+      "digest": "e23e723d22fcf51a07e53c3167b6596106a7f59d65f1b38daadafbed666987cc",
+      "size": 264737
+    },
+    {
+      "name": "build/media/switch.png",
+      "digest": "c09483e9b19b54f558cd6228e5e1086bbba68c19fe41f50619294f716791d7fc",
+      "size": 52078
+    },
+    {
+      "name": "build/media/valve.png",
+      "digest": "ce4b0ac732dccfb931d7eac0d1c9f814bb263786c52ee271e6ab66f06844a2a5",
+      "size": 7021
+    },
+    {
+      "name": "build/media/wall0.png",
+      "digest": "fccb2feca8129a3873fb313e203fca3d68c50487fd3a77704a41d19b764e7e47",
+      "size": 557380
+    },
+    {
+      "name": "build/media/wall1.png",
+      "digest": "167b6c12f4163ea145caf6e380a47af4befde24d66b0e038e276b4104d3c948b",
+      "size": 570586
+    },
+    {
+      "name": "build/play.js",
+      "digest": "dda35494b6eac634f65393eeb48080daeb325cd09ea523ec40a617f9ac475ef3",
+      "size": 7644
+    },
+    {
+      "name": "build/stage.js",
+      "digest": "b3dbf246abd4aca49a4191bbf0e67798653b0a9fc85895a22185858908e3e148",
+      "size": 6132
+    },
+    {
+      "name": "evidence/preview.png",
+      "digest": "d47f4bc6ee4a4f2eafa3a44d7ce7aeeb4b049c11e16f1c22c74679627e98e2ae",
+      "size": 3064409
+    },
+    {
+      "name": "src/chapel.py",
+      "digest": "c6344941ad3d82a3eb9c83da5943f5cfcde80a72d73a2fb7f4f68758728b85b9",
+      "size": 9772
+    },
+    {
+      "name": "src/dial.py",
+      "digest": "33d4c7092a60afa8e146815ae3952117638002e3e13bffd0a7cc53339f45015b",
+      "size": 3523
+    },
+    {
+      "name": "src/finish.py",
+      "digest": "97606d2693400de04023546d6fc5e2c0c21d5e91dc3cde3322684588d7c8af4b",
+      "size": 5542
+    },
+    {
+      "name": "src/flask.py",
+      "digest": "2a6b80d4e5104b88ac3d758664a50c2211dfa525c82870a6e82db0ee6116a12a",
+      "size": 6086
+    },
+    {
+      "name": "src/heart.py",
+      "digest": "bd35603dd6283ee8234404cb9f80de78e4335ffce1c347d1360cf12665608200",
+      "size": 5581
+    },
+    {
+      "name": "src/liturgy.py",
+      "digest": "b3f7dfd678f63e6a446acc5b2a36752a935cad2b8969715b04b2564f4033b3a7",
+      "size": 5857
+    },
+    {
+      "name": "src/mounts.py",
+      "digest": "db49769be66c39bf58e097f5e67633cf963f4a77e723693697bc615ec1d754c6",
+      "size": 9629
+    },
+    {
+      "name": "src/relics.py",
+      "digest": "fc2b3c1c521a3e7f7d7fbca4715a66fd646f469580cc067d1fafa67b929c5065",
+      "size": 9905
+    },
+    {
+      "name": "src/render.py",
+      "digest": "0173afaf9bce2874975ced3b15e70e25903010b980183eae5aed4bd1254d1885",
+      "size": 1025
+    },
+    {
+      "name": "src/studio.py",
+      "digest": "1ed6c871b4c08c7510bf6dbb899cb6beed3c7ca55546d883b0fc2f02c37a7d0c",
+      "size": 10769
+    },
+    {
+      "name": "src/valve.py",
+      "digest": "774b21a77f8f3b883c82ce93d0a8cd7a6cce068c412832a70f6290a3c91653c2",
+      "size": 1342
+    }
+  ],
+  "collectedAt": "2026-12-12T17:50:52.993Z"
+}

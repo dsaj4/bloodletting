@@ -1,0 +1,210 @@
+"""Three-dimensional parametric originals for the furnace and hearts."""
+from foundry import *
+
+def heart(pulse=0,light=1):
+    q=Press(54,54,tip=.013)
+    # Distinct diastolic and systolic shortening, anchored at the outlet.
+    b=pulse
+    def vent(x,y,z,w,h,d,a,t,m):
+        q.lobe((26+(x-26)*(1-.079*b),y+(44-y)*.065*b,z+b),(w*(1-.11*b),h*(1-.055*b),d*(1+.15*b)),m,a+.036*b,t,36)
+    def tube(path,m):
+        q.pipe([(26+(x-26)*(1-.07*b),y+(44-y)*.063*b,z+b,r*(1-.05*b)) for x,y,z,r in path],m,14)
+    # vena cava, pulmonary trunk and the arch including three short branches
+    for stem in [
+        [(14,24,-2,4.2),(13,16,-4,3),(13,6,-4,2.9)],
+        [(26,20,-4,3.8),(20,14,-4,3.8),(24,8,-3,3.6),(31,8,-4,3.5),(35,13,-6,3.6),(32,21,-10,3.6)],
+        [(25,9,-4,1.8),(20,3,-3,1.65)],
+        [(28,9,-4,1.8),(27,2,-3,1.6)],
+        [(31,9,-5,1.8),(34,3,-4,1.65)],
+        [(30,18,-6,3),(39,15,-3,2.7),(44,16,-2,2.6)]
+    ]:tube(stem,'artery')
+    vent(26,30,-.7,15.6,17.4,10,-.44,.26,'vein')
+    vent(31,30,2,11.3,16.8,10,-.23,.20,'flesh')
+    vent(19.6,29,3,10.8,14.7,10,-.77,.37,'atria')
+    vent(13.3,22,4,6.0,7.4,7,.4,.32,'artery')
+    vent(32.0,19,4,8.8,5.9,6,.71,.2,'vein')
+    tube([(23,25,3,4),(22,19,6,4.4),(26,15,7,4.3),(33,13,6,3.1),(40,12,4,2.35)],'artery')
+    tube([(18,25,8,2.8),(16,20,8,2.4),(20,16,6,3),(20,10,3,2.7)],'vein')
+    tube([(28,23,8,3.4),(33,18,7,3.2),(39,18,6,2.7),(44,20,5,2.1)],'atria')
+    # Branching channels follow the exposed surface across both muscle masses.
+    for path,m in [
+        ([(10,29,10,1.4),(15,26,12.6,1.8),(21,24,12.7,2),(26,23,11,2.2),(32,22,11,1.5),(39,25,10,1.1),(42,31,6,.5)],'vein'),
+        ([(19,24,12,1.4),(17,29,13.1,1),(15,33,9,.7),(16,36,8,.4)],'vein'),
+        ([(24,24,13,1.9),(27,27,13,1.6),(28,32,12.4,1.45),(31,36,11.8,1),(32,41,9,.65),(35,44,6,.25)],'vein'),
+        ([(27,29,12.4,1),(33,27,12.1,.8),(38,29,11.2,.6),(40,33,7,.3)],'vein'),
+        ([(28,32,12.3,1.0),(26,35,11.5,.8),(28,40,8,.3)],'vein'),
+        ([(14,25,14,.7),(19,23,14,.8),(24,22,13,1.0),(29,22,12,.45)],'artery'),
+        ([(24,24,14,.7),(26,27,14,.78),(27,32,13.5,.5),(30,37,11.5,.35)],'artery'),
+    ]:tube(path,m)
+    # Bridge the apex to the central needle.
+    tube([(34,44,4,1.5),(32,46,1,2.2),(27,46,1,2.4),(27,50,1,2.1)],'vein')
+    heart=q.render(light=light)
+    d=ImageDraw.Draw(heart)
+    # Small clustered, staircase-shaped highlights and a handful of ports.
+    for x,y,rx in [(13,6,2),(20,3,1),(27,2,1),(34,3,1),(40,12,1),(44,19,1)]:
+        x+=round((26-x)*.07*b);y+=round((44-y)*.063*b)
+        line(d,'fb7856',x-rx,y,x+rx,y)
+        line(d,'3b1027',x-rx+1,y+1,x+rx,y+1)
+    for x,y,sz in [(11,19,2),(15,28,2),(23,17,2),(33,24,3),(36,29,1),(23,10,1),(30,8,1),(27,12,2),(18,34,1)]:
+        x+=round((26-x)*.09*b);y+=round((44-y)*.075*b)
+        if sz>1:line(d,'ff8967',x,y,x+sz-1,y-1)
+        dot(d,'ffdc99' if sz>1 else 'ff8a70',x,y)
+    return outline(heart,'250e23')
+
+def window(light=1,room=None):
+    q=Press(190,198,.117)
+    # Superelliptic cross sections with a large belly, pinched shoulders and a
+    # recessed, internally beveled base. Front and rear are rasterized separately.
+    q.lathe(95,0,0,[
+        (10,27,16),(12,32,19),(14,40,22),(15,60,26),(16,71,30),(18,78,32),(20,82,33),
+        (24,86,33),(30,88,34),(38,89,35),(62,89.2,35),(147,89.4,35),(161,89,35),(170,88.5,34),
+        (175,87,33),(179,83,32),(182,76,32),(183,65,31),(182,54,29),(182,0,0)
+    ],'glass',exp=.39,steps=112)
+    back=q.render(True,light);front=q.render(False,light)
+    def face(img):
+        return img if light==1 else ImageOps.mirror(img)
+    d=ImageDraw.Draw(back)
+    # The rear makes a dark inner hydrostatic chamber.
+    fill=flat(back.size)
+    fd=ImageDraw.Draw(fill)
+    fd.rounded_rectangle((8,17,182,181),radius=16,fill=(21,14,43,179))
+    halo(fill,91,76,96,'43305f',.26,1.45)
+    halo(fill,96,174,92,'191024',.52,.32)
+    back=over(back,fill)
+    d=ImageDraw.Draw(back,'RGBA')
+    for pts,c in [
+        ([(9,47),(9,30),(11,25),(15,21),(21,18),(33,17)],'584878'),
+        ([(179,38),(179,29),(176,23),(172,20),(168,19)],'69507d'),
+        ([(14,164),(15,171),(19,175),(26,177),(135,177)],'5b4975')
+    ]:d.line(pts,fill=col(c))
+    # The five by five reticle is embossed on the back, to stay behind the pool.
+    grid=flat(back.size)
+    gd=ImageDraw.Draw(grid)
+    for c in range(6):
+        x=20+30*c;y=25+30*c
+        for i in range(25,176,4):
+            dot(gd,(140,109,163,75),x,i)
+            dot(gd,(144,112,150,70),i-5,y)
+        for e in range(6):
+            xx=20+30*e
+            if c in (0,5) or e in (0,5):continue
+            line(gd,(149,114,182,120),xx-1,y,xx+1,y);line(gd,(149,114,182,120),xx,y-1,xx,y+1)
+            dot(gd,(220,177,204,105),xx,y)
+    over(back,grid)
+    # Hand-lapped edge reflections. Broad reflections in the center remain dim,
+    # so descending blood always wins the local value contrast.
+    f=flat(back.size)
+    d=ImageDraw.Draw(f)
+    for pts,c in [
+        ([7,47,7,32,9,26,13,21,20,18,34,16,55,16],'b18493'),
+        ([5,104,6,44,7,36],'654773'),
+        ([8,41,9,30,12,25,15,23,23,20,42,19],'dbb3bd'),
+        ([8,49,10,32,12,27,17,23,24,21,51,20],'8b667f'),
+        ([8,58,9,37,10,34],'db9264'),
+        ([11,43,12,31,16,26,23,23,36,23],'b47872'),
+        ([14,38,16,32,19,29,25,27],'6e527b'),
+        ([98,17,137,17,157,17,170,20,175,23,179,29,181,41],'9180ad'),
+        ([140,20,159,21,169,23,176,29,178,44],'7b6aab'),
+        ([158,23,170,26,175,33,175,46],'54467b'),
+        ([181,56,181,99],'7566aa'),
+        ([177,82,176,122,175,142],'625788'),
+        ([183,136,182,165,180,175,177,180,172,183,152,186,36,186],'6c6093'),
+        ([173,150,172,169,168,176,153,180,132,180],'625889'),
+        ([13,97,13,155,15,168,19,175,28,179,56,180],'684863'),
+        ([8,140,9,165,12,175,18,181,32,184,87,184],'e18c67')
+    ]:line(d,c,*pts)
+    for pts,c in [
+        ([24,25,36,24,25,31,21,36,17,52,17,34],'f4a16b32'),
+        ([40,25,49,25,20,63,18,63],'ffc98217'),
+        ([52,24,54,24,30,53,28,53],'ffc98210'),
+        ([166,36,170,43,170,65,153,87,151,83],'a78fff12'),
+        ([168,76,169,86,148,113,148,105],'a78fff0b'),
+        ([174,122,176,116,176,158,172,167],'dac7ff28')
+    ]:poly(d,c,*pts)
+    for pts,c in [
+        ([9,36,10,30,13,25,20,21,28,20],'fff3d8'),
+        ([14,25,21,22,27,21],'ffc484'),
+        ([14,29,20,25,26,24],'f9c49c'),
+        ([7,43,7,52],'ffa364'),([9,45,9,40],'ffd799'),
+        ([12,38,12,41],'fff4c8'),([9,62,9,70],'c48268'),
+        ([41,17,53,17],'c1a1b3'),([58,17,62,17],'c1a1b3'),
+        ([144,17,157,17,168,19],'d1c7f0'),
+        ([164,22,169,23,174,27,176,31],'e0d2ff'),
+        ([177,36,178,44],'b097dc'),([181,60,181,72],'d2bdff'),
+        ([181,77,181,78],'b9a4f2'),([182,162,180,174,175,180],'ecbbbc'),
+        ([177,162,176,170,172,176,164,179],'b2a8ed'),
+        ([10,156,11,170,16,178,24,182],'ffcc8a'),
+        ([15,171,18,175,23,178,32,180],'de9e93')
+    ]:line(d,c,*pts)
+    for x,y in [(14,25),(29,20),(9,52),(174,27),(180,172),(24,182)]:
+        cross(d,x,y,'fff4cb','e6b6b8',1)
+    over(front,face(f))
+    if room is not None:
+        from finishing import glazier
+        return glazier(q,back,front,room,0 if light==1 else 1)
+    return back,front
+
+def fittings(light=1):
+    q=Press(190,198,.104)
+    for mat,prof in [
+        ('bronze',[(8,21),(10,32),(13,41),(15,43),(17,39),(17,20)]),
+        ('brass',[(8,31),(9,32),(10,33),(11,33),(12,30)]),
+        ('bronze',[(5,26),(7,29),(8,30),(9,30),(12,25)]),
+        ('brass',[(3,26),(4,29),(5,30),(6,29),(7,28)]),
+        ('bronze',[(16,39),(17,42),(18,34),(18,26)]),
+        ('brass',[(17,39),(18,36),(18.5,35)]),
+        ('pewter',[(4,8),(15,9),(18,7),(22,6),(25,5),(28,4),(29,3)]),
+        ('bronze',[(14,10),(16,11),(19,9),(20,8)]),
+        ('brass',[(16,10),(17,11),(18,10)]),
+        ('brass',[(24,6),(25,7),(26,7),(27,6)]),
+        ('ruby',[(27,3),(30,2),(31,1)])
+        ]:
+        n=mat in ('pewter','ruby') or prof[0][1]<15
+        q.lathe(95,0,21 if n else 0,prof,mat,aspect=.68 if n else .54)
+    # Dark stepped bronze plinth. The main glass rests in its upper rebate.
+    for mat,prof in [
+        ('bronze',[(176,77),(178,84),(180,85),(182,85),(183,83),(187,80),(190,85),(191,85),(192,80)]),
+        ('brass',[(177,77),(178,83),(179,85),(180,85),(181,83)]),
+        ('brass',[(186,81),(187,82),(188,84),(189,85)]),
+        ('bronze',[(180,54),(181,56),(185,53),(186,48)])
+    ]:q.lathe(95,0,0,prof,mat,.42,.36,100)
+    for sign in (-1,1):
+        x=95+sign*70
+        q.lobe((x,189,25),(12,5.8,7),'bronze',expo=.7)
+        q.lobe((x,184,33),(5,4,4),'brass',expo=.7)
+        q.lobe((x,184,37),(2.3,2,1.8),'ruby')
+        # At the rim, small filigree cradles extend around the corners.
+        q.pipe([(x-sign*7,178,33,1.3),(x+sign*5,177,33,1.8),(x+sign*13,172,30,2.5),(x+sign*18,161,23,1.7),(x+sign*20,154,21,.4)],'brass')
+        q.pipe([(x-sign*27,181,35,1.4),(x-sign*15,178,34,1.6),(x-sign*6,173,34,1.4),(x-sign*3,174,35,1.5),(x-sign*4,177,35,1.0)],'brass')
+    im=outline(q.render(light=light),'170e1d')
+    d=ImageDraw.Draw(im)
+    for x in (25,165,95):
+        y=186 if x!=95 else 13
+        if x==95:continue
+        line(d,'ffde95',x-2,y+1,x-1,y)
+        dot(d,'ffede7',x-1,y+1)
+    for sign in [-1,1]:
+        for i in (12,20,25,30):
+            x=95+sign*i
+            line(d,'311a2f',x,10,x+sign*2,14)
+            line(d,'cc824c',x+1,10,x+1+sign*2,14)
+        for i in (36,40,44,48,52,56,60):
+            x=95+sign*i
+            line(d,'28162b',x,186,x-2,188,x,190)
+            line(d,'ba7244',x+1,186,x-1,188,x+1,190)
+    line(d,'ffc383',71,7,82,7)
+    line(d,'c19092',110,7,118,7)
+    line(d,'fff0bc',90,23,92,27);dot(d,'faeaed',99,24)
+    from finishing import dress
+    return dress(im,light)
+
+if __name__=='__main__':
+    p=flat((430,251),'241833')
+    for cx,side in [(14,1),(226,-1)]:
+        a,b=window(side)
+        over(p,a,cx,49)
+        over(p,b,cx,49)
+        over(p,fittings(side),cx,49)
+        over(p,heart(.15 if side==1 else 1,side),cx+68,3)
+    save(p,'study',4)
+

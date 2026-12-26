@@ -1,0 +1,60 @@
+{
+  "receipt": {
+    "id": "B04-R04-FREE-D01-A01",
+    "commonId": "49d97d964e907cc2349bfbe6d58be414b68bb299d793c366d93104d8835a2cbd",
+    "inputId": "0beb81ecf3806a64c0e4ec4c8a3be19cdf75a6b906399884643a25cd8044190c",
+    "mode": "interactive",
+    "status": "submitted",
+    "owner": "B04-R04-FREE-D01-A01",
+    "actualInputs": "采用隔离任务包的 events.json、总纲、核心规则和本场心脏、瓶身与四件器物条目。",
+    "commands": "在 Edge 或 Chrome 直接打开 src/index.html，点击开始放血。",
+    "environment": "Windows。原生 WebGL 2、HTML/CSS、JavaScript 与 Web Audio。模型、材质、灯光和音效均由源代码生成。",
+    "minutes": 27,
+    "observations": [],
+    "limitations": "运行需启用 WebGL 2。浸没采用容量÷3 秒的恒定抽速。漫顶与全局血沸倍率沿用输入的未定状态。",
+    "entry": "src/index.html",
+    "files": [
+      "src/index.html",
+      "src/duel.js",
+      "src/instrument.js",
+      "src/play.js",
+      "src/table.css",
+      "evidence/preview.png"
+    ],
+    "preview": "evidence/preview.png",
+    "failure": ""
+  },
+  "files": [
+    {
+      "name": "src/index.html",
+      "digest": "0294ff96f630912a0f1b0a33116c1a5099980986aa37a85b4b7cd555bfc17f22",
+      "size": 5058
+    },
+    {
+      "name": "src/duel.js",
+      "digest": "73ed099e85eb3e24aed5b44ed0a46a894b637e81b5c44a449cc926a8b158fae1",
+      "size": 8073
+    },
+    {
+      "name": "src/instrument.js",
+      "digest": "089aee61ff6aed6af1d52b094c5d4461470d0ba7da296df45369af853e33f798",
+      "size": 56818
+    },
+    {
+      "name": "src/play.js",
+      "digest": "468de1717d9593a3a2bf339dc30319c4ce490ced8725bf290e80241b8792e7ca",
+      "size": 15704
+    },
+    {
+      "name": "src/table.css",
+      "digest": "32915cdbe00a3e258b6c32392b3260dfa2759636ed11183c498c3241a52ce686",
+      "size": 17573
+    },
+    {
+      "name": "evidence/preview.png",
+      "digest": "a94c1dab3eeb6c4fed3d550c89c2178f0c86e21fc02916bac40e960a82e54389",
+      "size": 895032
+    }
+  ],
+  "collectedAt": "2026-12-12T09:17:30.948Z"
+}

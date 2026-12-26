@@ -1,0 +1,57 @@
+#pragma once
+#include "battle.hpp"
+namespace blood {
+inline int verify(FILE* f){
+    int failures=0;
+    auto check=[&](bool ok,const char* label){if(!ok){++failures;fprintf(f,"FAIL %s\n",label);}};
+    Battle b;
+    b.to(240); trace(f,"E01 first split",b);
+    check(b.split(0)&&b.c[1].v==0&&b.c[2].v==0,"2s split");
+    b.to(480);trace(f,"E01 first warning",b);
+    check(b.remains()==180,"4s warning");
+    b.to(576); trace(f,"E01 no input",b);
+    check(b.hp[0]==18144&&b.hp[1]==18144&&b.c[1].v==1008&&b.c[2].v==1008&&b.pool[1]==576&&b.conserved(),"E01");
+    b={}; b.to(540); b.press(shield); trace(f,"E02 shield",b);
+    check(b.armor==7&&b.pool[0]==4*L&&!b.split(0),"E02 intercept");
+    b.to(660);trace(f,"E02 after strike",b);
+    check(b.hp[0]==42*L&&b.pool[1]==11*L&&b.c[1].v==900&&b.c[2].v==900&&b.armor==0&&b.blocked==7&&b.conserved(),"E02");
+    b={};b.to(660);trace(f,"E03 first strike",b);
+    b.to(1140);trace(f,"E03 warning 2",b);
+    check(b.remains()==180&&b.hurt[0]==14*L,"E03 warning");
+    b.to(1200); b.press(bell); trace(f,"E03 bell",b);
+    check(b.c[hammer].v==5*L&&!b.warn()&&b.spilled==3*L&&b.immune==1560&&b.pool[1]==15*L&&b.conserved(),"E03 stagger");
+    b.to(1224); b.press(blade); trace(f,"E03 blade",b);
+    b.to(1320);trace(f,"E03 specified time",b); check(!b.warn()&&b.c[3].v==7*L&&b.hp[0]==24*L,"E03 11s cancelled"); b.to(1380); trace(f,"E03 conserved renewal",b);
+    check(b.alarm==1380&&b.hurt[1]==7*L&&b.hp[0]==23*L&&b.conserved(),"E03 renewal");
+    b.to(1560); trace(f,"E03 deferred strike",b); check(b.c[hammer].count==2&&b.hp[0]==6*L&&b.conserved(),"E03 new strike 13s");
+    b={};b.to(4000);trace(f,"E04 no input",b);
+    check(b.result==-1&&b.tick==16*HZ&&b.reason==4&&b.conserved(),"E04 loss");
+    b={}; trace(f,"E04 new",b);
+    for(int t=1;t<=3600&&!b.result;t++){
+        b.step();
+        for(int i:{bell,blade,shield})
+            if(b.full(i)&&(i!=shield||b.warn())&&b.press(i))
+                trace(f,i==shield?"E04 shield":i==blade?"E04 blade":"E04 bell",b);
+        check(b.conserved(),"E04 accounting");
+    }
+    trace(f,"E04 active",b);
+    check(b.result==1,"E04 victory");
+    // Random arrivals exercise submerged suction, expiry, premature and simultaneous clicks.
+    uint32_t rng=117; int wins=0, defeat=0, submerged=0;
+    for(int run=0;run<1000;++run){
+        b={};
+        while(!b.result&&b.tick<3600){
+            b.step();
+            rng=rng*1664525U+1013904223U;
+            if((rng>>24)<12)b.press((rng>>16)%3);
+            if((rng>>24)==0)b.press((rng>>10)%3);
+            if(!b.conserved()){ check(false,"random mass conservation");break; }
+        }
+        wins+=b.result>0; defeat+=b.result<0; submerged+=b.spent[0]>0;
+    }
+    fprintf(f,"1000 runs | won=%d lost=%d siphon_spent=%d failures=%d\n",wins,defeat,submerged,failures);
+    return failures;
+}
+}
+
+

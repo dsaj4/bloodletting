@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>血祷 · 双瓶对决</title>
+<style>
+  * {box-sizing:border-box; user-select:none; -webkit-user-select:none}
+  html, body {width:100%;height:100%;margin:0;background:#04040b;overflow:hidden}
+  body {display:grid;place-items:center}
+  canvas {display:block;width:min(100vw,177.777778vh);height:auto;aspect-ratio:16/9;touch-action:none}
+</style>
+</head>
+<body>
+<canvas width="1280" height="720" role="application" aria-label="双瓶对决。点击开闸。左键释放我方满杯，按住右键查看。"></canvas>
+<script src="duel.js"></script>
+<script src="pixels.js"></script>
+<script src="chapel.js"></script>
+<script src="hearts.js"></script>
+<script src="bottles.js"></script>
+<script src="flow.js"></script>
+<script src="vessels.js"></script>
+<script src="effects.js"></script>
+<script src="ritual.js"></script>
+<script src="sound.js"></script>
+<script src="play.js"></script>
+</body>
+</html>
+
+

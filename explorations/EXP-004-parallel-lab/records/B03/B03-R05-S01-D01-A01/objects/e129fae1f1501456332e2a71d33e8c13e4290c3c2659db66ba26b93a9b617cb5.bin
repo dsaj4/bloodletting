@@ -1,0 +1,250 @@
+"use strict";
+
+const TICKS_PER_SECOND = 120;
+const FLOW = 2;
+const MAX_HEALTH = 60;
+const MAX_POOL = 50;
+const EPSILON = 1e-8;
+
+const VESSELS = Object.freeze({
+  shield: { side: "player", col: 2, row: 1, span: 1, capacity: 4, name: "凝血护盾杯" },
+  blade: { side: "player", col: 1, row: 3, span: 1, capacity: 4, name: "分流血刃杯" },
+  bell: { side: "player", col: 3, row: 3, span: 1, capacity: 4, name: "震响碎铃杯" },
+  hammer: { side: "enemy", col: 2, row: 1, span: 2, capacity: 8, name: "重击骨锤" },
+});
+
+function isFull(vessel) {
+  return vessel.capacity - vessel.water <= EPSILON;
+}
+
+function makeSide(ids) {
+  return {
+    health: MAX_HEALTH,
+    pool: 0,
+    shield: 0,
+    shieldExpiry: 0,
+    vessels: ids.map(id => ({
+      id, ...VESSELS[id],
+      water: 0, submerged: false, filledFromPool: false, protectedUntil: 0,
+    })),
+  };
+}
+
+function updateSubmersion(side) {
+  for (const vessel of side.vessels) {
+    const rimLine = (5 - vessel.row) * 10;
+    const baseLine = (5 - vessel.row - vessel.span) * 10;
+    const line = vessel.submerged ? baseLine : rimLine;
+    vessel.submerged = side.pool + EPSILON >= line && side.pool > EPSILON;
+  }
+}
+
+// Geometry is shared by the simulator and its flow drawing. Reading a trace never
+// consumes blood. A vessel newly filled during this step passes only the excess.
+function flowTo(side, col, row, amount, trace, origin = null) {
+  if (amount <= EPSILON) return;
+  const vessel = side.vessels.find(item => item.col === col && item.row >= row);
+  if (trace) trace.push({ origin, col, target: vessel?.id ?? null, amount });
+  if (!vessel || vessel.submerged) {
+    if (!trace) side.pool += amount;
+    if (trace && vessel) trace.push({ origin: vessel.id, col, target: null, amount, bypass: true });
+    return;
+  }
+
+  if (!trace) {
+    const caught = Math.min(amount, vessel.capacity - vessel.water);
+    vessel.water += caught;
+    amount -= caught;
+  } else if (!isFull(vessel)) {
+    return;
+  }
+  if (amount <= EPSILON) return;
+
+  const nextRow = vessel.row + vessel.span;
+  flowTo(side, col - 1, nextRow, amount / 2, trace, vessel.id);
+  flowTo(side, col + 1, nextRow, amount / 2, trace, vessel.id);
+}
+
+function fillFromPool(side) {
+  const demands = side.vessels
+    .filter(vessel => vessel.submerged && !isFull(vessel))
+    .map(vessel => ({
+      vessel,
+      amount: Math.min(vessel.capacity / (3 * TICKS_PER_SECOND), vessel.capacity - vessel.water),
+    }));
+  const requested = demands.reduce((sum, demand) => sum + demand.amount, 0);
+  if (requested <= EPSILON) return;
+  const rate = Math.min(1, side.pool / requested);
+  for (const { vessel, amount } of demands) {
+    vessel.water += amount * rate;
+    side.pool -= amount * rate;
+    if (isFull(vessel)) vessel.filledFromPool = true;
+  }
+}
+
+class BloodDuel {
+  constructor() {
+    this.reset();
+    this.phase = "ready";
+  }
+
+  reset() {
+    this.tick = 0;
+    this.player = makeSide(["shield", "blade", "bell"]);
+    this.enemy = makeSide(["hammer"]);
+    this.shieldCup = this.player.vessels[0];
+    this.hammer = this.enemy.vessels[0];
+    this.vessels = Object.fromEntries(
+      [...this.player.vessels, this.hammer].map(vessel => [vessel.id, vessel])
+    );
+    this.warningEnd = 0;
+    this.stats = { casts: { shield: 0, blade: 0, bell: 0 }, blocked: 0, cancelled: 0, damage: 0 };
+    this.phase = "duel";
+    this.effects = [];
+    this.outcome = null;
+  }
+
+  get second() {
+    return this.tick / TICKS_PER_SECOND;
+  }
+
+  get warningLeft() {
+    return this.warningEnd ? (this.warningEnd - this.tick) / TICKS_PER_SECOND : 0;
+  }
+
+  get protectionLeft() {
+    return Math.max(0, (this.hammer.protectedUntil - this.tick) / TICKS_PER_SECOND);
+  }
+
+  get shieldLeft() {
+    return this.player.shield ? (this.player.shieldExpiry - this.tick) / TICKS_PER_SECOND : 0;
+  }
+
+  flows(side) {
+    if (this.phase !== "duel") return [];
+    const trace = [];
+    flowTo(side, 2, 0, FLOW, trace);
+    return trace;
+  }
+
+  emit(kind, detail = {}) {
+    this.effects.push({ kind, tick: this.tick, ...detail });
+  }
+
+  advance(second) {
+    const target = Math.floor(second * TICKS_PER_SECOND + EPSILON);
+    while (this.phase === "duel" && this.tick < target) this.step();
+  }
+
+  step() {
+    this.tick += 1;
+    if (this.player.shieldExpiry <= this.tick) this.player.shield = 0;
+
+    for (const side of [this.player, this.enemy]) {
+      const blood = Math.min(side.health, FLOW / TICKS_PER_SECOND);
+      side.health -= blood;
+      flowTo(side, 2, 0, blood);
+      fillFromPool(side);
+      this.refreshPool(side);
+    }
+
+    let cause = "flow";
+    if (this.warningEnd && this.tick >= this.warningEnd) {
+      this.warningEnd = 0;
+      const spilled = this.drain(this.hammer, this.enemy);
+      const hit = this.damage(this.player, 14);
+      this.stats.blocked += hit.blocked;
+      this.emit("hammer", { ...hit, spilled });
+      cause = "hammer";
+    }
+    this.judge(cause);
+    if (this.phase === "duel") this.armHammer();
+  }
+
+  refreshPool(side) {
+    side.pool = Math.max(0, Math.min(MAX_POOL, side.pool));
+    updateSubmersion(side);
+  }
+
+  armHammer() {
+    if (!this.warningEnd && isFull(this.hammer)) {
+      this.warningEnd = this.tick + 1.5 * TICKS_PER_SECOND;
+      this.emit("warning");
+    }
+  }
+
+  damage(side, amount) {
+    const blocked = Math.min(amount, side.shield);
+    side.shield -= blocked;
+    const damage = amount - blocked;
+    side.health = Math.max(0, side.health - damage);
+    return { damage, blocked };
+  }
+
+  drain(vessel, side) {
+    const spilled = vessel.submerged || vessel.filledFromPool ? 0 : vessel.water;
+    side.pool += spilled;
+    vessel.water = 0;
+    vessel.filledFromPool = false;
+    this.refreshPool(side);
+    return spilled;
+  }
+
+  click(id) {
+    if (this.phase !== "duel") return;
+    const vessel = this.vessels[id];
+    if (!vessel || vessel.side !== "player") return;
+    if (!isFull(vessel)) {
+      this.emit("tap", { id });
+      return;
+    }
+
+    this.stats.casts[id] += 1;
+    const spilled = this.drain(vessel, this.player);
+    if (id === "shield") {
+      this.player.shield = Math.min(30, this.player.shield + 7);
+      this.player.shieldExpiry = this.tick + 3 * TICKS_PER_SECOND;
+      this.emit("shield", { spilled });
+    }
+
+    if (id === "blade") {
+      this.stats.damage += 5;
+      this.damage(this.enemy, 5);
+      this.emit("blade", { spilled });
+    }
+
+    if (id === "bell") {
+      this.stats.damage += 2;
+      this.damage(this.enemy, 2);
+      const hammer = this.hammer;
+      let shaken = 0;
+      let cancelled = false;
+      if (hammer.water > EPSILON && this.tick >= hammer.protectedUntil) {
+        shaken = Math.min(hammer.water, 3);
+        hammer.water -= shaken;
+        hammer.protectedUntil = this.tick + 3 * TICKS_PER_SECOND;
+        this.enemy.pool += shaken;
+        this.refreshPool(this.enemy);
+        if (this.warningEnd && !isFull(hammer)) {
+          cancelled = true;
+          this.warningEnd = 0;
+          this.stats.cancelled += 1;
+        }
+      }
+      this.emit("bell", { spilled, shaken, cancelled });
+    }
+
+    this.judge(id);
+  }
+
+  judge(cause) {
+    if (this.player.health > EPSILON && this.enemy.health > EPSILON) return;
+    const won = this.player.health > EPSILON;
+    if (!won) this.player.health = 0;
+    if (this.enemy.health <= EPSILON) this.enemy.health = 0;
+    this.outcome = { won, cause, simultaneous: !won && this.enemy.health === 0 };
+    this.phase = "ended";
+  }
+}
+
+if (typeof module !== "undefined") module.exports = { BloodDuel, isFull };

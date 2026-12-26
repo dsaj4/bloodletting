@@ -1,0 +1,175 @@
+/* 一局，120 Hz。用每升 720 个整数单位计水，避免阈值和连续读条出现浮点漂移。 */
+'use strict';
+const HZ = 120, L = 720, MAX_HP = 60 * L, POUR = 2 * L / HZ;
+const kind = ['shield', 'blade', 'bell', 'hammer'];
+const own = i => i === 3 ? 1 : 0;
+const cupType = i => ({
+  id:i, cap:(i===3 ? 8:4)*L, v:0, wet:false, fullAt:-Infinity,
+  high:(i===1 || i===2 ? 20:40)*L, low:(i===0?30 : i===3?20:10)*L
+});
+function vessel(){
+  return {hp:MAX_HP, pool:0, armor:0, expires:0, last:-Infinity, parry:-Infinity, overflow:0, crest:false};
+}
+function round(){
+  return {
+    tick:0, a:[vessel(),vessel()], c:kind.map((_,i)=>cupType(i)),
+    warning:0, lock:0, done:false, win:false, reason:'',
+    ledger:{clicks:[0,0,0,0], damage:[0,0,0,0], blocked:0, spilled:0, broken:0, spent:[0,0]},
+    events:[]
+  };
+}
+function note(g, tag, i, n=0, more=0){
+  g.events.push({t:g.tick, tag, i, n, more});
+}
+function judge(g, source=-1) {
+  if(g.done) return true;
+  if(g.a[0].hp && g.a[1].hp) return false;
+  g.done = true;
+  g.win = g.a[0].hp>0;
+  g.reason = !g.a[0].hp && !g.a[1].hp ? '双方同尽，判负' :
+    source===3 ? '骨锤击穿心脏' : source===1 ? '血刃刺破敌心' :
+    source===2 ? '碎铃震碎敌心' : g.win ? '敌心流干' : '我心流干';
+  note(g,'end',source);
+  return true;
+}
+function markFlood(g){
+  // 瓶体容量为 50 L。仅记录溢出的体积，不为未给系数的过载擅定倍率。
+  for(let side=0;side<2;side++){
+    const a=g.a[side],limit=50*L;
+    if(a.pool>=limit){
+      if(!a.crest)note(g,'crest',side?3:0);
+      a.overflow+=a.pool-limit;
+      a.pool=limit;
+      a.crest=true;
+    }else a.crest=false;
+  }
+  for(const c of g.c){
+    const level = g.a[own(c.id)].pool;
+    if(!c.wet && level>=c.high) {
+      c.wet=true;
+      note(g,'under',c.id);
+    } else if(c.wet && level<c.low) {
+      c.wet=false;
+    }
+  }
+}
+function warnAndLight(g){
+  for(const c of g.c) {
+    if(c.v===c.cap && c.fullAt<0){
+      c.fullAt=g.tick;
+      if(c.id===3){
+        g.warning=g.tick + HZ*3/2;
+        note(g,'warning',c.id);
+      } else note(g,'ready',c.id);
+    }
+  }
+}
+function wound(g, source, amount){
+  const target=g.a[source===3?0:1];
+  const block=Math.min(target.armor,amount);
+  target.armor-=block;
+  g.ledger.blocked+=block;
+  const loss=Math.min(target.hp, (amount-block)*L);
+  target.hp-=loss;
+  if(block)target.parry=g.tick;
+  if(loss)target.last=g.tick;
+  g.ledger.damage[source]+=loss;
+  note(g,'strike',source,loss/L,block);
+}
+function release(g, i){
+  const c = g.c[i], side=own(i), base=g.a[side];
+  g.ledger.clicks[i]++;
+  if(!c.wet){
+    base.pool+=c.v;
+    note(g,'pour',i,c.v/L);
+  } else {
+    g.ledger.spent[side]+=c.v;
+    note(g,'consume',i,c.v/L);
+  }
+  c.v=0;
+  c.wet=false;
+  c.fullAt=-Infinity;
+  if(i===0) {
+    const added=Math.min(30-base.armor,7);
+    base.armor+=added;
+    base.expires=g.tick+3*HZ;
+    note(g,'ward',0,added);
+  } else if(i===1){
+    wound(g,1,5);
+  } else if(i===2){
+    wound(g,2,2);
+    const hammer=g.c[3];
+    if(hammer.v>0 && g.tick>=g.lock) {
+      const spill=Math.min(3*L,hammer.v), interrupted=!!g.warning;
+      hammer.v-=spill;
+      hammer.fullAt=-Infinity;
+      g.a[1].pool+=spill;
+      g.lock=g.tick+3*HZ;
+      g.warning=0;
+      g.ledger.spilled+=spill;
+      g.ledger.broken+=interrupted?1:0;
+      note(g,'quake',3,spill/L,interrupted);
+    } else note(g,'quiet',3,hammer.v>0?1:0);
+  } else {
+    g.warning=0;
+    wound(g,3,14);
+  }
+  markFlood(g);
+  judge(g,i);
+}
+function press(g,i){
+  if(g.done) return;
+  if(i>=0 && i<3 && g.c[i].v===g.c[i].cap) release(g,i);
+  else note(g,'tap',i);
+}
+// 每股活水先截留，余量在本步内守恒劈分。浸没时上游活水直入底池。
+function catchLive(g,i,q){
+  const c=g.c[i];
+  if(c.wet) return q;
+  const kept=Math.min(q,c.cap-c.v);
+  c.v+=kept;
+  return q-kept;
+}
+function advance(g){
+  if(g.done) return;
+  g.tick++;
+  const [left,right]=g.a;
+  if(left.armor && g.tick>=left.expires) {
+    left.armor=0;
+    note(g,'fade',0);
+  }
+  const pour0=Math.min(POUR,left.hp), pour1=Math.min(POUR,right.hp);
+  left.hp-=pour0;
+  right.hp-=pour1;
+  const pastShield=catchLive(g,0,pour0);
+  if(g.c[0].wet)left.pool+=pastShield;
+  else {
+    const branch=pastShield/2;
+    left.pool+=catchLive(g,1,branch)+catchLive(g,2,branch);
+  }
+  right.pool+=catchLive(g,3,pour1);
+  // 水下固定抽速，最低底缘为 10 L，远高于并发单步最大需求 24/720 L。
+  for(const c of g.c) if(c.wet && c.v<c.cap) {
+    const amount=Math.min(c.cap-c.v, c.cap/(3*HZ));
+    c.v+=amount;
+    g.a[own(c.id)].pool-=amount;
+  }
+  markFlood(g);
+  if(judge(g)) return;
+  warnAndLight(g);
+  if(g.warning && g.tick>=g.warning) release(g,3);
+}
+function advanceTo(g,target) {
+  while(g.tick<target && !g.done) advance(g);
+}
+function full(c){ return c.v===c.cap; }
+function inlet(g,i){
+  const c=g.c[i];
+  if(c.wet) return full(c)?0 : c.cap/(3*L);
+  if(i===1||i===2) return full(g.c[0])&&!g.c[0].wet ? 1:0;
+  return 2;
+}
+function secondsLeft(ticks){
+  return (Math.max(0,Math.ceil(10*ticks/HZ))/10).toFixed(1);
+}
+if(typeof module !== 'undefined') module.exports={round,press,advanceTo,advance,HZ,L};

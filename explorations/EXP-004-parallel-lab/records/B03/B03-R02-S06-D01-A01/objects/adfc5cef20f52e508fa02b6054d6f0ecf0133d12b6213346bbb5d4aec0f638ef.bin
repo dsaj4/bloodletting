@@ -1,0 +1,488 @@
+"""Original 3-D parts and CPU sprite rendering for 截流与反制.
+
+Axes: X across the vessel, Y up and Z towards the glass. Back and front
+passes share an orthographic camera. The game inserts volume and flow layers
+between these passes. Offline rasterization is limited to one CPU thread.
+"""
+import math
+import os
+from dataclasses import dataclass
+from pathlib import Path
+
+for variable in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ[variable] = "1"
+
+import numpy as np
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "build" / "art"
+
+
+@dataclass(frozen=True)
+class Material:
+    palette: tuple
+    alpha: int = 255
+    grain: float = 0.05
+    sheen: float = 0.14
+
+
+def palette(*entries):
+    return tuple(tuple(bytes.fromhex(entry)) for entry in entries)
+
+
+MATERIALS = {
+    "black_steel": Material(palette("111217", "1a1e23", "292e30", "3d4849", "66716a", "8e9790")),
+    "far_wall": Material(palette("101219", "12161a", "171d20", "202829", "2a3330", "464f48"), 216, 0.042, 0.08),
+    "deep_glass": Material(palette("1b2228", "263234", "3f5051", "60716c", "849990", "c0c7a9"), 179, 0.10, 0.24),
+    "polished_edge": Material(palette("343b3e", "475459", "667977", "83968f", "b4bd9e", "e4dcb7"), 232, 0.08, 0.25),
+    "front_glass": Material(palette("536467", "607676", "768282", "889c96", "a0ac93", "bfcca9"), 27, 0.07),
+    "cold_brass": Material(palette("262429", "3b3731", "5f5544", "807556", "ab9b6c", "d4c883"), 255, 0.08, 0.23),
+    "patina": Material(palette("2b1c1e", "54332b", "734b37", "9f6043", "bd8461", "e3b484"), 255, 0.14, 0.20),
+    "quartz": Material(palette("353841", "4c5056", "6c7167", "959781", "bcc0a2", "efe0b8"), 242, 0.08, 0.30),
+    "ivory": Material(palette("362b2b", "55463d", "796650", "a39071", "cbb793", "ebdcb0"), 255, 0.15, 0.10),
+    "plum_glass": Material(palette("211e2b", "332940", "4e3a57", "7d557d", "b282a1", "d5a69c"), 198, 0.08, 0.24),
+    "crystal_blade": Material(palette("370f1c", "661529", "a82b3d", "d8464d", "f1675a", "ff9d77"), 255, 0.08, 0.28),
+    "myocardium": Material(palette("320a15", "671224", "a62238", "d83542", "f24c49", "ff7960"), 255, 0.12, 0.23),
+    "muscle_shadow": Material(palette("2d101c", "4f1428", "802239", "ad2a36", "d13d45", "ef6657"), 255, 0.12, 0.17),
+    "artery": Material(palette("41131d", "722335", "a33843", "cd4247", "ef6558", "ff9273"), 255, 0.09, 0.16),
+    "vein": Material(palette("2d1221", "49192e", "6d2840", "9b3249", "bb4855", "da6873"), 255, 0.06, 0.16),
+}
+
+# Each triangle belongs to a named solid. Keeping the original parts separate
+# allows reshaping or replacing one part without altering the sprite passes.
+class Model:
+    def __init__(self, name):
+        self.name = name
+        self.triangles = []
+
+    def triangle(self, part, material, a, b, c):
+        self.triangles.append((part, material, np.array((a, b, c), dtype=float)))
+
+    def quad(self, part, material, a, b, c, d):
+        self.triangle(part, material, a, b, c)
+        self.triangle(part, material, a, c, d)
+
+
+def ring(radius_x, radius_z, y, sides=8, center=(0, 0), phase=math.pi / 8):
+    angles = [phase + 2 * math.pi * j / sides for j in range(sides)]
+    return [
+        (center[0] + radius_x * math.cos(angle),
+         y,
+         center[1] + radius_z * math.sin(angle))
+        for angle in angles
+    ]
+
+
+def rectangular_ring(width, depth, y, corner):
+    x, z = width / 2, depth / 2
+    return [(-x + corner, y, -z), (x - corner, y, -z), (x, y, -z + corner),
+            (x, y, z - corner), (x - corner, y, z), (-x + corner, y, z),
+            (-x, y, z - corner), (-x, y, -z + corner)]
+
+
+def wall(model, name, material, lower, upper, segments=None):
+    indices = range(len(lower)) if segments is None else segments
+    for i in indices:
+        j = (i + 1) % len(lower)
+        model.quad(name, material, lower[i], upper[i], upper[j], lower[j])
+
+
+def cap(model, name, material, points, down=False):
+    center = np.mean(points, axis=0)
+    for i, point in enumerate(points):
+        following = points[(i + 1) % len(points)]
+        b, c = (following, point) if down else (point, following)
+        model.triangle(name, material, center, b, c)
+
+
+def hollow_rim(model, name, material, out, inside, height):
+    lifted = [(x, y + height, z) for x, y, z in out]
+    opening = [(x, y + height, z) for x, y, z in inside]
+    wall(model, name, material, out, lifted)
+    wall(model, name, material, lifted, opening)
+    wall(model, name, material, opening, inside)
+
+
+def block(model, name, material, center, size):
+    x, y, z = center
+    w, h, d = size
+    bottom = rectangular_ring(w, d, y - h / 2, min(w, d) * 0.11)
+    top = rectangular_ring(w, d, y + h / 2, min(w, d) * 0.11)
+    bottom = [(a + x, b, c + z) for a, b, c in bottom]
+    top = [(a + x, b, c + z) for a, b, c in top]
+    wall(model, name, material, bottom, top)
+    cap(model, name, material, top, True)
+    cap(model, name, material, bottom)
+
+
+def ellipsoid(model, name, material, center, size, segments=20, latitudes=13, warp=None):
+    def point(level, angle):
+        spread = math.sqrt(max(0, 1 - level * level))
+        return np.array((center[0] + size[0] * spread * math.cos(angle),
+                         center[1] + size[1] * level,
+                         center[2] + size[2] * spread * math.sin(angle)))
+
+    rings = []
+    for j in range(latitudes + 1):
+        lat = -math.pi / 2 + math.pi * j / latitudes
+        layer = []
+        for i in range(segments):
+            angle = 2 * math.pi * i / segments
+            vertex = point(math.sin(lat), angle)
+            layer.append(warp(vertex, math.sin(lat), angle) if warp else vertex)
+        rings.append(layer)
+    for lower, upper in zip(rings, rings[1:]):
+        wall(model, name, material, lower, upper)
+
+
+def tube(model, name, material, nodes, sides=8):
+    rings = []
+    for i, node in enumerate(nodes):
+        prev = np.array(nodes[max(0, i - 1)][:3])
+        after = np.array(nodes[min(i + 1, len(nodes) - 1)][:3])
+        axis = after - prev
+        axis /= np.linalg.norm(axis)
+        ref = (0, 0, 1) if abs(axis[2]) < 0.92 else (1, 0, 0)
+        tangent = np.cross(axis, ref)
+        tangent /= np.linalg.norm(tangent)
+        bitangent = np.cross(tangent, axis)
+        root, width = np.array(node[:3]), node[3]
+        rings.append([root + width * (tangent * math.cos(2 * math.pi * j / sides) +
+                                     bitangent * math.sin(2 * math.pi * j / sides))
+                      for j in range(sides)])
+    for a, b in zip(rings, rings[1:]):
+        wall(model, name, material, a, b)
+    cap(model, name, material, rings[0])
+    cap(model, name, material, rings[-1], True)
+
+
+def extrude(model, name, material, points, front, back, bevel=0.12):
+    face = np.array(points)
+    center = np.mean(face, axis=0)
+    inner = face + (center - face) * bevel
+    profiles = [[(x, y, z) for x, y in curve]
+                for curve, z in ((inner, back), (face, back + 0.18), (face, front - 0.22), (inner, front))]
+    for a, b in zip(profiles, profiles[1:]):
+        wall(model, name, material, a, b)
+    cap(model, name, material, profiles[-1])
+    cap(model, name, material, profiles[0], True)
+
+
+def bottle():
+    rear = Model("chamber_rear")
+    front = Model("chamber_front")
+    # Height, width, depth and cut corner of each horizontal section.
+    profile = [
+        (-0.2, 26.1, 7.0, 1.2), (0.55, 29.6, 8.2, 1.0),
+        (1.25, 29.6, 8.2, 1.0), (24.7, 29.6, 8.2, 1.0),
+        (26.0, 28.1, 7.7, 1.0), (27.5, 22.0, 7.0, 1.0),
+        (29.0, 9.2, 5.3, 0.75), (31.3, 8.4, 5.3, 0.75),
+    ]
+    sections = [rectangular_ring(w, d, y, bevel) for y, w, d, bevel in profile]
+    for i, (a, b) in enumerate(zip(sections, sections[1:])):
+        wall(rear, "back_and_side_glass", "far_wall", a, b, (0, 1, 2, 6, 7))
+        glass = "front_glass" if i in (2, 3, 4) else "deep_glass"
+        wall(front, "body_glass", glass, a, b, (3, 4, 5))
+        wall(front, "outboard_facets", "deep_glass", a, b, (1, 2, 6, 7))
+        for j in (3, 4, 5, 6):
+            tube(front, "bevel_reflection", "polished_edge",
+                 [(*a[j], 0.055 if j == 4 else 0.085), (*b[j], 0.075)], 5)
+
+    foot = rectangular_ring(29.9, 8.65, -0.6, 1.1)
+    foot_lip = rectangular_ring(30.7, 8.95, -0.25, 1.25)
+    foot_top = rectangular_ring(30.1, 8.9, -0.03, 1.55)
+    wall(front, "pedestal_shoe", "black_steel", foot, foot_lip)
+    wall(front, "pedestal_plate", "black_steel", foot_lip, foot_top)
+    cap(rear, "inner_sill", "black_steel", foot_top, True)
+    wall(front, "pedestal_seam", "cold_brass", foot_top, sections[0], (3, 4, 5))
+    cap(rear, "glass_floor", "deep_glass", sections[1], True)
+    for y, radius, metal in ((30.05, 0.30, "black_steel"), (30.62, 0.33, "cold_brass"),
+                              (31.32, 0.60, "black_steel"), (31.89, 0.20, "polished_edge")):
+        hollow_rim(front, "neck_collar", metal,
+                   rectangular_ring(9.1, 5.85, y, 0.8), rectangular_ring(7.1, 4.45, y, 0.62), radius)
+    for x in (-12.3, 12.3):
+        for y in (0.76, 25.3):
+            block(front, "stop_bolts", "black_steel", (x, y, 4.02), (3.0, 1.42, 1.06))
+            block(front, "brass_slots", "cold_brass", (x, y + 0.10, 4.68), (1.22, 0.28, 0.25))
+    for x in (-13.95, 13.95):
+        tube(front, "long_wall_flute", "polished_edge", [(x, 4.2, 4.15, 0.12), (x, 8.4, 4.15, 0.08),
+                                                        (x, 18.8, 4.15, 0.06), (x, 23.6, 4.15, 0.10)], 5)
+    for x in (-12.8, 12.8):
+        tube(front, "inner_wall_flute", "deep_glass", [(x, 7.1, 4.19, 0.13), (x, 22.8, 4.19, 0.075)], 5)
+
+    return rear, front
+
+
+def heart():
+    model = Model("heart")
+    def bend(vertex, level, angle):
+        x, y, z = vertex
+        x += 0.9 * (1 - level) + 0.3 * math.cos(3 * angle) * (1 - level * level)
+        y += 0.38 * math.cos(2 * angle) * (1 - level * level)
+        z += 0.36 * math.cos(4 * angle) * (1 - level * level)
+        return x, y, z
+
+    ellipsoid(model, "left_ventricle", "myocardium", (-0.9, -0.65, 0.1), (3.85, 5.9, 2.63), 22, 16, bend)
+    ellipsoid(model, "right_ventricle", "muscle_shadow", (-2.50, -0.15, 0.42), (2.8, 4.35, 2.38), 18, 13,
+              lambda v, level, _angle: (v[0] + 1.3 * (1 - level), v[1], v[2]))
+    ellipsoid(model, "auricle", "artery", (2.38, 2.45, 0.43), (2.31, 1.91, 1.96), 16, 10)
+    tube(model, "aortic_arch", "artery", [(0.15, 2.50, -0.12, 1.40), (-0.06, 4.10, -0.56, 1.22),
+         (0.05, 5.80, -0.91, 1.18), (-0.85, 6.93, -0.92, 1.11),
+         (-2.23, 7.21, -1.04, 0.96), (-3.40, 6.55, -0.88, 0.93),
+         (-3.85, 5.41, -0.54, 0.78), (-3.76, 4.11, -0.50, 0.58)], 12)
+    tube(model, "aortic_branch", "artery", [(0.07, 5.73, -0.89, 0.62), (0.80, 6.59, -0.95, 0.64),
+         (0.94, 7.59, -0.97, 0.58), (0.81, 8.18, -0.98, 0.46)], 9)
+    tube(model, "pulmonary_trunk", "myocardium", [(1.37, 2.29, 1.28, 1.27), (1.69, 3.92, 1.64, 1.08),
+         (2.63, 5.03, 1.75, 0.96), (4.05, 4.91, 1.31, 0.86), (5.0, 4.35, 0.83, 0.62)], 10)
+    tube(model, "vena_cava", "vein", [(-2.58, 0.68, -1.52, 1.54), (-3.51, 2.82, -1.52, 0.98),
+         (-3.57, 4.51, -1.38, 0.83), (-3.94, 5.14, -1.46, 0.75)], 10)
+    tube(model, "coronary_main", "artery", [(0.80, 3.34, 2.38, 0.37), (-0.61, 2.62, 2.51, 0.36),
+         (-1.89, 1.72, 2.61, 0.30), (-1.54, 0.22, 2.83, 0.25),
+         (-0.93, -0.85, 2.84, 0.21), (-0.54, -2.66, 2.78, 0.15), (0.65, -4.81, 2.26, 0.065)], 7)
+    tube(model, "coronary_fork", "artery", [(-1.69, 1.22, 2.69, 0.24), (-2.95, 0.97, 2.48, 0.19),
+         (-3.57, 0.25, 2.20, 0.13), (-4.03, -0.61, 1.68, 0.065)], 7)
+    tube(model, "return_vein", "vein", [(0.37, -2.67, 2.78, 0.19), (1.21, -1.66, 2.90, 0.27),
+         (2.12, -1.24, 2.72, 0.23), (2.67, 0.02, 2.43, 0.19),
+         (3.03, 1.37, 2.26, 0.17), (3.40, 2.29, 2.15, 0.13)], 7)
+    tube(model, "outlet", "muscle_shadow", [(0.93, -4.58, -0.04, 1.23), (0.34, -5.88, 0.08, 0.96),
+         (0.05, -6.78, 0.06, 0.76), (0, -7.55, 0, 0.54)], 10)
+    hollow_rim(model, "outlet_band", "cold_brass", ring(0.83, 0.80, -7.38, 10),
+               ring(0.49, 0.43, -7.38, 10), 0.54)
+    return model
+
+
+def vessel(kind):
+    back = Model(f"{kind}_rear")
+    motif = Model(f"{kind}_motif")
+    front = Model(f"{kind}_front")
+    tall = kind == "hammer"
+    width = {"shield": 4.44, "blade": 4.54, "quake": 4.42, "hammer": 4.75}[kind]
+    height = 9.45 if tall else 3.72
+    corner = 0.75 if kind in ("quake", "hammer") else 0.47
+    shape = [
+        (-height / 2, width * 0.71, 2.45), (-height / 2 + 0.30, width * 0.89, 3.22),
+        (height / 2 - 0.60, width, 3.32), (height / 2 - 0.04, width * 1.045, 3.41),
+    ]
+    if kind == "shield":
+        shape[2] = (height / 2 - 0.84, width * 0.94, 3.26)
+    sections = [rectangular_ring(w, d, y, corner) for y, w, d in shape]
+    tinted = "plum_glass" if kind == "quake" else "deep_glass"
+    trim = "patina" if kind == "quake" else "polished_edge"
+    cap(back, "inner_foot", tinted, sections[0], True)
+    for a, b in zip(sections, sections[1:]):
+        wall(back, "dark_rear_glass", "far_wall", a, b, (0, 1, 2, 6, 7))
+        wall(front, "thick_bevel", tinted, a, b, (2, 3, 5, 6))
+        wall(front, "thin_front_glass", "front_glass", a, b, (4,))
+    for j in (3, 4, 5, 6):
+        tube(front, "beveled_glint", trim, [(*section[j], 0.073) for section in sections], 5)
+
+    rim = sections[-1]
+    inside = rectangular_ring(width * 0.855, 2.58, height / 2 - 0.04, corner * 0.85)
+    hollow_rim(front, "open_glass_lip", trim, rim, inside, 0.21)
+    if kind in ("shield", "blade", "hammer"):
+        lip_y = height / 2 - 0.15
+        for direction in (-1, 1):
+            x = direction * width / 2
+            tube(front, "spillway", trim,
+                 [(x * 0.76, lip_y, 1.35, 0.13), (x, lip_y - 0.07, 1.42, 0.18),
+                  (x + direction * 0.38, lip_y - 0.26, 1.54, 0.14)], 6)
+
+    if kind == "shield":
+        shield = [(-1.32, 0.82), (-0.60, 1.04), (0, 1.12), (0.66, 1.04), (1.30, 0.76),
+                  (1.07, -0.28), (0.64, -0.72), (0.03, -1.24), (-0.52, -0.93), (-1.07, -0.28)]
+        extrude(motif, "quartz_shield", "quartz", shield, 1.18, 0.53)
+        for sign in (-1, 1):
+            tube(motif, "etched_shield_vein", "ivory",
+                 [(0.05, -0.67, 1.21, 0.10), (0.45 * sign, -0.06, 1.25, 0.12),
+                  (0.65 * sign, 0.58, 1.23, 0.066)], 5)
+    elif kind == "blade":
+        extrude(motif, "crystalline_blade", "crystal_blade",
+                [(-1.19, -1.12), (-0.55, -0.31), (0.33, 0.87), (1.15, 1.31),
+                 (0.95, 0.09), (0.63, -0.67), (0.15, -1.17)], 1.44, 0.14, 0.16)
+        tube(motif, "blade_mount", "black_steel", [(-1.4, -1.28, 0.9, 0.17), (1.29, -1.28, 0.9, 0.19)], 6)
+    elif kind == "quake":
+        shape = [(0.64, 0.59, -1.20), (1.13, 0.82, -0.81), (0.92, 0.69, -0.44),
+                 (0.78, 0.66, 0.41), (0.51, 0.44, 0.83), (0.19, 0.19, 0.95)]
+        rings = [ring(x, z, y, 10, (0.12, 1.02)) for x, z, y in shape]
+        for a, b in zip(rings, rings[1:]):
+            wall(motif, "bell", "patina", a, b)
+        cap(motif, "bell", "patina", rings[-1], True)
+        tube(motif, "bell_fissure", "plum_glass", [
+            (-0.25, 0.36, 1.67, 0.077), (0.10, -0.12, 1.80, 0.089),
+            (-0.13, -0.51, 1.86, 0.086), (0.19, -0.96, 1.89, 0.05)
+        ], 6)
+        hollow_rim(front, "crimped_copper_band", "patina", rectangular_ring(width * 1.03, 3.51, 0.48, corner),
+                   rectangular_ring(width * 0.98, 3.26, 0.48, corner), 0.19)
+    else:
+        tube(motif, "beaten_bone_shank", "ivory", [(0.05, -3.93, 0.91, 0.49),
+             (-0.36, -2.81, 1.02, 0.46), (-0.38, -1.01, 1.14, 0.45),
+             (-0.21, 0.81, 1.12, 0.61), (0.20, 2.25, 1.03, 0.67)], 8)
+        ellipsoid(motif, "bone_knuckle", "ivory", (-0.55, 2.35, 1.07), (1.12, 0.87, 0.74), 16, 10)
+        ellipsoid(motif, "bone_knuckle", "ivory", (0.81, 2.19, 1.06), (0.81, 0.86, 0.66), 14, 10)
+        extrude(motif, "bone_crest", "ivory", [(-1.64, 2.59), (-1.21, 3.28), (-0.25, 3.35), (0.23, 3.14),
+                (1.13, 3.20), (1.53, 2.74), (1.72, 1.91), (1.03, 1.61), (-0.22, 1.67), (-1.20, 1.77)], 1.57, 0.25)
+        for y in (-3.90, 3.77):
+            hollow_rim(front, "riveted_iron_bands", "black_steel",
+                       rectangular_ring(width * 1.04, 3.51, y, 0.64),
+                       rectangular_ring(width * 0.87, 2.78, y, 0.57), 0.23)
+    return back, motif, front
+
+
+@dataclass(frozen=True)
+class Camera:
+    width: int
+    height: int
+    scale: float
+    origin: tuple
+    yaw: float
+    pitch: float
+
+    def project(self, points):
+        x, y, z = points.T
+        yaw, pitch = math.radians(self.yaw), math.radians(self.pitch)
+        horizontal = x * math.cos(yaw) - z * math.sin(yaw)
+        along = x * math.sin(yaw) + z * math.cos(yaw)
+        vertical = y * math.cos(pitch) - along * math.sin(pitch)
+        depth = y * math.sin(pitch) + along * math.cos(pitch)
+        return np.array((horizontal * self.scale + self.origin[0],
+                         self.origin[1] - vertical * self.scale, depth)).T
+
+
+BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]])
+LIGHT = np.array((-0.48, 0.71, 0.72))
+LIGHT /= np.linalg.norm(LIGHT)
+VIEW = np.array((0.0, 0.25, 1.0))
+VIEW /= np.linalg.norm(VIEW)
+
+
+def render(model, camera):
+    pixels = np.zeros((camera.height, camera.width, 4), dtype=np.uint8)
+    z_buffer = np.full((camera.height, camera.width), -np.inf)
+    for part, material_name, points in model.triangles:
+        normal = np.cross(points[1] - points[0], points[2] - points[0])
+        length = np.linalg.norm(normal)
+        if length < 1e-7:
+            continue
+        normal /= length
+        material = MATERIALS[material_name]
+        projected = camera.project(points)
+        x_min = max(0, math.floor(np.min(projected[:, 0])))
+        x_max = min(camera.width - 1, math.ceil(np.max(projected[:, 0])))
+        y_min = max(0, math.floor(np.min(projected[:, 1])))
+        y_max = min(camera.height - 1, math.ceil(np.max(projected[:, 1])))
+        if x_max < x_min or y_max < y_min:
+            continue
+        a, b, c = projected
+        xx, yy = np.meshgrid(np.arange(x_min, x_max + 1), np.arange(y_min, y_max + 1))
+        px, py = xx + 0.5 - a[0], yy + 0.5 - a[1]
+        bx, by = b[:2] - a[:2]
+        cx, cy = c[:2] - a[:2]
+        det = bx * cy - cx * by
+        if abs(det) < 0.000001:
+            continue
+        u = (px * cy - py * cx) / det
+        v = (py * bx - px * by) / det
+        depth = a[2] + u * (b[2] - a[2]) + v * (c[2] - a[2])
+        depth_slice = z_buffer[y_min:y_max + 1, x_min:x_max + 1]
+        show = (u >= -1e-7) & (v >= -1e-7) & (u + v <= 1.0000001) & (depth > depth_slice)
+        if not np.any(show):
+            continue
+        # Facets are shaded in 3-D, then repainted through a six-ink ramp.
+        if np.dot(normal, VIEW) < 0:
+            normal *= -1
+        diffuse = max(0.0, np.dot(normal, LIGHT))
+        halfway = (LIGHT + VIEW) / np.linalg.norm(LIGHT + VIEW)
+        specular = max(0, np.dot(normal, halfway)) ** 12
+        edge = 1.0 - abs(np.dot(normal, VIEW))
+        stroke = np.sin(xx * 0.8 + yy * 0.23 + depth * 2.3) * material.grain
+        dots = (BAYER[yy % 4, xx % 4] / 15 - 0.5) * 0.18
+        level = 0.16 + diffuse * 0.61 + specular * material.sheen + edge * 0.12
+        if material_name in ("myocardium", "artery", "muscle_shadow"):
+            level += (1 - yy / camera.height) * 0.12
+        ramp = np.clip(np.floor((level + stroke + dots) * len(material.palette)),
+                       0, len(material.palette) - 1).astype(int)
+        ink = np.array(material.palette, dtype=np.uint8)[ramp]
+        frame = pixels[y_min:y_max + 1, x_min:x_max + 1]
+        depth_slice[show] = depth[show]
+        frame[..., :3][show] = ink[show]
+        frame[..., 3][show] = material.alpha
+    return Image.fromarray(pixels)
+
+
+def pixel_repaint(name, image):
+    """Add controlled one-pixel polish to a few uninterrupted glass edges."""
+    image = image.copy()
+    pixels = image.load()
+    if name == "chamber_front":
+        for x_side in (0, 1):
+            xx = 12 if x_side == 0 else 167
+            for y in range(48, 157):
+                active = (y + x_side * 9) % 49
+                if active < 19 and pixels[xx, y][3] > 105:
+                    r, g, b, a = pixels[xx, y]
+                    pixels[xx, y] = min(180, r + 34), min(188, g + 36), min(168, b + 29), a
+    return image
+
+
+def export_meshes(models):
+    mesh_file = ROOT / "src" / "parts.obj"
+    with mesh_file.open("w", encoding="ascii") as obj:
+        obj.write("# Original editable Bloodletting model parts\nmtllib parts.mtl\n")
+        base = 1
+        for model, x_offset in models:
+            obj.write(f"\no {model.name}\n")
+            last_part, last_material = None, None
+            vertices = {}
+            faces = []
+            for part, material, points in model.triangles:
+                face = []
+                for x, y, z in points:
+                    vertex = (round(float(x) + x_offset, 5), round(float(y), 5), round(float(z), 5))
+                    if vertex not in vertices:
+                        vertices[vertex] = base + len(vertices)
+                    face.append(vertices[vertex])
+                faces.append((part, material, face))
+            for x, y, z in vertices:
+                obj.write(f"v {x:.5f} {y:.5f} {z:.5f}\n")
+            for part, material, vertices_in_face in faces:
+                if part != last_part:
+                    obj.write(f"g {model.name}_{part}\n")
+                    last_part = part
+                if material != last_material:
+                    obj.write(f"usemtl {material}\n")
+                    last_material = material
+                a, b, c = vertices_in_face
+                obj.write(f"f {a} {b} {c}\n")
+            base += len(vertices)
+    with (ROOT / "src" / "parts.mtl").open("w", encoding="ascii") as mtl:
+        for key, material in MATERIALS.items():
+            color = [f"{c / 255:.4f}" for c in material.palette[3]]
+            mtl.write(f"newmtl {key}\nKd {' '.join(color)}\nd {material.alpha / 255:.4f}\n\n")
+
+
+def main():
+    OUT.mkdir(parents=True, exist_ok=True)
+    chambers = bottle()
+    organ = heart()
+    vessels = {kind: vessel(kind) for kind in ("shield", "blade", "quake", "hammer")}
+    chamber_camera = Camera(180, 188, 5.22, (90, 167), -5, 12)
+    heart_camera = Camera(63, 77, 4.20, (31, 39), -10, 9)
+    cup_camera = Camera(34, 33, 5.15, (17, 16), -8, 14)
+    hammer_camera = Camera(34, 61, 5.12, (17, 30), -8, 14)
+    for model in chambers:
+        pixel_repaint(model.name, render(model, chamber_camera)).save(OUT / f"{model.name}.png")
+    render(organ, heart_camera).save(OUT / "heart.png")
+    for kind, models in vessels.items():
+        camera = hammer_camera if kind == "hammer" else cup_camera
+        for model in models:
+            render(model, camera).save(OUT / f"{model.name}.png")
+    source_models = [*((m, 0) for m in chambers), (organ, 24)]
+    for i, models in enumerate(vessels.values()):
+        source_models.extend((model, 34 + i * 8) for model in models)
+    export_meshes(source_models)
+
+
+if __name__ == "__main__":
+    main()
+

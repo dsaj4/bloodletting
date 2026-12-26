@@ -1,0 +1,128 @@
+'use strict';
+
+// A left mouse down first catches the fixed clock up to its timestamp,
+// then resolves that one action. Repeated presses remain strictly serial.
+let match=newBattle(),mode='idle',startTime=0,lastDraw=-1000;
+let pointer={x:-1,y:-1},rightHeld=false,knock=null;
+const loadedAt=performance.now();
+function sync(now) {
+    if(mode!=='live')return;
+    const b=match,at=b.tick,from=b.history.length;
+    advance(b,(now-startTime)/1000);
+    sound.announcements(b,at,from);
+    if(b.finish)mode='over';
+}
+function locationInGame(e){
+    const r=SCREEN.getBoundingClientRect();
+    pointer.x=(e.clientX-r.left)*W/r.width;
+    pointer.y=(e.clientY-r.top)*H/r.height;
+}
+function inspectState(b){
+    const target=pick(pointer.x,pointer.y);
+    let id='';
+    if(mode==='live'&&rightHeld)id=target||'lookup';
+    if(mode==='idle'&&b[target]?.cap)id=target;
+    const review=mode==='over'?reviewPick(pointer.x,pointer.y):'';
+    const hot=mode!=='live'&&inStart(pointer.x,pointer.y);
+    SCREEN.style.cursor=hot||review||(mode==='live'&&b[target]?.side===0&&ready(b[target]))?'pointer':'default';
+    return {target,id,review,hot};
+}
+function draw(now){
+    const b=match;
+    const elapsed=mode==='idle'?(now-loadedAt)/1000:max(0,(now-startTime)/1000);
+    const after=b.finish?max(0,elapsed-b.tick/HZ):0;
+    const t=mode==='live'?b.tick/HZ:mode==='idle'?elapsed:b.tick/HZ+min(after,1.4);
+    const {target,id,review,hot}=inspectState(b);
+    sprite(PLANE,0,0);
+    for(let side=0;side<2;side++){
+        const x=X[side],impact=side?min(eventAge(b,'strike','blade',after),eventAge(b,'strike','bell',after)):eventAge(b,'strike','hammer',after);
+        const shock=side?clamp(1-eventAge(b,'quake','',after)/.42):0;
+        const hit=clamp(1-impact/.48),pulse=beat(t+side*.084);
+        const skew=shock*sin(t*74)*4;
+        shift(skew,0,()=>{
+            sprite(FIELD,x-120,68);
+            clip(x-105,89,211,214,()=>{
+                pool(x,side,b,t,after);
+                if(mode!=='over')rivers(side,b,t,mode==='live');
+                if(!side)turnOffTap(b,t,after);
+                drain(b,t,side,after);
+            });
+            for(const c of b.cups)if(c.side===side)
+                vesselArt(c,b,t,after,target===c.id&&mode==='live',review===c.id);
+            if(!side)shutter(b,t);
+            sprite(RIM,x-124,60);
+            liveGlass(x,side,b,t,mode);
+        });
+        graduatingScale(x,side,b.pools[side]);
+        organ(x,t,side,b,sin(impact*34)*hit*5,mode==='over',hit);
+        receiver(x,t,mode==='live',pulse);
+        reservoirRead(x,b.pools[side]);
+        heartGauge(side,b,t,mode,after);
+    }
+    chronometer(b,t,mode);
+    spine(b,t,mode,after);
+    playerPrint(b,t,mode);enemyPrint(b,t,mode,after);
+    if(mode!=='live')stationarySpine(b,t,mode,hot);
+    baseStrip(b,t,mode,after,id);
+    if(mode==='over')statsStrip(b,review);
+    if(id)details(id,b,mode);
+    effects(b,t,after);
+    if(mode==='live'&&(b.warnEnd||b.hp[0]<14*L||b.hp[1]<14*L))clippingError(t,b.warnEnd?1:.74);
+    edgeNoise(t,b.warnEnd?1.65:1);
+    if(knock){
+        const u=(now-knock.at)/245;
+        if(u>=1)knock=null;
+        else fade(1-u,()=>arc(knock.x,knock.y,3+13*u,3+13*u,0,TAU,cAmber));
+    }
+    present();
+    lastDraw=now;
+}
+function begin(now) {
+    match=newBattle();mode='live';startTime=now;
+    rightHeld=false;knock=null;
+    sound.start();
+}
+function press(e) {
+    e.preventDefault();locationInGame(e);
+    const now=e.timeStamp;
+    const was=mode;
+    sync(now);
+    if(was!==mode){draw(now);return;}
+    if(e.button===2&&mode==='live'){
+        rightHeld=true;
+    }else if(e.button===0){
+        if(mode!=='live'){
+            if(inStart(pointer.x,pointer.y))begin(now);
+        }else{
+            const b=match,from=b.history.length,hit=pick(pointer.x,pointer.y);
+            if(trigger(b,hit)){
+                sound.announcements(b,b.tick,from);
+                if(b.finish)mode='over';
+            }else if(b[hit]?.cap){
+                knock={...pointer,at:now};sound.tap();
+            }
+        }
+    }
+    draw(now);
+}
+SCREEN.addEventListener('mousedown',press);
+SCREEN.addEventListener('mousemove',e=>{
+    locationInGame(e);
+    if(rightHeld&&!(e.buttons&2))rightHeld=false;
+});
+SCREEN.addEventListener('mouseleave',()=>{pointer.x=pointer.y=-1;});
+SCREEN.addEventListener('contextmenu',e=>e.preventDefault());
+window.addEventListener('mouseup',e=>{
+    if(e.button!==2)return;
+    rightHeld=false;sync(e.timeStamp);draw(e.timeStamp);
+});
+window.addEventListener('blur',()=>{rightHeld=false;pointer.x=pointer.y=-1;});
+function animation(now) {
+    sync(now);
+    const period=mode==='live'||knock?14:30;
+    if(now-lastDraw>=period)draw(now);
+    requestAnimationFrame(animation);
+}
+draw(performance.now());
+requestAnimationFrame(animation);
+

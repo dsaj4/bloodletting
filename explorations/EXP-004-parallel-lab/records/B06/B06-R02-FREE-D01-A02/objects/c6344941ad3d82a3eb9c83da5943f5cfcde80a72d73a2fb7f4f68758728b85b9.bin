@@ -1,0 +1,222 @@
+"""Painted plates for the reliquary chapel. No imported artwork or maps.
+Layered perspective construction, geometric tracery and diffused backlight.
+"""
+from studio import *
+import flask
+rnd=random.Random(602)
+DARK='#090915'
+blue='#437ca1'
+red='#ad594e'
+
+class Fresco:
+    def __init__(self,w=1600,h=900,base=DARK):
+        self.W=w; self.H=h
+        self.a=Image.new('RGBA',dim(w,h),base)
+        self.g=ImageDraw.Draw(self.a)
+    def poly(self,p,c):
+        self.g.polygon([dim(x,y) for x,y in p],fill=c)
+    def line(self,p,c,w=1):
+        self.g.line([dim(x,y) for x,y in p],fill=c,width=max(1,round(w*S)),joint='curve')
+    def oval(self,x,y,w,h,c=None,edge=None,d=1):
+        self.g.ellipse((*dim(x-w,y-h),*dim(x+w,y+h)),fill=c,outline=edge,width=max(1,round(d*S)))
+    def rect(self,x,y,w,h,c):
+        self.g.rectangle((*dim(x,y),*dim(x+w,y+h)),fill=c)
+    def circ(self,x,y,r,c=None,edge=None,d=1):self.oval(x,y,r,r,c,edge,d)
+    def arch(self,x,y,w,h,c,line=None,r=1):
+        # Two lancet flanks modelled through the apex into vertical piers
+        pts=[(x+s*w*(1-(1-u)**2.72),y+u*w*1.62) for s in [-1,1] for u in np.linspace(.993,0,24)[::(-s)]]
+        pts=[(x-w,y+h),*pts,(x+w,y+h)]
+        if c:self.poly(pts,c)
+        if line:self.line(pts,line,r)
+    def rosette(self,x,y,R,idx,strokes=True):
+        # Stained-glass rose with spoked sub-windows. Facets share lead edges.
+        hues=[['#497991','#6783a2','#63789d','#325485','#afb699','#659caa','#9a626a','#93afae'],['#8c453c','#ac7056','#705666','#642947','#e6975f','#aa6e5d','#ab8391','#6d7189'],['#966242','#b38966','#876485','#605573','#e0a174','#ee9963','#e4b280','#846a74']][idx]
+        lead='#241f2f'; r=R/100
+        def disk(a,d,v,fill):
+            self.circ(x+R*d*cos(a),y+R*d*sin(a),v*R,fill,lead,1.8*r)
+        def at(a,d):return (x+R*d*cos(a),y+R*d*sin(a))
+        disk(0,0,1,lead)
+        for j in range(24):
+            a=TAU*j/24;t=TAU/24
+            for u,v in [(.22,.49),(.50,.69),(.71,.88),(.89,.95)]:
+                aa=a+.023;bb=a+t-.023
+                self.poly([at(aa,u),at(bb,u),at(bb,v),at(aa,v)],rnd.choice(hues))
+            if j%2:
+                disk(a,.78,.133,rnd.choice(hues))
+                disk(a,.78,.106,rnd.choice(hues))
+                disk(a,.78,.05,lead)
+            disk(a,.56,.09,rnd.choice(hues))
+            disk(a,.98,.029,rnd.choice(hues))
+        for i in range(12):
+            a=TAU*i/12
+            self.line([at(a,.21),at(a,.95)],lead,1.5*r)
+            disk(a,.42,.116,rnd.choice(hues))
+            disk(a,.42,.074,rnd.choice(hues))
+        for d in [.21,.64,.87,.95,1.02]:
+            self.circ(x,y,R*d,None,lead,2.1*r)
+        disk(0,0,.24,rnd.choice(hues))
+        self.poly(star(x,y,.22*R,.22*R,8),lead)
+        disk(0,0,.108,hues[4])
+    def column(self,x,y,w,h,hi='#393044'):
+        d='#171321'
+        self.rect(x-w,y,2*w,h,'#0b0a14')
+        for s in [-1,1]:
+            for j,c in enumerate([d,hi,d,'#11101b',hi,d]):
+                self.rect(x+s*(w*(j+.2)/6),y,w*.095,h,c)
+        for v in [0,7,16,h-32,h-22,h-7]:
+            self.rect(x-w*1.35,y+v,2.7*w,7,d)
+            self.rect(x-w*1.35,y+v,2.7*w,2,hi)
+
+def facade(g,x,top,size,idx):
+    win=['#253c58','#452238','#80605c'][idx]
+    stone=['#222539','#31202c','#272033'][idx]
+    trim=['#445572','#67424b','#705950'][idx]
+    glaze=['#657a9d','#995349','#e09865'][idx]
+    g.arch(x,top,size,750,stone,trim,7)
+    for w,d,c in [(1.05,-.08,stone),(1,.01,trim),(.964,.09,'#151420'),(.9,.21,trim),(.844,.35,DARK)]:
+        g.arch(x,top+d*size,size*w,743,None,c,5)
+    g.arch(x,top+.45*size,size*.80,720,win,DARK,10)
+    for i in range(-4,5):
+        z=x+i*size*.171;y=top+(1.96+.037*abs(i))*size
+        g.arch(z,y,size*.082,740-y,glaze,DARK,4)
+        for j in range(2):
+            g.arch(z+size*.04*(j*2-1),y+.11*size,size*.038,728-y,win,stone,3)
+        for j in range(int((740-y)/17)):
+            g.line([(z-size*.072,y+size*.27+17*j),(z+size*.072,y+size*.27+17*j)],trim if j%2 else stone,2)
+    g.rosette(x,top+1.4*size,size*.604,idx)
+    for s in [-1,1]:
+        z=x+size*s*.614;y=top+size*1.8
+        g.rosette(z,y,size*.15,idx)
+        g.column(x+s*size,top+size*1.7,size*.093,725-top-size*1.7)
+    for w,j in [(1.08,-.09),(1.13,-.23),(1.27,-.55)]:
+        g.arch(x,top+size*j,w*size,805,None,'#10101d',9)
+        g.arch(x,top+size*j-6,w*size,805,None,stone,4)
+
+def atmosphere(base):
+    # Simulate light spread in dusty air with a few hand-placed soft lobes.
+    a=np.asarray(base.convert('RGB')).astype('f')
+    y,x=np.ogrid[:a.shape[0],:a.shape[1]]
+    x=x.astype('f')/S;y=y.astype('f')/S
+    noise=np.random.default_rng(71).standard_normal(a.shape[:2],dtype='f')
+    def haze(x0,y0,w,h):
+        return np.exp(-((x-x0)/w)**2-((y-y0)/h)**2)
+    a*=.63
+    shaft=.15*np.maximum(0,np.cos((x+.48*y)*.055))**7+.13
+    for xx,c in [(296,'497f9d'),(1304,'be5948')]:
+        f=haze(xx,257,336,417)
+        a+=(.35*f+f*shaft)[:,:,None]*col(c)
+    a+=(haze(800,489,172,240)*.43)[:,:,None]*col('fcbd7f')
+    # Dark piers for legibility of the two counters
+    for xx in [138,606,994,1462]:
+        a*=(1-.74*haze(xx,61,161,123))[:,:,None]
+    for xx in [365,1235]:
+        a*=(1-.22*haze(xx,526,350,381))[:,:,None]
+    a+=(haze(800,751,362,66)*.22)[:,:,None]*col('ef5731')
+    a*=(.69+.31*haze(800,560,970,461))[:,:,None]
+    a+=np.maximum(noise,-4)[:,:,None]*1.4
+    return img(a).filter(ImageFilter.GaussianBlur(2.4)).convert('RGBA')
+
+
+def chamber():
+    g=Fresco()
+    # Distant apse, steps, alternating buttresses, chandeliers and marble.
+    facade(g,800,-124,231,2)
+    for j in range(17):
+        w=173+j*15;y=665+j*7
+        g.rect(800-w,y,w*2,10,'#171321')
+        g.rect(800-w,y,w*2,2,'#715246')
+    for s in [-1,1]:
+        for i in range(6):
+            x=800+s*(93+i*37)
+            y=442-89*i
+            g.column(x,y,12+4*i,661-y+24*i)
+            g.arch(800,y-(101+i*97),93+i*37,570,None,'#171423',11)
+            g.arch(800,y-(93+i*97),93+i*37,570,None,'#665967',3)
+    for idx,x in enumerate([365,1235]):
+        facade(g,x,-219,335,idx)
+        for i in [-1,1]:
+            for j in [0,1]:
+                g.column(x+i*(314+j*39),-13,13+j*6,756)
+                g.arch(x,-383-j*42,312+j*39,870,None,'#10111b',10)
+    for j in range(56):
+        x=620+6.5*j
+        w=rnd.randrange(1,4)
+        for k in range(3):
+            y=580+rnd.uniform(0,87)
+            g.rect(x,y,w,669-y,'#492a25')
+            g.oval(x,y,w,2*w,'#f49b4c')
+    g.a=atmosphere(g.a)
+    g.g=ImageDraw.Draw(g.a)
+    g.rect(0,771,1600,132,'#10101a')
+    for j in range(-24,25):
+        g.line([(800+j*31,771),(800+j*134,907)],'#2d2030',1.24)
+    for j in range(2300):
+        x=rnd.uniform(-10,1600);y=771+130*rnd.random()**1.8
+        dx=rnd.triangular(1,68,4)
+        g.line([(x,y),(x+dx,y+1)],rnd.choice(['#0a0910','#13101a','#271626','#201622','#14101b']),rnd.random()**2*2)
+    for y in [773,780,799,853]:
+        g.line([(0,y),(1600,y)],'#372331',2)
+    for y in [878,881,886,891]:
+        g.line([(0,y),(1600,y)],'#0b0910' if y in [881,891] else '#433034',2)
+    for x in [365,1235]:
+        g.oval(x,863,350,30,'#080711')
+    # tapering chains in cast shadow
+    for x0,y0,x1 in [(38,329,136),(675,222,727),(889,337,993),(1540,315,1455),(168,207,170),(1435,196,1430)]:
+        for i in range(0,y0,12):
+            x=x1+(x0-x1)*(i/y0)**1.2
+            width=[2,4][i%24==0]
+            g.oval(x,i,width,8,'#18101c','#2e212a',1.55)
+            g.line([(x-width+1,i-5),(x-width,i+1)],'#634132',1)
+    g.a=g.a.filter(ImageFilter.GaussianBlur(1))
+    return g.a
+
+def candles(g):
+    # The cast candlesticks sit behind the reliquaries.
+    flame=[]
+    from dial import candles as wax_cast
+    wax=wax_cast()
+    for x0,y0,k in [(29,844,1.14),(800,852,1.0),(1572,862,1.32)]:
+        stamp(g.a,scaled(wax,138*k,210*k),x0-69*k,y0-200*k)
+        for x,y in [(-40,-78),(-20,-119),(1,-89),(25,-100),(35,-55),(11,-42),(-14,-52),(-32,-42)]:
+            flame.append((x0+k*x,y0+k*(y-14)))
+    return flame
+def plate():
+    a=chamber()
+    g=Fresco();g.a=a;g.g=ImageDraw.Draw(a)
+    pts=candles(g)
+    G=Image.new('RGB',a.size)
+    f=ImageDraw.Draw(G)
+    for x,y in pts:
+        f.ellipse((*dim(x-11,y-20),*dim(x+11,y+20)),fill='#dd6926')
+        f.ellipse((*dim(x-8,851),*dim(x+8,880)),fill='#552121')
+    G=ImageChops.add(G.filter(ImageFilter.GaussianBlur(27)),G.filter(ImageFilter.GaussianBlur(65)))
+    base=ImageChops.add(a.convert('RGB'),G).convert('RGBA')
+    return base
+
+def run():
+    bg=plate()
+    for idx in [0,1]:
+        x=365+idx*870
+        # shadow directly below the enamel feet
+        under=layer(1600,900)
+        d=ImageDraw.Draw(under)
+        d.ellipse((*dim(x-348,834),*dim(x+348,882)),(1,1,9,227))
+        bg.alpha_composite(under.filter(ImageFilter.GaussianBlur(9)))
+        l=x-flask.W/2; u=flask.Y0
+        region=bg.crop((*dim(l,u),*dim(l+flask.W,u+flask.H)))
+        back,front=flask.glaze(idx,region)
+        stamp(bg,back,l,u)
+        save(front,'wall'+str(idx))
+    from finish import touch
+    bg=touch(bg)
+    out=bg.convert('RGB')
+    out.save(OUT/'room.jpg',quality=96,subsampling=0)
+    if 'test' not in sys.argv:return
+    Path('tmp').mkdir(exist_ok=True)
+    for idx in range(2):
+        x=365+870*idx
+        stamp(bg,Image.open(OUT/f'wall{idx}.png'),x-325,140)
+        stamp(bg,Image.open(OUT/f'setting{idx}.png'),x-365,0)
+        stamp(bg,scaled(Image.open(OUT/'heart0.png'),178,181).rotate(-15,Image.Resampling.BICUBIC),x-88,14)
+    bg.resize((1600,900),Image.Resampling.LANCZOS).save("tmp/nave.png")
+if __name__=='__main__':run()

@@ -1,0 +1,86 @@
+#pragma once
+#include "engrave.hpp"
+#include <cwchar>
+#include <cstdarg>
+namespace ink {
+constexpr int A=2048;
+enum Face { cn, title, serif, numbers, roman };
+struct Glyph{ int x,y,w,h,advance; };
+struct Letter{ int x,y; Glyph g; Color c; };
+struct GlyphEntry{uint32_t key;Glyph g;};
+inline GlyphEntry table[16384]{};
+inline Letter labels[4096];
+inline int numLabels=0,sx=0,sy=0,row=0;
+inline GLuint atlas;
+inline HDC plane;inline uint32_t* pixels;
+inline HFONT styles[5][100]{};
+inline void letters(){
+    BITMAPINFO mode{};mode.bmiHeader.biSize=sizeof(BITMAPINFOHEADER);
+    mode.bmiHeader.biWidth=128;mode.bmiHeader.biHeight=-128;
+    mode.bmiHeader.biPlanes=1;mode.bmiHeader.biBitCount=32;
+    plane=CreateCompatibleDC(nullptr);
+    auto canvas=CreateDIBSection(plane,&mode,DIB_RGB_COLORS,(void**)&pixels,nullptr,0);
+    SelectObject(plane,canvas);SetBkMode(plane,TRANSPARENT);SetTextColor(plane,RGB(255,255,255));
+    glGenTextures(1,&atlas);glBindTexture(GL_TEXTURE_2D,atlas);
+    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
+    glTexImage2D(GL_TEXTURE_2D,0,GL_ALPHA,A,A,0,GL_ALPHA,GL_UNSIGNED_BYTE,nullptr);
+    glPixelStorei(GL_UNPACK_ALIGNMENT,1);
+}
+inline Glyph get(wchar_t ch,int size,int face){
+    size=std::clamp(size,8,98);
+    uint32_t key=uint32_t(ch)+((size+face*128)<<16),index=(key*2654435761U)>>18;
+    while(table[index].key){
+        if(table[index].key==key)return table[index].g;
+        index=(index+1)%16384;
+    }
+    auto& font=styles[face][size];
+    if(!font){
+        static const wchar_t* names[]={L"Microsoft YaHei",L"STZhongsong",L"Georgia",L"Consolas",L"Times New Roman"};
+        font=CreateFontW(-size,0,0,0,face==cn?500:face==title?600:400,FALSE,FALSE,FALSE,DEFAULT_CHARSET,
+            OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,ANTIALIASED_QUALITY,DEFAULT_PITCH,names[face]);
+    }
+    SelectObject(plane,font);
+    SIZE extent{}; GetTextExtentPoint32W(plane,&ch,1,&extent);
+    int w=min(128L,extent.cx+6),h=min(128L,extent.cy+4);
+    PatBlt(plane,0,0,128,128,BLACKNESS);
+    TextOutW(plane,3,2,&ch,1);GdiFlush();
+    unsigned char buffer[128*128];
+    for(int j=0;j<h;j++)for(int i=0;i<w;i++)buffer[j*w+i]=uint8_t(pixels[j*128+i]&255);
+    if(sx+w>A){sy+=row;sx=row=0;}
+    if(sy+h>A)return {};
+    Glyph result={sx,sy,w,h,(int)extent.cx};
+    glBindTexture(GL_TEXTURE_2D,atlas);
+    glTexSubImage2D(GL_TEXTURE_2D,0,sx,sy,w,h,GL_ALPHA,GL_UNSIGNED_BYTE,buffer);
+    sx+=w;row=max(row,h);table[index]={key,result};return result;
+}
+inline const wchar_t* label(const wchar_t* fmt,...){
+    static wchar_t text[48][144];static int next=0;
+    auto buf=text[next++%48];va_list args;va_start(args,fmt);
+    vswprintf(buf,144,fmt,args);va_end(args);return buf;
+}
+// Anchors are -1 left, 0 centre, +1 right. All positions are in logical screen pixels.
+inline void print(float x,float y,const wchar_t* text,int size,U tint,int face=cn,int spacing=0,int anchor=0,float alpha=1){
+    int w=-spacing;
+    for(auto s=text;*s;s++)w+=get(*s,size,face).advance+spacing;
+    int px=(int)roundf(x)-(anchor+1)*w/2;
+    for(auto s=text;*s&&numLabels<4096;s++){
+        Glyph g=get(*s,size,face);
+        labels[numLabels++]={px-3,(int)roundf(y)-g.h/2,g,{tint,alpha}};
+        px+=g.advance+spacing;
+    }
+}
+inline void typeset(){
+    glEnable(GL_TEXTURE_2D);glBindTexture(GL_TEXTURE_2D,atlas);
+    glTexEnvi(GL_TEXTURE_ENV,GL_TEXTURE_ENV_MODE,GL_MODULATE);
+    glBegin(GL_QUADS);
+    for(int i=0;i<numLabels;i++){
+        Letter s=labels[i]; Glyph g=s.g;
+        glColor4ub(s.c.r,s.c.g,s.c.b,s.c.a);
+        float a=g.x/float(A), b=g.y/float(A), c=(g.x+g.w)/float(A), d=(g.y+g.h)/float(A);
+        glTexCoord2f(a,b);glVertex2i(s.x,s.y);glTexCoord2f(c,b);glVertex2i(s.x+g.w,s.y);
+        glTexCoord2f(c,d);glVertex2i(s.x+g.w,s.y+g.h);glTexCoord2f(a,d);glVertex2i(s.x,s.y+g.h);
+    }
+    glEnd();glDisable(GL_TEXTURE_2D);numLabels=0;
+}
+}

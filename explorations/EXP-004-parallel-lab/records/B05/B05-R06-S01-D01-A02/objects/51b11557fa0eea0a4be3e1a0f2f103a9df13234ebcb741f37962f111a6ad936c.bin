@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>血誓 · 双瓶之仪</title>
+<style>
+  * { box-sizing:border-box }
+  html,body{background:#050408;width:100%;height:100%;margin:0;overflow:hidden;display:grid;place-items:center;}
+  main {width:min(100vw,177.77777778vh);aspect-ratio:16/9;position:relative;
+    user-select:none;-webkit-user-select:none;touch-action:none;isolation:isolate;}
+  canvas {display:block;width:100%;height:100%;position:absolute;inset:0;pointer-events:none}
+  #plate {image-rendering:pixelated}
+</style>
+</head>
+<body>
+<main aria-label="双瓶实时战斗。左键释放自己的满杯，按住右键查看详情。">
+  <canvas width="640" height="360" id="plate"></canvas>
+  <canvas width="1920" height="1080" id="script"></canvas>
+</main>
+<script src="duel.js"></script>
+<script src="cut.js"></script>
+<script src="relics.js"></script>
+<script src="saints.js"></script>
+<script src="stage.js"></script>
+<script src="screen.js"></script>
+<script src="chime.js"></script>
+<script src="play.js"></script>
+</body>
+</html>

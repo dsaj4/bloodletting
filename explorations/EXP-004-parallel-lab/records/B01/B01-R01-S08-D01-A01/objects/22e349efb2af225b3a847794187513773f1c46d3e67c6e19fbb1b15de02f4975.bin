@@ -1,0 +1,119 @@
+#pragma once
+// Deterministic input driver. Tests and the live window share press().
+// Input order is significant even when two messages arrive in one tick.
+struct Action{int tick,slot;};
+using Hook=void(*)(int,int);
+bool press(Game& g,float x,float y,Hook hook=nullptr){
+    if(g.phase!=DUEL){
+        if(!onButton(x,y))return false;
+        g.init(true,hook);return true;
+    }
+    return g.click(slotHit(x,y));
+}
+int ticks(double seconds){return int(seconds*rate+.5);}
+int parsePlan(const char* s,Action* plan){
+    int count=0,prior=0;
+    if(!s)return 0;
+    while(*s){
+        char* end=nullptr;
+        double time=strtod(s,&end);
+        if(end==s||*end!=':'||count>=96||time<0||time>40)return -1;
+        int t=ticks(time);int slot=end[1]=='g'?GUARD:end[1]=='b'?BLADE:end[1]=='q'?BELL:-1;
+        if(t<prior||slot<0)return -1;
+        plan[count++]={t,slot};prior=t;
+        s=end+2;if(*s==',')++s;else if(*s)return -1;
+    }
+    return count;
+}
+struct Replay {
+    Game g;
+    Action plan[96];
+    int count,next;
+    bool start(const char* actions=nullptr,Hook callback=nullptr){
+        count=parsePlan(actions,plan);next=0;g.init();
+        press(g,256,266,callback);
+        return count>=0;
+    }
+    void runTo(int t){
+        while(next<count&&plan[next].tick<=t&&g.phase==DUEL){
+            int k=plan[next].slot;
+            g.advance(plan[next++].tick);
+            if(g.phase==DUEL)press(g,X[k],Y[k]);
+        }
+        g.advance(t);
+    }
+};
+void record(FILE* f,const char* id,const Game& g){
+    const char* phases[]={"title","duel","defeat","victory"};
+    fprintf(f,"%s  tick=%d t=%.4f state=%s hp=%.3f/%.3f armor=%d shieldTill=%.3f "
+              "guard/blade/bell/maul=%.3f/%.3f/%.3f/%.3f split=%s pools=%.3f/%.3f "
+              "due=%.3f maulImmuneTill=%.3f maulHits=%d blocked=%d interrupts=%d spent=%.3f/%.3f conservation=%s\n",
+            id,g.t,g.t/120.,phases[g.phase],litres(g.hp[0]),litres(g.hp[1]),g.armor,g.shieldTill/120.,
+            litres(g.fill[0]),litres(g.fill[1]),litres(g.fill[2]),litres(g.fill[3]),g.split()?"1+1":"0+0",
+            litres(g.pool[0]),litres(g.pool[1]),g.due/120.,g.immuneTill/120.,g.uses[3],g.absorbed,g.interrupts,
+            litres(g.spent[0]),litres(g.spent[1]),g.conserved(0)&&g.conserved(1)?"OK":"FAIL");
+}
+const char* tactic="4.5:g,10.5:q,10.7:b,12.7:g,16.9:b,18.6:q,21.1:b";
+int selfTest(){
+    FILE* f=fopen("logs/events.txt","wt");if(!f)return 3;
+    int issues=0;
+    Replay replay;Game& g=replay.g;
+    auto check=[&](bool ok){if(!ok){fprintf(f,"  FAILED at tick=%d\n",g.t);++issues;}};
+    auto step=[&](const char* name,double s){
+        replay.runTo(ticks(s));record(f,name,g);check(g.conserved(0)&&g.conserved(1));};
+    replay.start();step("E01",2.0);
+    check(g.full(GUARD)&&g.split());step("E01",4);check(g.due==660);
+    step("E01",4.8);check(g.hp[0]==50.4*L&&g.hp[1]==g.hp[0]&&g.fill[BLADE]==2016&&g.fill[BELL]==2016&&g.pool[1]==1152);
+    replay.start("4.5:g");step("E02 guard @4.5",4.5);check(g.armor==7&&!g.split()&&g.pool[0]==4*L);
+    step("E02",5.5);check(g.hp[0]==42*L&&g.absorbed==7&&g.fill[1]==5*L/2&&g.fill[2]==5*L/2&&g.pool[1]==11*L);
+    replay.start("10:q,10.2:b");step("E03",5.5);check(g.hp[0]==35*L);
+    step("E03",9.5);check(g.due==1320);
+    step("E03 bell @10",10);check(g.fill[3]==5*L&&!g.due&&g.immuneTill==1560&&g.pool[1]==15*L);
+    step("E03 blade @10.2",10.2);check(g.damage[1]==7*L);
+    step("E03",11);check(!g.due&&g.uses[3]==1&&g.fill[3]==7*L);
+    step("E03",11.5);check(g.due==1560&&g.full(3));
+    step("E03",13);check(g.uses[3]==2);
+    fprintf(f,"E03 discrepancy: after a 3 L spill at t=10, rate 2 L/s restores exactly 7 L by t=11, 8 L by t=11.5. No strike at t=11.\n");
+    replay.start();step("E04 idle",31);check(g.phase==LOST&&g.t==1920&&!g.diedByHit);
+    check(press(g,256,266));check(g.phase==DUEL&&g.t==0&&g.hp[0]==60*L&&!g.pool[0]&&!g.uses[3]);
+    record(f,"E04 restart",g);
+    replay.count=parsePlan(tactic,replay.plan);replay.next=0;
+    fprintf(f,"E04 controls %s\n",tactic);
+    while(replay.next<replay.count&&g.phase==DUEL)step("E04",replay.plan[replay.next].tick/120.);
+    step("E04 outcome",31);check(g.phase==WON&&g.t==2532&&g.hp[0]==2736&&g.interrupts==2);
+    replay.start("2.03:g,4.08:g,10.12:q,10.26:b,10.35:g,12.51:g,16.78:q,16.9:b,17.04:g,19.11:g");step("edge stacked shield win",31);check(g.phase==WON&&g.t==2760);
+    replay.start("1:b,1:g,1:q,2:g,2:g");replay.runTo(240);check(g.uses[0]==1&&g.armor==7&&g.pool[0]==4*L);
+    replay.runTo(600);check(!g.armor);
+    g.init(true);g.hp[0]=g.hp[1]=L;g.advance(60);check(g.phase==LOST&&g.hp[0]==g.hp[1]&&g.hp[0]==0);
+    replay.start("6:g,6:b,6:q");
+    replay.runTo(720);check(g.uses[0]==1&&g.uses[1]==1&&g.uses[2]==1);
+    check(g.pool[0]==12*L&&g.fill[3]==0&&g.damage[1]==7*L&&g.splashed==L);
+    check(g.conserved(0)&&g.conserved(1));record(f,"edge serial and partial spill",g);
+    replay.start("2:g,4:g");replay.runTo(660);check(g.hp[0]==49*L&&g.absorbed==14);
+    record(f,"edge stacked guard",g);
+    replay.start("10:q,10.2:b");replay.runTo(1320);
+    check(g.full(0)&&g.fill[3]==7*L&&g.immuneTill-g.t==240);
+    replay.start("2.03:g,4.08:g,10.12:q,10.26:b,10.35:g,12.51:g");
+    replay.runTo(2000);int poolBefore=g.pool[0];
+    check(g.sub[BLADE]&&g.full(BLADE));
+    check(press(g,X[BLADE],Y[BLADE])&&g.pool[0]==poolBefore&&g.spent[0]==4*L);
+    record(f,"edge submerged trigger",g);
+    int peak[2]={0,0},reached[2]={0,0};
+    for(int seed=0;seed<256;++seed){
+        g.init(true);
+        while(g.phase==DUEL&&g.t<=30*rate){
+            g.tick();
+            for(int i=0;i<3;++i){
+                bool ask=seed==0?i==GUARD:(rnd(seed*213+i,g.t)%97)<(seed%4+1);
+                if(ask)press(g,X[i],Y[i]);
+            }
+            for(int k=0;k<2;++k){
+                check(g.conserved(k));peak[k]=high(peak[k],g.pool[k]);reached[k]+=g.spent[k]>0;
+            }
+        }
+        check(g.phase!=DUEL);
+    }
+    fprintf(f,"256 deterministic conservation simulations and edge tests. Peak pools %.3f/%.3f. Submerged consumption seen %s/%s.\n",
+            litres(peak[0]),litres(peak[1]),reached[0]?"yes":"no",reached[1]?"yes":"no");
+    fprintf(f,"failed assertions=%d\n",issues);fclose(f);return issues!=0;
+}

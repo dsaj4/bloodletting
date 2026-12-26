@@ -1,0 +1,110 @@
+'use strict';
+
+(() => {
+  class Resonance {
+    constructor() {
+      this.enabled = true;
+      this.context = null;
+      this.output = null;
+      this.spark = null;
+    }
+
+    wake() {
+      try {
+        if (!this.context) {
+          this.context = new AudioContext();
+          this.output = this.context.createGain();
+          this.output.gain.value = this.enabled ? .37 : 0;
+          this.output.connect(this.context.destination);
+          const length = this.context.sampleRate * .32;
+          this.spark = this.context.createBuffer(1, length, this.context.sampleRate);
+          const samples = this.spark.getChannelData(0);
+          let noise = 0;
+          for (let i = 0; i < samples.length; i++) {
+            noise = noise*.78 + (Math.random()-.5)*.22;
+            samples[i] = noise;
+          }
+        }
+        if (this.context.state === 'suspended') this.context.resume().catch(() => {});
+      } catch {
+        this.context = null;
+      }
+    }
+
+    toggle() {
+      this.enabled = !this.enabled;
+      if (this.enabled) this.wake();
+      if (this.output) this.output.gain.setTargetAtTime(this.enabled ? .37 : 0, this.context.currentTime, .017);
+      return this.enabled;
+    }
+
+    tone(frequency, end, gain, duration, type = 'sine', delay = 0) {
+      const context = this.context;
+      const t = context.currentTime + delay;
+      const voice = context.createOscillator();
+      const contour = context.createGain();
+      voice.type = type;
+      voice.frequency.setValueAtTime(frequency, t);
+      voice.frequency.exponentialRampToValueAtTime(end, t + duration);
+      contour.gain.value = 0;
+      contour.gain.setValueAtTime(.0001, t);
+      contour.gain.exponentialRampToValueAtTime(gain, t + .007);
+      contour.gain.exponentialRampToValueAtTime(.0001, t + duration);
+      voice.connect(contour).connect(this.output);
+      voice.start(t);
+      voice.stop(t + duration + .01);
+    }
+
+    grit(freq, gain, length) {
+      const ctx = this.context;
+      const time = ctx.currentTime;
+      const src = ctx.createBufferSource();
+      const filter = ctx.createBiquadFilter();
+      const volume = ctx.createGain();
+      src.buffer = this.spark;
+      filter.type = 'lowpass';
+      filter.frequency.value = freq;
+      volume.gain.setValueAtTime(gain, time);
+      volume.gain.exponentialRampToValueAtTime(.0001, time + length);
+      src.connect(filter).connect(volume).connect(this.output);
+      src.start(time);
+      src.stop(time + length + .01);
+    }
+
+    beat(health) {
+      if (!this.context || !this.enabled) return;
+      const level = .037 + (1-health/60)*.020;
+      this.tone(73,47,level,.13);
+      this.tone(58,39,level*.65,.095,'sine',.128);
+    }
+
+    cue(type) {
+      if (!this.context || !this.enabled) return;
+      if (type === 'start') {
+        this.tone(143,71,.14,.26,'triangle');
+        this.grit(1430,.21,.23);
+      } else if (type === 'warning') {
+        this.tone(182,138,.12,.22,'triangle');
+        this.tone(263,252,.06,.31,'sine',.081);
+      } else if (type === 'impact') {
+        this.tone(97,31,.34,.29,'triangle');
+        this.grit(1140,.46,.28);
+      } else if (type === 'shield') {
+        this.tone(610,494,.10,.20,'sine');
+        this.tone(320,287,.19,.39,'triangle',.031);
+        this.grit(1260,.13,.17);
+      } else if (type === 'blade') {
+        this.tone(272,106,.21,.22,'triangle');
+        this.grit(2900,.31,.17);
+      } else if (type === 'bell') {
+        this.tone(260,114,.21,.37,'triangle');
+        this.tone(525,485,.13,.28,'sine');
+        this.grit(1750,.29,.24);
+      } else if (type === 'tap') {
+        this.tone(645,470,.047,.086,'sine');
+      }
+    }
+  }
+
+  window.Resonance = Resonance;
+})();

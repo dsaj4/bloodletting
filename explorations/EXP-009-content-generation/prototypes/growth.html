@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>锤与血刃 · Bloodletting 调流工坊</title>
+<style>
+:root{color-scheme:dark;--gold:#f2ca8b;--low:#d5c2ae;--edge:#d8ad674a;--mint:#92e7c9;--red:#ff9985}
+*{box-sizing:border-box}body{margin:0;background:#110f12;color:#fff1dc;font:16px/1.65 'Microsoft YaHei',sans-serif}
+body:before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(110deg,#100e14e8,#2c151787,#120f13ef),url(../../../prototypes/first-playable/assets/atelier.png) center/cover}
+main{margin:auto;max-width:980px;padding:24px 26px 36px}header,footer,.row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+header,footer{font-size:14px;color:var(--low)}header{padding-bottom:14px;border-bottom:1px solid var(--edge);margin-bottom:22px}
+footer{border-top:1px solid var(--edge);margin-top:22px;padding-top:12px}.logo{font:700 16px Georgia;letter-spacing:4px;color:var(--gold)}
+h1,h2,h3{font-family:'STSong','SimSun',serif;margin:0;line-height:1.35}h1{font-size:clamp(26px,4vw,39px);letter-spacing:2px}
+h2{font-size:23px}h3{font-size:19px}b,.eyebrow,summary{color:var(--gold)}.eyebrow{font-size:14px;letter-spacing:2px;margin:8px 0}
+small,.sub{font-size:14px;color:var(--low)}p{margin:8px 0 12px}.art{object-fit:contain;mix-blend-mode:screen}
+button,select,textarea{background:#271c1f;color:inherit;border:1px solid #96704e;border-radius:4px;padding:9px 14px;font:inherit;max-width:100%}
+button,select,summary,input[type=range]{cursor:pointer}summary{padding:5px 0}button:not(:disabled):hover,button[aria-pressed=true]{background:#523025;border-color:var(--gold)}
+button:disabled{opacity:.43;cursor:default}button.primary{background:#7f3229;border-color:#ce7c57;font-weight:bold}button.primary:hover{background:#a74432}
+:focus-visible{outline:2px solid var(--mint);outline-offset:3px}textarea{resize:vertical;width:100%;display:block;margin:6px 0 12px}
+::placeholder{color:#c9b19d}.actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.panel,.item{background:#181319ed;border:1px solid var(--edge);padding:18px 22px;border-radius:4px;margin:15px 0}
+.note{background:#352421db;border-left:3px solid var(--gold);padding:10px 16px;margin:12px 0}
+.hero{display:flex;gap:20px;align-items:center}.hero canvas{width:148px;height:96px}.hero .itemText{flex:1}
+.columns{display:grid;grid-template-columns:1fr 1fr;gap:14px}.columns label{display:flex;flex-direction:column;gap:6px}
+.item{display:grid;grid-template-columns:108px 1fr;align-items:center;gap:15px;background:radial-gradient(ellipse at 10% 20%,#593a2ebf,#1d151bea 72%);margin:0}
+.item:first-child{border-color:#be965d}.item canvas{width:108px;height:108px}.item h2{color:var(--gold)}.qty{display:flex;align-items:center;gap:11px;margin-top:6px}
+.qty button{width:42px;height:40px;line-height:1;padding:0;font-size:20px}.qty output{min-width:59px;text-align:center}.amt{color:var(--mint);font:28px Georgia}
+.price{border-left:3px solid var(--red);padding:3px 15px;background:#1a1012d9}.chip{font-size:14px;padding:6px 10px}.good{color:var(--mint)}.warn{color:var(--red)}
+#numbers{padding:11px 2px}table{border-collapse:collapse;text-align:center;width:100%;font-variant-numeric:tabular-nums}
+th,td{font-size:15px;font-weight:normal;padding:7px 5px;border-bottom:1px solid var(--edge)}th{color:var(--low)}th:first-child,td:first-child{text-align:left}
+tr.sel{background:#2c4944;color:#caffe8}.metrics{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:10px 0}
+input[type=range]{width:100%;accent-color:var(--gold);margin:8px 0 5px;height:25px}.demo{background:#130f14;border:1px solid var(--edge);padding:13px 15px;margin-top:14px}
+.track{position:relative;background:#5e2c2b;height:16px;margin:14px 0 10px;border-radius:3px}
+#zone{height:100%;background:#33755e;border-radius:3px 0 0 3px}#mark{position:absolute;top:-4px;width:3px;height:24px;background:#fff3b3;box-shadow:0 0 5px #e2ab4f}
+#liveFill{background:#ae473e;height:100%;border-radius:3px}#liveMsg{min-height:1.8em}.livePad{touch-action:manipulation;min-width:110px}
+[hidden]{display:none!important}
+@media(max-width:680px){body{font-size:15px}main{padding:13px 12px 25px}.logo{font-size:14px;letter-spacing:2px}header{gap:4px;margin-bottom:13px}
+.panel{padding:13px;margin:12px 0}.columns{grid-template-columns:1fr;gap:10px}.hero{gap:9px}.hero canvas{width:72px;height:70px}
+h2{font-size:20px}.item{padding:10px;grid-template-columns:72px 1fr;gap:10px}.item canvas{width:72px;height:78px}
+button,select{padding:7px 9px}.actions,.row{gap:6px}.price{font-size:14px}.sub,small,footer{font-size:13px}
+td,th{font-size:13px;padding:6px 2px}.note,.demo{font-size:14px;padding:10px}
+.amt{font-size:23px}.metrics{gap:5px;font-size:14px}.qty{gap:8px}
+}
+</style>
+</head>
+<body>
+<main>
+<header><div class="logo">BLOODLETTING</div><span>第一幕　◆　调流工坊</span></header>
+<section id="plan">
+<div class="eyebrow">4A　/　先定行程</div>
+<h1>下一战，给谁留一手？</h1>
+<div class="panel">
+<div class="hero"><canvas id="emblem" class="art"></canvas><div class="itemText"><h2>双瓣裂心　·　27 / 54 L</h2>
+<p>你刚在圣所换了心，两股血流每秒共流出 2.4 L。现在准备先去工坊，再过快攻。</p></div></div>
+<div class="note"><b>6A　快攻割裂</b><div>高频创击，兼有强灌和割裂。警惕它在残血时的追击。</div><div id="cue" hidden>右刃会蓄满等待。敌心低于 20 L 就会出手，自身流血也能触发。</div></div>
+<p>快攻战把重击骨锤和嗜血獠牙杯接在底排。第七层免费精修一次骨锤，再去迎战关底的巨潮兽。</p>
+<div class="columns">
+<label>这局优先争取<select id="goal"><option value="win">稳妥通关</option><option value="zero">通关且关底主炮未开</option></select></label>
+<label>到关底，骨锤打算接谁？<select id="partner"><option value="blade">换穿盾血刃</option><option value="fang">继续用獠牙杯</option></select></label>
+</div>
+</div>
+<div class="row"><small>两次战斗都用原型结算。第一次先凭直觉判断。</small><button class="primary" id="enter">走进工坊　›</button></div>
+</section>
+<section id="shop" hidden>
+<div class="eyebrow">5A　/　精修与预判</div>
+<div class="row"><h1>这笔凝血怎么花？</h1><span class="price">剩余　<span class="amt" id="gold">30</span>　凝血</span></div>
+<p class="sub">你有 30 凝血。每次精修花 6 凝血，创击加 1。可不花完。本次只比较锤与穿盾刃。</p>
+<div class="note"><label><input type="checkbox" id="sell"> 熔解旧盾和备用刃，另得 8 凝血</label><div class="sub" id="saleNote"></div></div>
+<div class="columns">
+<div class="item"><canvas id="hammerIcon" class="art"></canvas><div><h2>重击骨锤</h2><small>8 L　·　两战都用</small><div id="hStat"></div><div class="qty">
+<button data-part="h" data-diff="-1" aria-label="骨锤减少一次">−</button><output id="hc"></output><button data-part="h" data-diff="1" aria-label="骨锤增加一次">＋</button></div></div></div>
+<div class="item"><canvas id="bladeIcon" class="art"></canvas><div><h2>穿盾血刃</h2><small id="bladeUse"></small><div id="bStat"></div><div class="qty">
+<button data-part="b" data-diff="-1" aria-label="血刃减少一次">−</button><output id="bc"></output><button data-part="b" data-diff="1" aria-label="血刃增加一次">＋</button></div></div></div>
+</div>
+<div class="panel">
+<div class="row"><h2>两战的合炉创击</h2><button class="chip" id="clear">重置分配</button></div>
+<div id="numbers"></div>
+<div class="sub">獠牙杯自带 2 创击。全炉实伤的一半回心，上限为炉容量的九成，结算向下取整。穿盾刃自带 5 创击。</div>
+<label for="prediction">你觉得接下来最可能发生什么？</label>
+<textarea rows="2" id="prediction" placeholder="可选。先写下你在意的结果和理由。"></textarea>
+<div class="row"><button id="change">改行程打算</button><button class="primary" id="run">按此分配出发　›</button></div>
+</div>
+</section>
+<section id="first" hidden>
+<div class="eyebrow">第一次出发　/　第 42 组操作</div>
+<h1 id="outcome"></h1>
+<div class="panel">
+<p id="firstNote"></p>
+<div id="firstLog"></div>
+<p>你怎么解释这次结果？如果重来一次，会改什么？</p>
+<textarea id="reason" rows="2" placeholder="可选。保留你自己的判断。"></textarea>
+<div class="columns">
+<label>还想重试吗？<select id="retry"><option value="">暂不回答</option><option>愿意，换个办法</option><option>愿意，再试相同办法</option><option>不想重试</option></select></label>
+<label>下次遇到创击精修<select id="trust"><option value="">暂不回答</option><option>仍优先买</option><option>先看敌人和后续搭配</option><option>倾向先跳过</option></select></label>
+</div></div>
+<div class="row"><small>下面会揭晓其他选择的结果。</small><button id="reveal" class="primary">对照复盘　›</button></div>
+</section>
+<section id="report" hidden>
+<div class="eyebrow">对照复盘　/　种子 345</div>
+<div class="row"><h1>哪个决定改变了战局？</h1><button class="chip" id="again">重做选择</button></div>
+<div class="panel">
+<div class="row"><h2>同一笔钱，两种后续打算</h2><div class="actions"><button data-boss="blade" class="chip">关底换刃</button><button data-boss="fang" class="chip">沿用獠牙</button></div></div>
+<div id="choice"></div>
+<table><thead><tr><th>锤 / 刃次数</th><th>过快攻</th><th>过关底</th><th>炮前</th></tr></thead><tbody id="compare"></tbody></table>
+<p id="insight"></p><small>每行同一套 64 组操作。“炮前”指通关且主炮没开，计入通关。买第六次须先熔两件，前五次可留着它们。</small>
+<div class="note" id="value"></div>
+</div>
+<div class="panel" id="bench">
+<h2>把第二锤挪早一点</h2>
+<p>单独重演 6A。固定第一锤在 5.100 秒，第二锤在 8.100 秒蓄满。可以改变骨锤精修次数和第二次出手时刻。</p>
+<div class="actions"><button data-h="4">锤 4 次</button><button data-h="5">锤 5 次</button><button data-h="6">锤 6 次</button></div>
+<div class="demo">
+<div class="row"><label for="delay">第二锤计划出手</label><b id="when"></b></div>
+<input type="range" id="delay" min="0" max="144" step="1" value="46">
+<div class="track"><div id="zone"></div><span id="mark"></span></div>
+<div class="row sub"><span>8.100 秒　蓄满</span><span>9.300 秒</span></div>
+<div id="sim" aria-live="polite"></div>
+<div class="actions"><button class="chip" data-d="46">原操作</button><button class="chip" data-d="30">蓄满后 0.25 秒</button><button class="chip" id="lastSafe">最后能按的时刻</button><button class="chip" id="firstLate">再晚一刻</button></div>
+</div>
+<p id="explain"></p>
+<div class="sub">每秒结算 120 次，绿段能出手，红段已经来不及。原操作在 8.033 秒查得太早，下一次 8.483 秒才再看。</div>
+<details id="practice"><summary>亲自试试第二锤　·　实时操作</summary>
+<p class="sub">沿用上面的精修。自动打出第一锤，进度条亮绿后按空格或点释放。原型引擎继续结算，浏览器和设备延迟会影响手感。</p>
+<div class="track"><div id="liveFill"></div></div>
+<div id="liveMsg" aria-live="polite">准备好了再开始。</div>
+<div class="actions"><button id="start">开始练习</button><button class="primary livePad" id="fire" disabled>释放第二锤</button></div>
+</details>
+</div>
+<div class="panel">
+<h2>你在花钱前想知道什么？</h2>
+<p>原提示说要警惕残血追击。试加一句“右刃会蓄满等待。敌心低于 20 L 就会出手，自身流血也能触发。”它说明了敌人何时行动。选哪件精修还取决于你准备怎么打关底。</p>
+<div class="note">
+<h3>换一局试试　·　第 50 组</h3>
+<p>这次不熔旧物，锤买五次。第一锤稍晚才放，打了 21。右刃已经蓄满，敌心显示 20.0 L。</p>
+<label for="nextGuess">接下来会发生什么？你准备盯哪里？</label>
+<textarea id="nextGuess" rows="2" placeholder="可选。对照上次的经验再判断一次。"></textarea>
+<button id="checkNext" class="chip">看这一次的记录</button>
+<div id="nextAnswer" hidden>
+<p>5.417 秒，敌心恰好 20 L，右刃未动。到 5.425 秒，敌心自己流到 19.98 L，右刃已出手。这两个数在原型都显示为 20.0 L。</p>
+<p>第二锤 8.417 秒蓄满，敌人 8.758 秒再次追击。原操作 8.842 秒才检查。在这个局面，即便第一锤没有马上招来追击，也要留意自己的满炉亮框。</p>
+</div>
+</div>
+<div class="actions"><button id="other">换一版提示再看</button><button id="export">保存本次观察记录</button></div>
+<small>记录只在本页内存中。保存会下载一份 JSON，含你的选择与填写的文字。不会上传或自动发送。</small>
+</div>
+</section>
+<footer><span>第一幕原型　·　固定低血量案例　·　离线演练</span><span>操作组数不代表真人胜率</span></footer>
+</main>
+<script src="../../../prototypes/first-playable/src/cards.js"></script>
+<script src="../../../prototypes/first-playable/src/engine.js"></script>
+<script src="growth-data.js"></script>
+<script src="growth-lab.js"></script>
+</body>
+</html>

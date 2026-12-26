@@ -1,0 +1,858 @@
+"use strict";
+
+(() => {
+  const WIDTH = 640;
+  const HEIGHT = 360;
+  const GRID = 174;
+  const CELL = 22;
+  const BASIN = GRID + CELL * 5;
+  const CENTERS = { player: 237, enemy: 403 };
+  const PAL = {
+    ink: "#0e1211",
+    glassDark: "#28302c",
+    glass: "#57695e",
+    glassLight: "#a6bca6",
+    milk: "#e0ddc0",
+    wine: "#5d2429",
+    blood: "#b73338",
+    red: "#ed5550",
+    scarlet: "#ff745c",
+    warm: "#f6b479",
+    gold: "#c2935e",
+    purple: "#c897d6"
+  };
+  const round = Math.round;
+  const clamp = (n, low, high) => Math.min(high, Math.max(low, n));
+
+  function block(ctx, x, y, w, h, color) {
+    ctx.fillStyle = color;
+    ctx.fillRect(round(x), round(y), round(w), round(h));
+  }
+
+  // Rasterize hand-drawn silhouettes on the game grid, without antialiased edges.
+  function poly(ctx, pts, color) {
+    const min = Math.min(...pts.map(point => point[1]));
+    const max = Math.max(...pts.map(point => point[1]));
+    ctx.fillStyle = color;
+    for (let y = Math.floor(min); y < Math.ceil(max); y++) {
+      const crossings = [];
+      const scan = y + 0.5;
+      for (let i = 0; i < pts.length; i++) {
+        const [x1, y1] = pts[i];
+        const [x2, y2] = pts[(i + 1) % pts.length];
+        if (scan < Math.min(y1, y2) || scan >= Math.max(y1, y2)) continue;
+        crossings.push(x1 + (scan - y1) * (x2 - x1) / (y2 - y1));
+      }
+      crossings.sort((a, b) => a - b);
+      for (let i = 0; i < crossings.length; i += 2) {
+        const left = Math.ceil(crossings[i] - 0.5);
+        const right = Math.ceil(crossings[i + 1] - 0.5);
+        if (right > left) ctx.fillRect(left, y, right - left, 1);
+      }
+    }
+  }
+
+  function line(ctx, x1, y1, x2, y2, color, width = 1) {
+    let x = round(x1);
+    let y = round(y1);
+    const endX = round(x2);
+    const endY = round(y2);
+    const dx = Math.abs(endX - x);
+    const dy = -Math.abs(endY - y);
+    const sx = x < endX ? 1 : -1;
+    const sy = y < endY ? 1 : -1;
+    let error = dx + dy;
+    ctx.fillStyle = color;
+    const offset = Math.floor((width - 1) / 2);
+    for (;;) {
+      ctx.fillRect(x - offset, y - offset, width, width);
+      if (x === endX && y === endY) break;
+      const step = error * 2;
+      if (step >= dy) { error += dy; x += sx; }
+      if (step <= dx) { error += dx; y += sy; }
+    }
+  }
+
+  function track(ctx, pts, color, width = 1) {
+    for (let i = 1; i < pts.length; i++) line(ctx, ...pts[i - 1], ...pts[i], color, width);
+  }
+
+  function cached(width, height, draw) {
+    const asset = document.createElement("canvas");
+    asset.width = width;
+    asset.height = height;
+    const context = asset.getContext("2d");
+    context.imageSmoothingEnabled = false;
+    draw(context);
+    return asset;
+  }
+
+  function noise(x, y, seed = 0) {
+    const n = Math.imul(x + 37 * seed, 374761393) ^ Math.imul(y + 17, 668265263);
+    return ((Math.imul(n ^ (n >>> 13), 1274126177) ^ (n >>> 16)) >>> 0) / 4294967296;
+  }
+
+  function prepareChamber() {
+    return cached(WIDTH, HEIGHT, ctx => {
+      block(ctx, 0, 0, WIDTH, HEIGHT, "#111513");
+      block(ctx, 0, 0, WIDTH, 44, "#151916");
+      block(ctx, 0, 320, WIDTH, 40, "#141916");
+      block(ctx, 160, 47, 320, 270, "#0f1412");
+      block(ctx, 168, 76, 304, 222, "#151b17");
+      block(ctx, 171, 77, 132, 213, "#161e19");
+      block(ctx, 337, 77, 132, 213, "#161d19");
+      block(ctx, 174, 161, 126, 132, "#111713");
+      block(ctx, 340, 161, 126, 132, "#111713");
+      block(ctx, 312, 77, 16, 221, "#121815");
+      block(ctx, 319, 83, 1, 210, "#242e26");
+
+      for (let y = 49; y < 316; y += 3) {
+        for (let x = 19 + (y % 2); x < 623; x += 3) {
+          const edge = x < 96 || x > 546 || y < 66 || y > 293;
+          const mark = noise(x, y);
+          if (mark < (edge ? 0.26 : 0.07)) {
+            block(ctx, x, y, 1, 1, mark < 0.033 ? "#2b372e" : "#202a22");
+          }
+        }
+      }
+      for (const x of [155, 484]) {
+        block(ctx, x, 59, 1, 252, "#384138");
+        for (let y = 66; y < 307; y += 14) block(ctx, x - 2, y, 5, 1, "#59614e");
+        block(ctx, x - 4, 57, 9, 2, "#59604d");
+        block(ctx, x - 4, 313, 9, 2, "#373f34");
+      }
+      for (const y of [42, 320]) {
+        block(ctx, 16, y, 608, 1, "#6f7560");
+        block(ctx, 16, y + 2, 304, 1, "#353f34");
+        block(ctx, 427, y + 2, 197, 1, "#353f34");
+        block(ctx, 16, y - 1, 22, 2, "#998563");
+        block(ctx, 598, y - 1, 26, 2, "#998563");
+      }
+      for (const y of [77, 106, 142, 174, 218, 263, 286, 299]) {
+        block(ctx, 163, y, 314, 1, y === 174 || y === 286 ? "#333d32" : "#262f27");
+        block(ctx, 163, y, 8, 1, "#6b6e54");
+        block(ctx, 469, y, 8, 1, "#6b6e54");
+      }
+      for (let y = 83; y < 291; y += 17) {
+        block(ctx, 317, y, 6, 1, "#3e493a");
+      }
+      for (const x of [237, 403]) {
+        block(ctx, x - 71, 297, 142, 3, "#090d0b");
+        block(ctx, x - 68, 297, 136, 1, "#606451");
+        block(ctx, x - 65, 298, 130, 1, "#262f27");
+        block(ctx, x - 49, 297, 20, 1, "#838169");
+        block(ctx, x + 39, 297, 12, 1, "#838169");
+      }
+
+      for (let y = 55; y < 310; y += 5) {
+        block(ctx, 13, y, 1, 2, "#363f35");
+        block(ctx, 626, y + 2, 1, 2, "#414b3d");
+      }
+      for (const [x, y, length] of [
+        [0, 94, 12], [0, 96, 8], [4, 174, 11], [0, 237, 8], [2, 239, 16],
+        [622, 127, 16], [628, 129, 12], [629, 210, 11], [632, 278, 8], [623, 280, 13],
+        [26, 343, 37], [48, 345, 28], [563, 348, 41], [599, 350, 17]
+      ]) block(ctx, x, y, length, 1, "#3c473d");
+      for (const y of [49, 316]) {
+        block(ctx, 22, y, 34, 1, "#504c3b");
+        block(ctx, 584, y, 34, 1, "#504c3b");
+      }
+      block(ctx, 152, 109, 7, 1, "#8d8868");
+      block(ctx, 481, 110, 7, 1, "#8d8868");
+    });
+  }
+
+  function prepareHeart() {
+    return cached(76, 72, ctx => {
+      poly(ctx, [[19,31],[18,23],[18,14],[15,9],[15,5],[20,3],[26,3],[31,6],[30,11],[32,17],[35,24],[30,32]], "#5a272a");
+      poly(ctx, [[18,13],[18,6],[21,5],[26,5],[28,7],[26,10],[26,17],[29,22],[23,23]], "#b7473e");
+      poly(ctx, [[21,6],[25,6],[26,8],[23,9],[20,8]], "#302124");
+      block(ctx, 16, 6, 1, 4, "#f28168");
+      block(ctx, 18, 4, 5, 1, "#f39a74");
+      block(ctx, 23, 13, 2, 6, "#ef6b54");
+
+      poly(ctx, [[31,27],[30,17],[31,11],[36,6],[42,3],[50,3],[56,5],[61,4],[64,6],[64,12],[62,16],[56,16],[54,14],[46,14],[41,17],[40,25],[36,30]], "#762e30");
+      poly(ctx, [[32,15],[35,8],[42,5],[51,5],[57,8],[61,7],[63,10],[61,13],[55,13],[51,11],[45,10],[41,12],[38,16],[38,22],[35,26],[33,22]], "#c94d3f");
+      poly(ctx, [[36,10],[40,7],[48,6],[53,7],[54,9],[46,8],[40,10],[37,14]], "#ef765e");
+      poly(ctx, [[46,5],[52,5],[55,6],[54,7],[48,7]], "#ffc08e");
+      poly(ctx, [[59,6],[62,6],[63,8],[62,12],[60,13],[58,11],[58,8]], "#362024");
+      track(ctx, [[61,5],[64,6],[64,10],[62,14],[59,14]], "#dc7762");
+      poly(ctx, [[46,20],[47,16],[50,14],[57,16],[64,16],[67,18],[67,23],[62,26],[55,24],[51,26],[47,32],[42,28]], "#a4433a");
+      poly(ctx, [[50,17],[55,17],[57,19],[64,18],[65,20],[63,22],[60,22],[55,20],[52,21],[50,25],[47,25]], "#f07059");
+      block(ctx, 63, 19, 3, 3, "#56282a");
+      block(ctx, 52, 17, 4, 1, "#ffa377");
+
+      const shape = [[7,37],[7,30],[10,25],[16,21],[22,20],[27,22],[33,20],[41,22],[48,22],[55,24],[60,27],[65,32],[67,37],[66,45],[63,52],[58,58],[55,62],[48,68],[43,68],[37,65],[31,61],[25,58],[20,53],[15,50],[10,45]];
+      poly(ctx, shape, "#35191e");
+      poly(ctx, [[8,33],[12,26],[17,23],[23,22],[29,24],[34,22],[43,24],[50,23],[57,26],[62,31],[65,36],[65,43],[62,49],[58,55],[51,62],[46,66],[41,65],[36,61],[29,58],[24,54],[18,50],[13,45],[9,40]], "#9f3738");
+      poly(ctx, [[8,33],[12,26],[17,23],[25,23],[29,26],[33,29],[36,29],[34,34],[29,39],[28,44],[29,51],[32,56],[29,56],[21,51],[14,45],[11,40]], "#d84c44");
+      poly(ctx, [[11,32],[14,27],[19,25],[25,25],[29,28],[27,33],[22,37],[19,43],[15,41],[12,36]], "#ef6556");
+      poly(ctx, [[14,30],[18,27],[22,26],[26,27],[27,29],[24,31],[20,31],[18,33],[15,34]], "#fb9472");
+      poly(ctx, [[44,26],[49,24],[56,27],[60,30],[63,36],[63,42],[61,46],[57,47],[52,42],[51,36],[48,34],[44,34],[40,31]], "#d45348");
+      poly(ctx, [[48,27],[53,27],[56,28],[59,31],[59,35],[55,35],[53,32],[48,31],[45,32]], "#f67b60");
+      poly(ctx, [[33,35],[38,31],[42,33],[48,35],[52,41],[51,46],[55,49],[59,49],[55,54],[51,55],[46,60],[43,63],[39,60],[34,58],[31,52],[30,44]], "#b2403c");
+      poly(ctx, [[32,42],[35,37],[39,36],[44,39],[46,43],[44,47],[43,55],[40,56],[37,52],[37,48],[33,47]], "#d95547");
+      poly(ctx, [[34,41],[37,37],[40,38],[41,41],[38,42],[37,45],[34,45]], "#f1775e");
+      poly(ctx, [[52,43],[56,46],[61,44],[62,47],[59,52],[55,58],[48,63],[45,66],[40,64],[38,61],[42,62],[47,58],[51,55],[52,51]], "#762c30");
+      poly(ctx, [[11,40],[15,43],[18,47],[24,49],[28,54],[34,57],[36,61],[30,58],[24,56],[20,52],[15,48]], "#873235");
+      poly(ctx, [[12,35],[14,35],[15,41],[20,45],[21,48],[16,46],[13,42]], "#d94142");
+
+      track(ctx, [[27,25],[31,29],[34,33],[39,34],[44,36],[48,41],[51,46],[51,49],[48,53]], "#70292d", 2);
+      track(ctx, [[30,26],[33,28],[36,32],[41,33],[45,35],[48,39]], "#f8946f");
+      track(ctx, [[36,32],[34,36],[30,39],[27,43],[22,43],[18,46]], "#803031");
+      track(ctx, [[34,35],[30,37],[26,40],[23,42]], "#f48b64");
+      track(ctx, [[44,36],[46,32],[49,30],[54,30]], "#882c31");
+      track(ctx, [[43,37],[43,42],[40,45],[41,51],[38,55]], "#7f2a2d");
+      track(ctx, [[48,44],[50,47],[49,52]], "#ee7356");
+      for (const [x, y, w] of [[17,28,3],[20,27,4],[14,32,3],[53,28,3],[56,31,2],[25,32,2],[36,39,2],[35,41,2],[26,48,2],[52,54,2]]) {
+        block(ctx, x, y, w, 1, "#ffac80");
+      }
+      for (const [x, y] of [[14,37],[17,39],[20,39],[55,40],[57,43],[38,47],[33,51],[44,60],[18,47],[23,54],[61,34]]) {
+        block(ctx, x, y, 1, 1, "#f5745d");
+      }
+    });
+  }
+
+  const shellOutline = [
+    [-22,146],[22,146],[22,151],[28,153],[45,153],[50,156],[59,159],[65,166],
+    [67,174],[67,282],[63,290],[57,295],[-57,295],[-63,290],[-67,283],[-67,174],
+    [-65,166],[-58,160],[-50,156],[-44,153],[-28,153],[-22,151]
+  ];
+
+  function prepareGlass() {
+    return cached(140, 158, ctx => {
+      ctx.translate(70, -140);
+      poly(ctx, shellOutline, "#080d0b");
+      poly(ctx, [[-22,147],[22,147],[22,152],[29,154],[44,154],[54,158],[61,162],[65,171],[65,282],[61,288],[54,293],[-55,293],[-62,288],[-65,283],[-65,170],[-61,163],[-53,159],[-44,154],[-29,154],[-22,152]], "#6e8070");
+      poly(ctx, [[-21,150],[21,150],[26,155],[44,156],[51,159],[58,163],[62,171],[62,282],[58,288],[52,291],[-53,291],[-58,288],[-62,282],[-62,171],[-58,164],[-51,160],[-44,157],[-26,156]], "#3c4c43");
+      poly(ctx, [[-18,150],[18,150],[23,158],[44,161],[54,165],[59,172],[59,279],[54,285],[48,288],[-47,288],[-54,285],[-59,280],[-59,173],[-54,166],[-44,161],[-23,158]], "#212e28");
+      poly(ctx, [[-16,151],[16,151],[20,160],[45,165],[54,169],[56,175],[56,278],[51,283],[46,287],[-46,287],[-51,283],[-56,279],[-56,174],[-52,169],[-43,166],[-20,160]], "#131b18");
+      poly(ctx, [[-44,158],[-25,155],[-20,153],[-23,158],[-42,162],[-55,168],[-59,175],[-59,191],[-62,195],[-62,171],[-58,165],[-53,162]], "#7a8f7f");
+      poly(ctx, [[40,157],[51,160],[59,166],[62,171],[62,219],[59,216],[59,177],[55,169],[49,166],[41,164]], "#546d5e");
+      poly(ctx, [[-62,257],[-60,263],[-59,280],[-54,285],[-49,288],[-24,288],[-18,291],[-52,291],[-60,286],[-62,282]], "#607365");
+      poly(ctx, [[59,251],[62,255],[62,282],[58,288],[51,292],[18,292],[24,288],[48,288],[54,284],[59,279]], "#758471");
+
+      block(ctx, -22, 146, 44, 3, "#c1c6a6");
+      block(ctx, -24, 148, 48, 2, "#35453b");
+      block(ctx, -24, 149, 48, 1, "#13231c");
+      block(ctx, -20, 150, 40, 2, "#869481");
+      block(ctx, -19, 151, 38, 1, "#43574a");
+      block(ctx, -18, 153, 36, 1, "#4b5d50");
+      block(ctx, -15, 146, 9, 1, "#e9e0bf");
+      block(ctx, 9, 148, 9, 1, "#9ca98f");
+
+      for (let row = 0; row <= 5; row++) {
+        const y = GRID + row * CELL;
+        block(ctx, -55, y, 111, 1, row === 5 ? "#526051" : "#35463a");
+        for (let col = 0; col <= 5; col++) block(ctx, -55 + col * CELL, y, 1, 1, "#71816c");
+      }
+      for (let col = 0; col <= 5; col++) {
+        const x = -55 + col * CELL;
+        for (let row = 0; row < 5; row++) {
+          block(ctx, x, GRID + row * CELL + 1, 1, CELL - 1, "#283b30");
+          block(ctx, x + 1, GRID + row * CELL + 1, 1, 3, "#34483b");
+        }
+      }
+      for (let y = 176; y < 287; y += 3) {
+        for (let x = -55 + (y % 2); x < 56; x += 3) {
+          if (noise(x, y) < (Math.abs(x) > 38 ? 0.25 : 0.09)) block(ctx, x, y, 1, 1, "#39443a");
+        }
+      }
+
+      block(ctx, -64, 180, 1, 57, "#adbea6");
+      block(ctx, -63, 212, 1, 25, "#788e7f");
+      block(ctx, -60, 181, 1, 44, "#647b6b");
+      block(ctx, -61, 194, 1, 14, "#cbd1af");
+      block(ctx, -62, 252, 2, 12, "#748879");
+      block(ctx, 63, 215, 1, 57, "#91a58e");
+      block(ctx, 60, 212, 1, 24, "#8a9f88");
+      block(ctx, 61, 253, 1, 18, "#a0b399");
+      block(ctx, 59, 177, 1, 12, "#a0b399");
+      track(ctx, [[-52,169],[-56,175],[-56,195]], "#8fa490");
+      track(ctx, [[-53,174],[-54,178],[-54,187]], "#637c69");
+      block(ctx, -55, 185, 1, 3, "#c2c6a5");
+      track(ctx, [[48,168],[53,172],[55,178]], "#7e967d");
+      block(ctx, 55, 180, 1, 5, "#b6be9e");
+      block(ctx, 52, 276, 1, 4, "#97aa8b");
+      block(ctx, -49, 289, 43, 1, "#8c9a81");
+      block(ctx, 9, 291, 40, 1, "#b7bfa1");
+      block(ctx, -42, 292, 23, 1, "#61715f");
+    });
+  }
+
+  function prepareFittings() {
+    return cached(146, 144, ctx => {
+      ctx.translate(73, -154);
+      for (const flip of [-1, 1]) {
+        ctx.save();
+        ctx.scale(flip, 1);
+        poly(ctx, [[60,177],[69,177],[72,180],[72,188],[69,191],[61,191]], "#16201b");
+        poly(ctx, [[61,178],[69,178],[71,180],[71,187],[68,190],[62,190]], "#566353");
+        block(ctx, 62, 178, 7, 1, "#9da184");
+        block(ctx, 63, 180, 7, 7, "#343f33");
+        block(ctx, 65, 182, 3, 3, "#a09871");
+        block(ctx, 66, 182, 1, 3, "#473d30");
+        poly(ctx, [[61,272],[71,272],[72,275],[71,285],[67,289],[60,287]], "#1a221c");
+        poly(ctx, [[61,274],[69,273],[70,275],[69,284],[66,287],[61,286]], "#525f51");
+        block(ctx, 63, 275, 6, 1, "#a8ad8d");
+        block(ctx, 65, 278, 3, 4, "#32372c");
+        block(ctx, 65, 278, 1, 4, "#af9e76");
+        ctx.restore();
+      }
+      for (let i = 1; i <= 5; i++) {
+        const y = BASIN - CELL * i;
+        block(ctx, 50, y, 8, 1, "#b7a577");
+        block(ctx, 51, y + 2, 5, 1, "#5c6049");
+        block(ctx, 53, y - 11, 4, 1, "#666c54");
+      }
+      block(ctx, -56, 282, 10, 1, "#b5b58d");
+      block(ctx, 47, 283, 10, 1, "#b5b58d");
+    });
+  }
+
+  function cell(cup) {
+    return {
+      x: (cup.col - 2) * CELL,
+      y: GRID + cup.row * CELL,
+      h: CELL * cup.rows
+    };
+  }
+
+  function waterline(amount) {
+    return BASIN - amount * CELL / 10;
+  }
+
+  function drawPool(ctx, bank, time, wake) {
+    if (bank.pool < 0.08) return;
+    const surface = clamp(waterline(bank.pool), GRID, BASIN - 1);
+    const pixels = BASIN - round(surface);
+    const thickness = Math.min(13, pixels);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(-55, GRID, 111, CELL * 5 + 1);
+    ctx.clip();
+    block(ctx, -55, surface, 111, pixels, "rgba(88,28,32,.65)");
+    block(ctx, -54, surface + 1, 109, thickness, "rgba(118,34,38,.45)");
+    block(ctx, -54, surface + 5, 109, Math.max(0, pixels - 5), "rgba(65,21,26,.3)");
+
+    const drift = Math.floor(time * 14);
+    for (let x = -54; x <= 54; x++) {
+      const crest = Math.sin((x + drift) / 5) + Math.sin((x - drift * 2) / 21);
+      const wave = wake ? wake * Math.sin((x + drift * 2) / 11) : 0;
+      const y = clamp(round(surface - (crest + wave) / 2), GRID, BASIN - 1);
+      const light = Math.cos((x - drift * 2) / 10) > 0.28;
+      block(ctx, x, y, 1, 1, light ? "#e27559" : "#a3453a");
+      if (light && (x + 54) % 7 < 3) block(ctx, x, y + 2, 1, 1, "#9e4d3e");
+    }
+    for (let y = round(surface) + 3; y < BASIN; y += 3) {
+      for (let x = -53; x < 55; x += 3) {
+        if (noise(x, y, 3) < 0.13) block(ctx, x, y, 1, 1, "#6b3a36");
+      }
+    }
+    block(ctx, 43, surface, 14, 1, "#efab71");
+    block(ctx, 56, surface - 1, 3, 3, "#b48455");
+    ctx.restore();
+  }
+
+  function elbow(ctx, x, y, h, color) {
+    const left = x - 12;
+    const right = x + 12;
+    const bottom = y + h - 1;
+    track(ctx, [[left,y + 4],[left,y],[left + 4,y]], color);
+    track(ctx, [[right - 4,y],[right,y],[right,y + 4]], color);
+    track(ctx, [[left,bottom - 4],[left,bottom],[left + 4,bottom]], color);
+    track(ctx, [[right - 4,bottom],[right,bottom],[right,bottom - 4]], color);
+  }
+
+  const hues = {
+    shield: { rim: "#c4d5b6", edge: "#7a9a8a", ink: "#40594e", ready: "#fff0c4" },
+    blade: { rim: "#d09685", edge: "#906459", ink: "#62433d", ready: "#ff8874" },
+    bell: { rim: "#b39cae", edge: "#82697e", ink: "#514554", ready: "#e6badf" },
+    hammer: { rim: "#c6b6a0", edge: "#a18d76", ink: "#604f41", ready: "#ff9c66" }
+  };
+
+  function shieldMark(ctx, y, charged) {
+    poly(ctx, [[-6,y+1],[-4,y], [4,y],[6,y+1],[5,y+7],[0,y+11],[-5,y+7]], "#314d46");
+    poly(ctx, [[-5,y+1],[5,y+1],[4,y+6],[0,y+10],[-4,y+6]], charged ? "#eddbad" : "#adbda4");
+    poly(ctx, [[0,y+2],[4,y+2],[3,y+6],[0,y+9]], charged ? "#b8a382" : "#7e9a8c");
+    track(ctx, [[-4,y+4],[-3,y+5],[-2,y+4],[-1,y+5],[1,y+5],[2,y+6],[4,y+4]], charged ? "#fef3cf" : "#d9d6b6");
+    block(ctx, -3, y + 2, 3, 1, "#f5eccc");
+  }
+
+  function bladeMark(ctx, y, charged) {
+    const edge = charged ? "#ffb49c" : "#e88d7d";
+    poly(ctx, [[-6,y+10],[-3,y+8],[-3,y+4],[4,y],[6,y],[4,y+7],[1,y+9],[2,y+11],[-1,y+12],[-1,y+10],[-4,y+12]], "#63292f");
+    poly(ctx, [[-3,y+8],[-2,y+5],[5,y],[4,y+5],[1,y+8]], "#ba4447");
+    track(ctx, [[-3,y+7],[0,y+4],[5,y]], edge);
+    line(ctx, -4, y + 7, 2, y + 11, "#e4b291");
+    block(ctx, -4, y + 10, 2, 2, "#b67061");
+  }
+
+  function bellMark(ctx, y, charged, t) {
+    const arc = charged ? "#f1bda1" : "#bc895e";
+    poly(ctx, [[-3,y], [3,y],[3,y+2],[5,y+4],[5,y+7],[7,y+9],[-7,y+9],[-5,y+7],[-5,y+4],[-3,y+2]], "#674143");
+    poly(ctx, [[-2,y+1],[2,y+1],[2,y+3],[4,y+4],[4,y+7],[5,y+8],[-5,y+8],[-4,y+7],[-4,y+4],[-2,y+3]], arc);
+    poly(ctx, [[1,y+2],[2,y+3],[4,y+5],[4,y+8],[0,y+8],[1,y+5]], "#996952");
+    block(ctx, -2, y + 4, 2, 3, "#eac090");
+    block(ctx, -7, y + 8, 14, 1, arc);
+    block(ctx, -1, y + 10, 3, 1, "#d5ab7d");
+    track(ctx, [[1,y+2],[0,y+4],[1,y+6],[-1,y+8]], "#65474b");
+    if (charged) {
+      const z = Math.floor(t * 11) % 2;
+      block(ctx, -8 - z, y + 4, 1, 3, "#ca97ce");
+      block(ctx, 8 + z, y + 5, 1, 2, "#e9b6db");
+    }
+  }
+
+  function hammerMark(ctx, y, wind) {
+    const pull = wind ? Math.floor(wind * 4) + (wind > 0.75 ? 1 : 0) : 0;
+    const top = y + 10 - pull;
+    poly(ctx, [[-3,top+9],[2,top+9],[4,top+14],[3,top+23],[1,top+27],[-3,top+26],[-4,top+17]], "#554038");
+    poly(ctx, [[-2,top+10],[1,top+10],[2,top+15],[2,top+21],[0,top+26],[-2,top+24]], "#bc9d80");
+    line(ctx, -1, top + 14, 0, top + 22, "#dec6a2");
+    poly(ctx, [[-8,top+1],[-6,top-1],[5,top-1],[8,top+2],[8,top+8],[4,top+12],[-4,top+12],[-8,top+9]], "#6a5046");
+    poly(ctx, [[-7,top+1],[-4,top],[5,top],[7,top+2],[7,top+7],[5,top+9],[-5,top+10],[-7,top+8]], "#e4ca9e");
+    poly(ctx, [[3,top+1],[6,top+1],[7,top+4],[7,top+7],[4,top+9],[1,top+9],[3,top+6]], "#b89575");
+    block(ctx, -6, top + 2, 8, 1, "#fff0c9");
+    block(ctx, -5, top + 4, 2, 3, "#f4deb1");
+    track(ctx, [[0,top+1],[-1,top+4],[1,top+5],[-1,top+8],[-1,top+10]], "#a4816a");
+    block(ctx, 4, top + 5, 2, 1, "#916f5d");
+    block(ctx, -5, top + 8, 4, 1, "#b29274");
+  }
+
+  function drawCup(ctx, cup, combat, time, hovered) {
+    const { x, y, h } = cell(cup);
+    const tone = hues[cup.id];
+    const isReady = Bloodletting.full(cup);
+    const isHammer = cup.id === "hammer";
+    const level = cup.level / cup.cap;
+    const remaining = isHammer && combat.windup !== null ? (combat.windup - combat.clock) / Bloodletting.WARNING : 0;
+    ctx.save();
+    ctx.translate(x, 0);
+
+    poly(ctx, [[-9,y+2],[9,y+2],[11,y+4],[11,y+h-5],[7,y+h-2],[-7,y+h-2],[-11,y+h-5],[-11,y+4]], "#0c110f");
+    poly(ctx, [[-9,y+3],[9,y+3],[10,y+5],[10,y+h-5],[7,y+h-3],[-7,y+h-3],[-10,y+h-5],[-10,y+5]], tone.ink);
+    poly(ctx, [[-7,y+5],[7,y+5],[8,y+6],[8,y+h-6],[5,y+h-4],[-5,y+h-4],[-8,y+h-6],[-8,y+6]], "#262624");
+
+    if (level > 0.015) {
+      const maxH = h - 8;
+      const fill = Math.max(1, round(level * maxH));
+      const liquid = y + h - 4 - fill;
+      block(ctx, -8, liquid, 16, fill - 1, cup.submerged ? "#be6743" : "#882c32");
+      block(ctx, -5, liquid + 1, 10, Math.min(5, fill - 1), cup.submerged ? "#e18a54" : "#c53e40");
+      block(ctx, -7, liquid, 15, 1, cup.submerged ? "#ffcd85" : "#f27259");
+      if (fill > 3) {
+        block(ctx, -6, liquid + 2, 2, 1, "#f39873");
+        block(ctx, 5, liquid + 3, 1, 1, "#ed795f");
+      }
+    }
+    if (cup.id === "shield") shieldMark(ctx, y + 6, isReady);
+    if (cup.id === "blade") bladeMark(ctx, y + 6, isReady);
+    if (cup.id === "bell") bellMark(ctx, y + 6, isReady, time);
+    if (isHammer) hammerMark(ctx, y, 1 - (remaining || 1));
+
+    block(ctx, -9, y + 5, 1, h - 10, tone.edge);
+    block(ctx, 9, y + 5, 1, h - 10, tone.edge);
+    block(ctx, -8, y + 6, 1, isHammer ? 10 : 5, tone.rim);
+    block(ctx, 7, y + h - 11, 1, 5, tone.rim);
+    block(ctx, -6, y + h - 4, 12, 1, tone.edge);
+    block(ctx, -4, y + h - 3, 7, 1, tone.rim);
+    if (isHammer) {
+      block(ctx, -9, y + 21, 2, 2, "#b9a385");
+      block(ctx, 8, y + 21, 2, 2, "#b9a385");
+      block(ctx, -10, y + 4, 1, 7, "#d6ba98");
+      block(ctx, 10, y + h - 14, 1, 8, "#a79073");
+    }
+    block(ctx, -10, y + 3, 20, 2, isReady ? tone.ready : tone.edge);
+    block(ctx, -6, y + 3, 4, 1, tone.rim);
+    block(ctx, 3, y + 4, 5, 1, tone.rim);
+    block(ctx, -9, y + 2, 2, 1, tone.rim);
+    block(ctx, 7, y + 2, 2, 1, tone.rim);
+
+    const ladder = isHammer ? 8 : 4;
+    const rung = (h - 9) / ladder;
+    for (let i = 1; i <= ladder; i++) {
+      const z = y + h - 3 - i * rung;
+      const wet = level + 0.01 >= i / ladder;
+      block(ctx, isHammer ? -14 : 12, z, 2, 1, wet ? tone.ready : "#615a4f");
+    }
+    if (cup.submerged) {
+      block(ctx, -11, y + h - 6 - round(level * (h - 10)), 1, 2 + round(level * (h - 10)), "#ffc57e");
+      block(ctx, 11, y + h - 6 - round(level * (h - 10)), 1, 2 + round(level * (h - 10)), "#ffc57e");
+    }
+    if (isReady && !isHammer) {
+      const blink = Math.floor(time * 7) % 4 < 2;
+      elbow(ctx, 0, y + (blink ? 0 : 1), h, blink ? tone.ready : tone.rim);
+      if (blink) {
+        block(ctx, -8, y, 3, 1, tone.ready);
+        block(ctx, 5, y, 3, 1, tone.ready);
+      }
+    }
+    if (hovered) {
+      elbow(ctx, 0, y - 2, h + 4, isReady ? "#fff0c4" : "#bec5a4");
+    }
+    if (remaining > 0 && combat.phase === "running") {
+      drawWarning(ctx, y, h, remaining, time);
+    } else if (isHammer && combat.clock < combat.protectedUntil) {
+      block(ctx, -13, y + 6, 1, 8, "#b985c1");
+      block(ctx, 13, y + 6, 1, 8, "#b985c1");
+      block(ctx, -13, y + h - 12, 1, 7, "#ac78b0");
+      block(ctx, 13, y + h - 12, 1, 7, "#ac78b0");
+    }
+    ctx.restore();
+  }
+
+  function drawWarning(ctx, y, h, left, t) {
+    const band = Math.floor((1 - left) * (h + 6));
+    const strong = Math.floor(t * 15) % 2 === 0;
+    const edge = strong ? "#ff8a63" : "#e66a53";
+    block(ctx, -18, y - 1, 36, h + 2, "rgba(153,42,37,.17)");
+    for (const sign of [-1, 1]) {
+      ctx.save();
+      ctx.scale(sign, 1);
+      track(ctx, [[11,y-3],[16,y-3],[19,y],[19,y+8]], edge);
+      track(ctx, [[19,y+h-8],[19,y+h],[16,y+h+3],[11,y+h+3]], edge);
+      block(ctx, 18, y + 11, 1, h - 21, "#7f3933");
+      block(ctx, 16, y + 9, 2, Math.max(1, round((h - 18) * left)), "#de5b45");
+      block(ctx, 20, y + 5, 2, 5, "#9c483a");
+      block(ctx, 20, y + h - 9, 2, 5, "#9c483a");
+      ctx.restore();
+    }
+    block(ctx, -11, y + band - 3, 23, 1, strong ? "#ffc394" : "#e87e59");
+    block(ctx, -5, y - 3, 10, 1, "#ffbd86");
+    block(ctx, -4, y + h + 2, 9, 1, "#a85142");
+  }
+
+
+  function ribbon(ctx, points, rate, time, seed = 0) {
+    if (rate <= 0) return;
+    const wide = rate >= 1.9 ? 3 : rate >= 0.9 ? 2 : 1;
+    track(ctx, points, "#612b2d", wide + 2);
+    track(ctx, points, wide === 1 ? "#ac3c3b" : "#cc4541", wide);
+    let length = 0;
+    for (let index = 1; index < points.length; index++) {
+      const [x1, y1] = points[index - 1];
+      const [x2, y2] = points[index];
+      const span = Math.max(Math.abs(y2 - y1), Math.abs(x2 - x1));
+      for (let i = 0; i < span; i++) {
+        const stripe = (i + length + seed - Math.floor(time * (wide > 1 ? 67 : 52))) % 17;
+        if ((stripe + 1700) % 17 >= (wide > 1 ? 9 : 6)) continue;
+        const x = x1 + (x2 - x1) * i / span;
+        const y = y1 + (y2 - y1) * i / span;
+        block(ctx, x, y, 1, 1, wide > 1 ? "#ff8c67" : "#ec6554");
+        if (wide === 3 && stripe % 3 === 0) block(ctx, x + 1, y, 1, 1, "#f4aa7d");
+      }
+      length += span;
+    }
+  }
+
+  function drawFountain(ctx, bank, time, running) {
+    if (!running || bank.blood <= 0) return;
+    const [source, ...wings] = bank.cups;
+    const inlet = cell(source);
+    const poolTop = round(waterline(bank.pool));
+    const wetTop = source.submerged ? poolTop : inlet.y + 2;
+    ribbon(ctx, [[0,146],[0,wetTop]], Bloodletting.FEED, time);
+    if (source.submerged || !Bloodletting.full(source)) return;
+
+    for (const sign of [-1, 1]) {
+      const cup = wings[sign < 0 ? 0 : 1];
+      const wing = CELL * sign;
+      const bottom = cup && !cup.submerged ? cell(cup).y + 3 : poolTop;
+      const rim = inlet.y + 4;
+      ribbon(ctx, [[sign * 9,rim],[sign * 15,rim+1],[wing,rim+8],[wing,bottom]], 1, time, sign * 4);
+      if (!cup || cup.submerged || !Bloodletting.full(cup)) continue;
+
+      const y = cell(cup).y + 4;
+      for (const direction of [-1, 1]) {
+        const x = wing + direction * CELL;
+        ribbon(ctx, [[wing + direction * 9,y],[x,y+8],[x,poolTop]], 0.5, time, sign * 5 + direction * 3);
+      }
+    }
+  }
+
+  function drawPump(ctx, cup, time) {
+    if (!cup.submerged || Bloodletting.full(cup)) return;
+    const { x, y, h } = cell(cup);
+    const bottom = BASIN - 4;
+    const top = y + h - 2;
+    const shift = Math.floor(time * 28) % 7;
+    for (let i = bottom - shift; i > top; i -= 7) {
+      block(ctx, x - 1, i, 3, 1, "#d79061");
+      block(ctx, x, i - 1, 1, 1, "#e8b67d");
+    }
+
+  }
+
+  function splash(ctx, x, y, pool, age, power) {
+    if (age < 0 || age >= 0.8) return;
+    const floor = round(waterline(pool));
+    for (let i = 0; i < 15; i++) {
+      const stagger = i * 0.012;
+      const d = age - stagger;
+      if (d < 0 || d > 0.65) continue;
+      const launch = (noise(i, y, 5) - 0.5) * (power * 19 + 12);
+      const a = x + d * launch * 3;
+      const b = y + d * d * (220 + 20 * (i % 3)) + d * 18;
+      if (b > floor + 1) {
+        const reach = (i % 5 - 2) * d * 12 + launch / 5;
+        const delta = clamp((b - floor) / 100, 0, 1);
+        block(ctx, a + reach, floor - (delta < 0.35 ? 1 : 0), 3, 1, delta < 0.35 ? "#eca173" : "#853d35");
+        continue;
+      }
+      const w = i % 4 === 0 ? 3 : 1;
+      const h = i % 4 === 0 ? 5 : 2;
+      block(ctx, a, b, w, h, i % 3 === 0 ? "#ff9871" : "#ba3c3b");
+      if (w > 1) block(ctx, a, b, 1, h - 2, "#fd6e53");
+    }
+
+    if (age < 0.28 && power > 0.7) {
+      const tip = Math.min(floor, y + 12 + age * age * 280);
+      const bend = age * 17;
+      poly(ctx, [[x-3,y],[x+2,y],[x+5+bend,tip-6],[x+3+bend,tip],[x-1+bend,tip],[x-4,y+8]], "#943236");
+      line(ctx, x - 1, y, x + bend + 1, tip - 2, "#e45a46", 2);
+      block(ctx, x + bend, tip - 3, 2, 3, "#ffa479");
+    }
+  }
+
+  function drawBurst(ctx, cup, t, color) {
+    const { x, y, h } = cell(cup);
+    const travel = t * 20;
+    for (const sign of [-1, 1]) {
+      const spread = x + sign * (11 + travel);
+      block(ctx, spread, y + 2 - travel, 3, 1, color);
+      block(ctx, spread - sign, y + h - 5 + travel, 3, 1, color);
+    }
+    block(ctx, x - 3, y + 2, 7, 1, color);
+  }
+
+  function signalTrace(ctx, center, state, time) {
+    for (const dir of [-1, 1]) {
+      const x = center + dir * 35;
+      track(ctx, [[x,121],[x+dir*7,121],[x+dir*10,117],[x+dir*12,122],[x+dir*15,115],
+        [x+dir*19,120],[x+dir*25,120],[x+dir*32,120]], state ? "#525649" : "#373e36");
+      const step = 9 + Math.floor(time * 33) % 16;
+      if (state) block(ctx, x + dir * step, 120, 3, 1, "#a06956");
+      block(ctx, x + dir * 32, 119, 1, 3, "#78795c");
+    }
+  }
+
+  function drawCrown(ctx, cx, combat) {
+    if (combat.player.shield <= 0 || combat.phase !== "running") return;
+    const left = Math.max(0, (combat.player.expires - combat.clock) / (Bloodletting.TICKS * 3));
+    const gap = Math.floor((1 - left) * 15);
+    for (const sign of [-1, 1]) {
+      ctx.save();
+      ctx.translate(cx, 0);
+      ctx.scale(sign, 1);
+      track(ctx, [[18,82],[28,84],[37,91],[40,102],[40,120],[33,130],[21,140]], "#8e8264", 3);
+      track(ctx, [[25,87],[36,95],[39,103],[39,118-gap]], "#ffe3a2");
+      track(ctx, [[36,125],[29,132],[22,137]], "#ded1a3");
+      block(ctx, 40, 98 + gap, 2, 4, "#f3cd8f");
+      ctx.restore();
+    }
+  }
+
+  function arcPoint(origin, destination, t, high) {
+    return [
+      origin[0] + (destination[0] - origin[0]) * t,
+      origin[1] + (destination[1] - origin[1]) * t - high * Math.sin(Math.PI * t)
+    ];
+  }
+
+  function attackArc(ctx, event, age) {
+    const hammer = event.source === "hammer";
+    const direction = hammer ? -1 : 1;
+    const origin = hammer ? [403,122] : [237,126];
+    const target = hammer ? [237,111] : [403,112];
+    const span = clamp(age * (hammer ? 4.3 : 5.5), 0, 1);
+    const tail = clamp((age - 0.08) * 2.0, 0, 1);
+    const path = [];
+    for (let t = tail; t < span; t += 0.021) path.push(arcPoint(origin, target, t, hammer ? 24 : 17));
+    if (path.length <= 1) return;
+    track(ctx, path, "#68292b", hammer ? 7 : 4);
+    track(ctx, path, hammer ? "#c44440" : "#ac3d45", hammer ? 3 : 2);
+    for (let k = 0; k < path.length; k += 3) {
+      const [x, y] = path[k];
+      block(ctx, x, y, 2, 1, k % 2 ? "#f38765" : "#e35f52");
+      if (k > 6 && k % 5 === 0) {
+        block(ctx, x - direction * 2, y + 4, 2, 1, "#692d30");
+        block(ctx, x - direction * 2, y - 4, 1, 1, "#873737");
+      }
+    }
+    if (span < 1) {
+      const [x, y] = path[path.length - 1];
+      block(ctx, x, y - 1, 4, 3, "#ffa277");
+    }
+  }
+
+  function waveArc(ctx, age) {
+    const travel = clamp(age * 5.8, 0, 1);
+    const tail = clamp((age - 0.07) * 1.8, 0, 1);
+    const path = [];
+    for (let t = tail; t < travel; t += 0.022) {
+      const [x, y] = arcPoint([265,250], [392,224], t, -4);
+      path.push([x, y + Math.sin(t * 24 - age * 18) * (5 + t * 2)]);
+    }
+    if (path.length > 1) {
+      track(ctx, path, "#503048", 5);
+      track(ctx, path, "#ad71ad", 2);
+      for (let i = 1; i < path.length; i += 6) {
+        const [x, y] = path[i];
+        block(ctx, x, y - 1, 2, 1, "#f1bbd8");
+        block(ctx, x - 1, y + 5, 3, 1, "#84628b");
+      }
+    }
+  }
+
+  function drawImpact(ctx, x, age, warded, wound) {
+    if (age > 0.5) return;
+    const light = warded ? "#f5d590" : "#fa8565";
+    for (let i = 0; i < 12; i++) {
+      const angle = i * 0.67;
+      const speed = 42 + 25 * noise(i, 12);
+      const dx = Math.cos(angle) * (14 + age * speed);
+      const dy = Math.sin(angle) * (14 + age * speed);
+      const atY = 113 + dy;
+      const atX = x + dx;
+      block(ctx, atX, atY, 3, 1, i % 3 === 0 ? "#ffedd0" : light);
+      if (i % 2 === 0) block(ctx, atX + 4, atY - 3, 1, 2, "#95513d");
+    }
+    if (age < 0.21 && wound > 0) {
+      track(ctx, [[x-14,106],[x-7,110],[x-4,106],[x+2,114],[x+12,112]], "#ffe4c9", 2);
+      block(ctx, x - 21, 117, 12, 1, "#ff9074");
+      block(ctx, x + 5, 123, 18, 1, "#ff9877");
+    }
+    if (age < 0.23 && warded > 0) {
+      track(ctx, [[x-36,96],[x-42,104],[x-41,122],[x-33,131]], "#eccc96", 2);
+      track(ctx, [[x+36,96],[x+42,104],[x+41,122],[x+33,131]], "#eccc96", 2);
+    }
+  }
+
+  class PixelStage {
+    constructor(surface) {
+      this.ctx = surface.getContext("2d", { alpha: false });
+      this.ctx.imageSmoothingEnabled = false;
+      this.background = prepareChamber();
+      this.heart = prepareHeart();
+      this.glass = prepareGlass();
+      this.fittings = prepareFittings();
+    }
+
+    drawHeart(bank, combat, time, effects) {
+      const ctx = this.ctx;
+      const x = CENTERS[bank.id];
+      const active = combat.phase === "running" && bank.blood > 0;
+      const stroke = (time % 0.86) / 0.86;
+      const pump = active ? (stroke < 0.08 ? 3 : stroke < 0.18 ? 1 : stroke > 0.35 && stroke < 0.41 ? 2 : 0) : 0;
+      const trauma = effects.findLast(mark => mark.type === "impact" && mark.side === bank.id);
+      const age = trauma ? time - trauma.at : 2;
+      const wobble = age < 0.3 && trauma.wound > 0 ? round(5 * Math.cos(age * 91) * (0.3 - age)) : 0;
+      signalTrace(ctx, x, active, time);
+
+      block(ctx, x - 7, 77, 14, 1, "#657566");
+      block(ctx, x - 10, 78, 20, 2, "#393e33");
+      block(ctx, x - 4, 79, 8, 5, "#837b64");
+      block(ctx, x - 2, 80, 4, 6, "#ac9d7c");
+      block(ctx, x - 1, 80, 1, 7, "#dac8a3");
+
+      ctx.save();
+      ctx.translate(x + wobble, 0);
+      if (bank.id === "enemy") ctx.scale(-1, 1);
+      if (bank.blood === 0) ctx.filter = "saturate(.32) brightness(.64)";
+      else if (bank.blood < 12) ctx.filter = "saturate(.82) brightness(.87)";
+      ctx.drawImage(this.heart, -39 - pump, 79 - pump, 76 + pump * 2, 66 + pump);
+      ctx.restore();
+
+      poly(ctx, [[x-7,140],[x+6,140],[x+5,145],[x+3,148],[x-3,148],[x-6,145]], "#574238");
+      block(ctx, x - 6, 140, 12, 2, "#a48d70");
+      block(ctx, x - 5, 141, 10, 1, "#e0c9a0");
+      block(ctx, x - 4, 143, 8, 2, active ? "#ab4640" : "#8a8270");
+      block(ctx, x - 3, 145, 6, 2, "#b6b097");
+      block(ctx, x - 2, 145, 2, 3, active ? "#fa7963" : "#6d5146");
+      if (active && pump > 0) {
+        block(ctx, x - 12, 141, 3, 1, "#be6756");
+        block(ctx, x + 9, 141, 3, 1, "#be6756");
+      }
+    }
+
+    drawBank(bank, combat, time, effects, marked) {
+      const ctx = this.ctx;
+      let x = CENTERS[bank.id];
+      const quake = bank.id === "enemy" ? effects.findLast(mark => mark.type === "quake") : null;
+      const quakeAge = quake ? time - quake.at : 2;
+      if (quakeAge < 0.6) x += round(5 * (1 - quakeAge / 0.6) * Math.cos(quakeAge * 74));
+      const drain = effects.findLast(mark => mark.type === "drain" && mark.side === bank.id && mark.returned > 0);
+      const surge = Math.max(drain ? 1 - (time - drain.at) * 1.6 : 0, 1 - quakeAge * 1.6, 0);
+
+      ctx.save();
+      ctx.translate(x, 0);
+      ctx.drawImage(this.glass, -70, 140);
+      drawPool(ctx, bank, time, surge * 4);
+      for (const cup of bank.cups) drawPump(ctx, cup, time);
+      drawFountain(ctx, bank, time, combat.phase === "running");
+      for (const cup of bank.cups) drawCup(ctx, cup, combat, time, marked === cup.id);
+      for (const event of effects) {
+        if (event.side !== bank.id) continue;
+        if (event.type === "drain" && event.returned > 0) {
+          const outlet = cell(combat.cups[event.id]);
+          splash(ctx, outlet.x, outlet.y + outlet.h - 1, bank.pool, time - event.at, 1);
+        } else if (event.type === "knock" && time - event.at < 0.16) {
+          drawBurst(ctx, combat.cups[event.id], time - event.at, "#878376");
+        }
+      }
+      if (quake && quakeAge < 0.8) {
+        const hammer = cell(combat.cups.hammer);
+        splash(ctx, -6, hammer.y + 20, bank.pool, quakeAge, 0.77);
+        splash(ctx, 8, hammer.y + 29, bank.pool, quakeAge, 0.81);
+        if (quakeAge < 0.29) drawBurst(ctx, combat.cups.hammer, quakeAge, "#dcabd8");
+      }
+      ctx.drawImage(this.fittings, -73, 154);
+      if (bank.overfull && combat.phase === "running") {
+        ribbon(ctx, [[-57,174],[-63,179],[-68,192],[-68,290]], 1, time, 1);
+        ribbon(ctx, [[57,174],[63,179],[68,192],[68,290]], 1, time, 8);
+      }
+      ctx.restore();
+    }
+
+    refresh(combat, time, marked) {
+      const ctx = this.ctx;
+      const effects = combat.events.filter(event => time - event.at >= 0 && time - event.at < 0.86);
+      ctx.drawImage(this.background, 0, 0);
+      this.drawBank(combat.player, combat, time, effects, marked);
+      this.drawBank(combat.enemy, combat, time, effects, marked);
+      this.drawHeart(combat.player, combat, time, effects);
+      this.drawHeart(combat.enemy, combat, time, effects);
+      drawCrown(ctx, CENTERS.player, combat);
+      if (combat.windup !== null && combat.phase === "running") {
+        const stroke = Math.floor(time * 17) % 9;
+        track(ctx, [[426,216],[470,216],[477,209],[477,143],[487,133],[493,133]], "#7b4034");
+        block(ctx, 427 + stroke * 4, 216, 8, 1, "#e67154");
+        block(ctx, 476, 164 + stroke * 5, 3, 2, "#a75c46");
+        block(ctx, 489, 132, 5, 3, "#dd6d50");
+        for (const y of [84, 163, 165, 225]) {
+          block(ctx, 621 + stroke % 3, y, 8 + stroke, 1, stroke < 3 ? "#bd5e49" : "#664036");
+        }
+      }
+      for (const event of effects) {
+        const age = time - event.at;
+        if (event.type === "impact") {
+          if (event.source !== "bell" && age < 0.47) attackArc(ctx, event, age);
+          drawImpact(ctx, CENTERS[event.side], age, event.warded, event.wound);
+        } else if (event.type === "quake" && age < 0.47) {
+          waveArc(ctx, age);
+        }
+      }
+    }
+  }
+
+  function hitCup(combat, x, y) {
+    return [...combat.player.cups, ...combat.enemy.cups].find(cup => {
+      const { x: col, y: row, h } = cell(cup);
+      const center = CENTERS[cup.id === "hammer" ? "enemy" : "player"] + col;
+      return x >= center - 11 && x <= center + 11 && y >= row && y <= row + h;
+    });
+  }
+
+  Object.assign(globalThis.Bloodletting, { PixelStage, hitCup });
+})();

@@ -1,0 +1,248 @@
+'use strict';
+// A painted nocturne built from cut silhouettes and warped, layered value noise.
+function sky(){
+  let r=random(4341);
+  const moonX=960,moonY=144,A=91;
+  rect(0,0,W,H,lin(0,0,0,770,'#10152b','#21314b','#244862','#578393','#1b3d56'));
+  glow(960,168,690,536,'#83c3d3',.62);
+  glow(958,145,310,300,'#88e2ee',.75);
+  for(let i=0;i<930;i++){
+    let x=r(0,W),y=r(0,420),s=r(.2,1.4);
+    alpha(r(.3,.96),()=>s>1.31?shine(x,y,r(2,5),'#ebf4ff'):dot(x,y,s,'#dffafc'))
+  }
+  // Limned lunar maria, a fine umbra on the lower right.
+  const m=texture(220,220,()=>{
+    const im=c.createImageData(220,220),d=im.data;
+    for(let j=0;j<220;j++)for(let i=0;i<220;i++){
+      const x=i-110,y=j-110,R=hypot(x,y)/A;
+      if(R>1.01)continue;
+      let l=fbm(x*.039+300,y*.042+94,6),b=fbm(x*.09+22+l*1.4,y*.09+44,4);
+      let a=clamp((l-.51)*5+.2*b)*.48+clamp((b-.61)*6)*.07;
+      let V=max(0,1-R*R),k=(x*(-.45)+y*(-.25))/A+.45*sqrt(V);
+      a*=smooth(.99,.82,R);
+      let id=(j*220+i)*4;
+      d[id]=241+26*k-108*a;d[id+1]=248+18*k-58*a;d[id+2]=214+14*k-27*a;d[id+3]=255*clamp((1.01-R)*100)
+    }c.putImageData(im,0,0);
+    clip(oval(110,110,A,A),()=>{
+      for(let i=0;i<240;i++){
+        let x=r(16,204),y=r(14,205),R=pow(r(),5)*6+.5;
+        oval(x,y,R,R*.84,'#324e650d','#fffde125',1);
+        arc(x,y,R*.75,3,4.8,'#8fb5ba53',.7);
+      }
+      grain(9);
+    });
+  });
+  glow(960,144,153,153,'#e2faef',.98);
+  c.drawImage(m,moonX-110,moonY-110);
+  arc(moonX,moonY,A,0,TAU,'#fffbe3',2);
+  // Cloud banks crossing the moon; noise is calculated only at startup.
+  const cloud=texture(1440,412,()=>{
+    const im=c.createImageData(1440,412),d=im.data;
+    for(let j=0;j<412;j++)for(let i=0;i<1440;i++){
+      const x=i*.011,y=j*.047-x*.65;
+      const q=fbm(x*.47,y*.42,4),a=fbm(x*.52+q*.92,y+q*1.75,6),b=fbm(x*1.4,y*4.2,3);
+      let h=a+.07*b+.06*sin(i*.009+j*.071)+.14*j/412;
+      let s=clamp((h-.49)*3.4),f=clamp(1.08-h,.06,.9),dist=hypot(i-720,(j-108)*1.38);
+      let light=clamp(1-dist/530)*f*f*3.1;
+      let id=(j*1440+i)*4;
+      d[id]=f*29+light*165;d[id+1]=23+f*50+light*185;d[id+2]=37+f*67+light*172;
+      d[id+3]=s*225*smooth(412,310,j)*(dist<66?.40:1);
+    }c.putImageData(im,0,0);
+  });
+  c.drawImage(cloud,0,0,1920,549);
+  // Windblown high cirrus.
+  for(let i=0;i<155;i++){
+    let x=r(600,1240),y=r(72,330),u=r(9,140),h=r(.5,4);
+    if(hypot(x-960,y-144)<65)continue;
+    alpha(r(.03,.18),()=>paint('M'+x+' '+y+' q'+u*.4+' '+(-h*2)+' '+u+' '+(-u*.078)+' q'+(-u*.3)+' '+h+' '+(-u)+' '+(u*.078+1)+'Z','#daf6ec'));
+  }
+  for(let l=0;l<4;l++){
+    let a=['#31516a90','#1d354ec0','#101e35cf','#0d192a'][l],y=325+l*93;
+    let p=new Path2D();p.moveTo(0,820);
+    for(let x=0;x<W+3;x+=3){
+      let k=fbm(x/192,l*62,6);
+      p.lineTo(x,y+145-abs(x-950)*.17-k*169+r(-2,2));
+    }p.lineTo(W,870);p.closePath();
+    paint(p,lin(0,y-112,0,y+124,a,'#26435d59'));
+  }
+  // The transept profile is deliberately lighter and smaller towards the horizon.
+  function lancet(x,y,w,h,col,ed,wid){
+    paint('M'+x+' '+y+' q'+(-w*.54)+' '+(w*.55)+' '+(-w/2)+' '+w+' v'+(h-w)+'h'+w+' v'+(w-h)+' Q'+(x+w*.55)+' '+(y+w*.55)+' '+x+' '+y+'Z',col,ed,wid)
+  }
+  function tower(x,y,w,h,col,cap=true){
+    mat(x,y,()=>{
+      let sp=w*r(1.5,3.6);
+      rect(-w*.5,0,w,h,col);
+      rect(-w*.5,0,w*.19,h,'#a0c0cc25');rect(w*.16,0,w*.31,h,'#040a175b');
+      for(let k of [-.5,-.31,.29,.47])rect(k*w,-w*.25,w*.055,h+w*.25,col);
+      for(let k of [0,.14,.68,.78,1.87,2]){rect(-w*.59,w*k,w*1.18,w*.081,col);rect(-w*.59,w*k,w*1.18,.9,'#9ca8b957')}
+      if(cap){
+        paint(poly([-w*.6,0,-w*.25,-sp*.42,0,-sp,w*.21,-sp*.46,w*.61,0]),col);
+        paint(poly([-w*.6,0,-w*.25,-sp*.42,0,-sp,-w*.22,0]),'#7295a850');
+        seg(0,-sp,0,-sp-w*.25,col,w*.04);seg(-w*.10,-sp-w*.1,w*.10,-sp-w*.1,col,w*.043);
+      }
+      for(let j of [-1,1]){
+        paint(poly([j*w*.55,0,j*w*.46,-sp*.4,j*w*.37,0]),col);
+        for(let k=0;k<4;k++){
+          let sy=w*(.24+k*.73),lit=r()<.22;if(sy>h)continue;
+          lancet(j*w*.18,sy,w*.133,w*.37,lit?'#f8d28c':'#0c192cbb','#50708971',.66);
+          if(lit)glow(j*w*.18,sy+w*.22,w*.28,w*.32,'#ed9e47',.4)
+        }
+      }
+    });
+  }
+  for(let layer=0;layer<3;layer++){
+    let co=['#354e64','#1d3349','#101e31'][layer];
+    for(let i=0;i<42;i++){
+      let x=r(0,W),y=r(400,575)+layer*63;
+      if(abs(960-x)<140)y+=150;
+      tower(x,y,r(11,45),780-y,co,r()<.8);
+    }
+  }
+  // A solitary belfry against the lunar disc.
+  mat(955,331,()=>{
+    let col='#102035';
+    tower(27,18,52,288,col);
+    tower(-34,-1,26,395,'#1c3548');
+    tower(48,38,16,383,'#152738');
+    tower(-13,-44,37,456,'#132134');
+    tower(-65,47,22,419,col);
+    paint('M-87 420V113 L-36 51L2 9L46 69L77 114V420Z',col);
+    paint('M-68 108L1 3L64 106L1 29Z','#283d50','#7591a454',2);
+    dot(0,104,24,'#5e777470');
+    for(let i=0;i<12;i++)mat(0,104,()=>oval(0,-13,2.6,7,'#cbab7337'),1,1,i*TAU/12);
+    for(let s of [-1,1]){
+      for(let j=0;j<3;j++)lancet(s*(12+j*21),151,9,88,'#79868170');
+      tower(s*69,134,28,289,col);
+    }
+  });
+  rect(0,297,W,555,lin(0,297,0,745,'#4f959f00','#4562775a','#6995a78f','#1c2a47aa'));
+  for(let i=0;i<178;i++){
+    let x=r(0,W),y=r(531,825)-abs(960-x)*.045,w=r(14,51),k=r(10,88);
+    rect(x,y,w,880-y,'#111d31');
+    paint(poly([x-w*.1,y,x+w*.19,y-k*.38,x+w*.61,y-k*.46,x+w*1.1,y]),'#142135');
+    for(let j=0;j<6;j++)if(r()<.41)rect(x+r(0,w-3),y+r(3,64),r(1,3),r(3,8),r()<.5?'#be8759':'#38536e')
+  }
+  glow(971,700,661,536,'#39799a',.53);
+  rect(0,743,W,190,lin(0,743,0,933,'#1d3147','#396079','#0a1527'));
+  for(let i=0;i<1548;i++){
+    let x=r(0,W),y=r(744,940),a=1-abs(x-956)/(r(180,870)),l=r(1,92)*(y-718)/240;
+    if(a>0)alpha(a*r(.05,.58),()=>rect(x,y,l,r(.4,2.5),r()>.52?'#a5e0ee':'#0b1224'))
+  }
+  // A stone viaduct and its lamplights.
+  for(let i=0;i<19;i++)mat(17+i*107,705,()=>{
+    paint('M-55 103 V-9 H55 V103 H44 V61 Q44 22 0 9 Q-44 22 -44 61V103Z','#111829');
+    rect(-55,-12,110,2,'#8eb1c373');
+    rect(-54,-23,5,15,'#0b1627');
+    glow(-50,-28,27,27,'#ff9845',.49);dot(-50,-28,2,'#fff0b3');
+  });
+  for(let i=0;i<13;i++){
+    let x=r(842,1104),y=r(65,254),w=r(.24,.8);
+    if(abs(x-960)<26&&y>187)continue;
+    mat(x,y,()=>paint('M-21 -7 Q-8 -8 0 0 Q5 -12 20 -14 Q9 -10 1 5 L-3 4 Q-11 -5 -21 -7Z','#11172b'),w,w,r(-.48,.57))
+  }
+  // Silhouette framing, drapery of iron.
+  for(const s of [-1,1])mat(s===1?0:W,0,()=>{
+    for(let i=0;i<5;i++){
+      let x=33+i*62,h=r(260,550);
+      tower(x,h,83,955-h,'#0b1424');
+    }
+    const fig='M0 0H822 Q380 32 214 237 Q88 383 79 638 V960 H0Z';
+    paint(fig,lin(0,0,300,240,'#070915','#141522','#101624'));
+    for(let i of [-22,-5,0,15,28,35,57]){
+      let f='M'+(58+i)+' 928V588 Q'+(71+i)+' 96 636 '+(-20+i*.43);
+      line(f,'#313043',i<8?12:4);line(f,'#0a1020',i<8?8:2)
+    }
+    for(let x of [0,28,51,60,78]){
+      let w=x===60?19:35;
+      rect(x,0,w,930,lin(x,0,x+w,0,'#070a16','#152035','#273046','#0b0c18'));
+    }
+    for(let y of [12,139,159,769,851,897]){
+      rect(0,y,127,49,lin(0,y,0,y+49,'#362c39','#120f21','#252237','#42383c','#0f1223'));
+      rect(0,y+33,133,3,'#5e4d47');
+    }
+    strand(85,-33,267,149,60,9);
+    strand(5,415,381,-80,68,12);
+    strand(34,67,360,-20,143,9);
+    strand(510,-74,828,-31,133,7);
+  },s,1);
+  rect(0,0,W,945,rad(960,422,1010,'#02041026','#0406178c','#080814a8'));
+  // Table top of veined obsidian. Reflections are painted in perspective.
+  rect(0,910,W,170,lin(0,910,0,1080,'#17172a','#283248','#161826','#0a0b12'));
+  for(let i=0;i<6547;i++){
+    let x=r(0,W),y=r(911,1080),len=r(2,85);
+    alpha(r(.06,.26),()=>seg(x,y,x+len,y+r(-1.6,1.6),r()<.75?'#000316':'#9daba7',r(.5,3)))
+  }
+  for(let x=-1500;x<3300;x+=440){
+    seg(960+(x-960)*.31,910,x,1080,'#0f1020',5);
+    seg(960+(x-960)*.31,912,x,1082,'#66665c',.7);
+  }
+  for(let x of CX){
+    oval(x,951,397,57,'#030311bc');
+    glow(x,941,421,69,'#01010a');
+    for(let i=0;i<485;i++){
+      let y=r(951,1064),xx=x+r(-331,331);
+      alpha(r(.05,.32)*(1064-y)/113,()=>rect(xx,y,r(1,36),r(.5,2),r()<.5?'#cf5443':'#ebc882'));
+    }
+  }
+  // Low luminous mist in the central negative space.
+  glow(960,535,250,373,'#030414',.97);
+  glow(960,495,218,223,'#020310',.78);
+  vignette();
+  for(const x of [0,1920])mat(x,0,()=>{
+    for(let j=0;j<13;j++){
+      let u=r(0,127),v=r(788,1068),w=r(17,66);
+      paint(poly([u,v,u+w*.3,v-w*.6,u+w,v-w*.7,u+w*1.39,v,u+w,v+w]),r()<.5?'#15131c':'#0d0b12');
+    }
+    for(let a of [[28,938,322,30],[74,972,196,32],[20,1000,135,29],[55,1033,81,39]])candle(...a,r);
+  },x===0?1:-1,1);
+  grain(14,6,71)
+}
+function vignette(){
+  rect(0,0,W,H,rad(960,481,1130,'#03030b00',[.6,'#02021200'],'#01020abd'));
+  rect(0,875,W,205,lin(0,888,0,1080,'#08091400','#04030cb9'))
+}
+function strand(x1,y1,x2,y2,h,R=8){
+  let len=hypot(x2-x1,y2-y1)+h*1.3,n=floor(len/(R*1.24));
+  for(let k=0;k<n;k++){
+    let t=k/n,th=Math.atan2(y2-y1+4*h*(1-2*t),x2-x1);
+    mat(mix(x1,x2,t),mix(y1,y2,t)+4*h*t*(1-t),()=>{
+      let ry=(k%2?.17:.58)*R;
+      oval(0,0,R,ry,null,'#040611',R*.56);
+      oval(0,0,R,ry,null,lin(0,-R,0,R,'#e1b275','#584449','#191826','#604049'),R*.28);
+      if(!(k%2))arc(-R*.56,-1,R*.25,2.6,4.6,'#c8905f',.8);
+    },1,1,th)
+  }
+}
+const candles=[];
+function candle(x,y,h,w,r){
+  const t=y-h;
+  candles.push([c.getTransform().a<0?1920-x:x,t-2,r(0,6)]);
+  oval(x,y+10,w*1.4,w*.27,'#0c0712');
+  railMetal(x-w*.89,y-6,1.78*w,17,5);oval(x,y-5,w*.78,4,'#6a3a25','#d8a356',1);
+  box(x-w*.5,t,w,h,5,lin(x-w*.5,t,x+w*.5,t,'#37212a','#a95f31','#e29445','#744029','#342328'));
+  for(let i=0;i<8;i++){
+    let a=x+r(-w*.43,w*.43),l=r(10,h*.47);
+    box(a-2,t,4,l,2,lin(a,t,a,t+l,'#fec866','#aa6835','#7d422a'));
+  }
+  oval(x,t,w*.5,w*.14,'#f8b456','#fbc977',1);
+  seg(x,t,x+1,t-13,'#1b0b0a',3);
+  glow(x,t-14,w*3.3,w*4.3,'#f45c12',.49)
+}
+function nightLights(t){
+  blend('lighter',()=>{
+    for(let [x,y,k] of candles){
+      const q=sin(8*t+k)+sin(19*t+3*k)*.6;
+      glow(x,y-19,65,100,'#ff6916',.22+.03*q);
+      mat(x,y,()=>{
+        paint('M0 0 Q-11 -7 -2 -34 Q18 -8 0 0','#ff9931');
+        oval(0,-10,4,9,'#ffee9e')
+      },1,1.06+.1*q,.06*q)
+    }
+    for(let i=0;i<104;i++){
+      let k=i*174.29,x=960+952*sin(k)+18*cos(t+k),y=1044-fract(k+t*(.02+.02*cos(k)))*1060;
+      let a=.43+.4*sin(k*8+t*2);
+      glow(x,y,5,5,'#ff9a40',a*.42);dot(x,y,.8+.55*sin(k), 'rgba(255,192,104,'+a+')')
+    }
+  });
+}

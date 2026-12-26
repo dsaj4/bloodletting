@@ -1,0 +1,275 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" stroke-linecap="round" stroke-linejoin="round" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" role="img" aria-label="试排 · 11.0 秒">
+<title>试排 · 11.0 秒</title>
+<rect x="0" y="0" width="1600" height="900" rx="0" fill="#191919" />
+<g id="环境" >
+<rect x="0" y="0" width="1600" height="900" rx="0" fill="#151515" />
+<ellipse cx="470" cy="440" rx="322" ry="322" fill="none" stroke="#262626" stroke-width="1" />
+<ellipse cx="470" cy="440" rx="330" ry="330" fill="none" stroke="#262626" stroke-width="1" />
+<ellipse cx="1156" cy="440" rx="322" ry="322" fill="none" stroke="#262626" stroke-width="1" />
+<ellipse cx="1156" cy="440" rx="330" ry="330" fill="none" stroke="#262626" stroke-width="1" />
+<path d="M0 778L1600 778" fill="none" stroke="#343434" stroke-width="1" />
+<path d="M0 786L1600 786" fill="none" stroke="#262626" stroke-width="1" />
+<text x="40" y="36" font-size="17" font-weight="500" text-anchor="start" dominant-baseline="central" fill="#989898" >双瓶对抗</text>
+<text x="40" y="70" font-size="25" font-weight="700" text-anchor="start" dominant-baseline="central" fill="#dedede" >战斗中</text>
+<text x="820" y="62" font-size="25" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#dedede" >11.0 s</text>
+<text x="1551" y="40" font-size="17" font-weight="500" text-anchor="end" dominant-baseline="central" fill="#989898" >声音　　全屏</text>
+</g>
+<g id="己心" transform="translate(470 132) scale(1)" opacity="1">
+<ellipse cx="0" cy="0" rx="110" ry="110" fill="none" stroke="#525252" stroke-width="1" />
+<ellipse cx="0" cy="0" rx="100" ry="100" fill="none" stroke="#343434" stroke-width="1.5" />
+<path d="M106 0L115 0" fill="none" stroke="#737373" stroke-width="1.2" />
+<path d="M102.38813758664124 27.434818780867197L111.08147002324286 29.764190186789886" fill="none" stroke="#737373" stroke-width="1.2" />
+<path d="M91.79869280115051 52.99999999999999L99.59292143521046 57.49999999999999" fill="none" stroke="#737373" stroke-width="1.2" />
+<path d="M74.95331880577405 74.95331880577403L81.31727983645297 81.31727983645295" fill="none" stroke="#737373" stroke-width="1.2" />
+<path d="M53.000000000000014 91.7986928011505L57.500000000000014 99.59292143521044" fill="none" stroke="#737373" stroke-width="1.2" />
+<path d="M27.434818780867197 102.38813758664124L29.764190186789886 111.08147002324286" fill="none" stroke="#737373" stroke-width="1.2" />
+<path d="M6.490628035480972e-15 106L7.041719095097281e-15 115" fill="none" stroke="#737373" stroke-width="1.2" />
+<path d="M-27.43481878086721 102.38813758664124L-29.764190186789897 111.08147002324286" fill="none" stroke="#737373" stroke-width="1.2" />
+<path d="M-52.99999999999998 91.79869280115051L-57.49999999999997 99.59292143521046" fill="none" stroke="#737373" stroke-width="1.2" />
+<path d="M-74.95331880577403 74.95331880577405L-81.31727983645295 81.31727983645297" fill="none" stroke="#737373" stroke-width="1.2" />
+<path d="M-91.79869280115051 52.99999999999999L-99.59292143521046 57.49999999999999" fill="none" stroke="#737373" stroke-width="1.2" />
+<path d="M-102.38813758664124 27.43481878086723L-111.08147002324284 29.764190186789918" fill="none" stroke="#737373" stroke-width="1.2" />
+<path d="M-106 1.2981256070961945e-14L-115 1.4083438190194563e-14" fill="none" stroke="#737373" stroke-width="1.2" />
+<path d="M-102.38813758664125 -27.434818780867158L-111.08147002324287 -29.76419018678984" fill="none" stroke="#737373" stroke-width="1.2" />
+<path d="M-91.7986928011505 -53.000000000000014L-99.59292143521044 -57.500000000000014" fill="none" stroke="#737373" stroke-width="1.2" />
+<path d="M-74.95331880577406 -74.95331880577403L-81.31727983645298 -81.31727983645295" fill="none" stroke="#737373" stroke-width="1.2" />
+<path d="M-53.00000000000005 -91.79869280115048L-57.50000000000005 -99.59292143521043" fill="none" stroke="#737373" stroke-width="1.2" />
+<path d="M-27.434818780867186 -102.38813758664124L-29.76419018678987 -111.08147002324286" fill="none" stroke="#737373" stroke-width="1.2" />
+<path d="M-1.9471884106442914e-14 -106L-2.112515728529184e-14 -115" fill="none" stroke="#737373" stroke-width="1.2" />
+<path d="M27.43481878086724 -102.38813758664124L29.76419018678993 -111.08147002324284" fill="none" stroke="#737373" stroke-width="1.2" />
+<path d="M53.000000000000014 -91.7986928011505L57.500000000000014 -99.59292143521044" fill="none" stroke="#737373" stroke-width="1.2" />
+<path d="M74.95331880577402 -74.95331880577406L81.31727983645294 -81.31727983645298" fill="none" stroke="#737373" stroke-width="1.2" />
+<path d="M91.79869280115047 -53.00000000000005L99.59292143521041 -57.50000000000005" fill="none" stroke="#737373" stroke-width="1.2" />
+<path d="M102.38813758664124 -27.434818780867193L111.08147002324286 -29.76419018678988" fill="none" stroke="#737373" stroke-width="1.2" />
+<path d="M-36 -16Q-53 -71 -26 -84Q18 -107 40 -72L45 -41 18 -31Q20 -69 4 -68Q-21 -68 -7 -32Z" fill="#525252" stroke="#bdbdbd" stroke-width="3" />
+<path d="M-20 -78L-25 -104M0 -86L0 -112M20 -80L29 -104" fill="none" stroke="#989898" stroke-width="11" />
+<path d="M-70 -36L-68 -78L-50 -80L-41 -50M33 -20L65 -59L74 -47L54 -1" fill="#525252" stroke="#bdbdbd" stroke-width="3" />
+<path d="M-29 -35C-55 -61 -86 -38 -78 -5C-72 33 -31 66 -2 94Q13 104 38 67Q76 19 67 -9Q63 -51 22 -47L4 -33Z" fill="#989898" stroke="#dedede" stroke-width="3" />
+<path d="M0 92Q-8 42 27 12Q68 -26 29 -41Q66 -37 67 1Q64 44 14 92Z" fill="#525252" stroke="#737373" stroke-width="2" />
+<path d="M-77 -6C-69 -21 -44 -11 -24 -9Q-2 -7 17 -30C-10 -52 -69 -59 -77 -6Z" fill="#525252" stroke="#bdbdbd" stroke-width="2" />
+<path d="M-7 -10Q-29 10 -18 61M-20 14L-43 20 -52 10M-20 36L-5 22 2 7M30 20L40 44" fill="none" stroke="#343434" stroke-width="4" />
+<path d="M-5 -21Q13 -63 69 -69L75 -52Q33 -48 19 -17L3 -7Z" fill="#737373" stroke="#dedede" stroke-width="2.5" />
+<path d="M-67 0Q-58 33 -24 54M44 -26Q59 -15 51 1" fill="none" stroke="#bdbdbd" stroke-width="2" />
+</g>
+<g id="己心读数" >
+<text x="149" y="111" font-size="18" font-weight="500" text-anchor="start" dominant-baseline="central" fill="#bdbdbd" >我方心血</text>
+<text x="149" y="148" font-size="26" font-weight="700" text-anchor="start" dominant-baseline="central" fill="#fafafa" >24 / 60 L</text>
+<rect x="149" y="172" width="178" height="5" rx="0" fill="#525252" />
+<rect x="149" y="172" width="71.2" height="5" rx="0" fill="#dedede" />
+<text x="149" y="201" font-size="19" font-weight="500" text-anchor="start" dominant-baseline="central" fill="#bdbdbd" >2.0 L/s</text>
+</g>
+<g id="己瓶后壁" >
+<path d="M324 291.74v31Q259 334 259 384V740q0 33 37 33H644q37 0 37 -33V384Q681 334 616 322.74V291.74Z" fill="#262626" stroke="#989898" stroke-width="3" />
+<ellipse cx="470" cy="291.74" rx="159" ry="23" fill="#191919" stroke="#989898" stroke-width="4" />
+<ellipse cx="470" cy="291.74" rx="145" ry="15" fill="#151515" stroke="#737373" stroke-width="2" />
+<rect x="285" y="365" width="370" height="370" rx="5" fill="#151515" stroke="#525252" stroke-width="1" />
+<path d="M285 439L655 439" fill="none" stroke="#343434" stroke-width="1.5" />
+<path d="M359 434L359 444" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M354 439L364 439" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M433 434L433 444" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M428 439L438 439" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M507 434L507 444" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M502 439L512 439" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M581 434L581 444" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M576 439L586 439" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M285 513L655 513" fill="none" stroke="#343434" stroke-width="1.5" />
+<path d="M359 508L359 518" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M354 513L364 513" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M433 508L433 518" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M428 513L438 513" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M507 508L507 518" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M502 513L512 513" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M581 508L581 518" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M576 513L586 513" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M285 587L655 587" fill="none" stroke="#343434" stroke-width="1.5" />
+<path d="M359 582L359 592" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M354 587L364 587" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M433 582L433 592" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M428 587L438 587" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M507 582L507 592" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M502 587L512 587" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M581 582L581 592" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M576 587L586 587" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M285 661L655 661" fill="none" stroke="#343434" stroke-width="1.5" />
+<path d="M359 656L359 666" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M354 661L364 661" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M433 656L433 666" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M428 661L438 661" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M507 656L507 666" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M502 661L512 661" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M581 656L581 666" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M576 661L586 661" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M240 735L252 735" fill="none" stroke="#989898" stroke-width="2" />
+<text x="220" y="735" font-size="16" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#989898" >0</text>
+<path d="M240 661L252 661" fill="none" stroke="#989898" stroke-width="2" />
+<text x="220" y="661" font-size="16" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#989898" >10</text>
+<path d="M240 587L252 587" fill="none" stroke="#989898" stroke-width="2" />
+<text x="220" y="587" font-size="16" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#989898" >20</text>
+<path d="M240 513L252 513" fill="none" stroke="#989898" stroke-width="2" />
+<text x="220" y="513" font-size="16" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#989898" >30</text>
+<path d="M240 439L252 439" fill="none" stroke="#989898" stroke-width="2" />
+<text x="220" y="439" font-size="16" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#989898" >40</text>
+<path d="M240 365L252 365" fill="none" stroke="#989898" stroke-width="2" />
+<text x="220" y="365" font-size="16" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#989898" >50</text>
+<rect x="286" y="615.12" width="368" height="119.88" rx="0" fill="#525252" opacity=".67"/>
+<path d="M287 615.12L653 615.12" fill="none" stroke="#bdbdbd" stroke-width="2" />
+<path d="M269 390V729q0 30 23 30H634M670 388V697" fill="none" stroke="#525252" stroke-width="3" />
+<rect x="371" y="741" width="198" height="28" rx="0" fill="#262626" />
+<text x="470" y="755" font-size="18" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#bdbdbd" >底池  16.2 / 50 L</text>
+</g>
+<g id="己瓶前唇" >
+<path d="M470 227V456.76" fill="none" stroke="#fafafa" stroke-width="8" />
+<path d="M311 291.74a159 22 0 0 0 318 0v8a159 22 0 0 1 -318 0Z" fill="#737373" stroke="#bdbdbd" stroke-width="2" />
+</g>
+<g id="敌心" transform="translate(1156 215) scale(0.83)" opacity="0.78">
+<ellipse cx="0" cy="0" rx="110" ry="110" fill="none" stroke="#525252" stroke-width="1" />
+<ellipse cx="0" cy="0" rx="100" ry="100" fill="none" stroke="#343434" stroke-width="1.5" />
+<path d="M106 0L115 0" fill="none" stroke="#737373" stroke-width="1.2" />
+<path d="M102.38813758664124 27.434818780867197L111.08147002324286 29.764190186789886" fill="none" stroke="#737373" stroke-width="1.2" />
+<path d="M91.79869280115051 52.99999999999999L99.59292143521046 57.49999999999999" fill="none" stroke="#737373" stroke-width="1.2" />
+<path d="M74.95331880577405 74.95331880577403L81.31727983645297 81.31727983645295" fill="none" stroke="#737373" stroke-width="1.2" />
+<path d="M53.000000000000014 91.7986928011505L57.500000000000014 99.59292143521044" fill="none" stroke="#737373" stroke-width="1.2" />
+<path d="M27.434818780867197 102.38813758664124L29.764190186789886 111.08147002324286" fill="none" stroke="#737373" stroke-width="1.2" />
+<path d="M6.490628035480972e-15 106L7.041719095097281e-15 115" fill="none" stroke="#737373" stroke-width="1.2" />
+<path d="M-27.43481878086721 102.38813758664124L-29.764190186789897 111.08147002324286" fill="none" stroke="#737373" stroke-width="1.2" />
+<path d="M-52.99999999999998 91.79869280115051L-57.49999999999997 99.59292143521046" fill="none" stroke="#737373" stroke-width="1.2" />
+<path d="M-74.95331880577403 74.95331880577405L-81.31727983645295 81.31727983645297" fill="none" stroke="#737373" stroke-width="1.2" />
+<path d="M-91.79869280115051 52.99999999999999L-99.59292143521046 57.49999999999999" fill="none" stroke="#737373" stroke-width="1.2" />
+<path d="M-102.38813758664124 27.43481878086723L-111.08147002324284 29.764190186789918" fill="none" stroke="#737373" stroke-width="1.2" />
+<path d="M-106 1.2981256070961945e-14L-115 1.4083438190194563e-14" fill="none" stroke="#737373" stroke-width="1.2" />
+<path d="M-102.38813758664125 -27.434818780867158L-111.08147002324287 -29.76419018678984" fill="none" stroke="#737373" stroke-width="1.2" />
+<path d="M-91.7986928011505 -53.000000000000014L-99.59292143521044 -57.500000000000014" fill="none" stroke="#737373" stroke-width="1.2" />
+<path d="M-74.95331880577406 -74.95331880577403L-81.31727983645298 -81.31727983645295" fill="none" stroke="#737373" stroke-width="1.2" />
+<path d="M-53.00000000000005 -91.79869280115048L-57.50000000000005 -99.59292143521043" fill="none" stroke="#737373" stroke-width="1.2" />
+<path d="M-27.434818780867186 -102.38813758664124L-29.76419018678987 -111.08147002324286" fill="none" stroke="#737373" stroke-width="1.2" />
+<path d="M-1.9471884106442914e-14 -106L-2.112515728529184e-14 -115" fill="none" stroke="#737373" stroke-width="1.2" />
+<path d="M27.43481878086724 -102.38813758664124L29.76419018678993 -111.08147002324284" fill="none" stroke="#737373" stroke-width="1.2" />
+<path d="M53.000000000000014 -91.7986928011505L57.500000000000014 -99.59292143521044" fill="none" stroke="#737373" stroke-width="1.2" />
+<path d="M74.95331880577402 -74.95331880577406L81.31727983645294 -81.31727983645298" fill="none" stroke="#737373" stroke-width="1.2" />
+<path d="M91.79869280115047 -53.00000000000005L99.59292143521041 -57.50000000000005" fill="none" stroke="#737373" stroke-width="1.2" />
+<path d="M102.38813758664124 -27.434818780867193L111.08147002324286 -29.76419018678988" fill="none" stroke="#737373" stroke-width="1.2" />
+<path d="M-36 -16Q-53 -71 -26 -84Q18 -107 40 -72L45 -41 18 -31Q20 -69 4 -68Q-21 -68 -7 -32Z" fill="#525252" stroke="#bdbdbd" stroke-width="3" />
+<path d="M-20 -78L-25 -104M0 -86L0 -112M20 -80L29 -104" fill="none" stroke="#989898" stroke-width="11" />
+<path d="M-70 -36L-68 -78L-50 -80L-41 -50M33 -20L65 -59L74 -47L54 -1" fill="#525252" stroke="#bdbdbd" stroke-width="3" />
+<path d="M-29 -35C-55 -61 -86 -38 -78 -5C-72 33 -31 66 -2 94Q13 104 38 67Q76 19 67 -9Q63 -51 22 -47L4 -33Z" fill="#989898" stroke="#dedede" stroke-width="3" />
+<path d="M0 92Q-8 42 27 12Q68 -26 29 -41Q66 -37 67 1Q64 44 14 92Z" fill="#525252" stroke="#737373" stroke-width="2" />
+<path d="M-77 -6C-69 -21 -44 -11 -24 -9Q-2 -7 17 -30C-10 -52 -69 -59 -77 -6Z" fill="#525252" stroke="#bdbdbd" stroke-width="2" />
+<path d="M-7 -10Q-29 10 -18 61M-20 14L-43 20 -52 10M-20 36L-5 22 2 7M30 20L40 44" fill="none" stroke="#343434" stroke-width="4" />
+<path d="M-5 -21Q13 -63 69 -69L75 -52Q33 -48 19 -17L3 -7Z" fill="#737373" stroke="#dedede" stroke-width="2.5" />
+<path d="M-67 0Q-58 33 -24 54M44 -26Q59 -15 51 1" fill="none" stroke="#bdbdbd" stroke-width="2" />
+</g>
+<g id="敌心读数" >
+<text x="1282" y="173" font-size="18" font-weight="500" text-anchor="start" dominant-baseline="central" fill="#bdbdbd" >敌方心血</text>
+<text x="1282" y="210" font-size="26" font-weight="700" text-anchor="start" dominant-baseline="central" fill="#fafafa" >31 / 60 L</text>
+<rect x="1282" y="234" width="178" height="5" rx="0" fill="#525252" />
+<rect x="1282" y="234" width="91.96666666666667" height="5" rx="0" fill="#dedede" />
+<text x="1282" y="263" font-size="19" font-weight="500" text-anchor="start" dominant-baseline="central" fill="#bdbdbd" >2.0 L/s</text>
+</g>
+<g id="敌瓶后壁" >
+<path d="M1033.6756756756756 363.62v25.972972972972972Q975 394 975 444V740q0 33 37 33H1300q37 0 37 -33V444Q1337 394 1278.3243243243244 389.592972972973V363.62Z" fill="#262626" stroke="#525252" stroke-width="3" />
+<ellipse cx="1156" cy="363.62" rx="133.21621621621622" ry="19.27027027027027" fill="#191919" stroke="#989898" stroke-width="4" />
+<ellipse cx="1156" cy="363.62" rx="121.48648648648648" ry="12.567567567567567" fill="#151515" stroke="#737373" stroke-width="2" />
+<rect x="1001" y="425" width="310" height="310" rx="5" fill="#151515" stroke="#525252" stroke-width="1" />
+<path d="M1001 487L1311 487" fill="none" stroke="#343434" stroke-width="1.5" />
+<path d="M1063 482L1063 492" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M1058 487L1068 487" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M1125 482L1125 492" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M1120 487L1130 487" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M1187 482L1187 492" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M1182 487L1192 487" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M1249 482L1249 492" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M1244 487L1254 487" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M1001 549L1311 549" fill="none" stroke="#343434" stroke-width="1.5" />
+<path d="M1063 544L1063 554" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M1058 549L1068 549" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M1125 544L1125 554" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M1120 549L1130 549" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M1187 544L1187 554" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M1182 549L1192 549" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M1249 544L1249 554" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M1244 549L1254 549" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M1001 611L1311 611" fill="none" stroke="#343434" stroke-width="1.5" />
+<path d="M1063 606L1063 616" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M1058 611L1068 611" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M1125 606L1125 616" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M1120 611L1130 611" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M1187 606L1187 616" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M1182 611L1192 611" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M1249 606L1249 616" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M1244 611L1254 611" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M1001 673L1311 673" fill="none" stroke="#343434" stroke-width="1.5" />
+<path d="M1063 668L1063 678" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M1058 673L1068 673" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M1125 668L1125 678" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M1120 673L1130 673" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M1187 668L1187 678" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M1182 673L1192 673" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M1249 668L1249 678" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M1244 673L1254 673" fill="none" stroke="#525252" stroke-width="1" />
+<path d="M1344 735L1356 735" fill="none" stroke="#989898" stroke-width="2" />
+<text x="1376" y="735" font-size="16" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#989898" >0</text>
+<path d="M1344 673L1356 673" fill="none" stroke="#989898" stroke-width="2" />
+<text x="1376" y="673" font-size="16" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#989898" >10</text>
+<path d="M1344 611L1356 611" fill="none" stroke="#989898" stroke-width="2" />
+<text x="1376" y="611" font-size="16" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#989898" >20</text>
+<path d="M1344 549L1356 549" fill="none" stroke="#989898" stroke-width="2" />
+<text x="1376" y="549" font-size="16" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#989898" >30</text>
+<path d="M1344 487L1356 487" fill="none" stroke="#989898" stroke-width="2" />
+<text x="1376" y="487" font-size="16" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#989898" >40</text>
+<path d="M1344 425L1356 425" fill="none" stroke="#989898" stroke-width="2" />
+<text x="1376" y="425" font-size="16" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="#989898" >50</text>
+<rect x="1002" y="642" width="308" height="93" rx="0" fill="#525252" opacity=".67"/>
+<path d="M1003 642L1309 642" fill="none" stroke="#bdbdbd" stroke-width="2" />
+<path d="M985 450V729q0 30 23 30H1290M1326 448V697" fill="none" stroke="#525252" stroke-width="3" />
+<rect x="1057" y="741" width="198" height="28" rx="0" fill="#262626" />
+<text x="1156" y="755" font-size="18" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#bdbdbd" >底池  15 / 50 L</text>
+</g>
+<g id="敌瓶前唇" >
+<path d="M1156 293V501.88" fill="none" stroke="#bdbdbd" stroke-width="6" />
+<path d="M1022.7837837837837 363.62a133.21621621621622 18.43243243243243 0 0 0 266.43243243243245 0v8a133.21621621621622 18.43243243243243 0 0 1 -266.43243243243245 0Z" fill="#737373" stroke="#bdbdbd" stroke-width="2" />
+</g>
+<g id="上下游" >
+<path d="M440 471H405Q396 471 396 484V596M500 471H535Q544 471 544 484V596" fill="none" stroke="#dedede" stroke-width="4" />
+<g id="器物-470-2-1" >
+<rect x="438" y="444" width="64" height="64" rx="7" fill="#343434" stroke="#fafafa" stroke-width="2.5" />
+<rect x="442" y="449" width="56" height="55" rx="3" fill="#dedede" />
+<path d="M442 448L498 448" fill="none" stroke="#fafafa" stroke-width="2" />
+<path d="M-17 -14L0 -20 17 -14V0Q16 13 0 21Q-16 13 -17 0ZM0 -14V14M-10 -4H10" fill="none" stroke="#151515" stroke-width="3" transform="translate(470 476) scale(0.85)"/>
+<path d="M444 440h-10v10M496 440h10v10M434 502v10h10M496 512h10v-10" fill="none" stroke="#fafafa" stroke-width="3" />
+</g>
+<g id="器物-470-1-3" >
+<rect x="364" y="592" width="64" height="64" rx="7" fill="#343434" stroke="#989898" stroke-width="1.3" />
+<rect x="368" y="641" width="56" height="11" rx="3" fill="#989898" />
+<path d="M368 640L424 640" fill="none" stroke="#fafafa" stroke-width="2" />
+<ellipse cx="396" cy="624" rx="21" ry="21" fill="#262626" />
+<path d="M-12 6L10 -17 19 -19 16 -9 -6 12ZM-14 3L-3 14M-10 10L-19 19" fill="none" stroke="#dedede" stroke-width="3" transform="translate(396 624) scale(0.85)"/>
+</g>
+<g id="器物-470-3-3" >
+<rect x="512" y="592" width="64" height="64" rx="7" fill="#343434" stroke="#989898" stroke-width="1.3" />
+<rect x="516" y="638.25" width="56" height="13.75" rx="3" fill="#989898" />
+<path d="M516 637.25L572 637.25" fill="none" stroke="#fafafa" stroke-width="2" />
+<ellipse cx="544" cy="624" rx="21" ry="21" fill="#262626" />
+<path d="M-17 12Q-11 5 -11 -4Q-11 -16 0 -16Q11 -16 11 -4Q11 5 17 12ZM-4 17Q0 22 4 17M0 -20V-17M-1 12L-3 5 2 0" fill="none" stroke="#dedede" stroke-width="3" transform="translate(544 624) scale(0.85)"/>
+</g>
+<g id="器物-1156-2-1" >
+<rect x="1130" y="492" width="52" height="114" rx="7" fill="#343434" stroke="#989898" stroke-width="1.3" />
+<rect x="1134" y="510.125" width="44" height="91.875" rx="3" fill="#989898" />
+<path d="M1134 509.125L1178 509.125" fill="none" stroke="#fafafa" stroke-width="2" />
+<path d="M1132 549L1180 549" fill="none" stroke="#525252" stroke-width="1" />
+<ellipse cx="1156" cy="549" rx="19.76" ry="19.76" fill="#262626" />
+<path d="M-18 -16H18V-4H-18ZM-12 -15V-5M12 -15V-5M-3 -4L-4 20H4L3 -4" fill="none" stroke="#dedede" stroke-width="3" transform="translate(1156 549) scale(0.806)"/>
+</g>
+</g>
+<g id="敌方意图与本地结果" >
+<text x="1412" y="437" font-size="22" font-weight="700" text-anchor="start" dominant-baseline="central" fill="#dedede" >重新蓄水</text>
+<text x="1412" y="483" font-size="26" font-weight="700" text-anchor="start" dominant-baseline="central" fill="#fafafa" >7 / 8 L</text>
+<text x="1412" y="527" font-size="18" font-weight="500" text-anchor="start" dominant-baseline="central" fill="#bdbdbd" >震洒保护 2 s</text>
+</g>
+<g id="操作栏" >
+<rect x="0" y="794" width="1600" height="106" rx="0" fill="#262626" />
+<path d="M0 794L1600 794" fill="none" stroke="#737373" stroke-width="1.5" />
+<text x="156" y="846" font-size="23" font-weight="500" text-anchor="start" dominant-baseline="central" fill="#bdbdbd" >旧预警已解除</text>
+<text x="1428" y="834" font-size="19" font-weight="500" text-anchor="end" dominant-baseline="central" fill="#dedede" >左键释放满杯</text>
+<text x="1428" y="866" font-size="17" font-weight="500" text-anchor="end" dominant-baseline="central" fill="#989898" >按住右键查阅</text>
+</g>
+</svg>

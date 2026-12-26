@@ -1,0 +1,189 @@
+'use strict';
+
+// 固定步长。1 L = 720 份，2、1、0.5、4/3、8/3 L/s 均能整除。
+const HZ = 120, L = 720, PER_STEP = 2 * L / HZ;
+class Vessel {
+  constructor(id, capacity, top, bottom) {
+    this.id = id;
+    this.cap = capacity * L;
+    this.top = top * L;
+    this.bottom = bottom * L;
+    this.fill = 0;
+    this.sub = false;
+    this.pumped = false;
+    this.fullAt = -10000;
+    this.emptyAt = -10000;
+    this.tappedAt = -10000;
+    this.uses = 0;
+    this.damage = 0;
+  }
+  get full() { return this.fill === this.cap }
+  get level() { return this.fill / this.cap }
+  get consumes() { return this.sub || this.pumped }
+  // 活水只在遇到未满、未浸没杯时被截留。
+  take(amount) {
+    if (this.sub) return amount;
+    const held = Math.min(this.cap - this.fill, amount);
+    this.fill += held;
+    return amount - held;
+  }
+  waterline(pool) {
+    if (pool >= this.top) this.sub = true;
+    if (pool < this.bottom) this.sub = false;
+  }
+}
+class Duel {
+  constructor(notify = () => {}) {
+    this.notify = notify;
+    this.tick = 0;
+    this.mode = 'ready';
+    this.result = '';
+    this.cups = [
+      new Vessel(0, 4, 40, 30), // 凝血护盾
+      new Vessel(1, 4, 20, 10), // 分流血刃
+      new Vessel(2, 4, 20, 10), // 震响碎铃
+      new Vessel(3, 8, 40, 20)  // 重击骨锤
+    ];
+    this.hp = [60 * L, 60 * L];
+    this.pool = [0, 0];
+    this.guard = this.guardEnd = this.immuneEnd = this.strikeAt = 0;
+    this.blocked = this.breaks = this.dealt = this.hurt = this.spilled = 0;
+    this.events = [];
+  }
+  get t() { return this.tick / HZ }
+  get warning() { return Math.max(0, this.strikeAt - this.tick) / HZ }
+  get ward() { return Math.max(0, this.guardEnd - this.tick) / HZ }
+  get immune() { return Math.max(0, this.immuneEnd - this.tick) / HZ }
+  get split() { return this.cups[0].full && !this.cups[0].sub }
+  start() { this.mode = 'live'; this.emit('start') }
+  emit(type, id, data) {
+    const e = {type, id, data, tick: this.tick};
+    this.events.push(e);
+    this.notify(e);
+  }
+  refresh() {
+    this.cups.forEach((c, i) => c.waterline(this.pool[i === 3 ? 1 : 0]));
+  }
+  finish(reason) {
+    if (this.hp[0] > 0 && this.hp[1] > 0) return false;
+    const won = this.hp[0] > 0;
+    this.mode = won ? 'win' : 'loss'; // 同刻耗尽判负
+    this.result = reason === 'drain'
+      ? (won ? '敌方心血流尽' : this.hp[1] === 0 ? '双方同时流尽' : '我方心血流尽')
+      : (won ? (reason === 1 ? '血刃击破敌心' : '碎铃击破敌心') : '重击击破我心');
+    this.emit(this.mode);
+    return true;
+  }
+  advance(targetTick) {
+    while (this.mode === 'live' && this.tick < targetTick) this.step();
+  }
+  step() {
+    ++this.tick;
+    if (this.guard && this.tick >= this.guardEnd) {
+      this.guard = this.guardEnd = 0;
+      this.emit('fade');
+    }
+    const [s, b, q, h] = this.cups;
+    const p = this.pool;
+    const liveFull = (s.full ? 1 : 0) | (b.full ? 2 : 0) | (q.full ? 4 : 0) | (h.full ? 8 : 0);
+    // 每颗心只有一个恒流口，无回心。此阵至迟 30 秒结束。
+    let ours = Math.min(this.hp[0], PER_STEP), theirs = Math.min(this.hp[1], PER_STEP);
+    this.hp[0] -= ours; this.hp[1] -= theirs;
+    const downstream = s.take(ours);
+    if (s.sub) p[0] += downstream;
+    else {
+      p[0] += b.take(downstream / 2);
+      p[0] += q.take(downstream / 2);
+    }
+    p[1] += h.take(theirs);
+    // 同一底池内的浸没杯等比争水，不再承接上方活水。
+    for (let side = 0; side < 2; side++) {
+      const begin = side ? 3 : 0, end = side ? 4 : 3;
+      let need = 0;
+      for (let i = begin; i < end; i++) {
+        const c = this.cups[i];
+        if (c.sub) need += Math.min(c.cap - c.fill, c.cap / (3 * HZ));
+      }
+      if (need > 0) {
+        let ratio = Math.min(1, p[side] / need);
+        for (let i = begin; i < end; i++) {
+          const c = this.cups[i];
+          if (!c.sub || c.full) continue;
+          c.fill += Math.min(c.cap - c.fill, c.cap / (3 * HZ)) * ratio;
+          if (c.full) c.pumped = true;
+        }
+        p[side] = Math.max(0, p[side] - need);
+      }
+    }
+    this.refresh();
+    if (this.finish('drain')) return;
+    for (const c of this.cups) {
+      if (!c.full || liveFull & (1 << c.id)) continue;
+      c.fullAt = this.tick;
+      if (c === h) {
+        // 本场试验阵的 1.5 s 预警覆盖常规独立骨锤的 1.2 s。
+        this.strikeAt = this.tick + HZ * 1.5;
+        this.emit('warning', 3);
+      } else this.emit('full', c.id);
+    }
+    if (this.warning && this.strikeAt - this.tick === 60) this.emit('toll', 3);
+    if (this.strikeAt && this.tick >= this.strikeAt) this.release(3);
+  }
+  click(id) {
+    if (this.mode !== 'live' || id < 0 || id > 2) return;
+    const c = this.cups[id];
+    if (c.full) this.release(id);
+    else {
+      c.tappedAt = this.tick;
+      this.emit('tap', id);
+    }
+  }
+  release(id) {
+    const c = this.cups[id], side = id === 3 ? 1 : 0;
+    const drain = !c.consumes;
+    if (drain) this.pool[side] += c.fill;
+    c.fill = 0;
+    c.emptyAt = this.tick;
+    c.pumped = c.sub = false; // 新一轮抽水必须重新达到顶缘
+    ++c.uses;
+    this.emit('empty', id, drain);
+    if (id === 0) {
+      this.guard = Math.min(30, this.guard + 7);
+      this.guardEnd = this.tick + 3 * HZ;
+      this.emit('shield', 0, this.guard);
+    } else if (id === 3) {
+      this.strikeAt = 0;
+      const blocked = Math.min(14, this.guard);
+      this.blocked += blocked;
+      this.guard -= blocked;
+      if (!this.guard) this.guardEnd = 0;
+      const hit = Math.min(this.hp[0], (14 - blocked) * L);
+      this.hp[0] -= hit;
+      this.hurt += hit / L;
+      c.damage += hit / L;
+      this.emit('strike', 3, {hit: hit / L, blocked});
+    } else {
+      const hit = Math.min(this.hp[1], (id === 1 ? 5 : 2) * L);
+      this.hp[1] -= hit;
+      this.dealt += hit / L;
+      c.damage += hit / L;
+      this.emit('cut', id, hit / L);
+      const h = this.cups[3];
+      if (id === 2 && h.fill && !this.immune) {
+        const amount = Math.min(h.fill, 3 * L);
+        const broken = this.warning > 0;
+        if (broken) ++this.breaks;
+        h.fill -= amount;
+        this.pool[1] += amount;
+        this.spilled += amount / L;
+        this.strikeAt = 0;
+        this.immuneEnd = this.tick + 3 * HZ;
+        this.emit('quake', id, {amount: amount / L, broken});
+      }
+    }
+    this.refresh();
+    this.finish(id);
+  }
+}
+if (typeof module !== 'undefined') module.exports = { Duel, L, HZ };
+

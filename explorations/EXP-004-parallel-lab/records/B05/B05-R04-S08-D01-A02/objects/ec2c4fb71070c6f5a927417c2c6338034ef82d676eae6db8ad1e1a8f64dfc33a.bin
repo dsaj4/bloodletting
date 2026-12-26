@@ -1,0 +1,112 @@
+'use strict';
+const ENAMEL=material('12122d 14304a 185277 278caa 59bdd2 99eef0 f0fffa',.62,.08,.16,.17);
+const IVORY=material('442139 794640 bc814e d8a16d f9d49d ffeab8 fffad7 ffffe7',.58,.14,.2,.22);
+const SILVER=material('262444 423c68 645e92 928ebd c0cef2 e7f5ff fcfef7 ffffff',.85,.13);
+const WHITE=material('c6e6f6 f1ffff ffffff',.5,.25);
+const OBSIDIAN=material('0d0c18 120b1b 1c0d1e 301629 4d253b',.02,-.16,.1,0);
+function bevel(m,pts,tip,mat){
+  const center=m.point(...tip);
+  const p=pts.map(pt=>m.point(...pt));
+  for(let i=0;i<p.length;i++)m.tri(center,p[i],p[(i+1)%p.length],mat);
+}
+function iconShield(){
+  const m=new Mesh();
+  const outline=[0,-8,3.5,-6.6,8,-5.6,7.7,1,5.8,5,0,9.3,-5.8,5,-7.7,1,-8,-5.6,-3.5,-6.6];
+  m.prism(outline.map(a=>a*1.14),1,3,OBSIDIAN,MAT.gold);
+  m.prism(outline,2,2,SILVER,MAT.pearl);
+  const p=[[0,-6.1],[3,-5],[6.1,-4.5],[5.6,1.1],[4,4],[0,7.1],[-4,4],[-5.6,1.1],[-6.1,-4.5],[-3,-5]];
+  bevel(m,p.map(([x,y])=>[x,y,2.4]),[0,-1,5.5],ENAMEL);
+  m.box(0,0,5.9,2.1,9.1,1.3,WHITE);
+  m.box(0,-1.4,5.9,7.8,2.2,1.3,WHITE);
+  return m;
+}
+function iconBlade(){
+  const m=new Mesh();
+  m.prism([0,-12,5.1,-1.8,3.4,4,-3.4,4,-5.1,-1.8],0,2,OBSIDIAN,MAT.red);
+  bevel(m,[[0,-11,1],[4.1,-1.5,1],[2.7,4,1],[-2.7,4,1],[-4.1,-1.5,1]],[0,.4,3.1],SILVER);
+  m.prism([0,-6,1.6,2,0,5,-1.6,2],3.4,.7,MAT.blush,MAT.red);
+  m.tube([[0,3,0],[0,8.6,0]],1.52,MAT.old);
+  m.tube([[-6,2.6,1],[-4.9,4,2],[-2,4.6,2.4],[2,4.6,2.4],[4.9,4,2],[6,2.6,1]],
+    [.67,1.2,1.4,1.4,1.2,.67],MAT.gold,8);
+  m.ball(0,5,3.5,2.5,1.95,1.5,MAT.gold,8,5);
+  m.ball(0,5,5,1.45,1.2,1,MAT.red,8,4);
+  m.ball(0,9.8,0,1.9,1.9,1.9,MAT.gold,8,5);
+  return m;
+}
+function iconBell(){
+  const m=new Mesh(),G=material('31151f 5b2a32 8c4632 b86e34 d99946 f3b654 ffdb71 fff1ad',.75,.06),B=MAT.old;
+  const loop=[];
+  for(let j=0;j<=10;j++)loop.push([cos(j*TAU/10)*2.2,-7.72+sin(j*TAU/10)*2.3,0]);
+  m.tube(loop,.86,G,6,true);
+  m.lathe([[-7.5,.5],[-7.2,1.9],[-7.1,1.4],[-6.8,2],[-5.9,2.9],[-5.2,4.3],[-3,5.4],[1.6,5.9],[3.6,7],
+    [4.8,8.6],[6,8.3],[6.3,5.7],[6,0]], [G,G,B,B,G,G,G,B,G,G,B,OBSIDIAN],16);
+  m.lathe([[-4.4,5.2],[-3.7,5.7],[-3.25,5.6]],[B,G],16);
+  m.lathe([[1.4,5.9],[1.9,6.5],[2.5,6.6]],[B,G],16);
+  m.lathe([[5.4,8.6],[6.3,8.2],[6.6,6.1]],[G,OBSIDIAN],16);
+  m.tube([[3.7,-1,4.8],[2,1.4,6.38],[3.4,2.4,6.03],[2.1,5.8,8]],.57,OBSIDIAN,5);
+  m.ball(0,8,0,2.35,2.27,2.21,G,8,5);
+  return m;
+}
+function iconMaul(){
+  const m=new Mesh(),B=IVORY,D=MAT.old,G=MAT.gold;
+  // A carved ivory death mask seals the red glass of the two-cell vessel.
+  m.lathe([[-9,2],[-7,3.9],[-5,2.2],[1,2.2],[4,2.7],[6,2.2],[15,2.1],[17.5,3.6],[19.5,2.9],[20,0]],
+    [D,B,B,B,D,D,G,D,B],10);
+  for(let i=0;i<5;i++){
+    m.tube([[-2.1,i*2+6,.4],[0,i*2+6.7,2],[2.2,i*2+7,.5]],.73,i===0||i===3?G:MAT.ochre,6);
+  }
+  m.box(0,-7.7,-.5,21,9,7,OBSIDIAN);
+  m.box(0,-8,0,19,8,7.5,G);
+  for(let s of [-1,1]){
+    const x=s*9.6;
+    m.prism([x-3,-12.8,x-1.9,-14,x+2,-14,x+3.1,-12.4,x+3.1,-3.4,x+1.6,-1.7,x-1.9,-1.7,x-3,-3.4],
+      4,7.7,B,MAT.ochre);
+    m.ball(x,-12.4,1.3,3.3,2.4,3.5,B,8,5);
+    m.ball(x,-3,1.3,3,2.5,3.7,B,8,5);
+    m.box(s*6.2,-7.7,3.2,1.3,11,3,G);
+  }
+  m.ball(0,-8,4,6.1,6.9,4.8,B,12,8,.75);
+  m.box(0,-1.8,6.9,6.5,3.8,2.5,B);
+  for(let s of [-1,1]){
+    m.ball(s*2.83,-7.7,8.6,2.05,2.26,1.24,OBSIDIAN,8,5);
+    m.ball(s*2.48,-7.55,9.8,.98,1,.8,MAT.red,6,4);
+    m.box(s*1.2,-1.1,8.6,.72,2.2,.63,D);
+  }
+  m.prism([0,-6.6,1.5,-4,-1.5,-4],9,.8,D);
+  m.ball(0,-15,1.8,3.3,2,3,G,8,5);
+  return m;
+}
+const iconBuilders=[iconShield,iconBlade,iconBell,iconMaul];
+// x and y follow the fixed five-column grid, not the swinging ornaments.
+const GX=[SX[0],SX[0]-STEP,SX[0]+STEP,SX[1]];
+const GY=[TOP+STEP*1.5,TOP+STEP*3.5,TOP+STEP*3.5,TOP+STEP*2];
+const HALO=[aqua[4],blood[6],lilac[4],blood[5]], HALO_LIGHT=[aqua[5],blood[8],lilac[5],blood[7]];
+const CASKS=[
+  [[-13,15,10],[-9,14,10],[-2,13,10],[6,11,9],[10,8,6],[12,5,4],[13,0,0]],
+  [[-13,14,10],[-9,13.7,9],[6,13.1,9],[10,12,8],[12,10,7],[13,0,0]],
+  [[-13,14,10],[-10,12,9],[-6,14.1,11],[5,13.5,10],[9,12.4,9],[12,9.5,7],[13,0,0]],
+  [[-28,16,10],[-24,16,11],[-20,15,10],[11,15,10],[19,14,10],[24,11.5,9],[27,8.5,7],[28,0,0]]
+];
+function collar(i){
+  const h=i===3?28:13, r=i===3?16:14,m=new Mesh(),p=[.75,.44,.78,.54][i];
+  const mat=[MAT.moon,MAT.old,MAT.amethyst,MAT.old][i],hi=i===0?SILVER:MAT.gold;
+  const n=i===2?10:22;
+  m.lathe([[-1,11,7],[-1.4,r,10],[-.5,r+1.5,11],[1,r+1.32,11],[2.3,r-.5,10]],
+    [MAT.dark,hi,mat,mat],n,0,-h,0,p);
+  let q=[7.6,11.7,10.7,10.1][i];
+  m.lathe([[-1.9,q,7],[-1,q+.7,7.4],[1,q-1,6.4],[2,q-1.3,5.9],[2.3,0,0]],[hi,mat,mat,MAT.iron],n,0,h-1,0,p);
+  for(let s of [-1,1]){
+    m.tube([[s*(r-2),-h,5],[s*(r+2),-h-1,4],[s*(r+4),-h-2,1.3]],[2,1.6,.64],hi,7);
+    m.tube([[s*(r-.8),-h+2,3],[s*(r-1),-h+4,3.1],[s*(r-1.9),-h+6,4]],[1.55,1,.11],mat,7);
+    if(i===2){
+      m.tube([[s*12,-1,5],[s*14,1,6],[s*14,5,5]],.7,MAT.gold,6);
+      m.ball(s*14,5,5,1.5,1.9,1.5,MAT.gold,7,5);
+      m.ball(s*14,7,5,.71,.75,.71,MAT.old,6,4);
+    }
+    if(i===3){
+      m.tube([[s*15,-21,3.5],[s*13,-17,5],[s*14,-11,3]],[2,1,.6],MAT.ochre,6);
+      m.tube([[s*13,16,4],[s*13,21,5],[s*9,25,5]],[.35,1.63,2],MAT.gold,7);
+    }
+  }
+  return m;
+}

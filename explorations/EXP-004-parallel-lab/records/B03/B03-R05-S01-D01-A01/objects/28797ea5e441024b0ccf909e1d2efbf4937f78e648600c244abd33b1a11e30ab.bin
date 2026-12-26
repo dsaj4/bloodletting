@@ -1,0 +1,241 @@
+"use strict";
+
+const TAU = Math.PI * 2;
+const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
+const mix = (a, b, t) => a + (b - a) * t;
+const fract = value => value - Math.floor(value);
+
+function grain(seed) {
+  const random = Math.sin(seed * 16.817 + 30.119) * 43615.549;
+  return fract(random);
+}
+
+function add(a, b) {
+  return a.map((value, index) => value + b[index]);
+}
+
+function sub(a, b) {
+  return a.map((value, index) => value - b[index]);
+}
+
+function times(vector, amount) {
+  return vector.map(value => value * amount);
+}
+
+function normalize(vector) {
+  return times(vector, 1 / (Math.hypot(...vector) || 1));
+}
+
+function cross(a, b) {
+  return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+}
+
+function cubic(a, b, c, d, t) {
+  const s = 1 - t;
+  return a.map((value, i) => s ** 3 * value + 3 * s * s * t * b[i] + 3 * s * t * t * c[i] + t ** 3 * d[i]);
+}
+
+// An offset ventricular cone. The sulcus is modelled in the surface rather than
+// painted across it, so its shadow and the vessels follow the angular movement.
+function ventricle(t, angle) {
+  const rim = Math.sin(Math.PI * t) ** 0.8;
+  const bulge = 1 + 0.10 * Math.sin(3 * angle + 4 * t) + 0.045 * Math.cos(7 * angle - 3 * t);
+  const width = rim * (0.67 + 0.53 * t);
+  const lean = -0.39 * (1 - t) ** 1.55 + 0.22 * t;
+  const x = lean + width * Math.cos(angle) * bulge;
+  const y = -1.02 + 1.72 * t + 0.13 * rim * Math.cos(angle);
+  const crease = Math.sin(angle) > 0 ? 0.095 * rim * Math.exp(-((x - 0.38 * y + 0.08) ** 2) * 65) : 0;
+  const z = width * 0.73 * Math.sin(angle) * bulge - crease;
+  return [x, y, z];
+}
+
+const PIGMENT = {
+  muscle: [[29, 7, 16], [69, 12, 27], [114, 23, 39], [167, 45, 57], [213, 84, 75], [244, 135, 105], [255, 185, 143]],
+  artery: [[18, 7, 16], [54, 16, 24], [106, 27, 39], [151, 52, 58], [198, 73, 67], [216, 116, 85], [241, 167, 120]],
+  vein: [[15, 7, 19], [41, 14, 31], [76, 22, 47], [123, 44, 53], [200, 76, 64], [238, 128, 87], [250, 169, 116]],
+  lumen: [[11, 5, 10], [22, 7, 15], [29, 8, 18], [50, 12, 22], [69, 20, 29], [89, 29, 38], [110, 41, 46]],
+};
+
+function heartVertices() {
+  const points = [];
+
+  function deposit(position, normal, pigment, intensity, opacity) {
+    points.push({ position, normal, pigment: PIGMENT[pigment], intensity, opacity });
+  }
+
+  for (let row = 1; row < 57; row += 1) {
+    const latitude = row / 57;
+    const count = Math.ceil(128 * (0.32 + 0.68 * Math.sin(Math.PI * latitude)));
+    for (let col = 0; col < count; col += 1) {
+      const key = row * 197 + col * 13;
+      const t = latitude + (grain(key) - 0.5) * 0.016;
+      const angle = (col + (row % 2) * 0.5 + grain(key + 7) * 0.24) / count * TAU;
+      const point = ventricle(t, angle);
+      const normal = normalize(cross(
+        sub(ventricle(t + 0.003, angle), ventricle(t - 0.003, angle)),
+        sub(ventricle(t, angle + 0.008), ventricle(t, angle - 0.008))
+      ));
+      const [x, y, z] = point;
+      const fiber = Math.sin(78 * x + 39 * y + 15 * z + 6 * Math.sin(2.2 * y + 2.4 * z));
+      const crossFiber = Math.sin(87 * y - 46 * x + 7 * Math.sin(angle * 2));
+      const tint = (fiber > 0.45 ? 0.14 : -0.08) + (crossFiber > 0.90 ? 0.12 : 0)
+        + (grain(key + 15) - 0.47) * 0.15;
+      deposit(point, normal, "muscle", tint, 0.84);
+
+      if (col % 4 === 0) {
+        deposit(times(point, 0.66 + 0.18 * grain(key + 71)), normal, "muscle", -0.17, 0.24);
+      }
+    }
+  }
+
+  function tube(a, b, c, d, radius, shrink, pigment, lengthSteps, open = false) {
+    const center = parameter => cubic(a, b, c, d, parameter);
+    const rings = Math.max(9, Math.floor(radius * 150));
+    let cap;
+    for (let row = 0; row <= lengthSteps; row += 1) {
+      const t = row / lengthSteps;
+      const position = center(t);
+      const tangent = normalize(sub(center(t + 0.006), center(t - 0.006)));
+      const basisX = normalize(cross(tangent, [0, 0, 1]));
+      const basisY = normalize(cross(tangent, basisX));
+      const r = radius * mix(1, shrink, t) * (1 + (open && t > 0.86 ? (t - 0.86) * 0.75 : 0));
+      cap = { position, tangent, basisX, basisY, r };
+      for (let col = 0; col < rings; col += 1) {
+        const angle = TAU * (col + 0.5 * (row % 2)) / rings;
+        const normal = add(times(basisX, Math.cos(angle)), times(basisY, Math.sin(angle)));
+        const shade = (grain(row * 83 + col * 17) - 0.53) * 0.20;
+        const rim = open && t > 0.90 ? 0.20 : 0;
+        const ridges = row % 3 === 0 ? 0.10 : -0.05;
+        deposit(add(position, times(normal, r)), normal, pigment, shade + rim + ridges, 0.88);
+      }
+    }
+
+    if (!open) return;
+    const { position, tangent, basisX, basisY, r } = cap;
+    for (let row = 0; row < 7; row += 1) {
+      for (let col = 0; col < rings; col += 1) {
+        const angle = TAU * col / rings;
+        const ring = add(times(basisX, Math.cos(angle)), times(basisY, Math.sin(angle)));
+        const inset = sub(position, times(tangent, (7 - row) * 0.011));
+        const edge = row === 6;
+        deposit(add(inset, times(ring, r * row / 7)), tangent, edge ? pigment : "lumen", edge ? 0.24 : -0.22, 0.88);
+      }
+    }
+  }
+
+  tube([0.47, 0.02, -0.34], [0.80, 1.38, -0.45], [-0.22, 1.58, -0.49], [-0.55, 0.53, -0.35], 0.25, 0.81, "artery", 45);
+  tube([0.04, 0.74, -0.42], [-0.14, 0.96, -0.32], [-0.25, 1.16, -0.22], [-0.31, 1.32, -0.12], 0.154, 0.90, "artery", 27, true);
+  tube([0.31, 0.75, -0.41], [0.33, 0.92, -0.43], [0.37, 1.02, -0.29], [0.46, 1.29, -0.16], 0.13, 0.92, "artery", 24, true);
+  tube([0.48, 0.49, -0.04], [0.73, 0.60, 0.01], [0.83, 0.61, 0.10], [0.99, 0.68, 0.22], 0.19, 0.78, "artery", 26, true);
+  tube([-0.02, 0.12, 0.21], [-0.16, 0.65, 0.15], [-0.58, 0.66, 0.23], [-0.91, 0.82, 0.36], 0.22, 0.72, "artery", 33, true);
+
+  function coronary(start, end, angleAt, thickness) {
+    for (let index = 0; index < 91; index += 1) {
+      const progress = index / 90;
+      const t = mix(start, end, progress);
+      const angle = angleAt(progress);
+      const radius = thickness * (1 - 0.72 * progress);
+      for (let ring = 0; ring < 6; ring += 1) {
+        const width = (ring - 2.5) * radius;
+        const point = ventricle(t, angle + width);
+        point[2] += 0.01 + 0.019 * Math.sin(Math.PI * ring / 5);
+        deposit(point, [0.15, 0.36, 0.92], "vein", ring === 4 ? 0.31 : -0.27, 0.91);
+      }
+    }
+  }
+
+  coronary(0.87, 0.15, t => 1.28 + 0.26 * t + 0.13 * Math.sin(8.8 * t), 0.073);
+  coronary(0.63, 0.31, t => 1.58 + 0.89 * t + 0.09 * Math.sin(6.2 * t), 0.046);
+  coronary(0.70, 0.40, t => 1.52 - 0.94 * t + 0.08 * Math.sin(6.5 * t), 0.048);
+  coronary(0.48, 0.25, t => 1.37 - 0.82 * t, 0.037);
+  return points;
+}
+
+class HeartCloud {
+  constructor(points) {
+    this.canvas = document.createElement("canvas");
+    this.canvas.width = 96;
+    this.canvas.height = 88;
+    this.context = this.canvas.getContext("2d");
+    this.image = this.context.createImageData(this.canvas.width, this.canvas.height);
+    this.ink = new Float32Array(this.image.data.length);
+    this.layers = Array.from({ length: 60 }, () => []);
+    this.points = points.map(point => ({ ...point, displayX: 0, displayY: 0, strength: 0 }));
+  }
+
+  draw(time, side, vitality, strike, quiet) {
+    const width = this.canvas.width;
+    const height = this.canvas.height;
+    const period = 0.91;
+    const rhythm = 1 - fract((time + side * 0.17) / period);
+    const pulse = quiet ? 0.14 : Math.max(0, rhythm * 4 - 3) ** 2 * 0.86
+      + Math.max(0, 1 - Math.abs(rhythm - 0.60) * 18) * 0.40;
+    const beat = vitality > 0 ? pulse * (0.64 + 0.36 * vitality) : 0;
+    const yaw = (side ? -0.22 : 0.19) + Math.sin(time * 1.7 + side) * 0.075 + strike * 0.12;
+    const cos = Math.cos(yaw);
+    const sin = Math.sin(yaw);
+    const vigor = 0.51 + 0.49 * vitality;
+    const pitch = side ? 0.065 : -0.045;
+
+    for (const layer of this.layers) layer.length = 0;
+    for (const point of this.points) {
+      const [x, y, z] = point.position;
+      const depth = z * cos - x * sin + y * pitch;
+      const scale = (31.7 + beat * 1.45) * (1 + depth * 0.097);
+      point.displayX = 48 + (x * cos + z * sin) * scale;
+      point.displayY = 47 - (y - z * pitch) * scale;
+      const [nx, ny, nz] = point.normal;
+      const turned = nx * cos + nz * sin;
+      const near = nz * cos - nx * sin;
+      const lambert = Math.max(0, turned * -0.55 + ny * 0.49 + near * 0.64);
+      const edge = (1 - Math.abs(near)) * Math.max(0, -turned + ny * 0.52);
+      const ink = 0.18 + lambert * 0.48 + edge * 0.17 + point.intensity + beat * 0.06;
+      point.strength = clamp(ink * vigor + strike * 0.30, 0, 1) * (point.pigment.length - 1);
+      this.layers[clamp(Math.round((depth + 1.06) * 27), 0, this.layers.length - 1)].push(point);
+    }
+
+    this.ink.fill(0);
+    for (const layer of this.layers) {
+      for (const point of layer) {
+        const x = Math.round(point.displayX);
+        const y = Math.round(point.displayY);
+        if (x <= 1 || x >= width - 1 || y <= 1 || y >= height - 1) continue;
+        const shade = Math.floor(point.strength);
+        const [red, green, blue] = point.pigment[shade];
+        const index = 4 * (y * width + x);
+        const weight = point.opacity;
+        this.splat(index, red, green, blue, weight * 0.79);
+        this.splat(index + 4, red, green, blue, weight * 0.30);
+        this.splat(index - 4, red, green, blue, weight * 0.30);
+        this.splat(index + 4 * width, red, green, blue, weight * 0.19);
+        this.splat(index - 4 * width, red, green, blue, weight * 0.19);
+        if (weight > 0.6) {
+          this.splat(index + 4 * (width + 1), red, green, blue, weight * 0.065);
+          this.splat(index - 4 * (width + 1), red, green, blue, weight * 0.065);
+        }
+      }
+    }
+
+    for (let index = 0; index < this.ink.length; index += 4) {
+      const alpha = this.ink[index + 3];
+      if (alpha < 0.042) {
+        this.image.data[index + 3] = 0;
+        continue;
+      }
+      this.image.data[index] = this.ink[index] / alpha;
+      this.image.data[index + 1] = this.ink[index + 1] / alpha;
+      this.image.data[index + 2] = this.ink[index + 2] / alpha;
+      this.image.data[index + 3] = 255 * alpha;
+    }
+    this.context.putImageData(this.image, 0, 0);
+    return this.canvas;
+  }
+
+  splat(index, red, green, blue, alpha) {
+    const clear = 1 - alpha;
+    this.ink[index] = red * alpha + this.ink[index] * clear;
+    this.ink[index + 1] = green * alpha + this.ink[index + 1] * clear;
+    this.ink[index + 2] = blue * alpha + this.ink[index + 2] * clear;
+    this.ink[index + 3] = alpha + this.ink[index + 3] * clear;
+  }
+}

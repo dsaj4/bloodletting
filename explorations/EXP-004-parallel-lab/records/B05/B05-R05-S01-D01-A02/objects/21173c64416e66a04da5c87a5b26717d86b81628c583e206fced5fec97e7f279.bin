@@ -1,0 +1,135 @@
+'use strict';
+const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d',{alpha:true});
+const inkLayer=document.createElement('canvas');inkLayer.width=W;inkLayer.height=H;
+const pixel=inkLayer.getContext('2d',{alpha:false});
+const scene=makeStage(),page=new Plate(),audio=new Chime();
+let events=[],g=new Battle(signal),startTime=0,now=0,endTime=0,finished=false;
+let mouse={x:-500,y:-500,hold:false},inspect=-1,painted=-1;
+function adjust(){
+ const {width,height}=canvas.getBoundingClientRect();
+ canvas.width=round(width*devicePixelRatio);canvas.height=round(height*devicePixelRatio);
+ ctx.imageSmoothingEnabled=false;
+ ctx.setTransform(canvas.width/1280,0,0,canvas.height/720,0,0);
+}
+function signal(e){
+ events.push(e);
+ if(e.type==='lose'||e.type==='win'){endTime=now;finished=true;}
+ if(now-startTime-e.t<.19||finished)audio.signal(e);
+}
+function point(ev){
+ const rc=canvas.getBoundingClientRect();
+ mouse.x=(ev.clientX-rc.left)*W/rc.width;mouse.y=(ev.clientY-rc.top)*H/rc.height;
+}
+function cupAt(){
+ return vesselPos.findIndex(([x,y],i)=>abs(mouse.x-x)<=22&&abs(mouse.y-y)<=(i===3?43:22));
+}
+function over([x,y,w,h]){return abs(mouse.x-x)<=w&&abs(mouse.y-y)<=h;}
+function begin(){
+ events=[];audio.open();startTime=now;finished=false;endTime=0;inspect=-1;mouse.hold=false;
+ g=new Battle(signal);g.start();
+}
+function sync(){
+ now=performance.now()/1000;
+ if(g.mode==='play')g.advance(now-startTime);
+}
+canvas.addEventListener('pointermove',ev=>{point(ev);if(mouse.hold)inspect=cupAt();});
+canvas.addEventListener('pointerleave',()=>{mouse.x=mouse.y=-500;});
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+function handlePress(ev){
+ ev.preventDefault();point(ev);sync();
+ if(ev.button===2){
+    mouse.hold=true;inspect=cupAt();return;
+ }
+ if(ev.button!==0)return;
+ if(g.mode==='ready'){
+    if(over(readyBtn))begin();
+ }else if(finished){
+    if(over(endBtn))begin();
+ }else {
+    const i=cupAt();if(i>=0&&i<3)g.press(i);
+ }
+}
+// 鼠标左右键可以同时使用，按住查阅时仍按每次左键到达顺序处理。
+canvas.addEventListener('mousedown',handlePress);
+canvas.addEventListener('pointerdown',ev=>{if(ev.pointerType!=='mouse')handlePress(ev);});
+function stopLookup(){mouse.hold=false;inspect=-1;}
+window.addEventListener('pointerup',ev=>{if(ev.button===2)stopLookup();});
+window.addEventListener('mouseup',ev=>{if(ev.button===2)stopLookup();});
+window.addEventListener('blur',stopLookup);
+window.addEventListener('resize',adjust);
+function draw(){
+ sync();
+ // 静候和复盘时降低重绘频次，逻辑时钟仍取输入到达的真实时刻。
+ const idle=g.mode==='ready'||finished&&now-endTime>1;
+ if(now-painted<(idle?.030:.014)){
+    requestAnimationFrame(draw);return;
+ }
+ painted=now;audio.tick(g);
+ const ready=g.mode==='ready',after=finished?now-endTime:0;
+ const t=ready?now:g.t+after;
+ events=events.filter(e=>e.t+1.8>t);labels.length=0;
+ const p=page,hot=ready?over(readyBtn):finished?over(endBtn):false;
+ let hover=finished?endHover(mouse.x,mouse.y):cupAt();
+ if(ready&&!mouse.hold)hover=-1;
+ const cursor=hot||!ready&&hover>=0&&(hover<3||finished)?'pointer':'default';
+ if(canvas.style.cursor!==cursor)canvas.style.cursor=cursor;
+ p.d.set(scene.back.d);
+ motes(p,t);
+ for(let j=0;j<2;j++){
+   let last=events.findLast(e=>e.type==='drain'&&(e.cup===3)===(j===1)||j===1&&e.type==='shake')||{t:-10};
+   if(last.type==='shake')last={...last,flood:true,cup:3};
+   pool(p,j?g.enemy:g.me,CX[j],j,t,last);
+   shoal(p,CX[j],j?g.enemy:g.me,t,j);
+ }
+ if(g.due)corona(p,...vesselPos[3],t,g.seconds(g.due)/1.5);
+ for(const c of g.cups)relicAura(p,c,...vesselPos[c.i],t,(hover===c.i&&(c.i!==3||finished))||inspect===c.i);
+ for(let side=0;side<2;side++)flow(p,side,g,t);
+ for(const e of events){
+   if(e.type==='drain')flood(p,g,e,t);
+   if(e.type==='shake')flood(p,g,{...e,cup:3,flood:true},t);
+ }
+ for(const c of g.cups){
+   let [x,y]=vesselPos[c.i],event=events.findLast(e=>e.cup===c.i&&e.type==='tap'||c.i===3&&e.type==='shake');
+   if(event){
+     let a=(t-event.t);
+     x+=round((c.i===3?5:2.7)*cos(a*94)*Math.exp(-a*8));
+   }
+   y+=round(3*Math.exp(-(g.n-c.lastUse)/18));
+   const pouring=g.mode==='play'&&!c.wet&&(c.i===0||c.i===3||full(g.cups[0])&&!g.cups[0].wet);
+   glassCup(p,c,x,y,t,pouring);
+ }
+ for(let j=0;j<2;j++){
+    let x=CX[j],s=j?g.enemy:g.me,frac=s.hp/(60*L),age=t-s.hit/HZ;
+    const force=expHit(age);
+    const shift=force*(j?1:-1)*5;
+    p.glow(x,44,65,53,red[4],.05+.082*beatAt(t)+.3*force);
+    if(s.shield>0)seal(p,x,44,g.seconds(s.expires)/3,t);
+    let tm=s.hp>0?t:g.t;
+    renderHeart(p,x+shift,46+force*2,tm,frac,force,j);
+ }
+ p.paste(scene.front);gleam(p,t);
+ if(g.due)aim(p,g,t);
+ for(const e of events)recoil(p,e,t);
+ for(let j=0;j<2;j++){
+   health(p,g,j,t);
+   const x=CX[j],s=j?g.enemy:g.me;
+   type(x-17,316,'底池',15,stone,600,sans);
+   number(p,x+10,313,(s.pool/L).toFixed(1)+'L',metal[7]);
+ }
+ for(const c of g.cups){
+   let [x,y]=vesselPos[c.i];readout(p,x,y+(c.i===3?70:31),c,g,t);
+ }
+ centerTime(p,g,t);
+ if(!finished)warningDial(p,g,t);
+ hits(p,g,events,t);
+ if(ready)opening(p,hot,t);
+ if(finished)verdict(p,g,hover,hot);
+ footer(p,g,t,finished?-1:inspect);
+ pixel.putImageData(p.im,0,0);
+ ctx.drawImage(inkLayer,0,0,1280,720);
+ imprint(ctx);
+ requestAnimationFrame(draw);
+}
+function expHit(age){return age<.42?clamp((.42-age)*3)*(.36+.51*Math.exp(-22*age)):0;}
+adjust();draw();
+

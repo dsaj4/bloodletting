@@ -1,0 +1,142 @@
+"""Secondary passes: wall refraction, gilded lip fillets, hand cut optics."""
+from foundry import *
+def glazier(stage,back,front,room,side):
+    # Warp the shelf and window reflections through two interfaces, based on
+    # the actual front mesh normals. Front refraction remains additive and thin.
+    h,w=stage.h,stage.w
+    screenX=[37,253][side]
+    coords=stage.front_samples
+    y,x=np.mgrid[:h,:w]
+    valid=coords[:,:,2]>-1e4
+    n=unit(coords[:,:,3:6])
+    nx,ny,nz=n.transpose(2,0,1)
+    fade=np.clip((1-nz)*2,0,1)*valid
+    # UV displacement induced by the normal and constant-thickness wall,
+    # flipped near the bevel as the reflected rear face turns back.
+    a=np.array(room.convert('RGB'))
+    u=np.rint((x+screenX)-nx*(12+8*(1-nz))).astype(int)
+    v=np.rint((y+45)-ny*(13+6*(1-nz))).astype(int)
+    refr=a[np.clip(v,0,269),np.clip(u,0,479)]
+    dye=Image.fromarray((refr*.58+np.array([26,15,36])).clip(0,255).astype(np.uint8))
+    alpha=valid*np.minimum(1,fade+.27)
+    dye.putalpha(Image.fromarray((alpha*196).astype(np.uint8)))
+    over(back,dye)
+    # Separate wall at each bevel picked out by candle glow and broken vertical
+    # slivers of violet ambient light. Exact silhouettes are laid on the surface.
+    f=flat(front.size)
+    d=ImageDraw.Draw(f)
+    for sideWall in [-1,1]:
+        warm=sideWall==(-1 if side==0 else 1)
+        base=95+sideWall*88
+        def stroke(c,*p,w=1):
+            pts=[(base+round(p[k]*sideWall),p[k+1]) for k in range(0,len(p),2)]
+            d.line(pts,col(c),width=w)
+        def light(c,*p):
+            pts=[(base+round(p[k]*sideWall),p[k+1]) for k in range(0,len(p),2)]
+            d.polygon(pts,col(c))
+        for y0,y1,k in [(39,86,1),(88,131,2),(134,161,1)]:
+            stroke('251829bd',k,y0,k,y1)
+        # The broad streak is intentionally broken into several unequal runs.
+        light('92639d4a',-1,61,0,59,0,154,-3,170,-3,125,-1,108)
+        light('21112585',-1,25,-3,32,-3,90,-5,135,-4,35)
+        light('9d80be33',-6,36,-4,40,-5,61,-6,68)
+        light('b983ac30',-6,106,-6,157,-9,165,-8,140)
+        stroke('9678b985',-4,127,-4,161,-5,170)
+        stroke('78609785',-3,23,-3,30,-1,39,-2,70)
+        stroke('8b6ead8a',0,42,0,94)
+        stroke('675586a0',-2,90,-2,113)
+        stroke('cab1e78b',0,51,0,63)
+        stroke('d5b9df6d',0,74,0,76)
+        y=[109,95][side] if warm else (133 if side else 126)
+        light('c4715e69',-4,y-6,0,y-17,1,y+23,-3,y+49)
+        light('ec986769',-6,y+2,-4,y-2,-3,y+8,-6,y+25)
+        stroke('ffbf7b9b',-2,y,-2,y+13)
+        stroke('ffcc8080',0,y-16,0,y+8)
+        stroke('ffd991af',-2,y+26,-2,y+31)
+        stroke('ff925583',-4,y+31,-4,y+49)
+        stroke('e4697253',-5,y-7,-6,y+27)
+        if warm:
+            stroke('ffe3a19c',-6,y-5,-7,y+12)
+            stroke('ff966876',-1,y+18,-1,y+34)
+            light('ec814526',-10,y-13,-12,y+12,-16,y+29,-15,y+19)
+            stroke('fa9d842f',-7,y+19,-8,y+23)
+        else:
+            stroke('d7aaef65',-3,61,-3,74)
+            stroke('ac97ea75',-6,75,-6,88)
+    lightLayer=flat(f.size)
+    d=ImageDraw.Draw(lightLayer)
+    for c,p in [
+        ('efc59f74',[16,27,23,24,33,23,48,22]),('ffd26869',[25,26,30,25,39,25]),
+        ('aa8ccc3a',[158,23,167,26,172,30,174,37]),('f7c99e64',[23,29,30,27]),
+        ('f3cbc345',[25,24,44,23,60,23]),('fcd8aa31',[34,26,50,25]),
+        ('64467898',[27,15,47,14,56,13]),('ffc3815c',[48,16,56,16]),
+        ('b790b272',[47,19,66,19]),('fff0d5a4',[29,18,36,18]),
+        ('d4bee38a',[148,19,161,20]),('ffebb553',[146,18,145,18])
+    ]:line(d,c,*p)
+    for c,p in [
+        ('ffdc9526',[26,30,35,27,18,52,19,43]),
+        ('e6b78a0f',[42,26,57,26,19,75,19,65]),
+        ('dbaff516',[150,29,159,33,142,55,137,55]),
+        ('f5a36018',[25,133,16,150,18,161,29,137]),
+        ('a584e416',[166,103,171,99,171,116,148,145,146,133])
+    ]:poly(d,c,*p)
+    over(f,ImageOps.mirror(lightLayer) if side else lightLayer)
+    for j in [-1,1]:
+        x=95+j*65
+        # Subtle refracted shadows from the brass shoulder.
+        halo(f,x,22,21,'252035',.57,.21)
+        halo(f,x,24,15,'cd744c',.24,.17)
+    over(front,f)
+    return back,front
+
+def dress(rim,light):
+    # Gold inlays over the chamfered shoulder and the heart manifold.
+    a=flat(rim.size)
+    d=ImageDraw.Draw(a)
+    for s in (-1,1):
+        def path(c,*pts,w=1):
+            line(d,c,*[(95+v*s if i%2==0 else v) for i,v in enumerate(pts)],w=w)
+        def gem(c,x,y,r):
+            poly(d,c,95+x*s,y-r,95+(x+r)*s,y,95+x*s,y+r,95+(x-r)*s,y)
+        path('3b1a28',31,11,43,13,54,13,66,15,71,15,74,18,70,20,54,19,44,19,35,18,w=3)
+        path('73333a',32,11,45,14,55,14,67,15,71,16,73,18,68,19,55,18,44,18,36,17,w=2)
+        path('bc6945',37,12,47,15,58,15,69,16,71,18,67,18)
+        path('f2b86b',37,12,43,14,54,14,60,15)
+        path('ba7248',34,19,39,20,45,20,53,19,59,19,63,22,62,24,60,24,60,23)
+        path('faac65',39,20,44,20,48,19)
+        path('f5ae5f',51,14,56,14)
+        path('512437',36,11,40,11,45,10,48,8,49,10,46,13,43,13,w=2)
+        path('b85d40',39,11,45,11,48,9,48,10)
+        path('ffd076',46,10,48,9)
+        gem('3b172a',39,16,6)
+        gem('b66337',39,16,5)
+        gem('692335',39,16,4)
+        gem('d42839',39,16,3)
+        gem('ff6540',40,15,1)
+        path('ffdb8b',34,16,38,12)
+        path('f8ad61',39,20,43,16)
+        path('fff89e',41,14,41,14)
+        path('ffbf63',30,12,31,15,34,17)
+        # Brace the visible red glass capillary.
+        path('532133',10,7,9,12,10,16,8,22,w=2)
+        path('d47b42',9,7,8,12,9,16,7,21)
+        path('fdd98c',8,10,8,13)
+        path('311428',6,8,7,13,6,19,4,23,w=2)
+        path('926c88',5,9,6,16,5,21)
+        path('dfb6b2',5,10,5,14)
+    box(d,'3b1229',92,7,98,24)
+    box(d,'8c1535',93,7,97,25)
+    box(d,'db2036',94,7,96,24)
+    line(d,'ff7152',94,8,94,20)
+    line(d,'f9a176',94,21,95,24)
+    for y in [9,20]:
+        line(d,'501831',87,y,103,y)
+        line(d,'c17948',88,y+1,102,y+1)
+        line(d,'f7c376',89,y+1,94,y+1)
+    line(d,'f3c28e',91,24,92,27)
+    line(d,'b58899',99,25,97,29)
+    line(d,'ff493b',95,26,95,31)
+    if light==-1:a=ImageOps.mirror(a.crop((1,0,190,198)).copy())
+    over(rim,a,1 if light==-1 else 0,0)
+    return rim
+

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>心血监测 · 截流与反制</title>
+<style>
+  *{box-sizing:border-box;user-select:none;-webkit-user-select:none}
+  body{background:#030708;color:#eedbc5;display:grid;place-items:center;height:100dvh;margin:0;overflow:hidden;font-family:"Microsoft YaHei UI","Microsoft YaHei",sans-serif}
+  main{width:min(100vw,177.77777778vh);aspect-ratio:16/9;position:relative;touch-action:none;isolation:isolate}
+  canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  #chamber{image-rendering:pixelated}
+  #failure{display:none;position:fixed;inset:15%;white-space:pre-wrap;overflow:auto;background:#101918;border-top:3px solid #f16a56;padding:32px;z-index:3}
+  #failure:not(:empty){display:block}
+</style>
+</head>
+<body>
+<main id="station" aria-label="双瓶实时对战。点击开始战斗。左键触发蓄满的器皿，按住右键查看详情。">
+  <canvas id="chamber" width="640" height="360"></canvas>
+  <canvas id="monitor" width="1280" height="720"></canvas>
+</main>
+<div id="failure" role="alert"></div>
+<noscript>请启用 JavaScript，使用支持 WebGL 2 的浏览器打开。</noscript>
+<script>window.addEventListener('error',e=>{document.getElementById('failure').textContent=e.message||'未能载入本地程序，请保留源目录内的所有文件。'})</script>
+<script src="vitals.js"></script>
+<script src="mesh.js"></script>
+<script src="optics.js"></script>
+<script src="apparatus.js"></script>
+<script src="live.js"></script>
+<script src="monitor.js"></script>
+<script src="sound.js"></script>
+<script src="console.js"></script>
+</body>
+</html>

@@ -1,0 +1,597 @@
+/* 液面、活流和四种器皿。所有路由和水位都从当前帧的守恒数据重算。 */
+'use strict';
+const darkWater=colors('160e19 220e1b 2d0f1f 3c1022 551428 71162d 91182f b62c3d de4d54 f6836a');
+const levelOf=(g,side)=>FLOOR-CELL*g.a[side].pool/(10*L);
+const topOf=i=>VESSEL[i].y-(i===3?56:27);
+const endOf=i=>VESSEL[i].y+(i===3?56:26);
+const shaken=(g,i)=>(g.tick-g.c[i].fullAt)/HZ;
+function drawPool(g,side,t,fx){
+  const level=levelOf(g,side),amount=FLOOR-level;
+  if(!amount)return;
+  const mid=CX[side],surface=new Int16Array(321);
+  let impacts=[];
+  for(const e of fx){
+    const dt=t-e.time;
+    if((e.tag==='pour'||e.tag==='quake')&&own(e.i)===side&&dt<1.4){
+      impacts.push([VESSEL[e.i].x-mid,dt,e.n]);
+    }
+  }
+  const taps=[];
+  if(side===1 && full(g.c[3])&&!g.c[3].wet)taps.push(-64,64);
+  if(!side && full(g.c[0]) && !g.c[0].wet) {
+    for(let k=0;k<2;k++){
+      if(full(g.c[k+1])&&!g.c[k+1].wet)taps.push((k-1)*128,k*128);
+    }
+  }
+  for(let x=-159;x<=159;x++){
+    const vr=sin(x*.073+t*3.1)+.58*sin(x*.13-t*5.13)+.45*cos(x*.32+t*4);
+    let shift=vr;
+    for(const [ix,age,n] of impacts){
+      let distance=abs(x-ix)-age*162;
+      shift+=sin(distance*.09)*5.3*(n/4)*Math.exp(-abs(distance)*.018-age*1.45);
+    }
+    for(const tap of taps){
+      let d=abs(x-tap);
+      shift+=sin(d*.22-t*13)*1.6*Math.exp(-d*.04);
+      if(d<2)shift+=1;
+    }
+    const absX=mid+x,dx=abs(x)-134;
+    const bottom=dx<0?FLOOR:ir(FLOOR-25+sqrt(625-dx*dx));
+    const edgeRise=max(0,abs(x)-153)*.34;
+    let y=ir(min(FLOOR-1,level+shift*clamp(amount/8)-edgeRise));
+    surface[x+160]=y;
+    if(y>bottom)continue;
+    const depth=bottom-y;
+    const gleam=sin(x*.103+t*.58)+.65*cos(x*.31-t*.76);
+    const reflected=gleam>.92?1:0;
+    const sideLight=abs(x)>146?1:0;
+    const ripple=ir(gleam*1.8), drift=sin(x*.025+t)*7;
+    const sheet=ir(6+drift+.5*ripple),streak=ir(16+sin(x*.053-t*1.6)*2+drift*.65);
+    for(let j=0;j<=depth;j++){
+      if(j>4 && (x+2*(j+y))%5===0)continue;
+      let band=j<2?5:j<5?4:j<10?3:j<23?2:1;
+      if(j>6 && (x+floor(j*.47)+ripple)%6===0)band++;
+      if(reflected&&j<18+sheet && (x+j)%3)band++;
+      if(j>depth-4)band++;
+      if(j===sheet&&j>5 || abs(j-streak)<1)band++;
+      if(j>11&&j<depth-2&&abs(x)>125)band+=sideLight;
+      if(j>12&&j<depth-10&&abs((x+ir(j*.41)+ripple)%45)<5)band++;
+      dot(absX,y+j,darkWater[min(7,band)]);
+    }
+    const angle=sin(x*.17+t*6)+.5*cos(x*.35-t*12);
+    dot(absX,y,darkWater[angle>.64?9:angle<-.6?6:8]);
+    if(angle>.1&&depth>1)dot(absX,y+1,darkWater[7]);
+    if(shift>1&&depth>2)dot(absX,y+2,darkWater[6]);
+    if(angle>1.2&&depth>5)dot(absX,y+4,darkWater[7]);
+  }
+  // 落点下卷入暗水的气泡。池底的水平亮纹随波摆动。
+  for(const ix of taps){
+    const h=surface[160+ix];
+    for(let n=0;n<18;n++){
+      const a=fract(n*.133+t*(.46+.33*hash(n+7)));
+      const x=ix+ir((n%2?1:-1)*a*(7+hash(n)*14));
+      const y=ir(h+4+a*min(39,amount)-a*a*min(26,amount*.6));
+      if(y>=FLOOR-2 || y<=surface[160+x])continue;
+      const col=a<.51?darkWater[6]:darkWater[4];
+      if(n%5===0)ring(mid+x,y,1,1,col);
+      else line(mid+x,y,mid+x+1,y,col);
+    }
+    for(let k=0;k<3;k++){
+      const u=fract(1.5*t+k/3);
+      const y=ir(h+2+u*4);
+      if(y<FLOOR && ix>-128 && ix<128){
+        const s=ir(3+u*19);
+        line(mid+ix-s,y,mid+ix-ir(s*.6),y,darkWater[7-k]);
+        line(mid+ix+s,y-1,mid+ix+ir(s*.7),y-1,darkWater[7-k]);
+      }
+    }
+  }
+  for(let n=0;n<76;n++){
+    const x=ir(hash(n+983)*269)-134,y=ir(FLOOR-2-hash(n+312)*10);
+    if(y<=surface[160+x]+1)continue;
+    const len=ir(2+hash(n+728)*8),p=sin(t*2.7+n);
+    line(mid+x+ir(p*3),y,mid+x+len+ir(p*3),y,darkWater[p>.64?5:3]);
+  }
+  // 远近两层起伏和向上浮动的细泡。
+  const r=rng(1450+side*79);
+  for(let k=0;k<72;k++){
+    const x=ir((r()-.5)*278),u=fract(r()-t*(r()*.13+.03));
+    const y=ir(level+u*amount);
+    if(y<surface[x+160]+3||y>FLOOR-3)continue;
+    const X=mid+x+sin(k+4*t);
+    if(k%4===0) {
+      ring(X,y,1,1,darkWater[4]);
+      dot(X,y-1,darkWater[6]);
+    } else if(k%5===0){
+      line(X-3,y,X+3,y,darkWater[3]);
+    } else dot(X,y,darkWater[k%3===0?5:3]);
+  }
+}
+function spatter(x,y,t,seed,strength=1){
+  const r=rng(697+seed);
+  const len=ir(15*strength);
+  for(let j=0;j<len;j++){
+    const s=(j%2===0?-1:1),age=fract(t*(1.33+r()*1.75)+r()*4.7);
+    const d=(r()*15+3)*strength,h=(r()*14+3)*strength;
+    const X=x+s*d*age,Y=y-4*h*(1-age)*age;
+    if(j%4===1&&age<.45){
+      oval(X,Y,1,1,R[4]);dot(X,Y,R[8]);
+    } else if(age<.87) {
+      line(X,Y,X-s*.7,Y+(1-2*age)*2,R[j%3===1?7:5]);
+    }
+  }
+}
+function fluidRibbon(x,y0,y1,rate,t,seed){
+  if(y1<=y0)return;
+  const thick=rate===2?3:rate===1?2:1;
+  const time=floor(t*60)/60;
+  for(let y=ir(y0);y<=ir(y1);y++){
+    const v=(y-y0),fall=(sqrt(1+v*.018)-1)*.66;
+    const q=(time-fall)*18.5+seed*.91;
+    const j=sin(q)+.41*sin(q*1.83);
+    const wobble=sin(y*.052+time*4.6+seed)*.62+cos(q*.93)*.48;
+    const X=x+ir(wobble);
+    const head=pulse((time-fall)*1.18+.10+(seed===12?.18:0));
+    const radius=thick+(j>.9?1:0)-(v>15&&j<-.78?1:0)+(rate===2&&head>.45?1:0);
+    line(X-radius-1,y,X+radius+1,y,R[1]);
+    line(X-radius,y,X+radius,y,R[4]);
+    line(X-radius,y,X+max(0,radius-1),y,R[5]);
+    dot(X-radius,y,R[j>-.66?7:6]);
+    if(j>.4||j<-.9)dot(X-radius+1,y,j>.82?R[9]:R[7]);
+    if(j<-.2)dot(X+radius,y,R[3]);
+    if(j>.4 && rate===2)dot(X+radius,y,R[7]);
+    if(rate===2&&sin(q*1.3)<-.5)dot(X,y,R[4]);
+    if(rate===2&&head>.58)dot(X+1,y,R[7]);
+    if(rate>=1&&j>.96)dot(X+radius,y,R[8]);
+    if(v<6&&rate===2)dot(X-2,y,R[9]);
+  }
+  for(let j=0;j<(rate>1?9:6);j++){
+    let u=fract(time*(1.38+j*.11)+seed+j*.26),a=u*(.6+.4*u),d=y1-y0;
+    const y=y0+d*a,xp=x+(j%2===1?1:-1)*(thick+2+j*.76+sin(u*PI)*1.72);
+    if(a>.045&&a<.90){
+      line(xp,y,xp,y+min(d*.04,4),R[j%2?4:6]);dot(xp,y+1,R[7]);
+      if(j%5===0){oval(xp,y+3,1,1,R[5]);dot(xp-1,y+2,R[8]);}
+    }
+  }
+}
+function fork(x,y,x2,y2,t,seed,rate=1){
+  const d=x2>x?1:-1;
+  let a=x+d*(rate===1?23:24),b=y+2;
+  if(y2<=b)return;
+  const knee=min(y2-2,b+(rate===1?36:24)),w=rate===1?2:1;
+  const points=[a,b];
+  for(let i=1;i<=48;i++){
+    const s=i/48;
+    const ix=lerp(a,x2,1-pow(1-s,2.24));
+    const iy=lerp(b,knee,s*s)-sin(s*PI)*14+sin(t*6+seed+i*.16)*sin(s*PI)*1.7;
+    points.push(ir(ix),ir(iy));
+  }
+  outline(points,R[2],w+2);
+  outline(points,R[4],w+1);
+  outline(points,R[5],w);
+  at(0,-w,()=>wire(points,R[7]));
+  for(let i=0;i<49;i++){
+    let x=points[2*i],y=points[2*i+1];
+    if(sin(t*15-i*.27+seed)>.42)dot(x,y-w,R[9]);
+    if(i>28)dot(x+d*w,y,R[7]);
+    if(i<28&&i>7&&sin(t*7+i*.3)<-.6)dot(x,y-w-1,R[8]);
+    if(i>35&&sin(t*17-i*.37+seed)>.48)dot(x,y,R[8]);
+    if(i>8&&i<21&&cos(t*12-i*.34+seed)>.4)dot(x,y+w,R[6]);
+  }
+  for(let j=0;j<6;j++){
+    const u=fract(t*1.7+j*.153+seed*.038);
+    let ix=lerp(a,x2,1-pow(1-u,2.2))+d*(3+(j%3)*3);
+    let iy=lerp(b,knee,u*u)-sin(u*PI)*(14+4*(j%4));
+    if(iy<y2 && u>.1){
+      dot(ix,iy,R[j%2?6:8]);
+      if(j%3===0&&u<.72){dot(ix+d,iy,R[6]);dot(ix,iy+1,R[4]);}
+    }
+  }
+  fluidRibbon(x2,knee,y2,rate,t,seed+9);
+}
+function routes(g,side,t){
+  const X=CX[side],water=levelOf(g,side);
+  const i=side?3:0,base=g.c[i];
+  if(!g.a[side].hp) return;
+  const stop=min(topOf(i)+3,water);
+  fluidRibbon(X,140,stop,2,t,11+side);
+  if(base.wet&&stop===water)spatter(X,water,t,54+side,.78);
+  if(!full(base)||base.wet)return;
+  for(let j=0;j<2;j++){
+    const x=X+(j*2-1)*64;
+    const stop=side?water:min(topOf(1+j)+3,water);
+    fork(X,topOf(i)+1,x,stop,t,side*13+j*5+2);
+    if(side||stop===water)spatter(x,stop,t,23+j,1);
+    if(!side&&full(g.c[j+1])&&!g.c[j+1].wet&&stop!==water){
+      for(let k of [-1,1]){
+        const dest=x+k*64;
+        fork(x,topOf(j+1)+2,dest,water,t,j*12+k+6,.5);
+        spatter(dest,water,t,j*13+k,.69);
+      }
+    }
+  }
+}
+function glassWidth(i,p,h){
+  const v=p/h;
+  if(i===0)return ir(25.5-3*v-16*pow(v,4));
+  if(i===1)return ir(24-3*v-6*pow(v,7));
+  if(i===2)return ir(22+5*max(0,1-abs(v-.52)*2)-5*max(0,v-.72)*3);
+  return ir(24+(p<39?2:0)-5*clamp((p-40)/12)-7*clamp((p-88)/14));
+}
+function glassBowl(c,t,phase){
+  const i=c.id,h=i===3?106:46,r=c.v/c.cap,Y=h*(1-r),isFull=full(c);
+  const frame=i===2?V:G, blood=R;
+  // 两侧玻璃厚边之间保留深色内沿。
+  for(let j=0;j<=h;j++){
+    const wid=glassWidth(i,j,h),k=wid-4;
+    line(-wid-2,j,wid+2,j,N[0]);
+    line(-wid-1,j,wid+1,j,frame[2]);
+    line(-wid+1,j,wid-1,j,N[2]);
+    line(-wid+2,j,wid-2,j,frame[1]);
+    for(let x=-k;x<=k;x++){
+      const val=abs(x/k);
+      const d=ir(Y+clamp(r*7)*clamp((1-r)*7)*(sin(t*5.6+x*.24+i+phase*.4)*1.2+sin(t*7-x*.45+i)*.72));
+      let y=j-d;
+      if(y>=0&&r>0){
+        let n=y<1?8:y<2?6:y<4?5:y<8?4:y<15?3:2;
+        if(x<0 && val>.66 && y>1)n++;
+        if(val>.88 && y>1)n++;
+        if(val<.8&&y>3&&fract((x+j*.46)*.25)<.29)n++;
+        if(j>h-3)n+=2;
+        dot(x,j,blood[min(8,n)]);
+      } else {
+        let dim=(x+j)%7===0 ? G[1]:N[2];
+        dot(x,j,val>.80?(i===2?V[0]:G[2]):dim);
+      }
+    }
+    const glint=sin(j*.28+i);
+    dot(-wid-1,j,frame[glint>0?5:3]);
+    dot(-wid,j,frame[glint<-.5?3:4]);
+    dot(wid,j,frame[glint<.62?3:5]);dot(wid+1,j,frame[3]);
+    if(j<10||j>h-7||j%23===14)dot(-wid+2,j,frame[4]);
+    if(j%29<14&&j>3)dot(-wid+4,j,frame[4]);
+    if(j%43<17&&j>8)dot(wid-2,j,frame[3]);
+    if((j%31>6&&j%31<12)||(j>h-5))dot(-wid-1,j,S[7]);
+    if(j>h-4)dot(wid+1,j,S[5]);
+    if(isFull && i===0) {
+      dot(wid+2,j,G[6]); dot(-wid-2,j,G[7]);
+    }
+  }
+  // 宽厚的双唇杯沿。
+  const ar=i===3?30:28;
+  oval(0,1,ar+2,5,N[0]);
+  oval(0,1,ar+1,4,frame[4]);
+  oval(0,0,ar,4,frame[2]);
+  oval(0,0,ar-2,3,isFull?R[6]:N[0]);
+  if(isFull)oval(0,0,ar-6,2,R[5]);
+  arc(0,0,ar,4,0,PI,frame[5]);
+  arc(0,0,ar,4,PI,PI*1.42,frame[4]);
+  line(-19,4,-5,4,S[7]);line(8,4,16,4,S[5]);line(-7,5,11,5,frame[3]);
+  pair(()=>{
+    wire([ar-2,5,ar+2,1,ar+2,-2,ar-1,-4],S[4]);
+    wire([ar-4,6,ar,4,ar+1,2],S[1]);
+    line(ar-2,0,ar-1,2,S[6]);
+    line(11,8,16,8,frame[3]);
+  });
+  const bottom=glassWidth(i,h,h)+2;
+  oval(0,h,bottom,4,frame[2]);
+  arc(0,h-1,bottom,4,0,PI,S[5]);
+  line(-bottom+4,h+4,bottom-4,h+4,frame[4]);
+  line(-7,h+3,3,h+3,S[6]);line(-6,h+1,4,h+1,frame[1]);
+  // 碎气泡
+  for(let j=0;j<8;j++){
+    const s=fract(j*.618+t*(.37+.11*(j%3)));
+    const y=h-s*h*r;
+    const x=(j%2?-1:1)*(glassWidth(i,y,h)-6-(j%3)*2);
+    if(y>Y+3 && y<h-3)dot(x,y,j%3===0?R[8]:R[6]);
+  }
+}
+
+function aegis(bright){
+  const P=bright?S:G,rad=bright?Y:S;
+  pair(()=>{
+    const p=[0,-19,9,-15,17,-15,17,-4,15,5,12,10,7,15,0,20];
+    shape(p,N[0],N[0]);
+    shape([0,-17,9,-13,15,-13,15,-3,13,5,10,10,0,18],P[4],P[6]);
+    shape([0,-14,8,-10,12,-10,12,-2,10,6,0,15],P[1],N[0]);
+    shape([0,-11,7,-8,10,-8,9,1,7,6,0,12],(x,y)=>P[clamp(1+(x<5?1:0)+((x+y)%3===0?1:0),1,4)]);
+    wire([1,16,10,7,13,1,13,-10],P[3]);
+    wire([0,-17,8,-14,15,-14],P[7]);
+    wire([3,11,10,4,11,1],P[5]);
+    dot(13,-11,rad[3]);dot(11,4,P[7]);
+    shape([0,-11,3,-4,10,-2,3,0,0,11],rad[4],N[1]);
+    wire([0,-10,2,-4,8,-2,2,-1,0,9],P[7]);
+    line(0,-8,0,6,P[6]);
+  });
+  gem(0,-2,3,bright?Y:G);
+  if(bright) {
+    star(-13,-14,3,S[7],G[5]);
+    line(-14,-8,-14,0,S[7]);line(-13,1,-11,6,S[6]);
+  }
+}
+function knife(bright){
+  const p=[0,-22,3,-14,8,-7,6,-3,3,-4,5,6,1,11,0,13,-4,9,-6,-3,-9,-2,-7,-9,-3,-14];
+  shape(p,R[2],N[0]);
+  wire([0,-20,-3,-13,-7,-7,-8,-4,-4,-5,-3,6,0,10],S[6]);
+  shape([0,-18,-2,-12,-5,-7,-2,-9,-2,5,0,8],bright?S[7]:S[4]);
+  shape([0,-16,2,-10,6,-7,4,-7,2,6,0,9],R[5]);
+  wire([0,-15,0,7],R[8]);
+  wire([2,-12,7,-7,6,-5,3,-6,4,6],R[7]);
+  pair(()=>{
+    const wing=path(0,10,[9,7,13,5,15,-1],[17,6,9,11,6,12],[2,15,3,16,0,20]);
+    shape(wing,S[2],N[0]);
+    curve(S[5],1,10,[9,7,12,6,15,2]);
+    line(3,13,10,9,S[4]);
+    line(0,14,1,17,S[5]);
+  });
+  gem(0,11,3,R.slice(2));
+  if(bright)star(0,-20,4,R[9],R[6]);
+}
+function chime(bright){
+  const brass=bright?Y:colorsBell;
+  ring(0,-13,4,5,N[0]);
+  ring(0,-13,3,4,brass[4]);
+  const p=path(-15,9,[-13,6,-11,4,-11,-2],[-11,-16,10,-16,10,-3],
+              [10,4,13,7,15,9],[14,12,-11,12,-15,9]);
+  shape(p,(x,y)=>{
+    const g=x+(y>0?ir(y*.19):0);
+    return brass[g<=-8?2:g<=-5?5:g<=-3?4:g<=2?3:g<=5?1:g<=8?2:1];
+  },N[0]);
+  oval(0,11,15,4,N[0]);
+  oval(0,10,14,3,brass[4]);oval(0,11,12,2,V[0]);
+  oval(0,13,4,4,N[0]);oval(0,13,3,3,brass[3]);
+  line(-1,13,-1,14,brass[6]);dot(-2,13,brass[6]);
+  curve(brass[6],-11,7,[-5,6,5,7,10,7]);
+  curve(brass[5],-9,-4,[-7,-13,2,-13,7,-8]);
+  wire([-1,-10,-3,-5,0,-3,-2,0,3,1,0,6,4,9],N[0]);
+  wire([0,-10,-2,-5,1,-3,-1,0,4,1,1,6,5,8],bright?V[6]:V[3]);
+  wire([-11,3,9,3],brass[2]);
+  line(-6,3,-4,3,brass[6]);
+  pair(()=>{
+    curve(brass[4],14,-13,[22,-4,15,4,25,9]);
+    line(19,-4,22,-4,brass[5]);line(19,-3,23,-3,N[0]);
+    oval(21,0,3,3,N[0]);oval(21,0,2,2,brass[3]);dot(20,-1,brass[6]);
+    line(21,1,21,2,N[0]);
+    if(bright) {
+      arc(0,-1,15,16,-.7,.41,V[5]);
+      arc(0,-1,18,19,-.61,.24,V[3]);
+    }
+  });
+}
+const colorsBell=colors('2d1820 47242a 6f4232 b97941 dea55f f8d696 fff1c8');
+function skull(bright){
+  // 刻槽兽颅，角根嵌在锤头两端。
+  pair(()=>{
+    const dome=path(0,-14,[9,-14,12,-10,12,-4],[11,-1,9,2,11,4],
+      [12,8,8,8,6,7],[5,11,5,12,5,15],[0,15]);
+    shape(dome,(x,y,a,b)=>{
+      const dark=y>7||x>8;
+      const n=y>11?4:y<0?5:4;
+      return S[clamp(n-(dark?2:0)-((x+floor(y*.5))%4===0?1:0),1,6)];
+    },N[0]);
+    curve(S[6],0,-13,[7,-13,10,-10,11,-5]);
+    shape([2,0,5,-1,10,-5,10,0,8,4,5,5,3,3],N[0],S[2]);
+    wire([2,-1,6,-3,9,-6],S[6]);
+    line(4,-2,8,-5,S[5]);line(6,5,10,3,S[5]);
+    if(bright){
+      line(5,1,8,-1,R[5]);dot(6,1,R[8]);dot(7,0,R[7]);
+    }else dot(6,1,R[3]);
+    shape([0,4,3,9,1,8,0,9],N[0]);
+    wire([3,7,6,5,8,5],S[3]);
+    line(1,11,1,15,S[5]);line(2,12,2,15,N[2]);
+    line(3,10,3,14,S[4]);line(4,10,4,12,S[6]);
+    line(5,8,7,11,N[1]);
+    wire([7,-9,5,-6,6,-5],S[2]);
+  });
+  wire([-2,-12,0,-10,-1,-8,2,-6,0,-3],S[2]);
+  line(-4,-9,-2,-8,S[7]);
+}
+function mallet(bright,lift){
+  at(0,-lift,()=>{
+    // 骨节锤柄
+    shape([-6,-1,6,-1,4,26,7,32,4,40,0,46,-6,41,-7,32,-5,28],S[2],N[0]);
+    line(-4,1,-4,31,S[5]);line(-2,3,-2,33,S[4]);
+    line(1,6,1,29,S[1]);line(3,4,3,23,N[3]);
+    for(let y=1;y<31;y+=5){
+      wire([-6,y,-1,y+3,5,y+1],N[0]);
+      line(-4,y,-1,y+2,S[5]);line(0,y+2,4,y+1,S[3]);
+    }
+    oval(0,35,8,8,N[0]);oval(0,35,7,6,S[2]);
+    diamond(0,35,6,6,S[5],S[0]);diamond(0,35,5,5,N[0]);
+    gem(0,35,3,bright?R.slice(3):Y);
+    pair(()=>{
+      line(3,39,0,44,S[4]);
+      wire([4,27,8,30,12,29,9,34],S[3]);
+      // 锤头断面、铁箍与楔形齿。
+      shape([0,-32,15,-32,20,-36,24,-30,22,-17,23,-4,19,1,12,-3,0,-2],N[2],N[0]);
+      shape([2,-29,14,-28,17,-32,17,-6,15,-2,12,-6,0,-4],ivory,N[0]);
+      shape([16,-35,21,-37,25,-33,24,-5,21,0,16,-3],S[2],N[0]);
+      wire([17,-34,21,-35,23,-32,23,-10],S[6]);
+      wire([18,-32,21,-32,21,-6,17,-5],S[1]);
+      line(19,-31,19,-8,S[4]);
+      line(17,-29,17,-7,S[6]);line(23,-24,23,-15,S[4]);
+      for(let j=0;j<4;j++){
+        let y=-30+j*7;
+        line(17,y,22,y+2,S[0]);
+        dot(18,y+1,S[7]);dot(23,y+1,N[1]);
+      }
+      shape([12,-24,16,-26,15,-18,16,-10,12,-11],N[0]);
+      wire([11,-8,16,-4,14,-1,11,-5],S[4]);
+      line(9,-31,14,-31,S[6]);
+      line(13,-7,12,-1,S[1]);
+      wire([5,-30,5,-36,9,-39,10,-35,14,-33],S[3]);
+    });
+    at(0,-17,()=>skull(bright));
+  });
+}
+function backFlare(g,i,t){
+  const c=g.c[i],isFull=full(c);
+  if(!isFull&&!c.wet)return;
+  const {x,y}=VESSEL[i],p=sin(t*(i===3?13:7)+i)*.5+.5;
+  at(x,y,()=>{
+    if(i===3&&isFull){
+      const progress=(g.warning-g.tick)/(HZ*1.5);
+      const rr=81+ir(3*p);
+      rays(0,0,65,57,104,[R[1],R[2],R[3],N[4]],901);
+      rays(0,0,68,45,52,[R[2],p>.75?R[4]:R[3]],11);
+      for(let j=0;j<12;j++){
+        const a=j*PI/6+PI/12;
+        const u=cos(a),v=sin(a);
+        const len=(j%3===1?103:91)+3*p;
+        shape([u*68-v*5,v*68+u*5,u*len,v*len,u*70+v*3,v*70-u*3],R[2],R[3]);
+        line(u*69,v*69,u*len,v*len,R[5]);
+      }
+      ring(0,0,rr,rr,R[2]);
+      ring(0,0,79,79,R[3],6);
+      ring(0,0,73,73,R[2]);
+      for(let j=0;j<30;j++){
+        const a=-PI/2+j*TAU/30;
+        const color=(j/30)<progress?R[6]:R[2];
+        const u=cos(a),v=sin(a);
+        line(74*u,74*v,77*u,77*v,color);
+      }
+      arc(0,0,72,72,-PI/2,-PI/2+TAU*progress,R[7]);
+      arc(0,0,71,71,-PI/2,-PI/2+TAU*progress,R[4]);
+      star(72*cos(-PI/2+TAU*progress),72*sin(-PI/2+TAU*progress),4,R[9],R[6]);
+      pair(()=>{
+        shape([42,-4,52,-11,48,0,52,10,42,5],R[3],R[5]);
+        wire([46,-3,40,0,46,3],R[7]);
+      });
+    }else if(isFull){
+      const pal=i===2?V:i===1?R:G;
+      const rr=ir(35+2*p);
+      rays(0,0,31,17+5*p,57,[pal[1],pal[2],pal[2]],313);
+      arc(0,0,rr,rr,-.8,.75,pal[4]);arc(0,0,rr,rr,PI-.8,PI+.75,pal[4]);
+      if(i===2){
+        const w=41+ir(8*fract(t*2));
+        arc(0,0,w,w,-.62,.6,pal[3]);arc(0,0,w,w,PI-.62,PI+.6,pal[3]);
+      }
+      pair(()=>{
+        const k=ir(40+2*p);
+        star(k,0,3,pal[6],pal[4]);dot(k+5,0,pal[3]);
+        diamond(31,17,1,2,pal[4]);
+        if(i!==0)diamond(24,29,1,1,pal[5]);
+      });
+    }
+    if(c.wet){
+      const rx=i===3?45:33,ry=i===3?61:33;
+      ring(0,0,rx,ry,Y[1]);
+      arc(0,0,rx,ry,-PI/2,-PI/2+TAU*c.v/c.cap,Y[5]);
+      arc(0,0,rx+1,ry+1,-PI/2,-PI/2+TAU*c.v/c.cap,Y[3]);
+      for(let j=0;j<8;j++){
+        const x=(j%2?1:-1)*(rx-5+3*sin(t*2+j));
+        let v=fract(.6*t+j*.308);
+        const y=ry*(1-2*v);
+        if(j%3===0)ring(x,y,1,1,Y[4]);else dot(x,y,Y[6]);
+      }
+    }
+  });
+}
+function spillLips(i,live,progress,t){
+  const width=i===3?29:27;
+  const open=live?1:clamp((progress-.85)/.15)*.32;
+  pair(()=>{
+    const rise=ir(open*6),dx=ir(open*4);
+    const pts=[width-4,4,width-1,2,width+1,-3,width+4+dx,4-rise,width+1+dx,9-rise,width-2,9];
+    shape(pts,G[2],N[0]);
+    if(live){
+      wire([width-6,-1,width-2,-1,width+dx,-3,width+dx+3,-4],R[7]);
+      line(width-3,0,width+dx+2,-2,R[5]);
+      line(width+1,0,width+4,-1,R[8]);
+      line(width,3,width+dx+2,1,G[5]);line(width+2,5,width+dx+3,2,G[4]);
+      if(i===0)line(width,5,width-2,8,G[7]);
+      if(sin(t*8)>.57)dot(width+dx+2,-4,R[9]);
+    }else{
+      wire([width-3,2,width+2,-3,width+3,3,width,8],G[4]);
+      wire([width-2,5,width+2,3,width+2,7],G[1]);
+      line(width+1,-1,width+1,2,S[6]);
+    }
+  });
+}
+function silenceSeal(g,t){
+  if(g.lock<=g.tick||g.done)return;
+  const left=(g.lock-g.tick)/(3*HZ);
+  const p=VESSEL[3];
+  at(p.x,p.y,()=>pair(()=>{
+    const shift=ir(1.3*sin(9*t)),u=g.warning?1:0;
+    at(shift,0,()=>{
+      const pathA=[30,-50,39,-37,39,-23,44,-15,44,16,39,24,39,37,31,47];
+      wire(pathA,V[2+u]);
+      wire([28,-50,37,-37,37,-23,42,-15,42,15,37,24,37,37,28,47],V[1+u]);
+      for(let j=0;j<9;j++){
+        const f=j/9;
+        const h=ir(35-j*8.7),x=abs(h)>=21?39:44;
+        if(f<left){
+          line(x,h-2,x,h+2,V[4]);
+          if(j===0||j===8)gem(x,h,2,V);
+        }
+      }
+      diamond(44,0,6,9,V[0],V[3]);
+      wire([42,-3,46,3],V[5]);wire([46,-3,42,3],V[5]);
+      if(left<.4&&sin(t*18)>.44)star(44,0,2,V[6],V[4]);
+    });
+  }));
+}
+function crestSpill(g,t,e){
+  const age=t-e.time;
+  const side=own(e.i);
+  if(age<0||age>.86)return;
+  at(CX[side],0,()=>pair(()=>{
+    for(let j=0;j<7;j++){
+      const k=clamp((age-.03*j)/.6);
+      if(k<=0||k>=1)continue;
+      const x=165+j*2+sin(k*4+j)*4,y=150+180*k*k;
+      line(x,y-18*(1-k),x+1,y+2,R[4+j%3]);
+      oval(x,y+2,j%2?1:2,2,R[5]);dot(x,y+1,R[8]);
+    }
+  }));
+}
+
+function drawCup(g,i,t,fx,initial=false){
+  const c=g.c[i],hot=full(c),{x,y}=VESSEL[i];
+  const age=shaken(g,i);
+  let jiggle=0,drop=0;
+  for(const e of fx)if(e.i===i && t-e.time<.3){
+    const u=(t-e.time)/.3;
+    if(e.tag==='tap'||e.tag==='quake')jiggle=ir((1-u)*(e.tag==='tap'?2:7)*sin(u*PI*6));
+    if(e.tag==='pour'||e.tag==='consume')drop=ir(4*sin(u*PI));
+  }
+  const top=topOf(i),f=sin(t*6+i);
+  at(x+jiggle,top+drop,()=>{
+    glassBowl(c,t,hot?age:0);
+    if(!initial && !c.wet && inlet(g,i)>0 && !g.done){
+      fluidRibbon(0,-4,2,inlet(g,i),t,1);
+      spatter(0,0,t,334+i,hot?1:.62);
+    }
+    spillLips(i,hot&&!c.wet&&inlet(g,i)>0&&!g.done,c.v/c.cap,t);
+    pair(()=>{
+      const pal=i===2?V:i===3?R:G;
+      const w=i===3?27:25;
+      gem(w,4,i===3?4:3,i===2?Y:hot?pal:Y);
+      if(i===3){
+        curve(G[3],25,6,[32,16,31,24,29,30]);
+        curve(S[4],28,9,[34,16,31,23,30,28]);
+        line(26,43,22,55,S[4]);
+        wire([24,53,22,72,21,88,17,101,9,110],S[4]);
+        line(20,61,19,92,G[4]);
+        if(hot) {
+          wire([29,35,31,48,27,53,25,76,26,96,17,104],R[6]);
+          line(30,39,30,45,R[8]);
+          line(26,82,26,93,R[7]);
+        }
+      }
+    });
+    if(i===0)at(0,24+ir(f),()=>aegis(hot));
+    if(i===1)at(0,25+ir(f),()=>knife(hot));
+    if(i===2)at(hot?ir(sin(t*38)):0,24+ir(f),()=>chime(hot));
+    if(i===3){
+      const lift=hot?ir(5+sin(t*10)*1.5):ir(4*c.v/c.cap);
+      at(0,57,()=>mallet(hot,lift));
+    }
+    if(hot){
+      const color=i===1||i===3?R:i===2?V:G;
+      star(-21,7,ir(3+f),color[6],color[4]);
+      star(i===3?18:17,i===3?94:38,ir(2.7-f),color[6],color[4]);
+    }
+  });
+}

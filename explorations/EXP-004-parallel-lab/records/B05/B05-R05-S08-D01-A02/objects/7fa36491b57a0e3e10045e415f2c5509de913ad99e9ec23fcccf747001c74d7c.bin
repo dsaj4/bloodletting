@@ -1,0 +1,228 @@
+'use strict';
+// CPU sculpture stage. The solids exist in XYZ, in half-pixel voxels. Once built,
+// hollow their interiors and keep oriented point samples. Each frame transforms
+// those samples, splats them with a quadratic depth kernel, and lights the front
+// fragments in seven discrete bands. All geometry is generated here at startup.
+const enamel=[
+  null,
+  [0x3a102a,0x6e1027,0x9d0f2e,0xca1932,0xf02c38,0xff5b46,0xffafa0], // myocardium
+  [0x300f28,0x58132e,0x821032,0xb11832,0xd9263c,0xf84a48,0xff9578], // deep chambers
+  [0x3c0f27,0x751228,0xa81b2a,0xd7312f,0xfa5043,0xff7b58,0xffc991], // aorta
+  [0x220e25,0x351434,0x591741,0x842048,0xa73759,0xc65c72,0xffa998], // veins
+  [0x190d20,0x230c22,0x310a20,0x420b24,0x59102a,0x7e1a32,0xa52839],
+  [0x481024,0x7c1626,0xb01f29,0xd73933,0xff6250,0xff966f,0xffc698], // coronary
+  [0x26203c,0x42365e,0x756594,0xb2a5c0,0xe5d6d7,0xfff0d1,0xfffee9], // alabaster
+  [0x2b1528,0x592733,0x883e32,0xc27037,0xe7a849,0xffdb83,0xffffd9], // brass
+  [0x17132a,0x2a2140,0x514176,0x7960a6,0x9684d8,0xc6aaed,0xeae4fd], // amethyst
+  [0x171830,0x253562,0x38549a,0x618ac1,0x93cded,0xbffafa,0xfffef2], // moonstone
+  [0x271324,0x482130,0x673439,0x985137,0xb37441,0xd69550,0xffd78b], // bronze
+  [0x210f26,0x401728,0x722441,0x9f2b53,0xde4773,0xf48493,0xffded5] // crimson
+];
+class Sculpt {
+  constructor(side){
+    this.o=side+4;
+    this.n=this.o*2+1;
+    this.v=new Uint8Array(this.n**3);
+  }
+  egg(x,y,z,rx,ry,rz,m){
+    const n=this.n,o=this.o,v=this.v;
+    const cx=x*2+o,cy=y*2+o,cz=z*2+o;
+    rx*=2;ry*=2;rz*=2;
+    for(let j=max(0,ceil(cy-ry)),j1=min(n-1,cy+ry);j<=j1;j++){
+      const e=1-((j-cy)/ry)**2;
+      for(let i=max(0,ceil(cx-rx)),i1=min(n-1,cx+rx);i<=i1;i++){
+        const q=e-((i-cx)/rx)**2;
+        if(q<0)continue;
+        const r=rz*sqrt(q), p=(j*n+i)*n;
+        v.fill(m,p+max(0,ceil(cz-r)),p+min(n,floor(cz+r)+1));
+      }
+    }
+    return this;
+  }
+  bead(x,y,z,r,m){return this.egg(x,y,z,r,r,r,m)}
+  tube(m,...nodes){
+    for(let i=1;i<nodes.length;i++){
+      const a=nodes[i-1],b=nodes[i];
+      const steps=max(1,ceil(2.5*hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])));
+      for(let h=0;h<=steps;h++){
+        const t=h/steps;
+        this.bead(mix(a[0],b[0],t),mix(a[1],b[1],t),mix(a[2],b[2],t),mix(a[3],b[3],t),m);
+      }
+    }
+    return this;
+  }
+  // Raised veins hug the already sculpted ventricle.
+  trace(m,...nodes){
+    let prev;
+    const {n,o,v}=this;
+    for(let k=1;k<nodes.length;k++){
+      const a=nodes[k-1],b=nodes[k];
+      const count=ceil(hypot(a[0]-b[0],a[1]-b[1])*2);
+      for(let i=0;i<=count;i++){
+        const x=mix(a[0],b[0],i/count),y=mix(a[1],b[1],i/count);
+        const u=(round(y*2+o)*n+round(x*2+o))*n;
+        let z=n-1;
+        while(z>0&&(!v[u+z]||v[u+z]===m))z--;
+        if(!z)continue;
+        const node=[x,y,(z-o)*.5,mix(a[2],b[2],i/count)];
+        if(prev)this.tube(m,prev,node);
+        prev=node;
+      }
+    }
+    return this;
+  }
+  // Contoured solid swept through horizontal cross sections.
+  loft(m,sections){
+    const {n,o,v}=this;
+    for(let k=1;k<sections.length;k++){
+      const [y0,w0,d0,x0=0,z0=0]=sections[k-1],[y1,w1,d1,x1=0,z1=0]=sections[k];
+      for(let j=ceil(y0*2);j<=y1*2;j++){
+        const t=(j*.5-y0)/(y1-y0),w=mix(w0,w1,t)*2,d=mix(d0,d1,t)*2,x=mix(x0,x1,t)*2,z=mix(z0,z1,t)*2;
+        for(let i=ceil(x-w);i<=x+w;i++){
+          const p=((j+o)*n+o+i)*n+o;
+          const r=d*sqrt(max(0,1-((i-x)/max(.01,w))**2));
+          v.fill(m,p+ceil(z-r),p+floor(z+r)+1);
+        }
+      }
+    }
+    return this;
+  }
+  cloud(){
+    const {n,o,v}=this,s=n*n,a=[];
+    const kernel=[];
+    const fan=n>80?3:2;
+    for(let j=-fan;j<=fan;j++)for(let i=-fan;i<=fan;i++)for(let k=-fan;k<=fan;k++){
+      const q=i*i+j*j+k*k;
+      if(!q||q>(n>80?11:6))continue;
+      const weight=1/sqrt(q+.5);
+      kernel.push([i*n+j*s+k,i*weight,j*weight,k*weight]);
+    }
+    for(let j=1;j<n-1;j++)for(let i=1;i<n-1;i++)for(let k=1;k<n-1;k++){
+      const p=(j*n+i)*n+k;
+      if(!v[p]||(v[p-1]&&v[p+1]&&v[p-n]&&v[p+n]&&v[p-s]&&v[p+s]))continue;
+      let x=0,y=0,z=0;
+      for(const e of kernel){
+        if(!v[p+e[0]]){x+=e[1];y+=e[2];z+=e[3]}
+      }
+      const r=1/(.0001+sqrt(x*x+y*y+z*z));
+      a.push((i-o)*.5,(j-o)*.5,(k-o)*.5,x*r,y*r,z*r,v[p]);
+    }
+    return new Float32Array(a);
+  }
+}
+// Chambers taper together toward a right-leaning apex, beneath the crossed trunks.
+function buildHeart(){
+  const m=new Sculpt(52);
+  m.tube(2,[-9,-5,-1,9.5],[-9,2,-1,10],[-5,9,0,9],[2,15,0,7],[7,18,1,3.5]);
+  m.tube(1,[6,-2,1,10.5],[7,5,1,11],[8,11,2,9],[9,17,2,5.2],[8,19,2,3.5]);
+  m.tube(1,[-6,0,2,10],[-5,6,2,10],[-1,11,1.5,8.5],[5,16,1.5,6]);
+  m.trace(4,[-3,-4,1.35],[1,1,1.45],[3,4,1.12],[3,8,.94],[5.5,11,.86],[6,14,.64],[8,18,.55]);
+  m.trace(4,[3,5,1.02],[7,3,.98],[10,4,.73],[14,2,.58]);
+  m.trace(4,[-7,1,.93],[-4,5,.81],[-4,8,.55],[-1,11,.53]);
+  m.trace(6,[4,-3,.96],[3,1,.83],[4,4,.95],[4.7,8,.8],[7,11,.6],[7,14,.47]);
+  m.trace(6,[5,8,.92],[8,8,.78],[11,6,.56],[14,7,.51]);
+  m.trace(4,[-10,-3,.95],[-9,2,.85],[-10,7,.55],[-9,9,.5]);
+  m.trace(6,[-4,-1,1],[-9,0,.83],[-12,3,.6],[-14,6,.5]);
+  m.trace(6,[-8,0,.82],[-5,2,.78],[-4,5,.55]);
+  // Auricles and the superior cava.
+  m.tube(4,[-12,-4,-1,4],[-14,-13,-1,3.7],[-12.8,-19,0,3.4]);
+  m.egg(-12.8,-19,.5,3.9,2.35,4,2).egg(-12.8,-19.55,2.8,2.6,1.25,2.9,5);
+  m.egg(12,-5,0,7.1,6,7,2);
+  m.tube(2,[-15,-3,3,5.4],[-14,-8,4,5],[-10,-8,4,4],[-4,-6,7,3.4]);
+  // Three trimmed branches, curved arch, and a vessel crossing in front.
+  m.tube(3,[-5,-5,2,5.6],[-4,-11,2,5.55],[-1,-14,2,4.95],[4,-14,1,4.5],[9,-12,1,4.4],[11,-7,0,4.6]);
+  for(const [x,y,dx,r] of [[-4.25,-21.9,-.75,2.3],[1.65,-22.7,0,2.05],[7.55,-21.2,1.65,2.1]]){
+    m.tube(2,[x-dx,-15,1.6,2.45],[x,y,2.1,r]);
+    m.egg(x,y,2.3,r+.4,1.6,r+.33,3).egg(x,y-.35,3.85,r-.52,.96,r-.45,5);
+  }
+  m.tube(4,[-2,-2,8.6,4],[1,-7,8.5,4.2],[6,-10,7.5,4.5],[12,-10,6.5,3.6],[17,-12,5,3.35]);
+  m.egg(17,-12,6.5,2.8,3.8,3.2,6).egg(17.35,-12.35,8.7,1.8,2.6,2.5,5);
+  m.tube(2,[2,-3,8,3.2],[6,-5,9,3.5],[11,-5,7,3.3],[15,-3,6,2.7]);
+  m.tube(6,[3,-2,10,1.05],[7,-2,9.7,.95],[11,-3,8.8,.72],[15,-1,7,.46]);
+  return m.cloud();
+}
+function buildMedals(){
+  const guard=new Sculpt(22);
+  guard.loft(8,[[-8,.5,1],[-6,8,2],[-2,7.6,3],[2,6.2,3],[5,4,2.4],[8,.5,.8]]);
+  guard.loft(7,[[-7,1,.7,0,1.6],[-5,6.5,1.6,0,1.7],[-1,6,2,0,1.6],[3,4.4,1.8,0,1.7],[6.5,.4,1,0,1.7]]);
+  guard.loft(10,[[-5,.5,.5,0,3.5],[-3,4.6,1.2,0,3],[-1,4.3,1.1,0,3],[2,3,1.4,0,3],[5,.5,1,0,2.6]]);
+  guard.tube(7,[0,-5,4.1,.85],[0,3,4.5,.65]).tube(7,[-3.3,-1,4,.6],[0,-1,4.7,.9],[3.3,-1,4,.6]);
+  const sword=new Sculpt(26);
+  sword.tube(11,[0,4,0,.95],[0,9,0,.94]).bead(0,9,0,1.55,8);
+  sword.loft(7,[[-11,.5,.5],[-6,2.5,1.55],[1,2,1.5],[4,1.5,1]]);
+  sword.tube(12,[0,-6,1,.7],[0,3,1,.87]);
+  sword.tube(8,[-5,1,0,1],[-3,3,0,1.2],[0,3.5,0,1.35],[3,3,0,1.15],[5,1,0,.95]);
+  sword.bead(0,3.5,1.5,1.4,12);
+  const bell=new Sculpt(24);
+  bell.bead(0,6.5,0,2.2,8).bead(0,-6,0,2.5,8).bead(0,-6,0,1.4,5);
+  bell.loft(8,[[-5,2,2],[-3,4,4],[0,4.6,4.6],[3,5.1,5.1],[5,7.5,7.5],[6,7.45,7.45]]);
+  bell.loft(11,[[2,5.3,5.3],[3,5.7,5.7]]);
+  bell.tube(9,[2,5,7,1],[.5,3,5.3,.83],[2,1,4.3,.8],[1,-1,4.5,.6]);
+  const maul=new Sculpt(46);
+  maul.tube(11,[0,-9,0,2.2],[0,14,0,2.1]);
+  for(let y=-3;y<=14;y+=3)maul.tube(8,[-1.7,y+1.5,0,.75],[1.75,y,1,.84]);
+  maul.bead(0,15,0,3.45,8).bead(0,15,2,1.86,12);
+  maul.loft(8,[[-17,1,1],[-14,4,4],[-5,4,4],[-2,3,3]]);
+  maul.tube(7,[-6,-10,0,4],[0,-10,0,4.5],[6,-10,0,4]);
+  for(const s of [-1,1]){
+    maul.egg(8*s,-10,0,2.5,6.4,5.3,7);
+    maul.egg(5*s,-10,0,1.15,5.2,4.8,11);
+    maul.egg(8.5*s,-14,0,2.35,2.65,3,7);
+    maul.egg(8.5*s,-6,0,2.35,2.65,3,7);
+  }
+  maul.egg(0,-10,3,4.2,5,3,8).egg(0,-10,5,2.3,3,2.3,12);
+  return {shield:guard.cloud(),blade:sword.cloud(),bell:bell.cloud(),hammer:maul.cloud()};
+}
+const heartCloud=buildHeart(), insignia=buildMedals();
+const DEP=68, depthMap=new Float32Array(DEP*DEP), nMap=new Int32Array(DEP*DEP);
+function showCloud(cloud,cx,cy,sx,sy,yaw,pitch,roll,flash=0,health=1,react=0){
+  const a=cos(yaw),b=sin(yaw),c=cos(pitch),d=sin(pitch),e=cos(roll),f=sin(roll);
+  const xx=e*a-f*d*b,xy=-f*c,xz=e*b+f*d*a;
+  const yx=f*a+e*d*b,yy=e*c,yz=f*b-e*d*a;
+  const zx=-c*b,zy=d,zz=c*a;
+  depthMap.fill(-1000);
+  const R=DEP>>1;
+  // Each sample writes only to the nearest four pixels.
+  for(let i=0;i<cloud.length;i+=7){
+    const x=cloud[i]*sx,y=cloud[i+1]*sy,z=cloud[i+2]*sx;
+    const w=zx*x+zy*y+zz*z,k=1+w/300;
+    const u=(xx*x+xy*y+xz*z)*k+R,v=(yx*x+yy*y+yz*z)*k+R;
+    const j=floor(v),l=floor(u);
+    for(let r=j;r<=j+1;r++)for(let h=l;h<=l+1;h++){
+      const dist=(r-v)*(r-v)+(h-u)*(h-u),p=r*DEP+h,wgt=w-dist*1.75;
+      if(dist>.52 || depthMap[p]>=wgt)continue;
+      depthMap[p]=wgt;
+      nMap[p]=i;
+    }
+  }
+  const organ=cloud===heartCloud;
+  cx=round(cx)-R; cy=round(cy)-R;
+  for(let j=1;j<DEP-1;j++)for(let i=1;i<DEP-1;i++){
+    const p=j*DEP+i;
+    if(depthMap[p]<-100){
+      if(depthMap[p-1]>-100 ||depthMap[p+1]>-100 ||depthMap[p+DEP]>-100 ||depthMap[p-DEP]>-100)
+        dot(cx+i,cy+j,organ?0x260c1c:0x211226);
+      continue;
+    }
+    const n=nMap[p],u=cloud[n+3],v=cloud[n+4],w=cloud[n+5],m=cloud[n+6];
+    const nx=u*xx+v*xy+w*xz,ny=u*yx+v*yy+w*yz,nz=u*zx+v*zy+w*zz;
+    const lambert=-.55*nx-.68*ny+.49*nz;
+    const shine=-.345*nx-.42*ny+.84*nz;
+    const rim=.94*nx-.12*ny+.27*nz;
+    const occl=depthMap[p-1]>depthMap[p]+1.3||depthMap[p-DEP]>depthMap[p]+1.3;
+    let idx=max(0,min(5,floor(2.5+lambert*3.2)-(occl?1:0)));
+    if(shine>(organ?.967:.956))idx=6;
+    if(nz<.15&&idx<3)idx=1;
+    let color=enamel[m][idx];
+    if(shine>.988 && m!==5)color=organ?0xffcab1:0xfffbe2;
+    if(organ && m===5)color=shine>.98?0x8d2c3e:0x390a23;
+    if(organ&&m===4&&j>R-2)color=blend(color,0x46112c,.66);
+    if(organ&&m===6&&j>R-4&&idx>=2)color=light(color,0xe07a3d,.17);
+    if(rim>.85)color=blend(color,organ?0xff7c68:0xffdb88,rim>.94?.69:.34);
+    if(ny>.67&&idx<=2)color=blend(color,0x9c669e,.24);
+    if(health<.36)color=blend(color,0x431c3c,.38*(1-health/.36));
+    if(react>0)color=light(color,0xe12011,react*.36);
+    if(flash>0)color=blend(color,0xfff4cb,flash);
+    dot(cx+i,cy+j,color);
+  }
+}

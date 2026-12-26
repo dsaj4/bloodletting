@@ -1,0 +1,21 @@
+@echo off
+setlocal
+pushd "%~dp0.."
+if not exist "cache" mkdir "cache"
+if not exist "logs" mkdir "logs"
+if not exist "evidence" mkdir "evidence"
+if not exist "build\Pulse.exe" call "src\build.cmd"
+if not exist "build\Pulse.exe" goto :fail
+"build\Pulse.exe" --check
+if errorlevel 1 goto :fail
+"build\Pulse.exe" --input
+if errorlevel 1 goto :fail
+"build\Pulse.exe" --trace 11 10q 10.2b
+if errorlevel 1 goto :fail
+echo PASS  logs\tests.txt  logs\window.txt  logs\trace.txt  cache\trace.png
+popd
+exit /b 0
+:fail
+echo Verification failed.
+popd
+exit /b 1

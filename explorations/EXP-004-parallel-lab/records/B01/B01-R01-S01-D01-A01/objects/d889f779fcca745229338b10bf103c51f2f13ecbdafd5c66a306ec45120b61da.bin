@@ -1,0 +1,3 @@
+renderer=NVIDIA GeForce RTX 5060 Laptop GPU/PCIe/SSE2 version=4.6.0 NVIDIA 616.56 size=1600x900
+P50=2.376ms P95=3.275ms P99=3.688ms
+frames=330 elapsed=1.6344s mean=2.424ms worst=6.454ms fps=412.62 vertices_peak=220212 GLerror=0

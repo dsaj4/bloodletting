@@ -1,0 +1,87 @@
+:root{color-scheme:dark;--ink:#f6ebd7;--muted:#cbbbae;--gold:#edc38a;--red:#ffa18e;--mint:#99e5d1;--edge:#f6cc883f;--tile:#241e21f7}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;color:var(--ink);background:#100d10;font:16px/1.65 "Microsoft YaHei","PingFang SC",sans-serif;font-variant-numeric:tabular-nums}
+body:before{content:"";position:fixed;inset:0;background:linear-gradient(#160e15d9,#180e15e6 67%,#110c10fa),url(../../../prototypes/first-playable/assets/atelier.png) center/cover;z-index:-1}
+main{max-width:1180px;margin:auto;padding:10px 25px 24px}
+header,footer,.row,.tools,.line{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header,footer,.row{justify-content:space-between}
+header,footer{padding:12px 0 16px;color:var(--muted);font-size:14px;border-bottom:1px solid var(--edge)}
+footer{border-top:1px solid var(--edge);border-bottom:0;margin-top:20px;padding-top:13px}
+.brand{letter-spacing:.22em;font:bold 16px Georgia,serif;color:var(--gold);display:flex;gap:12px;align-items:center}
+.brand i{display:block;width:12px;height:12px;border:2px solid var(--gold);transform:rotate(45deg);background:#b64040;box-shadow:inset 0 0 0 2px #29181b}
+h1,h2,h3,p,fieldset{margin:0}h1{font:600 clamp(26px,3.2vw,40px)/1.4 SimSun,serif;letter-spacing:.04em}
+h2{font-size:20px;line-height:1.55;color:var(--gold)}h3,legend{font-size:17px;font-weight:600}
+h1+p,h2+p,p+p{margin-top:8px}
+p{max-width:72ch;text-wrap:pretty}
+small,.note{font-size:14px;color:var(--muted)}
+b,strong,summary,a{color:var(--gold)}
+button,textarea,input{font:inherit}button,summary,label{cursor:pointer}
+button{border:1px solid #ac8260;border-radius:5px;padding:9px 16px;color:var(--gold);background:#42282a;font-weight:600}
+button:hover{background:#573433;color:#ffdaa1}
+button.primary{background:linear-gradient(#f1ce97,#ddaa6d);border:1px solid #f0c68e;color:#261718;box-shadow:inset 0 0 0 2px #744a292f}
+button.primary:hover{filter:brightness(1.12)}
+button:disabled{opacity:.5;cursor:default;filter:none}
+button.minor{padding:5px 12px;font:inherit;color:var(--muted);background:transparent;border:1px solid var(--edge)}
+:focus-visible{outline:3px solid var(--mint);outline-offset:3px}
+textarea{display:block;resize:vertical;width:100%;border:1px solid #916e56;border-radius:4px;margin:7px 0 9px;padding:9px 12px;background:#130f13;color:var(--ink);min-height:70px}
+textarea::placeholder{color:#ac9c92}
+fieldset{min-width:0;padding:0;border:0}
+legend{padding:0;margin-bottom:9px}
+.choices{display:flex;flex-wrap:wrap;gap:10px}
+.choices label{display:flex;align-items:center;gap:8px;font-size:15px;border:1px solid #6b5350;color:#e7d7c4;border-radius:5px;padding:9px 14px;background:#21181b}
+.choices label:has(input:checked){border-color:var(--gold);background:#543328;color:var(--gold)}
+input{accent-color:#f1c184;width:16px;height:16px;margin:0}
+.pane,.intro,.block,#board{border:1px solid var(--edge);border-radius:8px;background:var(--tile);margin:16px 0}
+.pane,.block{padding:19px 22px}
+.intro{isolation:isolate;position:relative;overflow:hidden;padding:clamp(25px,4vw,60px) clamp(22px,4vw,56px);margin-top:24px;min-height:285px;display:grid;align-content:center}
+.intro:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#150e13fa 0%,#1d1117d9 40%,#190c1230 85%),url(../../../prototypes/first-playable/assets/ritual.png) 58% 20%/cover;z-index:-1}
+.intro h1{font-size:clamp(34px,4vw,53px);margin:10px 0}
+.intro p{max-width:50ch;text-shadow:0 1px 3px #17080d}
+.tag{letter-spacing:.12em;color:var(--gold);font-size:14px}
+.stack{display:grid;gap:16px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.grid>.block{margin:0}
+details p{font-size:15px;padding-top:6px;color:#e7d8c5}summary{font-size:15px}
+#board{overflow:hidden;max-width:min(100%,940px);margin:14px auto;background:#130f12;user-select:none}
+.field{position:relative}
+#scene{display:block;width:100%;height:auto;touch-action:manipulation;-webkit-touch-callout:none}
+#clock{position:absolute;top:4%;left:50%;transform:translateX(-50%);color:var(--gold);font:bold clamp(13px,1.85vw,24px) Georgia,"Microsoft YaHei",serif;letter-spacing:.02em;pointer-events:none;text-shadow:0 1px 5px #000}
+#look{position:absolute;left:8px;top:11%;width:clamp(136px,20%,245px);padding:9px 13px;background:#181214fa;border:1px solid #c69e6a;color:#eee0cd;border-radius:6px;font-size:clamp(11px,1.2vw,16px);pointer-events:none}
+#look.far{right:8px;left:auto}
+.hud{display:grid;grid-template-columns:1fr 1.3fr 1fr;align-items:center;text-align:center;min-height:65px;border-top:1px solid var(--edge);padding:8px 15px;background:#20191c;font-size:clamp(13px,1.25vw,17px)}
+.hud small{display:block;font-size:.87em}
+#home{text-align:left}#away{text-align:right}#home b{color:#ffb1a4}
+body.live{background:#070507;overflow:hidden}
+body.live main{display:grid;align-items:center;height:100svh;padding:0;max-width:none}
+body.live header,body.live #pre,body.live #post,body.live footer{display:none}
+body.live #board{width:min(100vw,calc((100svh - 83px) * 16 / 9),1720px);max-width:none;margin:auto}
+body.live #scene{touch-action:none}
+.head{margin:16px 0 12px}
+.head p,.head span{font-size:15px;color:var(--muted)}
+.head h2{font-size:23px}
+.pane .row,.block .row{margin-top:10px}
+.tray{display:flex;gap:3px;max-width:340px;margin:10px 0}
+.tray span{flex:1;display:grid;place-items:center;height:43px;border:1px solid #6a5045;border-radius:5px;background:#180f13;font-size:14px}
+.tray .tool{background:#513425;color:#ffdfad;border-color:#cb9862}
+.tray .long{flex:2.16}
+.good{color:var(--mint)}.bad{color:var(--red)}
+table{width:100%;border-collapse:collapse;margin-top:12px;font-size:15px}
+th,td{border-bottom:1px solid var(--edge);padding:8px;text-align:left}
+th{color:var(--muted);font-weight:500}
+.stat{font-size:21px;font-variant-numeric:tabular-nums}
+#actions{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:720px){
+ main{padding:7px 12px}.grid{grid-template-columns:1fr}
+ .brand{font-size:13px;letter-spacing:.13em}.pane,.block{padding:15px}
+ .choices label{flex:1 1 auto}.hud{padding:7px;gap:4px;font-size:12px;grid-template-columns:1fr 1.03fr 1fr}
+ .intro:before{background-image:linear-gradient(90deg,#160d13f8,#1d1015a6),url(../../../prototypes/first-playable/assets/ritual.png)}
+ .intro{min-height:225px}.note,small{font-size:13px}.head h2{font-size:19px}
+ #look{top:1%;padding:4px;width:36%;font-size:10px;line-height:1.25}
+ .hud small{font-size:11px}td,th{padding:6px 3px;font-size:13px}
+ .row{gap:8px}.row .primary{width:100%}
+}
+@media(max-height:480px) and (orientation:landscape){
+ body.live #board{width:min(100vw,calc((100svh - 54px) * 16 / 9))}
+ .hud{font-size:12px;min-height:44px;line-height:1.2;padding:5px 12px}
+}

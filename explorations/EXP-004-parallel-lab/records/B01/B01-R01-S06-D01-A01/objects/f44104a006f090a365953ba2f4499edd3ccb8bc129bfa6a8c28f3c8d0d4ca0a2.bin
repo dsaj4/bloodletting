@@ -1,0 +1,24 @@
+@echo off
+setlocal
+pushd "%~dp0.."
+if not exist "build" mkdir "build"
+if not exist "cache" mkdir "cache"
+if not exist "logs" mkdir "logs"
+if not exist "evidence" mkdir "evidence"
+set "ZIG_GLOBAL_CACHE_DIR=%CD%\cache\global"
+set "ZIG_LOCAL_CACHE_DIR=%CD%\cache\local"
+set "TEMP=%CD%\cache"
+set "TMP=%TEMP%"
+if not defined ZIG set "ZIG=%LocalAppData%\uv\cache\archive-v0\K7nyQXBeT3trALGZhamu0\ziglang\zig.exe"
+if not exist "%ZIG%" set "ZIG=zig"
+"%ZIG%" version
+if errorlevel 1 goto :fail
+"%ZIG%" cc -target x86_64-windows-gnu -std=c++17 -O3 -g0 -ffast-math -fno-exceptions -fno-rtti -fno-threadsafe-statics -nostdlib++ -Wall -Wextra -Wno-missing-field-initializers src/main.cpp -o build/Pulse.exe -luser32 -lgdi32 -lwinmm -Wl,--subsystem,windows
+if errorlevel 1 goto :fail
+echo OK  build\Pulse.exe
+popd
+exit /b 0
+:fail
+echo Build failed. Set ZIG to a Zig 0.14.1 executable.
+popd
+exit /b 1

@@ -1,0 +1,164 @@
+"""Exploded cup layers. Unoccluded cross sections supply the fill masks."""
+from foundry import *
+
+def glyph_shield():
+    a=flat((22,23));d=ImageDraw.Draw(a)
+    poly(d,'261a39',1,5,11,1,21,5,20,13,18,16,11,22,4,16,2,13)
+    poly(d,'936165',2,5,11,2,20,5,19,13,16,17,11,20,5,16,3,12)
+    poly(d,'fff0bd',2,5,11,2,19,5,17,12,11,19,4,13)
+    poly(d,'d49b6b',11,2,19,5,18,12,11,19)
+    poly(d,'fff6d7',11,4,18,6,17,12,11,18)
+    poly(d,'453a63',4,6,11,4,17,6,16,12,11,17,5,12)
+    poly(d,'918ec4',5,7,11,5,16,7,15,12,11,16,6,12)
+    poly(d,'d3ebee',5,7,11,5,11,15,6,12)
+    line(d,'7983ab',5,8,10,6)
+    line(d,'57568b',15,8,15,11,12,14)
+    poly(d,'4c4972',11,6,13,9,15,10,13,11,11,14,9,11,7,10,9,9)
+    line(d,'fffddf',11,5,11,14);line(d,'fffddf',8,9,14,9)
+    dot(d,'f8b655',11,10)
+    return a
+def glyph_blade():
+    a=flat((23,23));d=ImageDraw.Draw(a)
+    poly(d,'290f23',20,1,17,11,9,17,6,13,12,5)
+    poly(d,'fff8cc',19,2,16,10,9,16,7,13,13,6)
+    poly(d,'f64a41',19,2,15,10,8,16,8,13,13,7)
+    line(d,'a12838',18,4,10,13);line(d,'ffc576',16,6,9,13)
+    line(d,'290e28',2,20,9,13,w=4)
+    line(d,'963348',3,19,8,14,w=2)
+    line(d,'f7b36a',3,18,7,14)
+    poly(d,'371324',3,8,6,10,8,13,11,15,15,16,12,19,7,15,4,13)
+    line(d,'eba04c',4,10,5,13,9,15,13,17,w=2)
+    line(d,'ffe59b',4,10,4,12,9,14,13,16)
+    for x,y in [(3,19),(8,14)]:
+        oval(d,'5f222f',x,y,2,2);oval(d,'f0a453',x,y,1,1)
+        dot(d,'fff2c5',x,y-1)
+    return a
+def glyph_bell():
+    a=flat((23,23));d=ImageDraw.Draw(a)
+    for r,c in [(9,'2a112f'),(8,'703a40')]:
+        oval(d,c,11,11,r,r)
+    oval(d,'cd8750',11,4,3,3)
+    oval(d,'3a1734',11,4,1,1)
+    oval(d,'3a1734',11,18,3,3);oval(d,'ffc16a',11,18,2,2)
+    poly(d,'2e1431',1,15,4,12,5,8,7,5,11,4,15,5,17,8,18,12,21,15,21,17,1,17)
+    poly(d,'b2513d',2,15,5,12,6,8,8,6,11,5,15,6,16,8,17,12,20,15,20,16,2,16)
+    poly(d,'f8ac50',3,15,6,12,7,8,9,6,12,6,11,9,13,14)
+    line(d,'fff4a1',7,10,8,8,10,7,w=2)
+    line(d,'f6b35b',14,7,15,9,16,12)
+    line(d,'733045',6,12,17,12)
+    line(d,'fff798',4,14,10,14);line(d,'ffc860',12,14,18,14)
+    line(d,'421c3e',14,16,13,14,14,11,12,10,13,8)
+    return a
+def hammer():
+    q=Press(42,70,.09)
+    # A pair of knuckles form a massive double-ended mallet around a ruby boss.
+    q.lathe(21,0,0,[(20,2),(22,3),(45,2.4),(48,3.3),(52,2)],'bone')
+    for y in [30,33,37,40,45,48]:
+        q.lathe(21,0,0,[(y-1,2.5),(y,3.2),(y+1,2.5)],'bronze')
+    for s in (-1,1):
+        q.lobe((21+s*6,23,1),(5.8,5,5),'bone',expo=.6)
+        q.lobe((21+s*9,23,2),(2.9,7,5.3),'bone',expo=.65)
+        for y in (18,27):q.lobe((21+s*9,y,3.5),(3.2,3,4.5),'bone',s*.32,expo=.85)
+        q.lobe((21+s*4.6,22,6.8),(1.9,6.9,2.4),'brass',s*.10,expo=.72)
+    q.lobe((21,23,5),(6,7.8,4),'bronze',expo=.76)
+    q.lobe((21,22.7,9),(4.6,5.8,4.5),'bone',taper=.25)
+    q.lobe((21,50,1),(3.3,3.5,3),'brass')
+    a=outline(q.render(),'2b1529')
+    d=ImageDraw.Draw(a)
+    for x in (19,23):
+        line(d,'3d1929',x-1,22,x+1,23,w=2)
+        dot(d,'ff5840',x,23)
+    line(d,'442230',21,25,21,26)
+    line(d,'cd8b58',19,27,22,27)
+    for x in [19,21,23]:dot(d,'f6d394',x,28)
+    for x,y in [(11,17),(10,21),(17,18),(20,19),(29,18),(20,31),(20,37),(20,45),(20,49)]:
+        line(d,'fff2be',x,y,x+1,y)
+    return a
+def cup(which):
+    h=70 if which==3 else 40
+    q=Press(42,h,.118);hardware=Press(42,h,.118)
+    shapes=[
+        [(5,14),(8,15),(11,14),(15,14),(21,13),(25,11),(28,8),(30,6),(30.4,0)],
+        [(5,15),(9,14),(15,13),(23,12),(27,10),(29,9),(29.5,0)],
+        [(5,12),(10,11),(12,13),(15,15),(21,15.5),(26,13),(29,9),(29.5,0)],
+        [(5,14),(10,14),(14,15),(30,15),(34,12),(39,11),(43,12),(49,13),(54,12),(58,9),(60,5),(60.5,0)]
+    ]
+    profile=shapes[which]
+    q.lathe(21,0,0,profile,'iris' if which==2 else 'vial',.58,[.56,.42,.8,.5][which],48)
+    q.lathe(21,0,0,[(4,14),(5,16),(7,16),(8,14)],'vial',.48,.67)
+    back=q.render(True);front=q.render(False)
+    blue=[0,1,2,3][which]
+    # Glass overhangs soften towards the sides to expose the meniscus.
+    track=flat((42,h))
+    dr=ImageDraw.Draw(track)
+    gr=ImageDraw.Draw(front)
+    for y in range(7,h-10):
+        r=np.interp(y,[p[0] for p in profile],[p[1] for p in profile])-2
+        left,right=21-round(r),21+round(r)
+        if right<left:continue
+        line(dr,'ffffff',left,y,right,y)
+    # A tailored rear cavity including refraction into the lower shadow.
+    c=flat((42,h),'21112b' if which!=2 else '2b1740')
+    c.putalpha(track.getchannel('A').point(lambda a:220 if a else 0))
+    over(back,c)
+    # Engineered collars.
+    y=h-11
+    metal='gold' if which==2 else 'brass'
+    for s in (-1,1):
+        hardware.pipe([(21+s*11,6,6,1.9),(21+s*15,5,6,2.0),(21+s*18,4,6,1.6),(21+s*19,6,6,.45)],metal)
+        if which in (0,1,3):
+            hardware.pipe([(21+s*4,y+1,6,1.5),(21+s*10,y-1,6,1.75),(21+s*(12 if which==3 else 14),y-6,6,1.05)],'brass')
+        if which==1:
+            hardware.pipe([(21+s*12,24,8,1.35),(21+s*14,19,7,1.4),(21+s*16,15,6,.2)],'bone')
+        if which==3:
+            hardware.pipe([(21+s*12,13,8,1.4),(21+s*15,10,7,1.5),(21+s*17,6,6,.45)],'bone')
+            hardware.pipe([(21+s*9,37,7,1.3),(21+s*13,34,7,1.7),(21+s*14,30,7,.45)],'brass')
+        if which==2:
+            hardware.pipe([(21+s*12,25,8,1.35),(21+s*17,22,7,1.4),(21+s*16,16,6,1.15)],'gold')
+            hardware.lobe((21+s*16,22,10),(2.35,2.6,2),'gold')
+    if which==3:
+        for dy in [-1,1]:
+            hardware.lathe(21,37+dy,0,[(-1,11),(0,12),(1,11)],'bronze',.64)
+    hardware.lathe(21,y,3,[(-1,9),(0,11),(1,11),(2,7),(3,5),(4,5),(5,3)],'bronze',.53)
+    hardware.lathe(21,y,3,[(0,9),(1,10),(1.5,7)],metal,.62)
+    hardware.lobe((21,y+3,6),(2.6,2.6,2.5),'crystal' if which==2 else 'ruby')
+    body=hardware.render()
+    over(front,outline(body,'31162b'))
+    # Final few pixels are carved by hand into the arc of the lip.
+    for pts,c in [
+        ([8,6,16,7,25,7,34,6],['c4d4e3','ffb68a','e68fcd','e69f8e'][which]),
+        ([8,7,15,8,28,8,34,7],'65425e'),
+        ([8,6,10,6,13,7,17,7],'fff2ce'),([29,7,31,7],'fce1d2'),
+        ([3,4,5,4,6,5],'ffe797'),([36,5,38,4],'fff3b9'),
+        ([20,y+3,21,y+3],'ffdfba')
+    ]:line(gr,c,*pts)
+    glints=[
+        [(8,11,8,18),(9,10,9,14),(10,21,11,23),(34,14,33,21),(31,26,28,27)],
+        [(8,10,9,18),(10,11,10,14),(34,10,33,18),(12,24,13,25)],
+        [(11,11,8,16,7,19),(10,16,9,18),(32,13,35,18),(31,26,29,28)],
+        [(9,9,8,16,8,24),(10,10,10,13),(34,14,34,21),(34,24,34,27),(11,39,10,47),(32,43,32,52),(12,50,14,54)]
+    ]
+    for p in glints[which]:line(gr,'ffc7db' if which==2 else 'f1d9cd',*p)
+    if which!=3:
+        a=[glyph_shield,glyph_blade,glyph_bell][which]()
+        over(front,a,10,8)
+    else:
+        over(front,hammer())
+    a=ImageChops.lighter(front.getchannel('A'),back.getchannel('A')).point(lambda x:255 if x>50 else 0)
+    edge=ImageChops.subtract(a.filter(ImageFilter.MaxFilter(3)),a)
+    o=flat((42,h),'190e24');o.putalpha(edge);over(o,back)
+    return o,front,track
+
+if __name__=='__main__':
+    p=flat((220,160),'211733')
+    for i in range(4):
+        back,front,mask=cup(i)
+        for y in (0,77):
+            x=10+i*52
+            over(p,back,x,y)
+            liquid=flat(mask.size,'db1038')
+            liquid.putalpha(mask.getchannel('A'))
+            if not y:ImageDraw.Draw(liquid).rectangle([0,0,42,mask.height*.5],fill=(0,0,0,0))
+            over(p,liquid,x,y);over(p,front,x,y)
+    save(p,'cups',6)
+

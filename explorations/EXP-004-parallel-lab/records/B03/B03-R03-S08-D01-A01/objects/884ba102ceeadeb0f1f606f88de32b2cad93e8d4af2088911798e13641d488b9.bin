@@ -1,0 +1,560 @@
+'use strict';
+
+const ACCENTS = {
+  ward: { dark: '#8c758e', med: '#c9b4b4', light: '#fff0cd' },
+  blade: { dark: '#9f3c59', med: '#f0736a', light: '#ffd098' },
+  bell: { dark: '#755ba1', med: '#ad8bc5', light: '#e9c0ed' },
+  hammer: { dark: '#8a4a5f', med: '#ef6763', light: '#ffe0ab' }
+};
+
+function centerX(board, col) {
+  return board.x + col * CELL + 11;
+}
+
+function vesselTop(vessel) {
+  return TOP + vessel.row * CELL;
+}
+
+function vesselLocation(id) {
+  const board = id === 'hammer' ? BOARDS.enemy : BOARDS.player;
+  const vessel = VESSELS[id];
+  return [centerX(board, vessel.col), vesselTop(vessel) + 4];
+}
+
+function bottlePool(p, board, side, time, wallTime, effects) {
+  if (side.pool <= EPSILON) return;
+  const top = clamp(Math.round(FLOOR - side.pool / LITERS_PER_ROW * CELL), TOP, FLOOR - 1);
+  const height = FLOOR - top;
+  const { x } = board;
+  p.rect(x - 2, top + 1, 118, height - 1, 'rgba(98,28,54,.63)');
+  p.rect(x - 2, top + 1, 118, Math.min(4, height - 1), 'rgba(126,40,64,.42)');
+  p.rect(x - 2, FLOOR - height * 0.23, 118, height * 0.23, 'rgba(37,20,43,.29)');
+  p.rect(x - 2, FLOOR - 1, 118, 1, '#683147');
+  p.rect(x - 2, top, 118, 1, '#a75064');
+  p.rect(x + 2, top + 1, 2, height - 2, 'rgba(206,115,135,.26)');
+  p.rect(x + 112, top + 1, 3, height - 2, 'rgba(183,122,153,.19)');
+
+  const random = seeded(219 + x);
+  for (let i = 0; i < 45; i++) {
+    const bx = x + 2 + Math.floor(random() * 105);
+    const by = 2 + Math.floor(random() * 116);
+    const shade = i % 5 ? '#76374d' : '#965465';
+    const length = 1 + Math.floor(random() * 8);
+    if (by < height) p.rect(bx, FLOOR - by, length, 1, shade);
+  }
+  for (let i = 0; i < 9; i++) {
+    const gx = x + ((11 * i + Math.floor(time * (i % 2 ? 9 : 5))) % 105);
+    p.rect(gx, top, 3 + i % 4, 1, i % 3 ? '#cf7880' : '#f58b7d');
+    if (i % 3 === 0) p.rect(gx + 2, top + 1, 3, 1, '#ab4d62');
+  }
+  for (let i = 1; i < 5; i++) {
+    const y = FLOOR - i * CELL;
+    if (y < top + 2) break;
+    p.rect(x + 1, y, 113, 1, 'rgba(128,78,104,.35)');
+  }
+
+  const recent = effects.findLast(effect => {
+    if (effect.type === 'quake') return board.id === 'enemy' && effect.spilled;
+    if (effect.type !== 'release' || !effect.poured) return false;
+    return (effect.id === 'hammer') === (board.id === 'enemy');
+  });
+  const age = recent ? wallTime - recent.when : 1;
+  if (age < 0.77 && height > 2) {
+    const source = recent.type === 'quake' ? 'hammer' : recent.id;
+    const [hit] = vesselLocation(source);
+    const radius = 4 + age * 92;
+    for (const direction of [-1, 1]) {
+      const edge = clamp(hit + direction * radius, x, x + 106);
+      for (let i = 0; i < 3; i++) {
+        const peak = clamp(edge + i * direction * 4, x, x + 104);
+        p.rect(peak, top + 1 + i, 8 - i * 2, 1, i ? '#ae5b70' : '#ff977d');
+      }
+    }
+  }
+}
+
+function wetStream(p, points, volume, tick) {
+  const width = volume > 2.1 ? 4 : volume > 1.2 ? 3 : volume > 0.55 ? 2 : 1;
+  p.path(points, '#4b1734', width + 2);
+  const main = points.map(([x, y]) => [x + 1, y]);
+  p.path(main, volume > 1.2 ? RUBY : RED, width);
+  let previous = main[0];
+  let distance = 0;
+  for (const point of main.slice(1)) {
+    const span = Math.max(Math.abs(point[0] - previous[0]), Math.abs(point[1] - previous[1]));
+    for (let i = 0; i <= span; i++) {
+      const phase = (i + distance - tick + 7000) % 12;
+      if (phase < 4 || phase === 7) {
+        const x = mix(previous[0], point[0], span === 0 ? 0 : i / span);
+        const y = mix(previous[1], point[1], span === 0 ? 0 : i / span);
+        p.rect(x + (phase < 4 ? 0 : width - 1), y, 1, 1, phase < 4 ? FROTH : FLAME);
+      }
+    }
+    distance += span;
+    previous = point;
+  }
+}
+
+function bottleStreams(p, board, side, time) {
+  const tick = Math.floor(time * 27);
+  const poolSurface = Math.round(FLOOR - side.pool / LITERS_PER_ROW * CELL);
+  for (const route of flowPaths(side)) {
+    const { col, from, into, direction, volume } = route;
+    const x = centerX(board, col);
+    const hitY = into ? vesselTop(into) + 3 : clamp(poolSurface, TOP + 1, FLOOR);
+    let points = [[x - 1, 85], [x - 1, hitY]];
+    if (from) {
+      const upper = vesselTop(from) + 3;
+      const lip = centerX(board, from.col) + 9 * direction;
+      const turnY = Math.min(upper + 12, hitY);
+      points = [[lip, upper], [lip + direction * 6, upper + 2], [x - 1, turnY], [x - 1, hitY]];
+    }
+    // A route still travels to the pool when the inlet is submerged.
+    if (hitY < points[0][1]) continue;
+    wetStream(p, points, volume, tick);
+    if (!into) {
+      const radius = 2 + (Math.floor(time * 13) + col * 2) % 5;
+      p.rect(x - radius, hitY - 1, 2 * radius + 1, 1, RED);
+      p.rect(x - radius / 2, hitY, radius, 1, FROTH);
+    } else {
+      p.rect(x - 2, hitY - 1, volume > 1.2 ? 4 : 3, 1, FLAME);
+    }
+  }
+}
+
+function shieldEmblem(p, bright, time) {
+  const t = bright ? ACCENTS.ward.light : '#ad919d';
+  p.poly([[-6, 7], [0, 5], [7, 7], [6, 13], [4, 17], [0, 20], [-4, 17],
+    [-6, 13]], '#51263e');
+  p.poly([[-5, 8], [0, 6], [6, 8], [5, 12], [3, 16], [0, 18], [-3, 16],
+    [-5, 12]], t);
+  p.poly([[0, 8], [4, 9], [3, 13], [0, 16]], bright ? '#bc95a1' : '#75566e');
+  p.rect(-3, 9, 2, 5, bright ? '#fff8df' : '#c6a5a8');
+  if (bright && Math.floor(time * 5) % 3 === 1) p.rect(-1, 7, 1, 1, '#fff8df');
+}
+
+function bladeEmblem(p, bright) {
+  p.poly([[5, 5], [6, 10], [3, 14], [-4, 19], [-5, 16], [-1, 13], [0, 9]],
+    bright ? FLAME : '#9d5667');
+  p.path([[4, 7], [3, 10], [-2, 15], [-4, 16]], bright ? CREAM : '#c48182');
+  p.path([[-3, 14], [0, 16], [-1, 18]], bright ? RED : '#683149');
+}
+
+function bellEmblem(p, bright) {
+  const metal = bright ? AMBER : '#a17765';
+  p.rect(-2, 7, 5, 2, '#58374e');
+  p.rect(-1, 6, 3, 2, metal);
+  p.poly([[-4, 9], [3, 9], [5, 12], [5, 15], [7, 16], [-7, 16], [-5, 15],
+    [-5, 12]], '#5a3b52');
+  p.path([[-6, 15], [-4, 12], [-3, 9], [0, 8], [3, 9], [4, 12], [6, 15]],
+    metal);
+  p.rect(-6, 16, 13, 2, metal);
+  p.rect(-1, 18, 2, 2, bright ? CREAM : '#b48469');
+  p.path([[0, 10], [-1, 12], [0, 14], [-2, 16]], bright ? '#ead2ef' : '#8b6392');
+}
+
+function hammerEmblem(p, offset, warning, hot) {
+  p.translated(0, -offset, q => {
+    q.poly([[-6, 9], [-3, 7], [-2, 9], [2, 9], [4, 7], [6, 8], [7, 12],
+      [4, 15], [4, 21], [3, 23], [3, 27], [5, 28], [8, 27], [9, 31], [7, 35],
+      [3, 36], [-2, 35], [-6, 36], [-8, 34], [-8, 30], [-6, 27], [-3, 29],
+      [-2, 27], [-1, 22], [-3, 16], [-5, 14]], '#382235');
+    q.poly([[-4, 10], [-2, 11], [2, 11], [4, 9], [6, 10], [5, 13], [3, 14],
+      [2, 22], [1, 28], [3, 31], [7, 30], [7, 33], [3, 35], [-1, 34],
+      [-5, 35], [-7, 32], [-5, 29], [-3, 31], [-1, 30], [0, 27],
+      [0, 20], [-2, 14], [-5, 13]], warning ? '#f8c39b' : '#b8989a');
+    q.path([[-4, 11], [0, 13], [0, 20], [1, 23], [0, 29], [-3, 33], [-5, 32]],
+      warning ? CREAM : '#d8bbb0');
+    q.path([[5, 31], [3, 33], [1, 32]], warning ? '#bc6166' : '#8a5b76');
+    if (hot) {
+      q.rect(-2, 12, 3, 2, '#fff1bf');
+      q.rect(-5, 30, 3, 1, '#fff1bf');
+    }
+  });
+}
+
+function bottleVessel(p, board, vessel, time, warning, immune, hovered, selected, nudge = 0) {
+  const accent = ACCENTS[vessel.id];
+  const full = isFull(vessel);
+  const isHammer = vessel.id === 'hammer';
+  const hot = Math.floor(time * (warning ? 10 : 5)) % 4 < 2;
+  const h = CELL * vessel.height - 1;
+  const top = vesselTop(vessel);
+  const cx = centerX(board, vessel.col);
+  const tilt = full && vessel.id === 'bell' && hot ? 1 : 0;
+
+  p.translated(cx + nudge + tilt, top, q => {
+    const rim = isHammer ? 9 : 10;
+    const shoulders = vessel.id === 'bell' ? 7 : 8;
+    const bottom = isHammer ? 9 : 6;
+    let silhouette = [[-rim, 2], [-rim + 2, 1], [rim - 1, 1], [rim + 1, 3],
+      [shoulders, 6], [shoulders, h - 6], [bottom, h - 3], [bottom - 2, h],
+      [-bottom + 1, h], [-bottom, h - 2], [-shoulders, h - 6], [-shoulders, 6]];
+    if (vessel.id === 'blade') {
+      silhouette = [[-11, 0], [-7, 2], [7, 2], [11, 0], [11, 4], [8, 7], [8, 13],
+        [6, 17], [4, 19], [5, 21], [-5, 21], [-4, 19], [-6, 17], [-8, 13], [-8, 7], [-11, 4]];
+    }
+    if (vessel.id === 'bell') {
+      silhouette = [[-6, 1], [6, 1], [9, 3], [8, 6], [10, 10], [10, 16], [7, 20],
+        [4, 22], [-4, 22], [-7, 20], [-10, 16], [-10, 10], [-8, 6], [-9, 3]];
+    }
+    q.poly(silhouette, full ? '#371d36' : '#2b2436');
+    q.path([...silhouette, silhouette[0]], full ? accent.med : '#746078');
+
+    const fraction = vessel.water / vessel.cap;
+    if (fraction > EPSILON) {
+      const liquidTop = h - Math.ceil(fraction * (h - 5)) - 1;
+      for (let y = liquidTop; y < h - 1; y++) {
+        let inset = y >= h - 4 ? 2 : 0;
+        if (vessel.id === 'blade' && y >= 14) inset = 1 + Math.floor((y - 14) / 2);
+        q.rect(-shoulders + 1 + inset, y, 2 * shoulders - 1 - 2 * inset, 1,
+          y === liquidTop ? (full || vessel.submerged ? FLAME : RUBY) :
+            y < liquidTop + 3 ? (vessel.submerged ? RUBY : RED) :
+              y > h - 6 ? BERRY : BLOOD);
+      }
+      q.rect(-shoulders + 3, liquidTop + 1, 2, Math.max(0, h - liquidTop - 5), RED);
+      q.rect(shoulders - 2, liquidTop + 1, 1, Math.max(0, h - liquidTop - 5), '#bc4862');
+      if (fraction > 0.2) {
+        const size = vessel.id === 'blade' && liquidTop > 14 ? 2 : 4;
+        const pace = Math.floor(time * 6) % (liquidTop > 14 ? 3 : 8);
+        q.rect(-shoulders + pace + (liquidTop > 14 ? 5 : 2), liquidTop, size, 1, FROTH);
+      }
+    }
+
+    if (vessel.id === 'ward') shieldEmblem(q, full, time);
+    if (vessel.id === 'blade') bladeEmblem(q, full);
+    if (vessel.id === 'bell') bellEmblem(q, full);
+    if (isHammer) hammerEmblem(q, warning > 0 ? clamp(Math.floor((1.5 - warning) * 4), 0, 4) : 0, warning > 0, hot);
+
+    const edge = full ? accent.light : '#ae91a8';
+    q.rect(-rim + (vessel.id === 'bell' ? 2 : 0), 3,
+      rim * 2 + 1 - (vessel.id === 'bell' ? 4 : 0), 1, edge);
+    q.rect(-rim + 2, 2, 6, 1, full ? '#fff0cf' : '#c49da9');
+    q.rect(rim - 5, 2, 3, 1, accent.med);
+    q.rect(-8, 7, 1, h - 14, full ? accent.med : '#766078');
+    q.rect(-8, 7, 1, 4, edge);
+    if (vessel.id !== 'blade') q.rect(7, h - 10, 1, 6, edge);
+    q.rect(-4, h - 1, 8, 1, full ? accent.med : '#956977');
+    if (vessel.id === 'blade') {
+      q.rect(-11, 0, 1, 3, edge);
+      q.rect(11, 0, 1, 3, edge);
+      q.path([[8, 12], [7, 15], [5, 18]], edge);
+      q.rect(-5, h, 11, 1, accent.dark);
+    }
+    if (vessel.id === 'bell') {
+      q.path([[-10, 13], [-5, 15], [6, 15], [10, 13]], '#4b3046', 2);
+      q.path([[-10, 12], [-5, 14], [6, 14], [10, 12]], full ? AMBER : BRONZE);
+      q.rect(-9, 12, 1, 2, '#edbd86');
+      q.rect(4, 14, 3, 1, '#ca915f');
+    }
+    if (isHammer) {
+      q.rect(-9, 4, 19, 1, BRONZE);
+      q.rect(-9, h - 3, 19, 2, '#5b3a42');
+      q.rect(-7, h - 3, 15, 1, GOLD);
+      q.rect(-7, 11, 1, 18, '#b48c98');
+      q.rect(8, 11, 1, 17, '#5a425f');
+      q.rect(-7, 22, 17, 1, 'rgba(174,135,158,.35)');
+    }
+
+    if (vessel.submerged || full || (hovered && !isHammer)) {
+      const outline = vessel.submerged ? AMBER : (hot && full ? accent.light : accent.dark);
+      for (const side of [-1, 1]) {
+        q.path([[side * 7, -1], [side * 11, -1], [side * 12, 0], [side * 12, 5]], outline);
+        q.path([[side * 7, h + 2], [side * 11, h + 2], [side * 12, h + 1], [side * 12, h - 4]], outline);
+      }
+      if (full && !isHammer) {
+        q.rect(-2, -2, 5, 1, accent.light);
+        if (hot) sparkle(q, 11, 0, accent.light, 1);
+      }
+      if (vessel.submerged) {
+        const charge = Math.floor(fraction * (h - 1));
+        q.rect(-13, h - charge, 1, charge, '#ffd292');
+        if (!full) {
+          const direction = Math.floor(time * 13) % 6;
+          q.rect(-12, h - direction, 1, 1, CREAM);
+          q.rect(12, h - 5 - direction, 1, 1, AMBER);
+        }
+      }
+    }
+
+    if (warning) {
+      const charged = Math.floor((1 - warning / 1.5) * 39);
+      for (const side of [-1, 1]) {
+        const x = side * 15;
+        q.rect(x, 4, 1, 37, '#54213c');
+        q.rect(x, 43 - charged, 1, charged, hot ? FLAME : RUBY);
+        q.path([[x + side * 2, 6], [x + side * 2, 0], [x - side * 2, -3],
+          [x - side * 7, -3]], hot ? '#f99477' : '#7b394d');
+      }
+      q.rect(-5, h + 5, 11, 1, hot ? '#ff8c72' : '#c64959');
+      q.rect(-1, h + 3, 3, 4, hot ? '#ffb38e' : '#c64959');
+    }
+    if (immune) {
+      diamond(q, 13, 14, 3, '#8c6ea5');
+      q.rect(13, 13, 1, 3, '#eac8f0');
+    }
+    if (selected) {
+      for (const sign of [-1, 1]) {
+        q.path([[sign * 8, -4], [sign * 13, -4], [sign * 16, -1], [sign * 16, h + 1],
+          [sign * 13, h + 5], [sign * 8, h + 5]], ACCENTS[vessel.id].light);
+      }
+      sparkle(q, 14, 1, CREAM, 2);
+    }
+  });
+}
+
+function vitalBar(p, board, side) {
+  const left = board.x;
+  const x = left - 2;
+  const health = side.heart / MAX_HEART;
+  const filled = Math.round(32 * health);
+  // A brass slot backs the remaining blood; the leading notch is always visible.
+  p.rect(x, 74, 34, 4, '#482833');
+  p.rect(x + 1, 75, 32, 2, '#301b2c');
+  p.rect(x + 1, 75, filled, 2, '#b43f54');
+  if (filled) p.rect(x + filled, 75, 1, 2, '#ff977d');
+  p.rect(x, 74, 34, 1, '#805348');
+  p.rect(x + 1, 78, 32, 1, '#281c2c');
+  if (side.ward > 0) p.rect(x + 1, 79, Math.round(32 * side.ward / 30), 1, CREAM);
+}
+
+function wardRing(p, cx, time, length) {
+  const points = [[cx - 18, 47], [cx - 10, 43], [cx, 42], [cx + 11, 43],
+    [cx + 21, 50], [cx + 26, 59], [cx + 26, 69], [cx + 21, 78],
+    [cx + 13, 83], [cx, 85], [cx - 11, 82], [cx - 22, 76], [cx - 26, 67],
+    [cx - 25, 57], [cx - 22, 50], [cx - 18, 47]];
+  for (let i = 1; i < points.length; i++) {
+    const [ax, ay] = points[i - 1];
+    const [bx, by] = points[i];
+    const active = i <= Math.ceil(length * (points.length - 1));
+    p.line(ax, ay, bx, by, active ? '#955d83' : '#54364b', 3);
+    p.line(ax, ay, bx, by, active ? '#ffe0ac' : '#63415a');
+    if (active && i === Math.floor(time * 12) % (points.length - 1) + 1) sparkle(p, bx, by, CREAM, 2);
+  }
+}
+
+function fixWaterReflections(p, board, side) {
+  if (side.pool < 1) return;
+  const y = Math.round(FLOOR - side.pool / LITERS_PER_ROW * CELL);
+  p.rect(board.x - 4, y, 3, 1, '#f27e73');
+  p.rect(board.x + 116, y, 4, 1, '#f27e73');
+  p.rect(board.x - 3, y + 1, 1, 2, '#af6075');
+  p.rect(board.x + 118, y + 1, 1, 3, '#84516a');
+}
+
+function effectPath(p, coords, travel, trace, shade, tip, width = 1) {
+  const [x0, y0, x1, y1, arc] = coords;
+  let px;
+  let py;
+  for (let f = Math.max(0, travel - trace); f <= Math.min(1, travel); f += 0.017) {
+    const x = mix(x0, x1, f);
+    const y = mix(y0, y1, f) + Math.sin(f * Math.PI) * arc;
+    if (px !== undefined) {
+      p.line(px, py, x, y, shade, width + 2);
+      p.line(px + 1, py, x + 1, y, tip, width);
+    }
+    px = x;
+    py = y;
+  }
+  if (px !== undefined && travel < 1) sparkle(p, px, py, tip, width + 1);
+}
+
+function spray(p, x, y, time, count, color, gravity, seed, width = 18) {
+  const random = seeded(seed);
+  for (let i = 0; i < count; i++) {
+    const age = time - random() * 0.1;
+    const direction = random() * 2 - 1;
+    const speed = random();
+    const hop = random();
+    if (age < 0 || age >= 0.29 + speed * 0.2) continue;
+    const px = x + direction * (6 + speed * width) * age * 4;
+    const py = y - (7 + hop * 28) * age * 2 + gravity * age * age;
+    p.rect(px, py, speed > 0.5 ? 2 : 1, 1 + (gravity > 30 ? 1 : 0),
+      i % 5 ? color : CREAM);
+  }
+}
+
+function drainEffect(p, age, id, volume) {
+  if (!volume || age > 0.65) return;
+  const [fromX, fromY] = vesselLocation(id);
+  const direction = id === 'bell' || id === 'hammer' ? 1 : -1;
+  const height = (id === 'hammer' ? 43 : 22);
+  const x = fromX + direction * 9;
+  const y = fromY + height - 8;
+  const bottom = FLOOR - 2;
+  if (age < 0.39) {
+    const front = clamp(age / 0.26, 0, 1);
+    const back = clamp((age - 0.13) / 0.26, 0, 1);
+    const displacement = Math.round(front * 5) * direction;
+    const tipY = mix(y, bottom, front);
+    const topY = mix(y, bottom, back);
+    const ribbon = volume >= 8 ? 9 : 5;
+    p.poly([[x - 2, topY], [x + ribbon, topY + 1], [x + displacement + ribbon, tipY],
+      [x + displacement + 1, tipY + 1]], '#8f2c4d');
+    p.line(x + 1, topY, x + displacement + 3, tipY, FLAME, 2);
+    spray(p, x + displacement, tipY, age, 11, RUBY, 96, id.length * 318);
+  }
+  if (age > 0.18) {
+    const rip = (age - 0.18) * 29;
+    p.rect(x - rip, bottom, rip * 2 + 1, 1, age < 0.37 ? FROTH : RED);
+    spray(p, x, bottom - 1, age - 0.19, 15, FLAME, 160, id.length * 819);
+  }
+}
+
+function quakeEffect(p, age, event) {
+  const [sx, sy] = vesselLocation('bell');
+  const [ex, ey] = vesselLocation('hammer');
+  const travel = clamp(age * 4.2, 0, 1.37);
+  const trace = event.immune ? 0.23 : 0.52;
+  const px = mix(sx + 2, ex + 6, Math.min(travel, 1));
+  const py = mix(sy + 13, ey + 24, Math.min(travel, 1));
+  let head;
+  for (let f = Math.max(0, travel - trace); f <= Math.min(1, travel); f += 0.012) {
+    const x = mix(sx, ex, f);
+    const y = mix(sy + 13, ey + 24, f) + 7 * Math.sin(4.4 * Math.PI * f - 10 * age);
+    p.rect(x, y, 4, 2, '#76529f');
+    p.rect(x, y, 3, 1, '#e7b7eb');
+    head = [x, y];
+  }
+  if (head && travel < 1) sparkle(p, head[0], head[1], '#e9b9ec', 3);
+  if (age > 0.14 && age < 0.65) {
+    const rx = (age - 0.14) * 40;
+    const ry = rx * 0.7;
+    const halo = [[px - rx, py], [px - rx / 2, py - ry], [px + rx / 2, py - ry],
+      [px + rx, py], [px + rx / 2, py + ry], [px - rx / 2, py + ry], [px - rx, py]];
+    p.path(halo, event.immune ? '#71547d' : '#ae83bd');
+    if (event.spilled) {
+      drainEffect(p, age - 0.14, 'hammer', event.spilled);
+      spray(p, ex + 11, ey + 10, age - 0.15, 18, '#c19ad7', 117, 818, 37);
+    }
+  }
+}
+
+function combatEffects(p, effects, time) {
+  for (const event of effects) {
+    const age = time - event.when;
+    if (event.type === 'release') drainEffect(p, age, event.id, event.poured);
+    if (event.type === 'quake') quakeEffect(p, age, event);
+    if (event.type === 'strike') {
+      const enemyHit = event.from !== 'hammer';
+      const fx = enemyHit ? BOARDS.player.cx : BOARDS.enemy.cx;
+      const tx = enemyHit ? BOARDS.enemy.cx : BOARDS.player.cx;
+      const startY = event.from === 'hammer' ? 124 : event.from === 'bell' ? 80 : 172;
+      const endY = 66;
+      effectPath(p, [fx + (enemyHit ? 10 : -11), startY, tx, endY, enemyHit ? -46 : -38],
+        age * (event.from === 'hammer' ? 5.8 : 5.1), event.from === 'hammer' ? 0.62 : 0.29,
+        '#8d2b48', event.from === 'hammer' ? '#ff8b72' : FLAME, event.from === 'hammer' ? 3 : 1);
+      if (age > 0.11) {
+        spray(p, tx, endY + 4, age - 0.11, event.from === 'hammer' ? 26 : 12,
+          event.blocked ? CREAM : FLAME, 95, event.from.length * 724, 27);
+        if (event.from === 'hammer' && age < 0.35) {
+          const echo = Math.round(7 + age * 34);
+          p.path([[tx - echo, endY + 6], [tx - echo, endY - 5],
+            [tx - 8, endY - echo], [tx + 9, endY - echo], [tx + echo, endY - 5],
+            [tx + echo, endY + 6]], event.blocked ? '#d4a2a9' : RED);
+        }
+      }
+    }
+    if (event.type === 'tap' && age < 0.23) {
+      const [x, y] = vesselLocation(event.id);
+      p.rect(x - 8, y, 17, 1, age < 0.1 ? GLINT : VIOLET);
+      spray(p, x + 7, y + 3, age, 3, GLINT, 34, 116);
+    }
+    if (event.type === 'wardBegins' && age < 0.45) {
+      spray(p, BOARDS.player.cx, 73, age, 20, '#f3c8b5', 11, 71, 14);
+    }
+  }
+}
+
+function buildBackdrop() {
+  return pixelSurface(WIDTH, HEIGHT, p => {
+    makeRoom(p);
+    props(p);
+    for (const board of Object.values(BOARDS)) {
+      wireHeart(p, board);
+      bottleGlass(p, board);
+    }
+    for (const x of [161, 319]) {
+      p.rect(x, 241, 1, 15, '#4a3039');
+      diamond(p, x, 249, 1, BRONZE);
+    }
+    p.translated(28, 240, q => shieldEmblem(q, true, 0));
+    p.translated(185, 240, q => bladeEmblem(q, true));
+    p.translated(342, 240, q => bellEmblem(q, true));
+
+    for (const x of [26, 405]) {
+      p.rect(x, 108, 43, 1, '#5c3c42');
+      p.rect(x, 109, 17, 1, '#8a5548');
+      p.rect(x + 44, 108, 1, 1, '#8a5548');
+    }
+    p.rect(27, 153, 50, 1, '#452e39');
+    p.rect(405, 163, 45, 1, '#452e39');
+  });
+}
+
+class Stage {
+  constructor(canvas) {
+    this.p = new Pixels(canvas);
+    this.backdrop = buildBackdrop();
+    this.hearts = Object.fromEntries(Object.keys(BOARDS).map(id => [
+      id, [false, true].map(dim => [false, true].map(hot =>
+        pixelSurface(64, 54, p => makeHeart(p, dim, hot, id === 'player'))))
+    ]));
+  }
+
+  drawHeart(board, side, time, sceneTime, seconds, effects) {
+    const { p } = this;
+    const { cx } = board;
+    const living = side.heart > 0;
+    const offset = board.id === 'enemy' ? 4 : 0;
+    const at = living ? (Math.floor(sceneTime * 12) + offset) % 12 : 4;
+    const beat = [1, 2, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0][at];
+    const dim = side.heart < 18 ? 1 : 0;
+    const bright = beat > 0 ? 1 : 0;
+    const hit = effects.findLast(event => event.type === 'strike' &&
+      (board.id === 'player' ? event.from === 'hammer' : event.from !== 'hammer'));
+    const age = hit ? time - hit.when : 1;
+    const recoil = age > 0.05 && age < 0.27 ? [0, -2, 1, 0][Math.floor(age * 36) % 4] : 0;
+    p.c.drawImage(this.hearts[board.id][dim][bright], cx - 32 - beat + recoil, 36 - beat,
+      64 + beat * 2, 54 + beat);
+    if (side.ward > 0) wardRing(p, cx, sceneTime, (side.wardUntil / HZ - seconds) / 3);
+  }
+
+  draw(game, time, effects, hovered) {
+    const { p } = this;
+    p.c.drawImage(this.backdrop, 0, 0);
+    paintDial(p, game.seconds.toFixed(1).padStart(4, '0'));
+    candle(p, 45, 223, 39, true, time);
+    candle(p, 62, 224, 24, true, time + 1.2);
+    candle(p, 438, 223, 34, true, time + 0.5);
+
+    const fighting = game.phase === 'battle';
+    for (const board of Object.values(BOARDS)) {
+      const side = game[board.id];
+      const sceneTime = fighting ? game.seconds : time * 0.68;
+      vitalBar(p, board, side);
+      bottlePool(p, board, side, sceneTime, time, effects);
+      if (fighting) bottleStreams(p, board, side, sceneTime);
+
+      const shock = effects.findLast(effect => effect.type === 'quake' && effect.spilled);
+      const age = shock ? time - shock.when : 1;
+      const nudge = age > 0.13 && age < 0.38 ? [-2, 2, 0][Math.floor(age * 45) % 3] : 0;
+      for (const vessel of side.vessels) {
+        const hammer = vessel.id === 'hammer';
+        const target = hovered === vessel.id;
+        bottleVessel(p, board, vessel, sceneTime, fighting && hammer ? game.warning : 0,
+          fighting && hammer && game.protection > 0, target, target && !fighting, hammer ? nudge : 0);
+      }
+
+      this.drawHeart(board, side, time, sceneTime, game.seconds, effects);
+      fixWaterReflections(p, board, side);
+    }
+
+    if (fighting && game.warning > 0) {
+      const active = Math.ceil((game.warning / 1.5) * 12);
+      for (let i = 0; i < 12; i++) p.rect(405 + i * 4, 151, 3, 2, i < active ? RUBY : '#503040');
+    }
+    combatEffects(p, effects, time);
+  }
+}
+

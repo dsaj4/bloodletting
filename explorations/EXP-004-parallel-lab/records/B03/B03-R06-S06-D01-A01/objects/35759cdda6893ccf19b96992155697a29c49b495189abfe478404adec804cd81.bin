@@ -1,0 +1,843 @@
+(function (root) {
+  "use strict";
+
+  const { RATE, full, routing, WARNING_TIME } = root.BloodlettingBattle;
+  const W = 720;
+  const H = 405;
+  const TOP = 157;
+  const FLOOR = 307;
+  const TILE = 30;
+  const PORTS = Object.freeze({ player: 249, enemy: 471 });
+  const HEART_Y = 107;
+  const INK = "#101414";
+  const TEXT = "#a4ac97";
+  const TINT = { shield: "#fbe3b0", blade: "#ff7967", bell: "#d1afe4", hammer: "#ff9b56" };
+
+  function makeCanvas(width, height) {
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    return canvas;
+  }
+
+  function box(ctx, color, x, y, w, h = 1) {
+    ctx.fillStyle = color;
+    ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+  }
+
+  function line(ctx, color, x0, y0, x1, y1, weight = 1) {
+    let x = Math.round(x0);
+    let y = Math.round(y0);
+    const tx = Math.round(x1);
+    const ty = Math.round(y1);
+    const dx = Math.abs(tx - x);
+    const dy = -Math.abs(ty - y);
+    const sx = x < tx ? 1 : -1;
+    const sy = y < ty ? 1 : -1;
+    let error = dx + dy;
+    ctx.fillStyle = color;
+    while (true) {
+      ctx.fillRect(x, y, weight, weight);
+      if (x === tx && y === ty) break;
+      const doubled = error * 2;
+      if (doubled >= dy) {
+        error += dy;
+        x += sx;
+      }
+      if (doubled <= dx) {
+        error += dx;
+        y += sy;
+      }
+    }
+  }
+
+  function pixels(ctx, color, points, offsetX = 0, offsetY = 0, weight = 1) {
+    for (let i = 2; i < points.length; i += 2) {
+      line(ctx, color, points[i - 2] + offsetX, points[i - 1] + offsetY,
+        points[i] + offsetX, points[i + 1] + offsetY, weight);
+    }
+  }
+
+  function poly(ctx, color, points, offsetX = 0, offsetY = 0) {
+    const ys = points.filter((_, i) => i % 2 === 1);
+    const ox = Math.round(offsetX);
+    const oy = Math.round(offsetY);
+    ctx.fillStyle = color;
+    for (let y = Math.min(...ys); y < Math.max(...ys); y += 1) {
+      const xs = [];
+      for (let i = 0; i < points.length; i += 2) {
+        const next = (i + 2) % points.length;
+        const ya = points[i + 1];
+        const yb = points[next + 1];
+        if ((ya <= y && yb > y) || (yb <= y && ya > y)) {
+          xs.push(points[i] + (y - ya) / (yb - ya) * (points[next] - points[i]));
+        }
+      }
+      xs.sort((a, b) => a - b);
+      for (let i = 0; i < xs.length; i += 2) {
+        const left = Math.ceil(xs[i]);
+        ctx.fillRect(ox + left, oy + y, Math.ceil(xs[i + 1]) - left, 1);
+      }
+    }
+  }
+
+  function polygonClip(ctx, points, ox, oy) {
+    ctx.beginPath();
+    ctx.moveTo(points[0] + ox, points[1] + oy);
+    for (let i = 2; i < points.length; i += 2) {
+      ctx.lineTo(points[i] + ox, points[i + 1] + oy);
+    }
+    ctx.closePath();
+    ctx.clip();
+  }
+
+  function noise(x, y, seed = 0) {
+    const value = Math.imul(x + 29 + seed * 11, 0x159a55e5)
+      ^ Math.imul(y + 91 + seed * 23, 0x1b873593);
+    return ((value ^ (value >>> 15)) >>> 0) / 4294967296;
+  }
+
+  function brackets(ctx, color, x, y, w, h, n = 7) {
+    for (const [a, b, sx, sy] of [[x, y, 1, 1], [x + w, y, -1, 1], [x, y + h, 1, -1], [x + w, y + h, -1, -1]]) {
+      line(ctx, color, a, b, a + n * sx, b);
+      line(ctx, color, a, b, a, b + n * sy);
+    }
+  }
+
+  const DIGITS = [
+    ["111", "101", "101", "101", "111"], ["010", "110", "010", "010", "111"],
+    ["111", "001", "111", "100", "111"], ["111", "001", "011", "001", "111"],
+    ["101", "101", "111", "001", "001"], ["111", "100", "111", "001", "111"],
+    ["111", "100", "111", "101", "111"], ["111", "001", "010", "010", "010"],
+    ["111", "101", "111", "101", "111"], ["111", "101", "111", "001", "111"]
+  ];
+
+  function stampDigits(ctx, color, str, x, y) {
+    for (const glyph of String(str)) {
+      DIGITS[Number(glyph)].forEach((row, j) => {
+        for (let i = 0; i < row.length; i += 1) {
+          if (row[i] === "1") box(ctx, color, x + i, y + j, 1);
+        }
+      });
+      x += 4;
+    }
+  }
+
+  function monitorPaper() {
+    const canvas = makeCanvas(W, H);
+    const ctx = canvas.getContext("2d");
+    box(ctx, "#111413", 0, 0, W, H);
+
+    const central = ctx.createRadialGradient(360, 174, 17, 360, 174, 365);
+    central.addColorStop(0, "#232724");
+    central.addColorStop(.54, "#171d1b");
+    central.addColorStop(1, "#101312");
+    box(ctx, central, 0, 64, W, 260);
+    box(ctx, "#101312", 0, 0, W, 62);
+    box(ctx, "#131715", 0, 329, W, 76);
+
+    for (let y = 4; y < H; y += 3) {
+      box(ctx, "#636b5110", 0, y, W);
+      for (let x = 2; x < W; x += 3) {
+        const rand = noise(x, y, 3);
+        if (rand > (x < 139 || x > 580 ? .73 : .86)) box(ctx, x < 139 || x > 580 ? "#909b6856" : "#7f887317", x, y, 1);
+        if (rand < .04) box(ctx, "#0a0e0b50", x, y, 1);
+      }
+    }
+
+    box(ctx, "#59645b", 23, 61, 674);
+    box(ctx, "#bf4d3f", 23, 61, 80, 2);
+    box(ctx, "#0a0e0f", 23, 63, 674, 5);
+    box(ctx, "#303c36", 23, 68, 674);
+    box(ctx, "#0d1211", 23, 326, 674, 5);
+    box(ctx, "#56635b", 23, 330, 674);
+    box(ctx, "#303c36", 23, 391, 674);
+    box(ctx, "#a34436", 23, 391, 23);
+    box(ctx, "#a34436", 675, 391, 22);
+
+    for (let i = 0; i < 4; ++i) {
+      box(ctx, "#4d5851", 26, 74 + i * 4, 23 - i * 4);
+      box(ctx, "#4d5851", 671 + i * 4, 74 + i * 4, 23 - i * 4);
+    }
+    for (let y = 96; y < 315; y += 7) {
+      if (noise(12, y, 9) > .32) box(ctx, "#3e4b42", 17, y, y % 3 === 0 ? 5 : 2);
+      if (noise(699, y, 9) > .35) box(ctx, "#485143", 699, y, y % 3 === 0 ? 5 : 2);
+    }
+    for (const x of [139, 580]) {
+      box(ctx, "#3c473e", x, 80, 1, 229);
+      box(ctx, "#212c25", x + 1, 93, 1, 203);
+      for (let y = 85; y < 310; y += 9) box(ctx, "#546256", x, y, 3);
+    }
+
+    for (let y = 160; y < 310; y += 13) {
+      box(ctx, y % 2 ? "#3b3e32" : "#4b4d3b", 356, y, y % 2 ? 9 : 5);
+      box(ctx, "#19211f", 357, y + 1, 3);
+    }
+    box(ctx, "#3a423a", 359, 148, 1, 161);
+    box(ctx, "#786e52", 359, 146, 1, 5);
+    box(ctx, "#786e52", 359, 304, 1, 5);
+
+    for (const x of [249, 471]) {
+      box(ctx, "#484c3c", x, 73, 1, 74);
+      for (const side of [-1, 1]) {
+        const a = x + side * 43;
+        box(ctx, "#1b2320", a - 5, 89, 10, 45);
+        box(ctx, "#3d4b41", a, 84, 1, 46);
+        line(ctx, "#5c6959", a, 128, a - side * 11, 140);
+        line(ctx, "#232c26", a + side * 2, 129, a - side * 9, 141);
+        for (let j = 0; j < 6; ++j) box(ctx, "#576557", a - 2, 87 + j * 7, 5);
+      }
+      brackets(ctx, "#545f51", x - 61, 77, 122, 69, 7);
+      box(ctx, "#151b17", x - 90, 303, 180, 11);
+      box(ctx, "#080d0b", x - 91, 314, 182, 4);
+      box(ctx, "#3e473d", x - 87, 314, 174, 2);
+      box(ctx, "#616859", x - 88, 308, 176);
+      for (let j = -81; j < 84; j += 12) box(ctx, "#26342b", x + j, 315, 5);
+      line(ctx, "#786d4d", x - 90, 312, x - 75, 312);
+      line(ctx, "#786d4d", x + 75, 312, x + 90, 312);
+    }
+
+    for (const [x, y, width] of [[38, 16, 24], [80, 18, 17], [564, 47, 36], [653, 55, 19], [20, 190, 18], [694, 291, 14], [23, 333, 30], [648, 332, 38]]) {
+      for (let j = 0; j < 3; ++j) {
+        const offset = Math.round(noise(x, y + j, 8) * 10);
+        box(ctx, j === 2 ? "#923f37" : "#5f5344", x + offset, y + j * 2, width - offset);
+      }
+    }
+    return canvas;
+  }
+
+  function carveHeart() {
+    const canvas = makeCanvas(73, 82);
+    const ctx = canvas.getContext("2d");
+    const hide = [7,34, 7,28, 9,24, 6,21, 6,14, 8,10, 13,7, 19,7, 23,11,
+      26,16, 28,16, 27,12, 25,8, 25,4, 28,1, 34,0, 43,1, 49,5, 52,11,
+      51,15, 47,17, 44,17, 42,13, 40,11, 36,11, 35,15, 38,22, 46,20,
+      52,22, 56,18, 63,15, 68,17, 69,22, 66,26, 61,27, 61,30, 66,34,
+      68,41, 67,50, 64,58, 61,65, 57,73, 53,77, 47,80, 40,80, 34,77,
+      30,74, 23,69, 16,64, 11,57, 8,50, 5,43, 5,38];
+    poly(ctx, "#350f1b", hide);
+    poly(ctx, "#99313a", [6,32, 10,25, 14,20, 24,18, 30,22, 37,24, 45,21,
+      53,24, 58,28, 64,34, 66,39, 65,48, 60,61, 54,72, 48,77, 41,78,
+      33,73, 27,69, 19,63, 13,57, 10,49, 6,42]);
+    poly(ctx, "#812833", [10,24, 7,20, 8,13, 11,10, 17,9, 21,12, 26,20, 20,24]);
+    poly(ctx, "#e96758", [8,15, 11,11, 16,10, 20,12, 23,16, 22,19, 16,15, 13,14,
+      12,18, 10,20]);
+    poly(ctx, "#772435", [28,19, 28,13, 26,8, 26,5, 30,2, 39,2, 46,4, 50,10, 50,13,
+      45,15, 43,11, 40,9, 35,9, 33,13, 34,19, 39,25, 35,28]);
+    poly(ctx, "#d64848", [28,9, 28,5, 32,3, 40,3, 46,6, 49,10, 47,13, 44,11, 42,8,
+      37,7, 33,8, 32,12, 34,21, 37,24, 34,25]);
+    poly(ctx, "#722835", [50,26, 54,22, 57,20, 62,17, 66,17, 68,21, 65,24, 59,26, 56,32]);
+    poly(ctx, "#bf4846", [54,23, 60,19, 65,18, 66,20, 61,21, 55,28, 52,27]);
+    poly(ctx, "#d54442", [10,31, 15,25, 22,21, 28,24, 34,29, 35,34, 30,40, 27,51, 28,58, 24,63,
+      18,59, 14,55, 10,47, 8,41, 8,35]);
+    poly(ctx, "#ec6155", [10,32, 16,26, 23,24, 28,27, 30,32, 26,35, 22,40, 19,44, 14,45,
+      11,41, 10,37]);
+    poly(ctx, "#fa8a71", [11,33, 15,29, 20,27, 23,28, 20,30, 16,32, 13,36, 11,36]);
+    poly(ctx, "#522034", [27,42, 33,34, 35,28, 42,24, 49,24, 53,27, 52,31, 44,34, 41,41,
+      40,45, 36,52, 34,63, 36,72, 41,77, 34,74, 29,69, 27,61, 25,54]);
+    poly(ctx, "#bc3c40", [35,46, 39,40, 42,33, 49,29, 54,28, 59,31, 64,35, 66,42, 64,51,
+      61,58, 56,68, 53,72, 48,76, 43,76, 37,73, 33,66, 33,58]);
+    poly(ctx, "#ed544d", [39,50, 43,43, 45,36, 49,33, 54,32, 59,34, 63,39, 63,45,
+      60,52, 56,60, 52,68, 47,72, 42,71, 37,66, 36,59]);
+    poly(ctx, "#f97159", [47,38, 53,35, 58,36, 61,39, 62,43, 60,46, 57,47, 54,43,
+      49,44, 47,48, 42,51, 42,46]);
+    poly(ctx, "#a7303a", [34,58, 38,63, 42,69, 48,70, 53,66, 58,57, 62,50, 60,59, 56,68, 50,75,
+      45,77, 39,74, 35,70, 32,65]);
+    poly(ctx, "#642435", [16,56, 20,62, 27,64, 30,70, 33,74, 29,72, 21,67, 16,63, 12,57]);
+    poly(ctx, "#b84040", [11,44, 16,48, 21,47, 24,44, 27,41, 23,49, 23,54, 26,60, 23,60, 17,55, 14,53]);
+
+    pixels(ctx, "#681d31", [12,29, 17,32, 21,32, 27,33, 32,37, 36,41, 42,43, 46,44, 50,49,
+      51,56, 49,62, 50,66], 0, 0, 2);
+    pixels(ctx, "#9e333a", [18,32, 24,33, 30,35, 35,40, 42,42, 47,44, 51,49, 52,56, 50,63]);
+    pixels(ctx, "#f57259", [42,44, 45,46, 48,51, 49,55]);
+    pixels(ctx, "#7f2637", [36,41, 33,46, 31,50, 32,57, 30,61]);
+    pixels(ctx, "#aa343c", [21,33, 21,38, 17,43, 17,47, 14,51]);
+    pixels(ctx, "#82303d", [50,50, 55,49, 58,43, 62,42]);
+    pixels(ctx, "#a23e44", [48,61, 43,61, 40,59, 37,62]);
+    pixels(ctx, "#dc6550", [51,58, 54,54, 58,53, 61,50]);
+    pixels(ctx, "#dd554e", [24,23, 27,24, 29,26, 32,27]);
+    pixels(ctx, "#f69576", [28,6, 33,3, 40,4, 44,6]);
+    pixels(ctx, "#f8856c", [57,22, 61,20, 65,19]);
+    pixels(ctx, "#ffb187", [14,29, 17,28, 20,28]);
+    pixels(ctx, "#ff9872", [50,37, 54,36, 57,37, 59,39]);
+    pixels(ctx, "#e25e4d", [54,64, 51,69, 49,71]);
+    pixels(ctx, "#31151f", [63,29, 66,33, 68,40, 67,48, 65,55, 61,65, 57,73, 51,78, 45,80,
+      40,79, 35,77]);
+    pixels(ctx, "#c2554b", [6,34, 6,40, 8,47, 10,52]);
+    pixels(ctx, "#a84b49", [11,11, 15,9, 19,11]);
+
+    ctx.save();
+    ctx.globalCompositeOperation = "source-atop";
+    for (let y = 4; y < 80; ++y) {
+      for (let x = 5; x < 69; ++x) {
+        const rand = noise(x, y, 215);
+        if (rand < .14 && (x + y) % 2 === 0) box(ctx, "#40112373", x, y, 1);
+        if (rand > .9 && y < 68) box(ctx, "#fdb48869", x, y, 1);
+      }
+    }
+    ctx.restore();
+    return canvas;
+  }
+
+  const BOTTLE_OUTLINE = [-84,159, -80,154, -73,151, -26,151, -23,146, 23,146, 26,151,
+    73,151, 80,154, 84,159, 84,301, 79,309, 74,312, -74,312, -79,309, -84,301];
+  const BOTTLE_INSIDE = [-75,158, 75,158, 77,161, 77,300, 73,306, -73,306, -77,300, -77,161];
+
+  function glassPlate(front) {
+    const canvas = makeCanvas(198, H);
+    const ctx = canvas.getContext("2d");
+    const x = 90;
+    if (!front) {
+      poly(ctx, "#0b1110", BOTTLE_OUTLINE, x);
+      poly(ctx, "#445b50", [-83,159,-78,154,-70,152, 70,152, 78,154, 83,159, 83,301,
+        78,308, 73,311, -73,311, -78,308, -83,301], x);
+      poly(ctx, "#263833", [-81,160,-76,154,-68,154, 68,154, 76,155, 81,160, 81,299,
+        77,306, 72,310, -72,310, -77,306, -81,299], x);
+      poly(ctx, "#17211e", BOTTLE_INSIDE, x);
+      ctx.save();
+      polygonClip(ctx, BOTTLE_INSIDE, x, 0);
+      const tint = ctx.createLinearGradient(15, 190, 170, 257);
+      tint.addColorStop(0, "#2b3c35");
+      tint.addColorStop(.25, "#283b31");
+      tint.addColorStop(.53, "#141b19");
+      tint.addColorStop(.78, "#26332b");
+      tint.addColorStop(1, "#2e4137");
+      box(ctx, tint, 10, 155, 160, 155);
+      poly(ctx, "#a0ad9021", [-78,162, -56,162, -23,307, -48,307], x);
+      poly(ctx, "#a3b99c22", [-70,161, -64,161, -30,304, -35,304], x);
+      poly(ctx, "#070a0a51", [22,157, 48,157, 74,307, 54,307], x);
+      poly(ctx, "#97b49c17", [54,157, 59,157, 81,289, 81,304], x);
+      poly(ctx, "#61a08915", [60,157, 71,157, 81,232, 81,246], x);
+
+      for (let y = TOP; y <= FLOOR; y += TILE) {
+        box(ctx, "#70827743", x - 75, y, 150);
+        for (let j = -70; j < 74; j += 5) box(ctx, "#90a59250", x + j, y, 1);
+      }
+      for (let j = -75; j <= 75; j += TILE) {
+        box(ctx, "#5d716644", x + j, TOP, 1, 151);
+      }
+      for (let y = TOP + 2; y < FLOOR - 1; y += 2) {
+        for (let j = -74; j < 74; j += 2) {
+          if (noise(j + 74, y, 17) > .82) box(ctx, "#b6c1a31f", x + j, y, 1);
+        }
+      }
+      ctx.restore();
+    } else {
+      pixels(ctx, "#718a7a", [-82,161, -78,156, -71,154, -27,154], x);
+      pixels(ctx, "#859785", [28,154, 71,154, 78,157, 82,162, 82,295], x);
+      pixels(ctx, "#293f36", [30,155, 69,155, 76,158, 79,162, 79,295], x);
+      pixels(ctx, "#9aab95", [-80,159, -81,163, -81,227], x);
+      pixels(ctx, "#789784", [-81,248, -81,298, -79,303, -75,307, -64,308], x);
+      pixels(ctx, "#98ad98", [82,278, 82,300, 78,306, 72,309, -69,309], x);
+      pixels(ctx, "#566b5e", [81,301, 77,306, 72,308, -69,308, -73,307], x);
+      pixels(ctx, "#10221d", [-80,293, -80,300, -76,306, -71,309], x);
+      box(ctx, "#adc1a6", x - 81, 160, 1, 25);
+      box(ctx, "#a1b29b", x - 78, 164, 1, 10);
+      box(ctx, "#b5bfaa", x + 82, 204, 1, 14);
+      box(ctx, "#678d74", x + 78, 220, 1, 23);
+      box(ctx, "#cad3ab", x - 64, 309, 12);
+      box(ctx, "#bbcbab", x + 56, 309, 11);
+      poly(ctx, "#182620", [-26,145, 26,145, 26,152, 23,156, -23,156, -26,152], x);
+      box(ctx, "#7b9681", x - 24, 145, 49);
+      box(ctx, "#bec3a4", x - 18, 145, 31);
+      box(ctx, "#395246", x - 23, 151, 47, 4);
+      box(ctx, "#9ea991", x - 22, 154, 42);
+      box(ctx, "#557261", x - 18, 156, 36);
+      box(ctx, "#594944", x - 11, 147, 23, 6);
+      box(ctx, "#b88b68", x - 9, 147, 19);
+      box(ctx, "#796455", x - 9, 151, 19);
+      box(ctx, "#1b201d", x - 5, 149, 11, 5);
+
+      for (let i = 1; i <= 5; ++i) {
+        const y = FLOOR - i * TILE;
+        box(ctx, "#b6a27b", x + 78, y, 8);
+        box(ctx, "#625c48", x - 85, y, 7);
+        stampDigits(ctx, "#ac9a74", i * 10, x + 88, y - 2);
+        for (let d = 6; d < 30; d += 6) box(ctx, "#8c8367", x + 80, y + d, 3);
+      }
+    }
+    return canvas;
+  }
+
+  const CHAMBERS = {
+    shield: {
+      outer: [-13,1, 13,1, 13,7, 11,10, 11,21, 8,25, -8,25, -11,21, -11,10, -13,7],
+      inner: [-10,5, 10,5, 9,10, 9,20, 6,23, -6,23, -9,20, -9,10],
+      dark: "#204138", mid: "#6b987f", light: "#cde0b3"
+    },
+    blade: {
+      outer: [-13,2, 13,2, 13,7, 10,12, 9,22, 4,26, -4,26, -9,22, -10,12, -13,7],
+      inner: [-10,6, 10,6, 7,13, 7,21, 3,24, -3,24, -7,21, -7,13],
+      dark: "#492b32", mid: "#9f6d66", light: "#efaf93"
+    },
+    bell: {
+      outer: [-11,1, 11,1, 13,5, 13,10, 11,13, 11,21, 7,25, -7,25, -11,21, -11,13, -13,10, -13,5],
+      inner: [-9,5, 9,5, 10,9, 8,14, 8,20, 5,23, -5,23, -8,20, -8,14, -10,9],
+      dark: "#393146", mid: "#847395", light: "#c4aed2"
+    },
+    hammer: {
+      outer: [-11,1, 11,1, 13,6, 13,19, 11,23, 11,52, 8,57, -8,57, -11,52, -11,23, -13,19, -13,6],
+      inner: [-9,5, 9,5, 10,7, 10,19, 8,24, 8,51, 6,54, -6,54, -8,51, -8,24, -10,19, -10,7],
+      dark: "#533a32", mid: "#9c8063", light: "#e1c39a"
+    }
+  };
+
+  function glyph(ctx, kind, x, y, bright) {
+    switch (kind) {
+      case "shield":
+        poly(ctx, "#4f736a", [-8,-6,-3,-8, 5,-8, 8,-5, 7,2, 3,6, 0,8, -4,6, -7,2], x, y);
+        poly(ctx, bright ? "#f6e4b9" : "#c2bb96", [-7,-5,-3,-7, 5,-7, 7,-4, 6,1, 2,5,
+          0,6, -3,4, -6,1], x, y);
+        poly(ctx, "#8c9176", [0,-5, 5,-6, 6,-3, 5,1, 2,4, 0,5], x, y);
+        pixels(ctx, "#fcf7ce", [-4,-4, -4,0, -2,3, 0,4], x, y);
+        box(ctx, "#b7ba96", x - 5, y - 4, 8);
+        break;
+      case "blade":
+        poly(ctx, "#b63042", [-7,7,-4,0, 7,-8, 6,1, 1,7, -2,8], x, y);
+        poly(ctx, bright ? "#f87f63" : "#d9625c", [-3,3, 6,-7, 4,0, -1,5], x, y);
+        pixels(ctx, "#ffb087", [6,-7, 2,-2, -2,2], x, y);
+        box(ctx, "#68383b", x - 7, y + 5, 9, 2);
+        break;
+      case "bell":
+        poly(ctx, "#966040", [-11,0, 11,0, 10,3, 9,3, 9,6, 6,6, 6,4, 1,4, 1,8,
+          -2,8, -2,4, -6,4, -6,6, -9,6, -9,3, -11,3], x, y);
+        box(ctx, "#da9563", x - 11, y, 22);
+        box(ctx, "#f5ae7a", x - 8, y, 3);
+        box(ctx, "#b87958", x, y + 1, 10);
+        pixels(ctx, bright ? "#e3bbdc" : "#a285b5", [-5,-2, -4,-6, -1,-8, 2,-7, 5,-4, 5,-1], x, y);
+        box(ctx, "#e2a36e", x - 1, y + 6, 2);
+        break;
+      case "hammer":
+        poly(ctx, "#826e5d", [-9,-15, -6,-17, -1,-16, 5,-16, 9,-18, 11,-16, 11,-9, 8,-6, 4,-7,
+          3,7, 2,12, 4,17, 0,20, -4,18, -4,14, -2,7, -2,-7, -7,-6, -10,-8], x, y);
+        poly(ctx, bright ? "#f2d8a9" : "#ccb693", [-9,-14, -6,-16,-3,-14, 4,-14, 9,-17, 10,-14,
+          10,-9, 7,-8, 3,-10, -1,-9, -7,-7, -9,-9], x, y);
+        poly(ctx, "#ad957b", [0,-9,3,-10, 3,-5, 1,4, 1,10, 3,16, 1,18, -3,17, -2,10,-1,6], x, y);
+        pixels(ctx, "#f6dcb3", [0,-8, 0,-1, -1,7, -2,14, -1,16], x, y);
+        pixels(ctx, "#8a654e", [-9,-11, -5,-10, -2,-12, 5,-12, 9,-14], x, y);
+        break;
+    }
+  }
+
+  function paintCup(ctx, vessel, x, y, time, hover, warning, knock, focus) {
+    const id = vessel.spec.id;
+    const glass = CHAMBERS[id];
+    const h = vessel.spec.height === 2 ? 57 : 26;
+    const ready = full(vessel);
+    const band = vessel.submerged ? "#e2ab57" : TINT[id];
+    if (warning || (ready && id !== "hammer") || focus) {
+      ctx.save();
+      ctx.globalAlpha = focus ? .9 : (warning ? .60 : .38) + Math.sin(time * (warning ? 19 : 6)) * .14;
+      box(ctx, band, x - 14, y + 2, 28, h - 2);
+      brackets(ctx, band, x - 16, y - 1, 32, h + 2, warning ? 6 : 4);
+      ctx.restore();
+    }
+    if (hover) brackets(ctx, ready ? band : "#a8afa1", x - 15, y - 1, 30, h + 2, 4);
+    if (knock) brackets(ctx, "#b5b19a", x - 17, y - 2, 34, h + 5, 4);
+
+    poly(ctx, "#0a1010", glass.outer, x + 1, y + 2);
+    poly(ctx, glass.mid, glass.outer, x, y);
+    poly(ctx, glass.dark, glass.inner, x, y);
+    ctx.save();
+    polygonClip(ctx, glass.inner, x, y);
+    box(ctx, "#22302c", x - 10, y + 4, 21, h);
+    box(ctx, "#58635a65", x - 9, y + 4, 3, h);
+    box(ctx, "#a5a08043", x + 5, y + 4, 3, h);
+    const fraction = vessel.volume / vessel.spec.capacity;
+    if (fraction > .00001) {
+      const height = Math.ceil((h - 7) * fraction);
+      const level = y + h - height - 2;
+      const highlight = vessel.submerged ? "#ffb468" : ready ? "#ff8461" : "#ed665b";
+      box(ctx, "#531b28", x - 11, level, 22, height + 3);
+      box(ctx, "#9f3039", x - 10, level + 2, 21, Math.floor(height * .62));
+      box(ctx, "#742b34", x - 7, level + 3, 9, height);
+      box(ctx, highlight, x - 11, level, 22);
+      box(ctx, "#ffc09a", x - 6, level, 5);
+      for (let j = 0; j < 11; j += 1) {
+        const dx = Math.round(noise(j, Math.floor(time * 3), 34) * 19) - 9;
+        const dy = Math.round(noise(j, Math.floor(time * 4), 72) * height);
+        box(ctx, j % 2 === 0 ? "#d65649" : "#ed7255", x + dx, level + dy, 1);
+      }
+    }
+    pixels(ctx, "#c3c2a07a", [-8,6, -6,8, -5,14, -5,18], x, y);
+    box(ctx, "#d9dec37a", x + 7, y + 7, 1, Math.floor(h * .54));
+    ctx.restore();
+
+    glyph(ctx, id, x, y + (id === "hammer" ? 29 : 13), ready || warning);
+    pixels(ctx, glass.light, [-12,4, -9,4, -8,7, 8,7, 9,4, 12,4], x, y);
+    box(ctx, "#eff0c076", x - 9, y + 2, 18);
+    box(ctx, "#dae8bca1", x - 11, y + 10, 1, Math.floor(h * .38));
+    box(ctx, glass.light, x - 7, y + h - 2, 6);
+    box(ctx, "#fbf5c584", x + 11, y + 7, 1, 5);
+    if (ready && id !== "hammer") {
+      brackets(ctx, band, x - 14, y, 28, h, 3);
+      box(ctx, band, x - 1, y - 1, 3);
+      if (id === "bell") {
+        brackets(ctx, "#ab77a285", x - 17, y - 2, 34, h + 4, 3);
+      }
+    }
+    if (vessel.submerged) {
+      box(ctx, "#ce926a", x - 9, y + h + 1, 18);
+      box(ctx, "#ffe2a4", x - 9, y + h + 1, Math.round(18 * fraction));
+    }
+  }
+
+
+  function pixelWater(ctx, x, side, time, wake) {
+    const fill = Math.min(150, side.pool * TILE / 10);
+    if (fill < .01) return;
+    const mean = FLOOR - 1 - fill;
+    ctx.save();
+    polygonClip(ctx, BOTTLE_INSIDE, x, 0);
+    for (let j = -76; j <= 76; ++j) {
+      const roughness = Math.min(fill * .3, .55);
+      const crest = Math.sin(j / 11 + time * 3.4) * roughness
+        + Math.sin(j / (10 + wake * 3) - time * 12) * wake * (1 - Math.abs(j) / 112);
+      const y = Math.round(mean + crest);
+      const depth = FLOOR - y;
+      const litDepth = Math.min(depth, Math.round(3 + Math.sin(j / 8 + time * 2) + depth * .11));
+      const shadow = Math.min(depth, Math.floor((.18 + Math.cos(j / 17 - time * 1.2) * .07) * depth));
+      box(ctx, "#46262cdb", x + j, y, 1, depth);
+      box(ctx, "#582c32b8", x + j, y, 1, Math.ceil(depth * .58));
+      box(ctx, "#332026ab", x + j, FLOOR - shadow, 1, shadow);
+      box(ctx, "#733b3d9d", x + j, y + 1, 1, litDepth);
+      box(ctx, j % 11 < 5 ? "#d9886b" : "#aa5750", x + j, y, 1);
+      if ((j % 3 === 0 || j % 11 === 0) && y + 4 < FLOOR) {
+        box(ctx, "#87484bba", x + j, y + 3 + (j % 3), 1);
+      }
+    }
+    for (let j = 0; j < 37; j += 1) {
+      const dx = Math.round(noise(j, 39, 18) * 149) - 75;
+      const dy = Math.round(FLOOR - 2 - noise(j, 22, 18) * fill * .93);
+      if (dy > mean + 1) box(ctx, j % 3 === 0 ? "#9f534c" : "#68353b", x + dx, dy, j % 5 === 0 ? 3 : 1);
+    }
+    ctx.restore();
+  }
+
+  function paintOuterOverflow(ctx, x, side, time) {
+    if (side.pool < 49.99) return;
+    for (const dir of [-1, 1]) {
+      const edge = x + dir * 85;
+      pixels(ctx, "#8b353c", [x + dir * 15, 146, x + dir * 21, 146, x + dir * 28, 151, x + dir * 73, 151,
+        edge, 159, edge, 196], 0, 0, 2);
+      for (let i = 0; i < 12; ++i) {
+        const drop = (time * 116 + i * 7) % 51;
+        box(ctx, i % 3 ? "#c14e49" : "#ffa373", edge + dir * (i % 3), 159 + drop, 1, 3);
+      }
+    }
+  }
+
+  function drawSuction(ctx, vessel, x, y, time) {
+    if (!vessel.submerged || full(vessel)) return;
+    const bottom = y + vessel.spec.height * TILE - 3;
+    for (let i = 0; i < 8; ++i) {
+      const step = (time * 34 + i * 2.5) % 14;
+      const bend = Math.sin(step / 4 + time * 2) * 2.5;
+      box(ctx, i % 3 === 0 ? "#efa572" : "#ae6152", x - 5 + bend, bottom + step, i % 2 + 1);
+      box(ctx, "#cf865e", x + 6 + bend, bottom + step + (i % 3), 1);
+    }
+  }
+
+  function surgeBorders(ctx, time, emphasis) {
+    if (emphasis <= 0) return;
+    const frame = Math.floor(time * 18);
+    ctx.save();
+    ctx.globalAlpha = emphasis * .7;
+    for (let i = 0; i < 9; ++i) {
+      const width = Math.round(noise(i, frame, 57) * 23) + 2;
+      const x = i % 2 ? 11 : 709 - width;
+      const y = 94 + i * 26 + Math.round(noise(i, frame, 14) * 6);
+      box(ctx, i % 3 === 0 ? "#a3473d" : "#76513b", x, y, width);
+      box(ctx, "#998269", x + 4, y + 2, 2);
+    }
+    ctx.restore();
+  }
+
+  function paintStream(ctx, x, side, segment, time) {
+    const { column, source, target, rate } = segment;
+    if (rate < .001) return;
+    const wetFloor = FLOOR - side.pool * TILE / 10;
+    const end = target ? TOP + target.row * TILE + 5 : wetFloor;
+    const flowX = x + TILE * (column - 2);
+    const start = source ? TOP + source.row * TILE + 7 : 151;
+    if (end < start) return;
+    const width = rate >= 1.7 ? 2 : 1;
+
+    if (source) {
+      const sourceX = x + TILE * (source.column - 2);
+      const dir = Math.sign(column - source.column);
+      pixels(ctx, "#7e2d32", [sourceX + dir * 9, start - 1, sourceX + dir * 14, start - 1,
+        sourceX + dir * 21, start + 3, flowX, start + 11], 0, 0, width + 1);
+      pixels(ctx, "#f06f52", [sourceX + dir * 12, start - 1, sourceX + dir * 16, start,
+        sourceX + dir * 22, start + 3, flowX, start + 10]);
+    }
+    const fallStart = start + (source ? 10 : 0);
+    box(ctx, "#962d36", flowX - 1, fallStart, width + 2, Math.max(1, end - fallStart));
+    box(ctx, rate >= 1 ? "#e24b46" : "#9c433b", flowX, fallStart, width, Math.max(1, end - fallStart));
+    for (let dy = Math.round((time * 119 + column * 6) % 15); fallStart + dy < end; dy += 15) {
+      const length = Math.min(4, end - fallStart - dy);
+      box(ctx, "#ff946e", flowX, fallStart + dy, 1, length);
+      if (dy % 2 === 0 && rate >= .9) box(ctx, "#b53e40", flowX + 2, fallStart + dy - 1, 1, length + 1);
+    }
+    const wake = Math.sin(time * 31 + column) * 2;
+    if (!target) {
+      box(ctx, "#ed6a57", flowX - 2, end - 1, 5);
+      box(ctx, "#bc5b50", flowX + 3 + wake, end - 3, 1);
+      box(ctx, "#dc6a53", flowX - 5 - wake, end - 1, 2);
+    }
+  }
+
+  function portrait(ctx, sprite, side, x, state, time, hit) {
+    const running = state === "running";
+    const seed = side.id === "player" ? .18 : .07;
+    const cycle = (time * 1.34 + seed) % 1;
+    const thud = Math.exp(-Math.pow((cycle - .24) / .077, 2))
+      + .5 * Math.exp(-Math.pow((cycle - .43) / .06, 2));
+    const pulse = running ? thud : thud * .19;
+    const low = side.heart / 60;
+    const size = 64 + Math.round(4.4 * pulse) - (side.heart <= 0 ? 4 : 0);
+    const height = Math.round(size * 82 / 73);
+    const y = HEART_Y - Math.floor(height / 2) - 1;
+
+    box(ctx, "#090d0b", x - 10, 130, 21, 16);
+    box(ctx, "#446457", x - 6, 134, 13, 19);
+    box(ctx, "#a5b599", x - 5, 138, 1, 9);
+    box(ctx, "#2e4238", x + 5, 137, 1, 14);
+    box(ctx, "#8c5c4d", x - 3, 135, 7, 17);
+    box(ctx, "#cf5144", x, 136, 2, 17);
+    box(ctx, "#d99571", x - 1, 148, 4, 2);
+    box(ctx, "#1b2420", x - 20, 75, 40, 11);
+    box(ctx, "#5d6757", x - 18, 75, 36, 2);
+    box(ctx, "#97897a", x - 13, 75, 6);
+    box(ctx, "#2b3930", x - 16, 82, 32);
+    pixels(ctx, "#7e6f5a", [-31,92, -36,98, -35,109, -29,118, -23,120], x);
+    pixels(ctx, "#353b31", [31,90, 36,95, 38,109, 32,120, 23,123], x);
+    pixels(ctx, "#b8a88a", [-36,99, -35,107, -33,111], x);
+    box(ctx, "#80776a", x + 37, 101, 1, 7);
+    box(ctx, "#a46350", x - 36, 107, 2, 3);
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.globalAlpha = low <= 0 ? .54 : .89 + .11 * low;
+    ctx.drawImage(sprite, x - Math.round(size / 2), y, size, height);
+    ctx.restore();
+
+    if (running) {
+      box(ctx, "#9e3436", x - 3, 140, 7, 4);
+      box(ctx, "#ff9e70", x - 1, 141, 3, 6);
+    }
+    if (side.shield > 0) {
+      const shell = [-39,105, -38,90, -34,83, -25,76, -8,71, 9,71, 26,77, 37,86, 40,100,
+        40,114, 36,127, 26,139, 9,150, 0,153, -9,150, -26,139, -36,127, -40,114, -39,105];
+      ctx.save();
+      ctx.globalAlpha = hit ? .99 : .66 + .19 * thud;
+      pixels(ctx, "#b8ab87", shell, x, 0, 2);
+      pixels(ctx, "#f9e7b0", [-40,111, -39,94, -34,83, -25,76, -9,72], x);
+      pixels(ctx, "#ffedbb", [40,110, 36,127, 26,139, 15,146], x);
+      box(ctx, "#fff3c4", x - 10, 71, 4);
+      box(ctx, "#fff3c4", x + 38, 116, 2, 5);
+      ctx.restore();
+    }
+    if (hit) {
+      ctx.save();
+      ctx.globalAlpha = hit;
+      brackets(ctx, "#ffad76", x - 40, 78, 80, 63, 10);
+      for (let j = 0; j < 12; j += 1) {
+        const angle = j * Math.PI / 6;
+        const length = 28 + 13 * (1 - hit);
+        line(ctx, j % 3 ? "#ff765f" : "#ffe0ab", x + Math.cos(angle) * length, HEART_Y + Math.sin(angle) * length,
+          x + Math.cos(angle) * (length + 4), HEART_Y + Math.sin(angle) * (length + 4));
+      }
+      ctx.restore();
+    }
+  }
+
+  function paintWarning(ctx, x, time, remaining) {
+    const isHot = Math.sin(time * 26) > 0;
+    const amber = isHot ? "#ffc077" : "#eb7150";
+    const y = TOP + TILE - 1;
+    brackets(ctx, amber, x - 18, y, 36, 62, 6);
+    for (let j = 0; j < 8; j += 1) {
+      const color = (j + 1) / 8 <= remaining + .12 ? amber : "#482d27";
+      box(ctx, color, x + 20, y + 5 + j * 7, 3, 4);
+    }
+    box(ctx, "#653930", x - 17, y + 25, 2, 9);
+    line(ctx, "#986248", x - 20, y + 28, x - 43, y + 28);
+    pixels(ctx, amber, [x - 22, y + 26, x - 24, y + 28, x - 22, y + 30]);
+    pixels(ctx, amber, [x + 24, y + 26, x + 26, y + 28, x + 24, y + 30]);
+  }
+
+  function beatwave(ctx, time, active, low) {
+    const left = 272;
+    const right = 449;
+    const y = 40;
+    for (let j = left; j < right; j += 6) {
+      box(ctx, "#48544b", j, y + 13, 2);
+      box(ctx, "#2d3e34", j, y, 3);
+      if (j % 12 === 0) box(ctx, "#242d28", j, y - 11, 1, 20);
+    }
+    function sample(x) {
+      const step = ((x + time * (active ? -48 : -12)) % 45 + 45) % 45;
+      if (!active && low <= 0) return y;
+      const wave = .8 * Math.sin(step * .3)
+        + Math.exp(-Math.pow((step - 23) / 1.8, 2)) * 15
+        - Math.exp(-Math.pow((step - 20) / 1.8, 2)) * 4
+        - Math.exp(-Math.pow((step - 26) / 2.1, 2)) * 5
+        + Math.exp(-Math.pow((step - 34) / 3.1, 2)) * 3.4;
+      return y - wave * (active ? Math.max(low, .48) : .22);
+    }
+    for (let x = left; x < right; ++x) {
+      const bright = x > right - 35;
+      line(ctx, bright ? "#c57760" : x > left + 36 ? "#725a48" : "#435040", x, sample(x), x + 1, sample(x + 1));
+    }
+    box(ctx, active ? "#ff8e66" : "#98a489", right, sample(right) - 1, 3, 3);
+  }
+
+  function interpolateBezier(ax, ay, bx, by, cx, cy, dx, dy, fraction) {
+    const a = Math.pow(1 - fraction, 3);
+    const b = 3 * Math.pow(1 - fraction, 2) * fraction;
+    const c = 3 * (1 - fraction) * fraction * fraction;
+    const d = fraction * fraction * fraction;
+    return [a * ax + b * bx + c * cx + d * dx, a * ay + b * by + c * cy + d * dy];
+  }
+
+  function traceArc(ctx, event, fraction) {
+    const from = PORTS[event.side];
+    const dir = event.side === "player" ? 1 : -1;
+    const to = from + dir * 222;
+    const heavy = event.vessel === "hammer";
+    const head = fraction;
+    const tail = Math.max(0, head - .51);
+    for (let i = 0; i < 24; ++i) {
+      const a = tail + (head - tail) * i / 24;
+      const b = tail + (head - tail) * (i + 1) / 24;
+      const start = interpolateBezier(from, HEART_Y + 9, from + dir * 44, 57, to - dir * 52, 83, to, HEART_Y, a);
+      const end = interpolateBezier(from, HEART_Y + 9, from + dir * 44, 57, to - dir * 52, 83, to, HEART_Y, b);
+      const tint = i < 9 ? "#79363a" : i < 17 ? "#f76553" : "#ffb773";
+      line(ctx, tint, ...start, ...end, heavy && i > 11 ? 3 : 1);
+      if (heavy && i > 12 && i % 3 === 0) box(ctx, "#d8584b", start[0] + 2, start[1] + 3, 2);
+    }
+  }
+
+  function traceQuake(ctx, event, fraction) {
+    const startX = PORTS.player + 30;
+    const stopX = PORTS.enemy;
+    const head = fraction;
+    const tail = Math.max(0, head - .64);
+    for (let i = 0; i < 31; ++i) {
+      const step = tail + (head - tail) * i / 31;
+      const next = tail + (head - tail) * (i + 1) / 31;
+      const y = t => 264 - t * 50 + Math.sin(t * 35) * Math.sin(t * Math.PI) * 8.5;
+      const x = t => startX + (stopX - startX) * t;
+      line(ctx, i < 14 ? "#66496e" : i < 24 ? "#ad79ac" : "#efc7eb", x(step), y(step), x(next), y(next), i > 20 ? 2 : 1);
+      if (i % 5 === 0) box(ctx, "#9a699a", x(step) + 1, y(step) + 4, 2);
+    }
+    if (fraction > .77 && event.volume) {
+      const spread = (fraction - .77) * 24;
+      brackets(ctx, "#e0b0d1", PORTS.enemy - 16 - spread, 188 - spread, 33 + spread * 2, 58 + spread * 2, 7);
+    }
+  }
+
+  function pour(ctx, event, elapsed, battle) {
+    const splashed = event.type === "quake";
+    const id = splashed ? "hammer" : event.vessel;
+    const vessel = battle[event.side].vessels[id];
+    if (!vessel || event.volume <= 0) return;
+    const x = PORTS[event.side] + TILE * (vessel.spec.column - 2);
+    const y = TOP + TILE * (vessel.spec.row + vessel.spec.height) - (splashed ? 26 : 2);
+    const floor = FLOOR - battle[event.side].pool * TILE / 10 - 1;
+    const tint = splashed ? "#ed795d" : "#f28667";
+    for (let j = 0; j < 22; ++j) {
+      const start = j * .003;
+      const time = elapsed - start;
+      if (time < 0) continue;
+      const speed = 13 + noise(j, 0, 99) * 51;
+      const drift = (noise(j, 1, 99) - .5) * (splashed ? 96 : 64);
+      const py = y + (speed * time + 325 * time * time);
+      const px = x + drift * time + (j % 4 - 2) * 2;
+      if (py < floor) {
+        box(ctx, j % 3 === 0 ? tint : "#ac4344", px, py, j % 2 + 1, 2 + j % 4);
+      } else if (py < floor + 18) {
+        box(ctx, tint, px, floor - (j % 3 + 1), 2);
+      }
+    }
+  }
+
+  class Scene {
+    constructor(canvas) {
+      this.canvas = canvas;
+      this.ctx = canvas.getContext("2d", { alpha: false });
+      this.ctx.imageSmoothingEnabled = false;
+      this.paper = monitorPaper();
+      this.heart = carveHeart();
+      this.back = glassPlate(false);
+      this.front = glassPlate(true);
+    }
+
+    render(battle, state, time, effects, hover, focus) {
+      const ctx = this.ctx;
+      ctx.drawImage(this.paper, 0, 0);
+      beatwave(ctx, time, state === "running", battle.player.heart / 60);
+      const hammer = battle.enemy.vessels.hammer;
+      const warning = hammer.warningEnd !== null && state === "running";
+      if (warning) surgeBorders(ctx, time, Math.max(0, 1 - (hammer.warningEnd - battle.tick) / 160));
+      for (const name of ["player", "enemy"]) {
+        const side = battle[name];
+        const quake = effects.findLast(fx => fx.type === "quake" && fx.side === name && fx.volume);
+        const quakeAge = quake ? time - quake.at : 1;
+        const x = PORTS[name] + (quakeAge < .32 ? Math.round(Math.sin(quakeAge * 76) * (1 - quakeAge / .32) * 2.5) : 0);
+        const impact = effects.findLast(fx => fx.type === "strike" && fx.side !== name);
+        const hitAge = impact ? time - impact.at : 0;
+        const hit = hitAge > .19 ? Math.max(0, 1 - Math.abs(hitAge - .28) * 7) : 0;
+        const poolMotion = effects.findLast(fx => fx.side === name
+          && (fx.type === "release" || fx.type === "quake") && fx.volume > 0);
+        const wake = poolMotion ? 3.2 * Math.max(0, 1 - (time - poolMotion.at) / .65) : 0;
+        ctx.drawImage(this.back, x - 90, 0);
+        pixelWater(ctx, x, side, time, wake);
+        if (state === "running") {
+          for (const segment of routing(side).segments) paintStream(ctx, x, side, segment, time);
+        }
+        for (const vessel of Object.values(side.vessels)) {
+          const spec = vessel.spec;
+          const cx = x + (spec.column - 2) * TILE;
+          const cy = TOP + spec.row * TILE + 2;
+          if (state === "running") drawSuction(ctx, vessel, cx, cy, time);
+          const knock = effects.some(fx => fx.type === "knock" && fx.vessel === spec.id);
+          paintCup(ctx, vessel, cx, cy, time, hover === spec.id && state === "running",
+            warning && spec.id === "hammer", knock, focus === spec.id);
+        }
+        for (const effect of effects) {
+          if (effect.side === name && (effect.type === "release" || effect.type === "quake")) {
+            const age = time - effect.at;
+            if (age >= 0 && age < .48) pour(ctx, effect, age, battle);
+          }
+        }
+        ctx.drawImage(this.front, x - 90, 0);
+        if (state === "running") paintOuterOverflow(ctx, x, side, time);
+        if (warning && name === "enemy") {
+          paintWarning(ctx, x, time, (hammer.warningEnd - battle.tick) / WARNING_TIME);
+        }
+        portrait(ctx, this.heart, side, x, state, time, hit);
+      }
+      for (const effect of effects) {
+        const age = time - effect.at;
+        if (age < 0) continue;
+        if (effect.type === "strike" && age <= .3) traceArc(ctx, effect, age / .3);
+        if (effect.type === "quake" && age <= .38) traceQuake(ctx, effect, age / .38);
+      }
+    }
+
+    static cupAt(x, y) {
+      for (const spec of Object.values(root.BloodlettingBattle.VESSELS)) {
+        const cx = PORTS[spec.id === "hammer" ? "enemy" : "player"] + (spec.column - 2) * TILE;
+        const top = TOP + spec.row * TILE;
+        if (x >= cx - 15 && x < cx + 15 && y >= top && y < top + spec.height * TILE) return spec.id;
+      }
+      return null;
+    }
+  }
+
+  root.BloodlettingArt = { Scene, W, H, PORTS, TOP, TILE, HEART_Y };
+})(globalThis);
+
+
+

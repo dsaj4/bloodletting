@@ -1,0 +1,41 @@
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#include <mmsystem.h>
+#include <math.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+#include <wchar.h>
+#include <stdlib.h>
+#include "fight.hpp"
+#include "checks.hpp"
+#include "pixel.hpp"
+#include "mesh.hpp"
+#include "organ.hpp"
+#include "liquid.hpp"
+#include "cups.hpp"
+#include "bottle.hpp"
+#include "frame.hpp"
+
+#include "rack.hpp"
+#include "hud.hpp"
+#include "fx.hpp"
+
+#include "sound.hpp"
+#include "capture.hpp"
+#include "window.hpp"
+int WINAPI WinMain(HINSTANCE instance,HINSTANCE,LPSTR args,int){
+    char *mode=strtok(args," \t");
+    if(mode&&!strcmp(mode,"--check"))return checks("logs/tests.txt");
+    if(!surface.init())return 1;
+    int code=0;
+    if(!mode)code=window(instance,0);
+    else if(!strcmp(mode,"--bench"))code=window(instance,1);
+    else if(!strcmp(mode,"--input"))code=window(instance,2);
+    else if(!strcmp(mode,"--shot"))code=still(strtok(nullptr," \t"));
+    else if(!strcmp(mode,"--trace"))code=custom();
+    else if(!strcmp(mode,"--movie"))code=movie();
+    else code=2;
+    surface.free();return code;
+}

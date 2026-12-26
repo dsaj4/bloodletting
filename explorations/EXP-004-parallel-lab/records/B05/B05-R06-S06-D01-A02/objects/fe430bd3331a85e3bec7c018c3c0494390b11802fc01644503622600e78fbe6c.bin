@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+    <title>截流 · 双瓶心血监测</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body { width:100%; height:100%; overflow:hidden; background:#040807; }
+        body { display:grid; place-items:center; }
+        canvas { display:block; width:min(100vw,177.7777778vh); height:auto; aspect-ratio:16/9;
+            image-rendering:pixelated; user-select:none; touch-action:none; }
+        @media (max-width:1279px), (max-height:719px) {
+            canvas { image-rendering:auto; }
+        }
+    </style>
+</head>
+<body>
+    <canvas width="1280" height="720" id="screen" role="application" aria-label="截流。点击开始战斗，左键点击己方亮起的满杯，按住右键查看详情。"></canvas>
+    <script src="physics.js"></script>
+    <script src="pixels.js"></script>
+    <script src="anatomy.js"></script>
+    <script src="instrument.js"></script>
+    <script src="vessels.js"></script>
+    <script src="display.js"></script>
+    <script src="audio.js"></script>
+    <script src="main.js"></script>
+</body>
+</html>

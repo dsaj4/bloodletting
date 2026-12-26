@@ -1,0 +1,147 @@
+#pragma once
+#include "ornament.hpp"
+// Rounded extrusions are built from a set of paired edge sections. A section
+// may be silvered, concave, or refractive; normal changes describe bevels.
+struct Edge {float inset,z,nx,nz,s;};
+static V corner(float w,float h,float r,int i,int steps,float inset,V* normal=nullptr){
+    int j=i/(steps+1),k=i%(steps+1);
+    float a=pi*.5f*(j+float(k)/steps);
+    V d=polar(a);
+    V center={(j==0||j==3?1.f:-1.f)*(w-r),(j<2?1.f:-1.f)*(h-r),0};
+    if(normal)*normal=d;
+    return center+d*maxf(r-inset,.25f);
+}
+static void bevel(V p,float w,float h,float r,Mat m,Edge a,Edge b,bool glass=false,int n=10){
+    int lim=4*(n+1);
+    Vertex prev[2];
+    for(int i=0;i<=lim;i++){
+        V normal;
+        V qa=corner(w,h,r,i%lim,n,a.inset,&normal)+p+Z*a.z;
+        V qb=corner(w,h,r,i%lim,n,b.inset)+p+Z*b.z;
+        Vertex x=m.at(qa,normal*a.nx+Z*a.nz),y=m.at(qb,normal*b.nx+Z*b.nz);
+        x.q=a.s;y.q=b.s;
+        if(i)(glass?out->glass:out->solid).quad(prev[0],x,y,prev[1]);
+        prev[0]=x;prev[1]=y;
+    }
+}
+static void band(V p,float w,float h,float r,Mat m,float depth,float size,int n=10){
+    bevel(p,w,h,r,m,{0,-depth,1,.15f,m.power},{size*.29f,0,.62f,.78f,m.power},false,n);
+    bevel(p,w,h,r,m,{size*.29f,0,.62f,.78f,m.power},{size*.73f,.08f,0,1,m.power},false,n);
+    bevel(p,w,h,r,m,{size*.73f,.08f,0,1,m.power},{size,-depth,-.94f,.31f,m.power},false,n);
+}
+static void crystal(V p,float w,float h,float r,float d,V tint,bool tank){
+    int kind=tank?TANK:LENS;
+    Mat m={tint,kind};
+    Edge s[]={{0,-d*1.9f,1,.05f,.04f},{d*.11f,-d*.4f,.92f,.36f,.14f},
+        {d*.29f,-d*.05f,.50f,.87f,.07f},{d*.53f,0,.09f,1,0},
+        {d*.77f,-d*.05f,-.31f,.94f,.075f},{d*.98f,-d*.5f,-.85f,.52f,.102f},
+        {d,-d*.72f,-.72f,.68f,.013f},{d*1.27f,-d*1.02f,-.24f,.97f,0}};
+    int n=tank?15:8;
+    for(int i=0;i<7;i++)bevel(p,w,h,r,m,s[i],s[i+1],true,n);
+    // Broad face broken by a recessed internal lip.
+    if(tank){
+        bevel(p,w,h,r,m,{d*1.38f,-d*.7f,.27f,.92f,.016f},{d*1.48f,-d*.75f,-.53f,.8f,.04f},true,n);
+    }else{
+        bevel(p,w,h,r,m,{d*1.3f,-d*.93f,-.22f,.97f,.012f},{d*2,-d*.99f,.12f,.95f,0},true,n);
+    }
+}
+static void scrollwork(V o,float s,float v,float scale,float tall){
+    auto p=[&](float x,float y,float z=0){return o+V{x*s*scale,y*v*scale*tall,z};};
+    curl(bronze,p(0,0),p(12,5),p(6,72),p(68,69),4.5f*scale,.65f*scale,22);
+    curl(gold,p(0,0,2),p(13,5,2),p(6,72,2),p(68,69,1),1.9f*scale,.4f*scale,22);
+    curl(brass,p(0,0),p(9,21),p(57,2),p(87,48),3.4f*scale,.45f*scale);
+    curl(brass,p(5,5),p(25,-5),p(52,26),p(44,38),2.35f*scale,1.5f*scale);
+    curl(gold,p(44,38),p(32,52),p(18,32),p(35,30),1.5f*scale,.85f*scale);
+    bead(gold,p(35,30),2.2f*scale);
+    for(int i=0;i<4;i++){
+        float d=i*9;
+        V a=p(14+d,14+.46f*d,3),b=p(18+d*1.64f,4+.4f*d,0);
+        lozenge(i%2?brass:gold,mix(a,b,.5f),(a-b)*.6f,2.7f*scale,2.4f);
+    }
+    for(int i=0;i<3;i++){
+        V a=p(5+i*6,11+i*14,3),b=p(-3+i*3,31+i*15,0);
+        lozenge(brass,mix(a,b,.5f),(a-b)*.6f,3.4f*scale,3.1f);
+    }
+}
+static void bottle(int side){
+    float x=side?X1:X0;
+    V accent=side?ember:aqua;
+    V mid={x,495,-102};
+    // Recessed grid and dotted calibration crosses behind all vessels.
+    Mat etch={mix(rgb(0x142836),side?rgb(0x674039):rgb(0x438089),.25f),PAINT};
+    for(int i=1;i<5;i++){
+        float p=(i-2.5f)*M;
+        for(int j=0;j<5;j++){
+            float q=(j-2)*M;
+            V a={x+p,502+q,-92};
+            V b={x+q,502+p,-92};
+            pipe(etch,a-Y*43,a+Y*43,.36f,4);
+            pipe(etch,b-X*42,b+X*42,.36f,4);
+        }
+        for(int j=1;j<5;j++){
+            V a={x+p,502+(j-2.5f)*M,-90};
+            pipe(bronze,a-X*5,a+X*5,.7f,6);pipe(bronze,a-Y*5,a+Y*5,.7f,6);
+            lozenge(brass,a+Z,Y*2.7f,1.9f,1.25f);
+        }
+    }
+    band({x,502,-88},270,270,40,blackmetal,6,13);
+    band({x,502,-75},264,264,34,bronze,3,3);
+    crystal({x,490,63},278,278,44,16,rgb(0xa6d8e6),true);
+    band({x,491,61},280,280,46,brass,4,4.2f);
+    band({x,491,63},275,275,41,blackmetal,2,1.8f);
+    for(float s=-1;s<=1;s+=2){
+        // Glass shoulders and metal straps lead to one centered open throat.
+        V a={x+23*s,205,2},b={x+245*s,233,1};
+        curl({rgb(0x6c858f),ENAMEL},a,{x+94*s,209,-16},{x+88*s,234,-12},b,7,3);
+        curl(silver,a-Z*2-Y*4,{x+94*s,202,-26},{x+88*s,230,-12},b-Y*4,1.6f,.6f);
+        curl(gold,a+Y*3,{x+68*s,219,14},{x+111*s,232,24},b+Y*2,1.7f,.46f);
+        // Paired etched scale with ten minor ticks to each major division.
+        for(int i=1;i<50;i++){
+            float y=BOT-i*M*.1f;
+            float len=i%10==0?23:i%5==0?12:5.2f;
+            V p={x+253*s,y-2,4};
+            pipe({i%10?rgb(0x5d676b):rgb(0xb2b396),PAINT},p,p-X*s*len,i%10?.50f:.98f,5);
+        }
+        for(int j=0;j<2;j++){
+            float v=j?-1.f:1.f; float y=j?760:222;
+            V p={x+270*s,y,73};
+            scrollwork(p,-s,v,.95f,1);
+            V q=p-X*12*s+Y*v*12;
+            clasp(q,s,v,accent);
+            for(int i=0;i<3;i++){
+                V p1=p+X*s*4+Y*(35+i*9)*v;
+                lozenge(brass,p1,Y*(12.f-i),4,2.8f);
+                bead(gold,p1+Z*3,1.4f);
+            }
+            flare(q+Z*24,accent,38,39,.17f);
+        }
+        // Twisted feet, drop handles and brass corner fasteners.
+        for(int j=0;j<2;j++){
+            V p={x+226*s+31*s*j,759,8};
+            turned(blackmetal,p,0,23,12,17);
+            ringY(brass,p+Y*22,17,3);
+            ringY(gold,p+Y*8,14,2);
+        }
+        V handle={x+281*s,494,0};
+        curl(bronze,handle-Y*102,handle+X*27*s-Y*87,handle+X*27*s+Y*87,handle+Y*102,4,4,24);
+        curl(gold,handle-Y*80+Z*3,handle+X*20*s-Y*59+Z*3,handle+X*20*s+Y*59+Z*3,handle+Y*80+Z*3,1.1f,.96f,24);
+        for(float j=-1;j<=1;j+=2){
+            V pt=handle+Y*104*j+Z*54;
+            lozenge(brass,pt,Y*26,8,8);
+            bead(gold,pt+Z*6,4);
+        }
+    }
+    pipe(blackmetal,{x-245,766,10},{x+245,766,10},15,16);
+    pipe(brass,{x-249,764,57},{x+249,764,57},3.7f,12);
+    pipe(gold,{x-240,773,51},{x+240,773,51},1.28f,9);
+    for(int i=0;i<43;i++)bead(brass,{x+(i-21)*10.5f,768,66},1.4f,7);
+    V ap={x,762,80};
+    gem(brass,ap,62,18,9,0,4);gem(blackmetal,ap+Z*10,53,14,4,0,4);
+    gem({accent,GEM},ap+Z*15,11,11,5,0,4);
+    for(float s=-1;s<=1;s+=2){
+        lozenge(gold,ap+X*26*s+Z*16,X*10,2,2);
+        bead(gold,ap+X*43*s+Z*16,2.f);
+    }
+    stopcock(x);
+    coronet(x,side);
+}

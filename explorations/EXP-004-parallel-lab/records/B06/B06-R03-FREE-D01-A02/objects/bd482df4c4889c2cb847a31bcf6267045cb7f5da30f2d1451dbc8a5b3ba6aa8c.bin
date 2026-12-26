@@ -1,0 +1,117 @@
+'use strict';
+// 合成音色。只在真正按下开闸后建立音频上下文。
+class Chimes {
+  unlock() {
+    try {
+      if(!this.ctx) {
+        this.ctx=new AudioContext({latencyHint:'interactive'});
+        const c=this.ctx;
+        this.master=c.createGain();
+        this.master.gain.value=.28;
+        this.master.connect(c.destination);
+        this.send=c.createGain();
+        this.send.gain.value=.16;
+        let d=c.createDelay(.44),feed=c.createGain(),f=c.createBiquadFilter();
+        d.delayTime.value=.207;
+        feed.gain.value=.28;
+        f.type='lowpass';f.frequency.value=1800;
+        this.send.connect(d);
+        d.connect(f);f.connect(feed);feed.connect(d);f.connect(this.master);
+        this.noise=c.createBuffer(1,c.sampleRate,c.sampleRate);
+        let data=this.noise.getChannelData(0),rand=18337;
+        for(let i=0;i<data.length;i++) {
+          rand=Math.imul(16807,rand)&0x7fffffff;
+          data[i]=rand/0x40000000-1;
+        }
+      }
+      if(this.ctx.state==='suspended') this.ctx.resume().catch(()=>{});
+    } catch(_) {this.ctx=null}
+  }
+  tone(f0,f1,dur,vol,type='sine',lag=0,pan=0,attack=.006) {
+    const c=this.ctx;
+    if(!c||c.state!=='running') return;
+    const t=c.currentTime+lag,env=c.createGain(),p=c.createStereoPanner();
+    let src;
+    if(type==='noise') {
+      src=c.createBufferSource();
+      src.buffer=this.noise;
+      let lp=c.createBiquadFilter();
+      lp.type='lowpass';lp.frequency.setValueAtTime(f0,t);
+      lp.frequency.exponentialRampToValueAtTime(f1,t+dur);
+      src.connect(lp);lp.connect(env);
+    } else {
+      src=c.createOscillator();
+      src.type=type;
+      src.frequency.setValueAtTime(f0,t);
+      src.frequency.exponentialRampToValueAtTime(f1,t+dur);
+      src.connect(env);
+    }
+    env.gain.setValueAtTime(.0001,t);
+    env.gain.exponentialRampToValueAtTime(vol,t+attack);
+    env.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    p.pan.value=pan;
+    env.connect(p);p.connect(this.master);
+    if(type!=='noise') p.connect(this.send);
+    src.start(t);src.stop(t+dur+.015);
+  }
+  bell(root,vol,lag=0,p=0) {
+    for(let [f,d,v] of [[1,1.3,1],[2.008,.82,.36],[2.94,.5,.2],[4.15,.24,.115],[5.33,.17,.085]]) {
+      this.tone(root*f,root*f*.996,d,vol*v,'sine',lag,p);
+    }
+  }
+  beat(danger) {
+    this.tone(96,34,.21,danger?.28:.14);
+    this.tone(85,35,.17,danger?.19:.08,'sine',.144);
+  }
+  play(e) {
+    if(!this.ctx||document.hidden) return;
+    const low=(x,y,d,v,delay=0)=>this.tone(x,y,d,v,'sine',delay);
+    const puff=(x,y,d,v,delay=0)=>this.tone(x,y,d,v,'noise',delay);
+    switch(e.type) {
+      case 'start':
+        this.bell(196,.16);this.bell(293.66,.12,.11);puff(2500,240,.6,.21);break;
+      case 'full':
+        this.bell([587,392,494][e.id],.092,e.id===2?.09:0,-.35);
+        low(330,1250,.075,.08);break;
+      case 'tap':
+        this.tone(370,240,.076,.05,'triangle');break;
+      case 'warning':
+        this.bell(116.54,.25,0,.43);
+        this.tone(220,207,.75,.13,'triangle',0,.43);
+        this.tone(222,208,.75,.1,'triangle',0,.43);
+        puff(1600,120,.36,.22);break;
+      case 'toll':low(392,220,.23,.16);break;
+      case 'shield':
+        this.bell(784,.17,0,-.3);this.bell(1175,.115,.07,-.35);
+        this.tone(300,680,.22,.14,'triangle',0,-.36);
+        puff(4100,950,.28,.2);break;
+      case 'fade':low(680,270,.27,.05);break;
+      case 'empty':
+        if(e.data) {
+          puff(2300,670,.32,.17,.06);
+          for(let i=0;i<5;i++) this.tone(302+i*126,610+i*178,.081,.057,'sine',.155+i*.036);
+        }
+        break;
+      case 'strike':
+        low(113,30,.6,.66);puff(3900,190,.51,.61);
+        this.tone(162,42,.5,.29,'triangle');
+        if(e.data.blocked) this.bell(660,.18,0,-.44);
+        break;
+      case 'quake':
+        this.bell(415,.19,0,-.25);this.bell(622,.15,.06,.25);
+        this.tone(197,69,.62,.35,'triangle');puff(570,3500,.25,.21);
+        if(e.data.broken) this.bell(1245,.12,.115,.45);
+        break;
+      case 'cut':
+        if(e.id===1){puff(9700,800,.23,.23);low(460,64,.22,.22);this.bell(1300,.077,.03,.3)}
+        break;
+      case 'win':
+        [294,370,440,587].forEach((n,i)=>this.bell(n,.21,i*.12));
+        break;
+      case 'loss':
+        [147,110,73].forEach((n,i)=>this.bell(n,.23,i*.24));puff(640,120,.95,.27);
+        break;
+    }
+  }
+}
+

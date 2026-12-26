@@ -1,0 +1,115 @@
+#pragma once
+#include "cups.hpp"
+namespace stage {
+inline void conduit(P a,P b,P c,P d,float delta,bool wave){
+    if(delta<0||delta>.72f)return;
+    float f=delta/.72f;
+    float front=sat(f*3.3f),tail=sat((f-.35f)*1.54f);
+    float fade=1-sat((f-.41f)*1.7f);
+    auto point=[&](float v,float phase){
+        P p=bez(a,b,c,d,v);
+        if(wave)p.y+=sinf(v*TAU*9+phase-21*f)*12*sinf(v*PI);
+        else p.y+=phase*sinf(v*PI);
+        return p;
+    };
+    U color=wave?0xac73ee:0xe92237;
+    for(float phase:{0.f,1.7f,-1.5f}){
+        P old=point(tail,phase);
+        for(int i=1;i<=116;i++){
+            float u=i/116.f,v=lerp(tail,front,u);
+            P s=point(v,wave?phase:phase*4.2f);
+            float core=phase==0?1.0f:.4f;
+            float taper=sinf(u*PI)*.67f+.33f;
+            if(phase==0)line(old,s,taper*15,0x390f23,.67f*fade);
+            line(old+Z,s+Z,taper*6*core,color,fade*core);
+            if(phase==0&&u>.25f)line(old+Z*2,s+Z*2,1.8f,wave?0xeccfff:0xff966e,fade*u);
+            if(phase==0&&i%5==0)glow(s+Z*3,31,30,color,.4f*fade);
+            old=s;
+        }
+    }
+    P at=point(front,0)+Z*12;
+    glow(at,73,73,color,.88f*fade);star(at,21,23,WHITE,fade);
+    for(int j=0;j<32;j++){
+        float a=j*2.4f;
+        float step=noise(j*12);
+        P p=at+offset(a,(11+step*50)*sat(f*3),(6+step*54)*sat(f*3));
+        line(p,p+offset(a,3+noise(j)*11),2.45f,j%4?color:WHITE,fade);
+    }
+}
+inline void armorHalo(const Battle& g,float t){
+    if(!g.armor&&g.age(g.c[shield].last)>.38f)return;
+    float age=g.age(g.c[shield].last);
+    float r=97-(1-sat(age/.34f))*28;
+    float frac=sat((g.expiry-g.tick)/float(3*HZ));
+    float shine=.64f+.18f*cosf(t*8);
+    P p={px,104,157};
+    glow(p,r*1.22f,r*1.22f,ICE,.43f,arcLight);
+    ring(p+Z,r-3,r-3,2.3f,ICE,shine);
+    ring(p+Z*2,r,r,5.1f,WHITE,1,-PI/2,frac*TAU-PI/2,120);
+    for(int i=0;i<18;i++){
+        float a=i*TAU/18+PI/18;
+        float ar=TAU/18;
+        float q=sat(1-i/18.f+shine);
+        P s=p+offset(a,r+3)+Z*5,e=p+offset(a+ar,r+3)+Z*5;
+        face(s,e,p+offset(a+ar/2,r-18)+Z*5,ICE,.17f*q);
+        if(i%3==0)star(s+Z*3,7,12,WHITE,.87f);
+        line(s,e,1.75f,ICE,.85f);
+    }
+    if(age<.66f){
+        P p={px,lerp(375,151,sat(age*3)),128};
+        glow(p,62,90,ICE,.64f*(1-age/.66f));
+        shieldMark(p+Z*5,.66f);
+    }
+}
+inline void crack(P p,float dt,U tint,float range){
+    if(dt<0||dt>.75f)return;
+    float f=dt/.75f,a=1-f;
+    for(int j=0;j<31;j++){
+        float th=j*2.41f+.6f;
+        float r=range*(.3f+.9f*noise(j*2));
+        P s=p+offset(th,30+r*(1-a*a))+P(0,90*f*f);
+        P b=s+offset(th,7+11*noise(j));
+        P e=s+offset(th+1.7f,2+6*noise(j+3));
+        face(s,b,e,j%4?tint:WHITE,a);
+    }
+    glow(p+Z*7,126,123,tint,.84f*a*a);
+}
+inline void react(const Battle& g,float t){
+    for(int i=0;i<4;i++){
+        float age=g.age(g.c[i].last);
+        if(age<.72f&&!g.c[i].consumed)discharge({cx[i],cy[i]+heightOf(i)-11,140},surface(g,i==3),age);
+    }
+    float knock=g.age(g.stagger);
+    if(knock<.8f){
+        float f=knock/.8f;
+        for(int j=0;j<3;j++){
+            P p={ex,449,173};
+            ring(p,61+123*f-j*15,95+94*f-j*12,2+j,VIOLET,.73f*(1-f));
+        }
+        crack({ex,420,166},knock,0xea4551,133);
+        for(float d:{-1.f,1.f}){
+            discharge({ex+59*d,420,135},surface(g,1),knock);
+            splash({ex+51*d,415+knock*88,137},46,t,29,1-f);
+        }
+    }
+    for(int side=0;side<2;side++){
+        float age=g.age(g.impact[side]);
+        if(age>.77f)continue;
+        float x=side?ex:px;
+        bool defended=!side&&g.lastBlocked;
+        crack({x,100,163},age,defended?ICE:0xff4145,98);
+        if(defended){
+            ring({x,100,184},90+age*95,90+age*95,4,ICE,sat(1-age*2));
+            for(int i=0;i<15;i++){
+                float a=i*TAU/15;
+                P p={x,100,184};
+                star(p+offset(a,100+age*(38+noise(i)*84)),6,11,ICE,sat(1-age*1.8f));
+            }
+        }
+    }
+    conduit({cx[1],cy[1],190},{515,140,190},{837,196,190},{ex-23,98,190},g.age(g.c[1].last),false);
+    conduit({cx[3],cy[3],190},{1015,166,190},{748,190,190},{px+21,98,190},g.age(g.c[3].last),false);
+    conduit({cx[2],cy[2],197},{702,540,197},{939,637,197},{ex-13,453,197},g.age(g.c[2].last),true);
+    armorHalo(g,t);
+}
+}

@@ -1,0 +1,181 @@
+'use strict';
+/* 心源。由截面环、扭曲球壳与中空血管采样出有向三维点，渲染时再
+   逐粒形变、重投影、光照。半径、朝向共同决定各点的椭圆高斯足迹。 */
+const ruby=scale('130913 250911 380b17 540c1e 6b0d21 8d1024 ad1225 c81b29 e62a2d f74137 ff5a44 ff805e ffab82 ffd6ab fff2d4');
+const ashHeart=ruby.map((c,i)=>mix(c,metal[floor(i*.55)],.78));
+const paleHeart=ruby.map((c,i)=>mix(red[5],white,i/14));
+const dot3=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const cross3=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const unit3=(a)=>{let d=hypot(...a)||1;return a.map(x=>x/d);};
+const sub3=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
+const add3=(a,b,t)=>[a[0]+b[0]*t,a[1]+b[1]*t,a[2]+b[2]*t];
+function spline(knots,t){
+ let k=knots.length-1,s=clamp(t)*k,i=min(floor(s),k-1),u=s-i;
+ let a=knots[max(0,i-1)],b=knots[i],c=knots[i+1],d=knots[min(k,i+2)];
+ return b.map((v,j)=>v+.5*u*(c[j]-a[j]+u*(2*a[j]-5*v+4*c[j]-d[j]+u*(3*(v-c[j])+d[j]-a[j]))));
+}
+function makeHeart(){
+ const cloud=[],rand=rng(777);
+ const mark=(p,n,pig,shine=1,sigma=.48)=>{
+   cloud.push(p[0],p[1],p[2],n[0],n[1],n[2],pig+rand()*.72-.36,shine,sigma);
+ };
+ // 纵向截面的中心线逐渐偏至右下心尖，表面压出肌束。
+ function anatomy(t){
+   let arc=Math.pow(sin(PI*clamp(t)**.73),.72);
+   return [-4+14*pow(t,2.05),-18+53*t,1-3*t+2*sin(t*PI),28.8*arc*(1-.19*t),21.3*arc*(1-.24*t)];
+ }
+ function body(a,t){
+   let [x,y,z,w,h]=anatomy(t);
+   let r=1+.018*sin(a*6-9*t)+.011*sin(11*a+t*6)+.014*sin(15*a-18*t);
+   return [x+w*sin(a)*r,y,z+h*cos(a)*r];
+ }
+ function shell(f,nu,nv,pig){
+   for(let j=0;j<nv;j++){
+     let t=(j+.5)/nv;
+     for(let i=0;i<nu;i++){
+       let a=TAU*(i+.5*(j%2))/nu,p=f(a,t);
+       let n=unit3(cross3(sub3(f(a+.001,t),p),sub3(f(a,t+.0004),p)));
+       if(n[2]>-.58)mark(p,n,pig(a,t,p),1,.53);
+     }
+   }
+ }
+ const bundle=(a,t)=>sin(29*a-51*t+2.4*sin(7*t+5*a));
+ shell(body,278,119,(a,t,p)=>{
+   const f=bundle(a,t),g=sin(74*a-99*t+4*sin(13*t+8*a));
+   return -.1+1.05*f+.48*g-(f<-.72?1.1:0)+.45*sin(t*40-a*13);
+ });
+ function lobe(x,y,z,w,h,d,roll,pig){
+   shell((a,t)=>{
+     const r=sin(PI*t)**.77*(.97+.05*sin(a*5+7*t));
+     const u=w*sin(a)*r,v=-h*cos(PI*t);
+     return [x+u*cos(roll)-v*sin(roll),y+u*sin(roll)+v*cos(roll),z+d*cos(a)*r];
+   },110,56,(a,t)=>pig+.83*sin(15*a+18*t)+.36*sin(41*a-13*t));
+ }
+ // 沿三维样条扫掠。open 在切口加一圈翻边与凹进去的暗色管腔。
+ function tube(path,pig=0,open=false,vein=false){
+   let length=0;
+   for(let i=1;i<path.length;i++)length+=hypot(...sub3(path[i],path[i-1]));
+   const steps=ceil(length/(vein?.49:.61))+1;
+   for(let j=0;j<=steps;j++){
+     let t=j/steps,q=spline(path,t),r=max(.14,q[3]);
+     let dir=unit3(sub3(spline(path,t+.001),spline(path,t-.001)));
+     let b=unit3(cross3(dir,[0,0,1])),d=cross3(dir,b);
+     let m=max(6,ceil(TAU*r/(vein?.57:.63)));
+     const rim=(1-t)*length,ring=open&&rim<1.5;
+     let k=ring?1.13:1+.026*sin(t*length*1.65)+.02*sin(t*length*.9);
+     for(let i=0;i<m;i++){
+       let a=TAU*i/m,n=add3(b.map(v=>v*cos(a)),d,sin(a)),pos=add3(q,n,k*r);
+       if(n[2]>-.4)mark(pos,n,pig+(ring?1.6:0)+.5*sin(11*a+t*6)+.28*sin(t*length*3),vein?.75:1.1,vein?.38:.5);
+       if(open&&j===steps){
+         for(let u=0;u<r*1.1;u+=.48){
+           const f=u/r,pt=add3(add3(q,n,u),dir,f>.67?0:-.25);
+           mark(pt,dir,f>.67?1.5:-10,f>.67?1:0,.45);
+         }
+       }
+     }
+   }
+ }
+ // 大动脉弓、分支、腔静脉与肺干。最后一点在镜头前方或侧向开口。
+ tube([[-16,-6,-1,7],[-21,-19,-2,5.8],[-22,-29,0,5.2],[-23,-33,3,5]],-.5,true);
+ tube([[-21,-9,-3,4],[-28,-16,-2,4],[-34,-18,1,3.4]],-.5,true);
+ tube([[3,-6,-5,6.3],[11,-20,-6,6.8],[9,-28,-2,6.2],[-1,-30,1,6.2],[-8,-22,5,6.6],[-7,-9,10,6.1]],.5);
+ tube([[-5,-24,-1,3.6],[-9,-32,0,3.3],[-11,-37,2,3.2]],.1,true);
+ tube([[0,-26,-1,3.6],[0,-34,1,3.4],[0,-39,3.3,3.2]],.2,true);
+ tube([[5,-25,-2,3.1],[7,-32,0,3.1],[10,-36,2.6,3]],-.25,true);
+ tube([[10,-5,-3,5.2],[20,-12,-1,4.2],[27,-14,1,3.4]],-.8,true);
+ lobe(-19.6,-8.1,4,10.6,12.8,9,.41,-.6);
+ lobe(17,-5,3,8.7,12.2,9.8,-.47,-.5);
+ tube([[-3,-1,10,6.7],[-2,-11,13,6.8],[6,-19,10,6.4],[17,-21,7,5.7],[23,-24,9,5]],.4,true);
+ tube([[2,-11,11,4.4],[13,-14,9,3.6],[21,-14,11,3.1]],-.35,true);
+ lobe(-14,-9.3,12.3,6.8,8.9,5,.54,-1.2);
+ lobe(12,-7.5,12,7.8,6.4,5.2,-.37,-.9);
+ // 贴合心室曲面的分叉冠脉。深色沟与窄亮脊分别采样。
+ function vessel(path){
+   let line=[];
+   for(let i=0;i<=24;i++){
+     let [x,y,r]=spline(path,i/24),t=clamp((y+18)/53,.01,.994);
+     let [cx,_,cz,w,h]=anatomy(t);
+     const a=Math.asin(clamp((x-cx)/w,-.96,.96)),z=body(a,t)[2];
+     line.push([x,y,z+1.05,r*1.06]);
+   }
+   if(path[0][2]>.6)tube(line.map(([x,y,z,r])=>[x+.35,y+.6,z-.4,r*1.4]),-5,false,true);
+   tube(line,2.25,false,true);
+ }
+ vessel([[-8,-8,1.42],[-3,-4,1.2],[1,1,1.34],[2,8,1.13],[6,14,.95],[6,21,.68],[10,26,.51],[10,31,.34]]);
+ vessel([[-3,-4,1.1],[-10,-2,1.03],[-18,-4,.81],[-26,-1,.57]]);
+ vessel([[-10,-2,.85],[-14,3,.81],[-13,8,.55],[-17,14,.25]]);
+ vessel([[2,8,.86],[-3,10,.8],[-5,14,.65],[-5,18,.51],[0,24,.2]]);
+ vessel([[0,1,.74],[6,0,.71],[10,-3,.62],[18,-4,.37]]);
+ vessel([[6,14,.82],[11,10,.76],[12,4,.59],[17,1,.51],[21,2,.23]]);
+ vessel([[-14,3,.48],[-19,7,.4],[-23,12,.18]]);
+ vessel([[-5,14,.44],[-10,15,.36],[-11,18,.13]]);
+ vessel([[6,21,.49],[13,18,.33],[17,14,.16]]);
+ vessel([[1,1,.65],[-4,3,.6],[-6,7,.25]]);
+ vessel([[-3,10,.53],[-6,10,.43],[-10,8,.21]]);
+ return Float32Array.from(cloud);
+}
+const cloudHeart=makeHeart();
+const HW=96, zz=new Float32Array(HW*HW), ww=new Float32Array(HW*HW), intens=new Float32Array(HW*HW);
+const expTab=Float32Array.from({length:512},(_,i)=>Math.exp(-i/48));
+function splat(k,dx,dy,z,ax,ay,width,light){
+ let d=(dx*dx+dy*dy+(dx*ax+dy*ay)**2)*width;
+ if(d>3.9)return;
+ let dz=z-zz[k],weight=expTab[floor(d*48)];
+ if(dz>0){
+   const att=dz>3.5?0:expTab[floor(dz*144)];
+   ww[k]=ww[k]*att+weight;intens[k]=intens[k]*att+weight*light;zz[k]=z;
+ }else if(dz> -3.5){
+   weight*=expTab[floor(-dz*144)];
+   ww[k]+=weight;intens[k]+=weight*light;
+ }
+}
+function beatAt(t){
+ const u=((t%1)+1)%1;
+ return Math.exp(-((u-.105)**2)/.0024)+.53*Math.exp(-((u-.315)**2)/.0047)-.14*sin(u*TAU);
+}
+function renderHeart(p,cx,cy,t,frac=1,hit=0,side=0){
+ const a=cloudHeart,s=HW,beat=beatAt(t),shr=.96+.04*frac;
+ const yaw=.119*sin(2.76*t+side*2.4)+.06*beat+(side?-.16:.07);
+ const roll=-.045+.058*beat+.045*sin(1.45*t+side)-hit*.18;
+ const cyaw=cos(yaw),syaw=sin(yaw),cr=cos(roll),sr=sin(roll);
+ zz.fill(-100);ww.fill(0);intens.fill(0);
+ for(let i=0;i<a.length;i+=9){
+   const nx=a[i+3]*cyaw+a[i+5]*syaw,ny=a[i+4],nz=a[i+5]*cyaw-a[i+3]*syaw;
+   if(nz<-.23)continue;
+   let f=beat*clamp((a[i+1]+32)/34);
+   let x=(a[i]+2)*shr*(1-.092*f),y=a[i+1]*(1-.061*f)-1.7*f,z=a[i+2]*(1-.085*f);
+   let sideX=x*cyaw+z*syaw;
+   z=z*cyaw-x*syaw;
+   const px=sideX*cr-y*sr+48,py=y*cr+sideX*sr+48;
+   const X=floor(px),Y=floor(py),k=X+Y*s;
+   const key=-.59*nx-.44*ny+.69*nz;
+   const ref=max(0,-.351*nx-.315*ny+.878*nz);
+   let l=2.7+5.6*key+a[i+6]+a[i+7]*(5.6*ref**26+4.6*max(0,.97*nx+.18*nz)**9)+1.8*max(0,ny)*max(.3,nz);
+   if(nz<.17)l+=1.6;
+   const dx=px-X,dy=py-Y,ax=nx*1.14,ay=ny*1.14,width=.5/(a[i+8]*a[i+8]);
+   splat(k,dx,dy,z,ax,ay,width,l);splat(k+1,dx-1,dy,z,ax,ay,width,l);
+   splat(k+s,dx,dy-1,z,ax,ay,width,l);splat(k+s+1,dx-1,dy-1,z,ax,ay,width,l);
+ }
+ let ox=round(cx-48),oy=round(cy-48),cadaver=frac<=0;
+ const palette=cadaver?ashHeart:ruby;
+ for(let y=2;y<HW-2;y++)for(let x=2;x<HW-2;x++){
+    let i=x+y*s,q=ww[i];
+    if(q<.086){
+      if(ww[i+1]>.12||ww[i+s]>.12||ww[i-1]>.12||ww[i-s]>.12)p.put(ox+x,oy+y,black);
+      continue;
+    }
+    let v=intens[i]/q;
+    // 刻线沿深度弯曲，纤维阴部留黑，迎光的切面断笔。
+    let fiber=(x*2+y*2+floor(zz[i]*1.16))&7;
+    if(fiber<2)v-=(v<6?1.3:1.16);else if(fiber===3)v+=1.0;
+    if(v<5&&(x-y*2)%5===0)v-=1.3;
+    if(ww[i-1]<.09||ww[i-s]<.09)v=clamp(v+2.1,4,13);
+    if(ww[i+1]<.09||ww[i+s]<.09)v=max(3,v*.62);
+    const l=clamp(round(v),0,14);
+    let c=palette[l];
+    if(hit>0)c=mix(c,paleHeart[l],hit);
+    if(frac<.35&&!cadaver&&y<18+(.35-frac)*105)c=mix(c,ashHeart[l],.56);
+    p.put(ox+x,oy+y,c);
+ }
+}
+

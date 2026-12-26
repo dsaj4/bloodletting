@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<meta name="color-scheme" content="dark">
+<title>放血 · 双心对决</title>
+<style>
+* {box-sizing:border-box}
+html,body { width:100%;height:100%;margin:0;overflow:hidden;background:#050509; }
+body { display:grid; place-items:center; user-select:none; -webkit-user-select:none; }
+main { position:relative; width:min(100vw,177.777778vh); aspect-ratio:16/9; touch-action:none; }
+canvas {position:absolute;inset:0;width:100%;height:100%;display:block;}
+#plate { image-rendering:pixelated; }
+#lettering {pointer-events:none;}
+#loading {color:#d6cebe;display:grid;place-items:center;position:absolute;inset:0;font:18px 'Noto Serif SC',serif;pointer-events:none;}
+</style>
+</head>
+<body>
+<main aria-label="放血，双心对决。左键点击蓄满的器皿。按住右键查看详情。">
+<canvas width="960" height="540" id="plate" aria-label="双瓶战场"></canvas>
+<canvas width="1920" height="1080" id="lettering"></canvas>
+<span id="loading">开启刻盘…</span>
+</main>
+<script src="profiles.js"></script>
+<script src="physics.js"></script>
+<script src="tide.js"></script>
+<script src="sound.js"></script>
+<script src="game.js"></script>
+</body></html>

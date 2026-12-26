@@ -1,0 +1,125 @@
+{
+  "receipt": {
+    "id": "B05-R02-S08-D01-A02",
+    "commonId": "e25f378a49b9bbe3e24362d3b073995b0eae2f4a84920727d4cd02556d14e0b3",
+    "inputId": "2878dd7bf43bfe551ea588ad28ae9b3ebccf6dcc1a957e4ea3ee9851dc757ff2",
+    "mode": "interactive",
+    "status": "submitted",
+    "owner": "B05-R02-S08-D01-A02",
+    "actualInputs": "BRIEF.txt，input 下的 events.json、GDD、S08、rule-01 至 07（前两份仅看标题）、HRT-0001、BTL-0001、VSL-0001/0002/0004/0005。",
+    "commands": "双击 build/index.html 开闸。若需从三维参数源重新烘焙，在本件目录运行 python -B src/bake.py。",
+    "environment": "本机 Windows、Python 3.14、NumPy 2.4.3、Pillow 12.2.0，CPU 双线程上限。自建网格及正交光栅器，分层像素合成，Web Audio 合成音效，系统中文字体。Node.js 24、Playwright 与 Edge 本机离线预览。",
+    "minutes": 37,
+    "observations": [
+      {
+        "id": "E01",
+        "result": "4.8 秒画面见预览。"
+      },
+      {
+        "id": "E02",
+        "result": "4.5 秒开盾，首击抵消 7，剩 42。"
+      },
+      {
+        "id": "E03",
+        "result": "震洒中断，11.5 秒重满，13 秒落击。"
+      },
+      {
+        "id": "E04",
+        "result": "静置 16 秒流尽，重开主动操作可胜。"
+      }
+    ],
+    "limitations": "按题面使用 1.5 秒预警。半杯转浸没按规则 05 建议，以每秒容量的三分之一抽取剩余差额。",
+    "entry": "build/index.html",
+    "files": [
+      "build/index.html",
+      "evidence/preview.png",
+      "src/anim.js",
+      "src/bake.py",
+      "src/duel.js",
+      "src/finishing.py",
+      "src/foundry.py",
+      "src/game.js",
+      "src/hud.js",
+      "src/models.py",
+      "src/scenery.py",
+      "src/sound.js",
+      "src/stage.js",
+      "src/vessels.py"
+    ],
+    "preview": "evidence/preview.png",
+    "failure": ""
+  },
+  "files": [
+    {
+      "name": "build/index.html",
+      "digest": "6443d3bc0373baeaaaf750f18e25c09ca5ae8a028387b97401352e67352229f3",
+      "size": 313922
+    },
+    {
+      "name": "evidence/preview.png",
+      "digest": "3702fcc3053b428341f55fb7f2eff4d35534757c6d2bd7301709d4babca555cf",
+      "size": 355090
+    },
+    {
+      "name": "src/anim.js",
+      "digest": "96cb202ab2733a1bdb3a28cccd435d5933a7c76e9e28bdedd55fafa5c2dbf2be",
+      "size": 23011
+    },
+    {
+      "name": "src/bake.py",
+      "digest": "07f51a6bdbaf532cc92c54f10af0a03d381b2d6fd8e85994981c495fd3110353",
+      "size": 3684
+    },
+    {
+      "name": "src/duel.js",
+      "digest": "fe4714357c5022edb3ef67f629f7dcd2520febb48dad97a8fa6e834c8b104301",
+      "size": 5426
+    },
+    {
+      "name": "src/finishing.py",
+      "digest": "ef5f31c032df1bd5a237300ddc0031a229d25a48bf11dd036a86dd1214212f23",
+      "size": 6176
+    },
+    {
+      "name": "src/foundry.py",
+      "digest": "be6c3f233040eba5733881caff09ceb4ec8ccabbe92babcd0bbb9e4ce962e7c9",
+      "size": 12000
+    },
+    {
+      "name": "src/game.js",
+      "digest": "02f5475cda30c7ba7f7f92d5a029deb4b9b825f4e677e5a88f4339325ca51a76",
+      "size": 2534
+    },
+    {
+      "name": "src/hud.js",
+      "digest": "2df25d0c9e5076d33a9935f93b63197d2318e92297b63e7c81f276ab3461e223",
+      "size": 12803
+    },
+    {
+      "name": "src/models.py",
+      "digest": "8c16a1b677a8efdaf99df1ed9c5993de6a2135c3e777617d30e37e1468976aa9",
+      "size": 10247
+    },
+    {
+      "name": "src/scenery.py",
+      "digest": "fc4ba1e762c5eab23952487b28b8d05eb10f35aa5934896df3f83f8123e8c056",
+      "size": 15035
+    },
+    {
+      "name": "src/sound.js",
+      "digest": "f6f536d4fff2fcb0b2ec1f02e3d263d9d67147c4d8ec5ac93ea4c14eb00c7352",
+      "size": 3681
+    },
+    {
+      "name": "src/stage.js",
+      "digest": "c8b0f848c7a5ae1bd2897aec2d7298ac0034176e957031b02d90f75d3e9e4908",
+      "size": 7448
+    },
+    {
+      "name": "src/vessels.py",
+      "digest": "124c965b3bd55f864f9c68f5e3442f5acd2dea96f3aca9d3091269407625d40a",
+      "size": 7418
+    }
+  ],
+  "collectedAt": "2026-12-12T17:05:25.472Z"
+}

@@ -1,0 +1,198 @@
+#pragma once
+static void badgeAegis(V p,float charge){
+    V shape[]={{0,-31},{13,-25},{26,-21},{25,0},{21,13},{11,23},{0,32},{-11,23},{-21,13},{-25,0},{-26,-21},{-13,-25}};
+    Mat enamel={rgb(0x22646b),ENAMEL,.27f*charge};
+    for(int i=0;i<12;i++){
+        V a=shape[i],b=shape[(i+1)%12];
+        auto relief=[&](V v,float scale,float z){return p+v*scale+Z*(z-v.x*v.x*.006f);};
+        V big=relief(a,1.09f,1),next=relief(b,1.09f,1);
+        V mid=relief(a,.91f,6),mid2=relief(b,.91f,6);
+        V core=relief(a,.84f,6),core2=relief(b,.84f,6);
+        slab(gold,big,next,mid2,mid);
+        pipe({rgb(0xfff3d0),METAL,.28f},big,next,1.45f);
+        slab(bronze,mid,mid2,core2,core);
+        face(enamel,core,core2,p+Z*14);
+        pipe({aqua,PAINT,.31f*charge},core,core2,.87f);
+        if((i%2)==0)bead(silver,relief(a,1,5),1.3f);
+    }
+    for(float s=-1;s<=1;s+=2){
+        V a=p+V{19*s,-15,9},b=p+V{16*s,3,9},c=p+V{3*s,17,13};
+        face({bone,IVORY,.29f},p+Z*15,a,b);
+        face({silver,METAL,.14f},p+Z*15,b,c);
+        pipe(gold,p+V{2*s,-7,15},a,1.3f);
+        pipe(gold,p+V{2*s,7,15},b,1.1f);
+    }
+    lozenge({silver,METAL,.36f},p+Z*15,Y*27,5,4);
+    lozenge({gold,METAL,.27f},p+Z*17-Y*3,X*17,3.1f,3);
+    gem(brass,p+Z*21,8,10,3,0,4);
+    gem({aqua,GEM,.77f*charge},p+Z*24,5.1f,7.2f,4,0,4);
+    flare(p+Z*30,aqua,27,33,.56f*charge);
+}
+static void badgeEdge(V p,float charge){
+    V d=polar(-pi*.5f+.38f),u=cross(Z,d);
+    auto v=[&](float h,float w,float z=0.f){return p+d*h+u*w+Z*z;};
+    pipe(blackmetal,v(-33,0),v(-9,0),4.6f,9);
+    for(int i=0;i<5;i++)pipe(brass,v(-31+i*4,-4,3),v(-29+i*4,4,3),1.35f,7);
+    gem(gold,v(-34,0,2),6,7,4,.38f,4);
+    gem({ruby,GEM,.21f},v(-34,0,7),3.2f,4.1f,1.4f,.38f,4);
+    for(float s=-1;s<=1;s+=2){
+        V a=v(39,0,5),b=v(7,12*s,1),c=v(-9,6*s,1),e=v(1,0,8),f=v(-11,0,5);
+        face({s<0?bone:silver,IVORY,.21f},a,b,e);
+        face({rgb(0xecb277),IVORY},b,c,e);face(brass,e,c,f);
+        face({s<0?rgb(0xf55431):rgb(0xa71129),GEM,.31f},v(32,0,7),v(6,7*s,5),e+Z);
+        face({ruby,ENAMEL,.45f},v(6,7*s,5),v(-6,0,8),e+Z);
+        curl(gold,v(-10,0,7),v(-7,9*s,7),v(-14,18*s,6),v(-1,19*s,4),4.3f,.63f,12);
+        bead(gold,v(-6,17*s,5),1.84f);
+        pipe({bone,METAL,.38f*charge},a,b,1.13f);
+    }
+    gem(gold,v(-9,0,8),7,8,4,.38f,4);gem({ruby,GEM,.53f},v(-9,0,12),5,6,3,.38f,4);
+    beam(v(2,0,10),v(36,0,9),ruby,7,.53f*charge);
+    flare(v(37,0,9),rgb(0xffc69c),21,23,.18f+.62f*charge,STAR,.29f);
+}
+static void badgeChime(V p,float charge){
+    Mat metal={rgb(0xd3a160),METAL,.09f};
+    hoop(gold,p-Y*25,7,2.3f,0,twopi,16);
+    bead(brass,p-Y*20,6.3f,11);
+    turned(metal,p,-22,-12,6,16,20,.76f);
+    turned(metal,p,-12,5,16,18,20,.76f);
+    turned(metal,p,5,16,18,25,20,.76f);
+    turned(bronze,p,16,19,25,24,20,.76f);
+    ringY(gold,p-Y*13,16,1.45f,22,.76f);
+    ringY(brass,p-Y*9,16.7f,1.34f,22,.76f);
+    ringY(gold,p+Y*9,21.5f,1.46f,22,.76f);
+    ringY({bone,METAL,.29f},p+Y*16,25,2.33f,22,.76f);
+    pearl({rgb(0x2a1013),ENAMEL},p+Y*19,{23,3,16},18,6);
+    bead(gold,p+Y*24,6.23f);
+    gem({violet,GEM,.63f},p+Y*24+Z*4,4.35f,5.62f,3,0,4);
+    // Luminous crack and alternating engraved bands on the bell.
+    V cut[]={{4,-18,13},{-3,-2,16},{2,-1,16},{-5,6,17},{-1,9,19},{-9,19,21}};
+    for(int i=0;i<5;i++){
+        pipe(blackmetal,p+cut[i],p+cut[i+1],2.15f);
+        pipe({violet,PAINT,.61f},p+cut[i]+Z*2,p+cut[i+1]+Z*2,.89f);
+    }
+    for(float s=-1;s<=1;s+=2){
+        lozenge({violet,GEM,.22f},p+V{11*s,0,12},Y*5,2.9f,3);
+        float a=s>0?0:pi;
+        for(int j=0;j<2;j++){
+            float r=25.f+6*j;
+            hoop({violet,ENAMEL,.46f+charge*.42f},p-Y*4+Z*3,r,1.62f,a-.59f,a+.49f,14,7);
+            aura(p-Y*4+Z*6,violet,r,4.2f,.33f+charge*.48f,a-.59f,a+.49f,14);
+        }
+    }
+}
+static void relicMaul(V p,float warning){
+    float angle=-.13f-.15f*warning;
+    V d=polar(pi/2+angle),u=polar(angle);
+    auto a=[=](float x,float y,float z=0.f){return p+d*y+u*x+Z*z;};
+    Mat ivory={rgb(0xe8d2b2),IVORY,.08f};
+    Mat dark={rgb(0x654338),METAL,.11f};
+    pipe(dark,a(0,-46),a(0,67),7.9f,14);
+    pipe(ivory,a(0,-35,2),a(0,51,2),6.8f,16);
+    for(float s=-1;s<=1;s+=2){
+        curl(brass,a(6*s,-31),a(12*s,-9),a(7*s,14),a(4*s,34,3),2.19f,.6f);
+        curl(ivory,a(5*s,57),a(4*s,60),a(11*s,67),a(3*s,72),5.7f,4.7f);
+    }
+    for(int i=0;i<9;i++){
+        float y=14.f+i*5;
+        pipe(i%3?bronze:brass,a(-7,y,6),a(7,y+4,6),3.02f);
+    }
+    for(int i=0;i<4;i++){
+        float y=i==0?-9:i==1?10:i==2?55:62;
+        pipe(gold,a(-9,y,5),a(9,y,5),2.6f,11);
+    }
+    pearl(dark,a(0,-30),{30,21,14},22,12,angle);
+    pipe(bronze,a(-35,-31),a(35,-31),17,18);
+    for(float s=-1;s<=1;s+=2){
+        // Heavy, flared, irregular ivory caps flanking a chased central seal.
+        for(float y=-1;y<=1;y+=2){
+            pearl(ivory,a(26*s,-31+y*12,2),{12,13,16},20,13,angle);
+            pearl(ivory,a(33*s,-31+y*16,1),{6.5f,9,11},15,9,angle);
+        }
+        pearl(ivory,a(28*s,-31,4),{11,21,16},17,11,angle);
+        pipe(gold,a(18*s,-51,11),a(18*s,-11,11),3.8f,14);
+        pipe(blackmetal,a(13*s,-50,13),a(13*s,-12,13),2.9f,10);
+        pipe(brass,a(10*s,-46,16),a(10*s,-13,13),1.7f,10);
+        for(int i=0;i<3;i++){
+            bead(gold,a(17*s,-44+13*i,16),2.27f);
+            pipe(dark,a(35*s,-48+14*i,14),a(29*s,-44+12*i,18),.68f,5);
+        }
+        lozenge(brass,a(12*s,-55,5),d*13,5,4);
+    }
+    lozenge(gold,a(0,-31,21),d*25,13,4);
+    gem(dark,a(0,-31,24),11,15,5,angle,4);
+    gem({ember,GEM,.45f+warning},a(0,-31,29),7,11,6,angle,4);
+    flare(a(0,-31,39),ember,28,35,.38f+.44f*warning);
+    flare(a(-32,-48,26),bone,25,21,.43f+.27f*warning,STAR,.28f);
+}
+static void cup(const Game& g,int i){
+    bool hammer=i==MAUL,hover=motion.selected==i,full=g.full(i);
+    float h=halfH(i),x=CUPX[i]+motion.kick(i),y=CUPY[i],t=motion.time;
+    float w=motion.pulse[i];
+    V p={x,y,0};
+    V color=colors[i];
+    // Raised mount, dark manganese backing, clear hollow glass and metal lip.
+    band(p-Z*12,51,h+3,17,{blackmetal,METAL},5,6);
+    band(p-Z*8,47,h,15,{bronze,METAL},2,3);
+    slab({rgb(0x181622),ENAMEL},p+V{-40,-h+5,-28},p+V{40,-h+5,-28},p+V{40,h-6,-28},p+V{-40,h-6,-28});
+    crystal(p+Z*48,49,h,15,7,mix(rgb(0xcddffa),color,.38f),false);
+    band(p+Z*46,50,h+1,15,{full?color:gold,METAL,.14f+w*.69f},3,3.5f,8);
+    band(p+Z*47,45,h-4,12,{full?white:brass,METAL,.08f+w*.43f},2,1.6f,8);
+    for(float s=-1;s<=1;s+=2){
+        V a=p+V{s*46,-h+5,39};
+        curl(gold,a-Y*6,a+V{9*s,-7,0},a+V{14*s,-1,0},a+V{14*s,6,0},3.41f,.9f,10);
+        for(float v=-1;v<=1;v+=2){
+            V k=p+V{45*s,(h-7)*v,52};
+            lozenge(brass,k,Y*14,6.7f,4);
+            gem({full?color:gold,GEM,.22f+w*.53f},k+Z*4,4.7f,6.5f,3,0,4);
+            curl(brass,k,k-X*14*s,k-X*7*s-Y*20*v,k-X*1*s-Y*22*v,2.57f,.36f,8,6);
+        }
+    }
+    pipe({full?bone:gold,METAL,.19f},p+V{-44,-h,37},p+V{44,-h,37},2.88f,10);
+    pipe(gold,p+V{-37,h-3,49},p+V{37,h-3,49},2.44f,12);
+    if(!g.under[i]){
+        V o=p+Y*h+Z*14;
+        turned(blackmetal,o,-3,5,13,10,14);
+        ringY(brass,o+Y*6,9,1.61f,18);
+    }
+    if(g.under[i]||g.pumped[i]){
+        float r=hammer?112:61;
+        float finish=twopi*(float(g.liquid[i])/capacity[i]);
+        hoop({rgb(0xffb333),PAINT,.27f},p+Z*64,r,2.42f,-pi*.5f,finish-pi*.5f,52);
+        aura(p+Z*65,ember,r,8,.43f);
+    }
+    // Symbol remains in front of the semi-transparent reservoir layer.
+    V front=p+Z*67-Y*6;
+    if(i==AEGIS)badgeAegis(front,w);
+    if(i==EDGE)badgeEdge(front,w);
+    if(i==CHIME)badgeChime(front+X*(w*1.62f*sinf(t*67)),w);
+    if(hammer){
+        float raised=full?smooth(0,.18f,motion.alert):0;
+        relicMaul(front+Y*(6-15*raised+12*expf(-9*motion.drained[3])),raised);
+    }
+    if(full||hover){
+        float b=hover?.47f:0;
+        flare(p-Z*32,color,142,h*2.72f,.62f*w+b);
+        for(float s=-1;s<=1;s+=2){
+            beam(p+V{47*s,-h+6,57},p+V{47*s,h-7,57},color,18,.5f*w+b);
+            beam(p+V{-40,h*s,56},p+V{40,h*s,56},color,14,.52f*w+b);
+            flare(p+V{40*s,-h*s,62},white,31,33,.34f*w+b,STAR,.38f);
+        }
+        if(!hammer){
+            float r=56+3*sinf(t*5);
+            for(int j=0;j<4;j++){
+                float a=pi*.5f*j+.19f*sinf(t*2.9f);
+                aura(p+Z*58,color,r,3.4f,.73f*w+b,a-.39f,a+.39f,16);
+            }
+        }
+    }
+    if(motion.ready[i]<.6f && full){
+        float a=motion.ready[i]/.6f;
+        aura(p+Z*113,color,54+48*a,4,(1-a)*.83f,0,twopi,60,hammer?1.6f:1.f);
+        flare(p+Z*121,color,134,hammer?184:130,(1-a)*.4f);
+    }
+    if(motion.drained[i]<.51f){
+        float a=motion.drained[i]/.51f;
+        aura(p+Z*114,color,40+71*a,6,(1-a)*.76f);
+        flare(p+Z*125,color,149,170,(1-a)*.54f);
+    }
+}

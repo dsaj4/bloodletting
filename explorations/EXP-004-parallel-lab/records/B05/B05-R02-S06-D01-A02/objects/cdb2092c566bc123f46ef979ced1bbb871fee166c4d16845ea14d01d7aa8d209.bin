@@ -1,0 +1,72 @@
+'use strict';
+function damageTrace(f,t){
+  const enemy=f.id===3,x0=X[f.id],y0=Y[f.id];
+  const x1=mainX[enemy?0:1],y1=45;
+  if(t<.51){
+    const u=clamp(t/.25),v=clamp((t-.16)/.35);
+    const a=enemy?.48:.81;
+    let last=null;
+    for(let i=0;i<=100;i++){
+      const h=mix(v,u,i/100),s=1-h;
+      const x=x0*s*s+2*s*h*mix(x0,x1,a)+h*h*x1;
+      const y=y0*s*s+2*h*s*(enemy?8:-6)+h*h*y1;
+      if(last){
+        ln(last[0],last[1],x,y,enemy?'#760817':'#a20f20',enemy?4:3);
+        ln(last[0],last[1],x,y,enemy?'#fc392c':'#ff8054',enemy?2:1);
+        if(i>79)ln(last[0],last[1],x,y,'#ffedb0');
+      }
+      if(i%7===0)dot(x+hash(i)*6-3,y+hash(i*16)*9,'#f33b3d');
+      last=[x,y];
+    }
+    if(last)bloom(...last,16,14,'#ff3d2b',.68);
+  }
+  if(t>.12&&t<.64){
+    const p=clamp((t-.12)/.52);
+    const c=f.block?cold:hot;
+    alpha(1-p,()=>{
+      for(let n=0;n<23;n++){
+        const a=hash(n*11)*tau,r=13+p*hash(n*86)*61;
+        const x=x1+r*cos(a),y=47+r*sin(a);
+        ln(x,y,x+cos(a)*4,y+sin(a)*4,c,n%4?1:2);
+      }
+      if(f.block)loop(x1,y1,41+p*11,cold,1,.25,2,2);
+    });
+  }
+}
+function paintEffects(){
+  for(const f of events){
+    const t=now-f.at;
+    if(t>1)continue;
+    if(f.kind==='strike')damageTrace(f,t);
+    if(f.kind==='spill'&&t<.64){
+      const k=clamp(t/.26),p=clamp((t-.21)/.43);
+      let prev=null;
+      alpha(1-p,()=>{
+        for(let i=0;i<=160;i++){
+          const q=mix(p*.95,k,i/160),x=mix(X[2],X[3],q),y=mix(Y[2],Y[3],q)+62*sin(PI*q);
+          const v=y+7*sin(q*63-t*27);
+          if(prev){
+            ln(prev[0],prev[1],x,v,'#74329c',3);
+            ln(prev[0],prev[1],x,v,plum);
+          }
+          prev=[x,v];
+          if(i%14===0)dot(x,y,'#d399ff',2);
+        }
+        if(t>.15){
+          for(let j=0;j<3;j++)loop(X[3],Y[3],22+(t-.15)*68+j*4,plum,.56,t*2+j/3,1,2);
+          for(let i=0;i<18;i++){
+            const a=tau*hash(i*834);
+            const r=18+(t-.15)*hash(i*31)*110;
+            const x=X[3]+cos(a)*r,y=Y[3]+sin(a)*r;
+            ln(x,y,x+3*cos(a),y+4*sin(a),i%2?hot:plum,2);
+          }
+        }
+      });
+    }
+    if(f.kind==='guard'&&t<.42){
+      const k=t/.42;
+      alpha(1-k,()=>loop(X[0],mix(Y[0],48,clamp(k*1.6)),17+30*k,cold,1,1.25,2,1,.72));
+      bloom(X[0],48,66,60,'#bdeef0',.24*(1-k));
+    }
+  }
+}

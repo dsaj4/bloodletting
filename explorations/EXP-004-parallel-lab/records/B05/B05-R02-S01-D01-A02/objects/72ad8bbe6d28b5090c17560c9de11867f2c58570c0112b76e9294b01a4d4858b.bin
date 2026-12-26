@@ -1,0 +1,40 @@
+"""Ready-state silver cutouts. The moving vanes are plotted at pixel size."""
+from copper import *
+from cabinet import feather
+def readywing(t,k):
+    # Different silhouettes even without color: plumes, thorns, broken arcs.
+    a=canvas(124,92);p=Pen(a)
+    for s in [-1,1]:
+        x=62;y=46
+        if k==0:
+            for i in range(5,-1,-1):
+                base=42+i*3
+                tipx=37+t*(18-i*1.65)
+                tipy=31+5*i-t*(7-i*.35)
+                feather(p,[(x+26*s,base-1),(x+31*s,base+i*.42),(x+s*(tipx-5),tipy+6),(x+s*tipx,tipy)],4.2,2)
+            p.bez([(x+25*s,61),(x+35*s,55),(x+s*(35+4*t),48),(x+s*(33+5*t),42)],GLASS[8])
+            p.dot(x+s*(34+4*t),44,GLASS[10])
+        if k==1:
+            for j in range(3,-1,-1):
+                root=((x+s*(25+j),54+j*2))
+                r=32+t*(17-j*2)
+                z=37+9*j-t*(17-j*2)
+                p.poly([root,(x+s*33,51+j*3),(x+s*r,z),(x+s*38,53+j*3)],RUBY[4],INK[0])
+                p.line([root,(x+s*33,51+j*3),(x+s*r,z)],RUBY[8])
+                p.line([(x+s*33,54+j*3),(x+s*r,z)],RUBY[6])
+            p.jewel(x+s*35,51,2,RUBY)
+        if k==2:
+            off=0 if s==1 else pi
+            for j in range(3):
+                r=32+j*(4+2*t)
+                p.arc(x,y,r,r+2,-.64+t*.23+off,.6-t*.1+off,VIOLET[7-j])
+                p.arc(x,y,r+1,r+3,-.31+t*.18+off,.3+off,VIOLET[4-j])
+            p.diamond(x+s*(41+5*t),y,2,VIOLET[8],None,6)
+    return a
+def bake():
+    atlas=canvas(124*6,92*3)
+    for i in range(6):
+        for j in range(3):
+            atlas.paste(readywing(i/5,j),(124*i,92*j))
+    atlas.save(OUT/'flourishes.png')
+if __name__=='__main__':bake()

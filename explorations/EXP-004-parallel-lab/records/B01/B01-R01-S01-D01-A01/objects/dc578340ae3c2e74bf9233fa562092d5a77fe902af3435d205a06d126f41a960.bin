@@ -1,0 +1,114 @@
+#pragma once
+#include <algorithm>
+#include <cmath>
+#include <array>
+#include <cstdio>
+#include <cstdint>
+
+// All accounting is in 1/360 L units. No rounding at 1, 2, 4/3 or 8/3 L/s.
+namespace blood {
+constexpr int HZ=120, L=360, E=2*L/HZ, NONE=-100000;
+constexpr int shield=0, blade=1, bell=2, hammer=3;
+constexpr int cap(int id){return (id==hammer?8:4)*L;}
+constexpr int crest(int id){return (id==bell||id==blade?20:40)*L;}
+constexpr int foot(int id){return crest(id)-(id==hammer?20:10)*L;}
+struct Vessel{
+    int v=0, last=NONE, tap=NONE, ready=NONE, count=0;
+    bool siphon=false, consumed=false;
+};
+struct Battle {
+    int tick=0, result=0, reason=-1; // draw => defeat. reason 4 means exsanguination
+    int hp[2]={60*L,60*L}, pool[2]={}, spent[2]={}, hurt[2]={};
+    int armor=0, expiry=NONE, immune=NONE, alarm=NONE, stagger=NONE;
+    int stopped=0, spilled=0, blocked=0, lastBlocked=0, lastSpill=0; bool cancelled=false;
+    int impact[2]={NONE,NONE}, damage[2]={};
+    Vessel c[4];
+    bool full(int i)const{return c[i].v==cap(i);}
+    bool split(int i)const{return full(i)&&!c[i].siphon;}
+    bool warn()const{return alarm>=0;}
+    int remains()const{return warn()?alarm+HZ*3/2-tick:0;}
+    float age(int t)const{return (tick-t)/float(HZ);}
+    float time()const{return tick/float(HZ);}
+    void status(){
+        for(int i=0;i<4;++i){
+            auto& a=c[i]; int base=pool[i==hammer];
+            if(base>=crest(i))a.siphon=true;
+            else if(base<foot(i)&&!full(i))a.siphon=false;
+            if(full(i)&&a.ready<0)a.ready=tick;
+            if(!full(i))a.ready=NONE;
+        }
+        if(!full(hammer))alarm=NONE;
+        else if(!warn())alarm=tick;
+    }
+    void end(int cause){
+        if(hp[0]<=0||hp[1]<=0){result=hp[0]<=0?-1:1; reason=cause;}
+    }
+    void hit(int who,int amount){
+        if(!who){
+            int resist=std::min(amount,armor);
+            amount-=resist; armor-=resist; blocked+=resist; lastBlocked=resist;
+        }
+        hp[who]=std::max(0,hp[who]-amount*L);
+        hurt[who]+=amount*L; damage[who]=amount; impact[who]=tick;
+    }
+    bool press(int id){
+        if(result||id<0||id>hammer)return false;
+        auto& a=c[id]; a.tap=tick;
+        if(!full(id))return false;
+        int side=id==hammer;
+        a.consumed=a.siphon; (a.siphon?spent[side]:pool[side])+=a.v;
+        a.v=0; a.siphon=false; a.last=tick; ++a.count;
+        if(id==shield){
+            armor=std::min(30,armor+7); expiry=tick+3*HZ;
+        }
+        if(id==blade)hit(1,5);
+        if(id==bell){
+            hit(1,2);
+            if(tick>=immune&&c[hammer].v>0){
+                lastSpill=std::min(c[hammer].v,3*L);
+                pool[1]+=lastSpill; c[hammer].v-=lastSpill; spilled+=lastSpill;
+                cancelled=warn(); if(cancelled)++stopped;
+                immune=tick+3*HZ; stagger=tick;
+            }
+        }
+        if(id==hammer)hit(0,14);
+        status(); end(id); return true;
+    }
+    int catchFlow(int id,int q){
+        auto& a=c[id]; if(a.siphon)return q;
+        int u=std::min(q,cap(id)-a.v); a.v+=u; return q-u;
+    }
+    void step(){
+        if(result)return;
+        ++tick;
+        if(tick>=expiry)armor=0;
+        int qa=std::min(hp[0],E),qb=std::min(hp[1],E);
+        hp[0]-=qa; hp[1]-=qb;
+        int spare=catchFlow(shield,qa);
+        if(c[shield].siphon)pool[0]+=spare;
+        else pool[0]+=catchFlow(blade,spare/2)+catchFlow(bell,spare-spare/2);
+        pool[1]+=catchFlow(hammer,qb);
+        // All in-scope suction thresholds lie >=10L above zero even at the hysteresis floor.
+        for(int i=0;i<4;++i)if(c[i].siphon){
+            auto& a=c[i]; int amount=std::min(cap(i)-a.v,cap(i)/(3*HZ));
+            pool[i==hammer]-=amount; a.v+=amount;
+        }
+        status(); end(4);
+        if(!result&&warn()&&remains()<=0)press(hammer);
+    }
+    void to(int t){while(!result&&tick<t)step();}
+    bool conserved() const {
+        for(int i=0;i<2;++i){
+            if(pool[i]<0||pool[i]>50*L)return false;
+            int v=pool[i]+spent[i]+(i?c[3].v:c[0].v+c[1].v+c[2].v);
+            if(v!=tick*E||hp[i]!=std::max(0,60*L-v-hurt[i]))return false;
+        }
+        for(int i=0;i<4;++i)if(c[i].v<0 || c[i].v>cap(i))return false;
+        return true;
+    }
+};
+inline void trace(FILE* fp,const char* event,const Battle& g){
+    auto lt=[](int x){return x/double(L);};
+    fprintf(fp,"%s t=%.4f hp=[%.3f,%.3f] cups=[%.3f,%.3f,%.3f,%.3f] pool=[%.3f,%.3f] spent=[%.3f,%.3f] split=%.1f+%.1f armor=%d ward=%.3f alarm=%.3f result=%d conserved=%d\n",event,g.time(),lt(g.hp[0]),lt(g.hp[1]),lt(g.c[0].v),lt(g.c[1].v),lt(g.c[2].v),lt(g.c[3].v),lt(g.pool[0]),lt(g.pool[1]),lt(g.spent[0]),lt(g.spent[1]),g.split(0)?1.:0.,g.split(0)?1.:0.,g.armor,std::max(0,g.immune-g.tick)/double(HZ),g.remains()/double(HZ),g.result,g.conserved());
+}
+} // namespace blood

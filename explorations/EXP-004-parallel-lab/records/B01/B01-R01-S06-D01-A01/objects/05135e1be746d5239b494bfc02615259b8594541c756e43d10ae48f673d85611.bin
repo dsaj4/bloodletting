@@ -1,0 +1,87 @@
+#pragma once
+// Script driver calls the same input path as the window. No scenario changes
+// rendering, the rate of integration or the rules.
+struct Command{int at,part;};
+constexpr Command defense[]={{ticks(4.5),GUARD}};
+constexpr Command counter[]={{10*HZ,BELL},{10*HZ+24,BLADE}};
+constexpr Command mixed[]={
+    {3*HZ,GUARD},{5*HZ,GUARD},{8*HZ,GUARD},{10*HZ,GUARD},
+    {13*HZ,GUARD},{15*HZ,GUARD},{17*HZ,BLADE},{18*HZ,GUARD},
+    {20*HZ,GUARD},{21*HZ,BELL},{22*HZ,BLADE},{23*HZ,GUARD},
+    {25*HZ,GUARD},{26*HZ,BLADE},{26*HZ,BELL}
+};
+struct Run {
+    Fight g;
+    const Command *commands=nullptr;
+    int count=0, done=0;
+    void advance(int to, FILE *out=nullptr){
+        while(done<count&&commands[done].at<=to&&!g.result){
+            auto c=commands[done++];
+            g.until(c.at); if(g.result)break;
+            bool ok=g.press(c.part);
+            if(out){
+                char cmd[64]; snprintf(cmd,sizeof(cmd),"click %d %s",c.part,ok?"fired":"empty");
+                snapshot(out,g,cmd);
+            }
+        }
+        g.until(to);
+    }
+};
+inline int checks(const char *path){
+    FILE *fp=fopen(path,"wb"); if(!fp)return 2;
+    int failed=0;
+    auto check=[&](bool pass,const char *test){fprintf(fp,"  %s  %s\n",pass?"PASS":"FAIL",test); if(!pass)++failed;};
+    Fight g;
+    g.until(ticks(2)); snapshot(fp,g,"E01");
+    check(g.split()&&g.cups[1].v==0,"2.0 full and both outlets 1 L/s");
+    g.until(ticks(4));snapshot(fp,g,"E01");
+    check(g.warn==ticks(5.5),"4.0 warning starts");
+    g.until(ticks(4.8)); snapshot(fp,g,"E01");
+    check(g.p==504*L/10&&g.e==g.p&&g.cups[1].v==28*L/10&&g.cups[2].v==g.cups[1].v&&g.pool[1]==16*L/10,"4.8 hearts, side cups, enemy pool");
+    g=Fight{}; g.until(ticks(4.5));g.press(GUARD);snapshot(fp,g,"E02 Guard");
+    check(g.shield==7&&!g.split()&&g.pool[0]==4*L,"Guard collects 4 L, shield on");
+    g.until(ticks(5.5));snapshot(fp,g,"E02 impact");
+    check(g.p==42*L&&g.pool[1]==11*L&&g.cups[1].v==25*L/10&&g.cups[2].v==25*L/10&&g.blocked==7&&g.shield==0,"5.5 absorbed 7, took 7");
+    g=Fight{}; g.until(ticks(5.5)); snapshot(fp,g,"E03 first impact");
+    g.until(ticks(9.5)); snapshot(fp,g,"E03 second warning");check(g.warn==11*HZ,"second warning aimed at 11.0");
+    g.until(ticks(10));g.press(BELL);snapshot(fp,g,"E03 bell");
+    check(g.cups[3].v==5*L&&g.immuneEnd==13*HZ&&!g.warn&&g.pool[1]==15*L,"10.0 interruption");
+    g.until(ticks(10.2));g.press(BLADE);snapshot(fp,g,"E03 blade");
+    check(g.e==326*L/10,"10.2 combined 7 damage");
+    g.until(11*HZ);snapshot(fp,g,"E03 original deadline");
+    check(g.cups[3].v==7*L&&!g.warn&&g.struck==1,"11.0 no impact, 7 L per conservation (event text says full)");
+    g.until(ticks(11.5));snapshot(fp,g,"E03 renewed warning");
+    check(g.warn==13*HZ&&g.struck==1,"11.5 full after 3 L / (2 L/s)");
+    g.until(13*HZ);snapshot(fp,g,"E03 new impact");check(g.struck==2&&!g.safe(),"13.0 landing, immunity expired");
+    g=Fight{};g.until(35*HZ);snapshot(fp,g,"E04 idle");check(g.result==-1&&g.t==16*HZ,"idle loses at 16s");
+    Run run{Fight{},mixed,int(sizeof(mixed)/sizeof(*mixed))};
+    snapshot(fp,run.g,"E04 reset");run.advance(31*HZ,fp);
+    snapshot(fp,run.g,"E04 changed plan");
+    check(run.g.result==1,"active defense and attack can win");
+    g=Fight{};g.press(BLADE);check(!g.cups[1].v&&g.pool[0]==0&&g.e==PH,"empty press no cost");
+    g.until(ticks(2));g.press(GUARD);g.until(ticks(5));check(!g.shield,"shield expires exactly 3s later");
+    int massBad=0, over=0, mx[2]={}, won=0, sub=0;
+    unsigned seed=74628719u;
+    for(int n=0;n<1200;++n){
+        g=Fight{};
+        while(!g.result){
+            g.tick();
+            if(!g.result&&n==0&&g.full(0))g.press(0);
+            if(!g.result&&n&&g.t%8==0){
+                seed=1664525u*seed+1013904223u;
+                if((seed>>24)<unsigned(n%200))g.press((seed>>18)%3);
+            }
+            if(g.mass(0)!=g.t*NORMAL||g.mass(1)!=g.t*NORMAL||g.unserved)++massBad;
+            for(int s=0;s<2;++s){
+                if(mx[s]<g.peak[s])mx[s]=g.peak[s];
+                if(g.pool[s]>=50*L)++over;
+            }
+        }
+        sub+=(g.converted[0]>0); won+=(g.result==1);
+        if(n==0)snapshot(fp,g,"continuous shields");
+    }
+    fprintf(fp,"1200 simulations: wins=%d with-submerged-consumption=%d peak pools %.3f/%.3f\n",won,sub,litres(mx[0]),litres(mx[1]));
+    check(!over&&!massBad,"mass conserved every tick, no observed overflow");
+    fprintf(fp,"assertion failures=%d\n",failed);
+    fclose(fp);return failed;
+}

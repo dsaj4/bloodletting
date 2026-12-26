@@ -1,0 +1,102 @@
+{
+  "receipt": {
+    "id": "B05-R03-S08-D01-A02",
+    "commonId": "e25f378a49b9bbe3e24362d3b073995b0eae2f4a84920727d4cd02556d14e0b3",
+    "inputId": "2878dd7bf43bfe551ea588ad28ae9b3ebccf6dcc1a957e4ea3ee9851dc757ff2",
+    "mode": "interactive",
+    "status": "submitted",
+    "owner": "B05-R03-S08-D01-A02",
+    "actualInputs": "BRIEF.txt；input/events.json、GDD.txt、rule-01 至 rule-07、HRT-0001、BTL-0001、VSL-0001/0002/0004/0005、S08.txt。美术、数字字形与音效均由本件代码生成。",
+    "commands": "双击 src/index.html 离线启动。用系统 Node.js 检查脚本，用已装 Python Playwright 驱动本机 Edge 在 4.8 秒截取实机画面。",
+    "environment": "Windows，Edge 159，Canvas 2D，640×360 原生像素、256 色，中文使用系统微软雅黑和楷体，Web Audio 合成音效。预览 1920×1080。",
+    "minutes": 46,
+    "observations": [],
+    "limitations": "仅指定双瓶单战，需启用 JavaScript。",
+    "entry": "src/index.html",
+    "files": [
+      "evidence/preview.png",
+      "src/duel.js",
+      "src/feedback.js",
+      "src/glass.js",
+      "src/heart.js",
+      "src/index.html",
+      "src/ink.js",
+      "src/main.js",
+      "src/palette.js",
+      "src/score.js",
+      "src/signals.js",
+      "src/vessels.js",
+      "src/workshop.js"
+    ],
+    "preview": "evidence/preview.png",
+    "failure": ""
+  },
+  "files": [
+    {
+      "name": "evidence/preview.png",
+      "digest": "e7f91abb6575ad887ca1935dc9030d386f8ea0e4adfbccb9d30c777441b4695f",
+      "size": 387536
+    },
+    {
+      "name": "src/duel.js",
+      "digest": "7e34abe54c767e3195f5e27cc8d68f81973432cafbbbb659ecd0114cfdcd2ec5",
+      "size": 5367
+    },
+    {
+      "name": "src/feedback.js",
+      "digest": "9e64e097a26e5f2d55840461d75f0d225c02ef4381336ca78fe8b2a14b24ac13",
+      "size": 8197
+    },
+    {
+      "name": "src/glass.js",
+      "digest": "01f778275707786709823cf7a250ada0a00f172e7660bbb8a850eacdfb8f649c",
+      "size": 12374
+    },
+    {
+      "name": "src/heart.js",
+      "digest": "160380881a3f3fc37bcf126863508e81cee4c5b718b3aa1dfc1a845df0b1d760",
+      "size": 7974
+    },
+    {
+      "name": "src/index.html",
+      "digest": "d4b8f7ceacde9dcddd7470186a2a656b5fa3c8497f106519d5e75e4c42fed48c",
+      "size": 1200
+    },
+    {
+      "name": "src/ink.js",
+      "digest": "aa367f6895f87542fdb83dc435056600e28cf99eb94fc926122e0ef3aad1e143",
+      "size": 8096
+    },
+    {
+      "name": "src/main.js",
+      "digest": "6c543fa49a923a34e9ec09da61e09aeff2c1b3a35a92b33811a8507f641c2c70",
+      "size": 3580
+    },
+    {
+      "name": "src/palette.js",
+      "digest": "7e6926ccac3da53294046387ffa9f551d5a0f2c5274034b30e371f1647a58885",
+      "size": 3058
+    },
+    {
+      "name": "src/score.js",
+      "digest": "dac9d5c6c47aaad30b24539a398c1af8209b91837879b02b0e7a21584e38f4de",
+      "size": 5444
+    },
+    {
+      "name": "src/signals.js",
+      "digest": "59984e42f347ead88ca0fbe56b9c17d78dcad2f6c9b85b0c71089042bc5eb9ce",
+      "size": 16211
+    },
+    {
+      "name": "src/vessels.js",
+      "digest": "cbc30f249427286c326e40cb020e67958346dca1a4c8c50adeb52b334ce8f5ff",
+      "size": 21757
+    },
+    {
+      "name": "src/workshop.js",
+      "digest": "846dc2a1af52d140a1dc7479de57c59ba74086f51179423fe8d97bf2f62597b5",
+      "size": 12299
+    }
+  ],
+  "collectedAt": "2026-12-12T17:23:28.357Z"
+}

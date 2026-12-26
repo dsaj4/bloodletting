@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; style-src 'unsafe-inline'; script-src 'self' file:; img-src 'self' file:; connect-src 'none'">
+<title>血之晚钟</title>
+<style>
+*{margin:0;padding:0}html,body{width:100%;height:100%;overflow:hidden;color-scheme:dark;background:#040309}
+body{display:flex;align-items:center;justify-content:center}
+canvas{width:min(100vw,177.77778vh);height:min(100vh,56.25vw);touch-action:none;user-select:none}
+</style>
+</head>
+<body>
+<canvas width="1600" height="900" aria-label="血之晚钟。左键点亮起的满杯，按住右键查看器物。"></canvas>
+<script src="battle.js"></script>
+<script src="audio.js"></script>
+<script src="stage.js"></script>
+<script src="hydraulics.js"></script>
+<script src="interface.js"></script>
+<script src="play.js"></script>
+</body>
+</html>

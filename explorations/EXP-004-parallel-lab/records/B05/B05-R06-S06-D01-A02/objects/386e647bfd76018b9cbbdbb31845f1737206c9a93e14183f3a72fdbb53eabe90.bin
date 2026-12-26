@@ -1,0 +1,158 @@
+'use strict';
+
+// Simulation units are integral. 1 L = 360 units, 1 s = 120 steps.
+// One step carries 6 units from a heart, 3 along each split and
+// 4 (small cup) or 8 (long cup) drawn from a submerged reservoir.
+const HZ = 120, L = 360, WARN = 180, PROTECTION = 360;
+function vessel(id, side, y, height = 1) {
+    return {
+        id, side, cap: 4 * height * L, volume: 0,
+        top: (5 - y) * 10 * L, bottom: (5 - y - height) * 10 * L,
+        immersed: false, pumped: false, readyAt: -1,
+        used: 0, damage: 0, absorbed: 0, broken: 0, spilled: 0
+    };
+}
+function newBattle() {
+    const guard = vessel('guard', 0, 1), blade = vessel('blade', 0, 3);
+    const bell = vessel('bell', 0, 3), hammer = vessel('hammer', 1, 1, 2);
+    return {
+        tick: 0, hp: [60*L, 60*L], pools: [0, 0], pumped: [0,0],
+        guard, blade, bell, hammer, cups: [guard, blade, bell, hammer],
+        shield: 0, shieldEnd: 0, warnEnd: 0, immuneEnd: 0,
+        history: [], finish: null
+    };
+}
+function note(b, type, data={}) {
+    b.history.push({type, at: b.tick, ...data});
+}
+function ready(c) { return c.volume >= c.cap; }
+function through(c) { return ready(c) && !c.immersed; }
+function capacity(c) { return c.cap - c.volume; }
+function wet(b, c) {
+    const vol = b.pools[c.side];
+    if (!c.immersed && vol >= c.top) {
+        c.immersed = true;
+        note(b,'submerge',{cup: c.id});
+    } else if (c.immersed && (vol < c.bottom || vol <= 0)) c.immersed = false;
+}
+function refresh(b) {
+    for (const c of b.cups) {
+        wet(b,c);
+        if (ready(c) && c.readyAt === -1) {
+            c.readyAt = b.tick;
+            note(b,'ready',{cup:c.id});
+        }
+    }
+    if (ready(b.hammer) && !b.warnEnd) {
+        b.warnEnd = b.tick + WARN;
+        note(b,'warning');
+    }
+}
+function finish(b, source) {
+    if (b.hp[0] > 0 && b.hp[1] > 0) return false;
+    b.finish = {win: b.hp[0] > 0, source, tie: b.hp[0] <= 0 && b.hp[1] <= 0};
+    note(b,'finish',b.finish);
+    return true;
+}
+// The snapshot is taken before clearing the vessel. A submerged charge
+// cannot be poured into its own source a second time.
+function empty(b,c) {
+    const spent = c.pumped || c.immersed;
+    if (spent) b.pumped[c.side] += c.volume;
+    else b.pools[c.side] += c.volume;
+    c.volume = 0; c.immersed = c.pumped = false; c.readyAt = -1; c.used++;
+    note(b,'release',{cup:c.id,spent});
+}
+function strike(b,c,points) {
+    const side = 1 - c.side;
+    const blocked = side === 0 ? Math.min(b.shield,points) : 0;
+    b.shield -= blocked;
+    if (!b.shield) b.shieldEnd = 0;
+    const loss = Math.min(b.hp[side], (points - blocked)*L);
+    b.hp[side] -= loss;
+    c.damage += loss; b.guard.absorbed += blocked;
+    note(b,'strike',{cup:c.id,side,loss,blocked,points});
+}
+function disrupt(b) {
+    const h = b.hammer;
+    if (b.tick < b.immuneEnd || !h.volume) return;
+    const loss = Math.min(h.volume, 3*L);
+    const interrupt = b.warnEnd !== 0;
+    h.volume -= loss;
+    h.readyAt = -1;
+    b.pools[1] += loss;
+    b.warnEnd = 0;
+    b.immuneEnd = b.tick + PROTECTION;
+    b.bell.spilled += loss;
+    if (interrupt) b.bell.broken++;
+    note(b,'quake',{loss,interrupt});
+}
+function trigger(b,id) {
+    const c = b[id];
+    if (b.finish || !c || c.side !== 0 || !ready(c)) return false;
+    empty(b,c);
+    if (c === b.guard) {
+        b.shield = Math.min(30,b.shield+7);
+        b.shieldEnd = b.tick + PROTECTION;
+        note(b,'shield',{amount:b.shield});
+    } else if (c === b.blade) strike(b,c,5);
+    else if (c === b.bell) {
+        strike(b,c,2);
+        disrupt(b);
+    }
+    refresh(b);
+    finish(b,id);
+    return true;
+}
+// Route the two single-column inlets. Both lower outlets empty directly
+// into unoccupied columns when full. There is no transport latency.
+function pour(b,c,amount) {
+    const kept = c.immersed ? 0 : Math.min(capacity(c),amount);
+    c.volume += kept;
+    b.pools[c.side] += amount - kept;
+}
+function pump(b,side) {
+    let demand = 0;
+    for (const c of b.cups) {
+        if (c.side === side && c.immersed && !ready(c)) demand += Math.min(capacity(c),c.cap/PROTECTION);
+    }
+    if (!demand) return;
+    const ratio = Math.min(1, b.pools[side]/demand);
+    for (const c of b.cups) {
+        if (c.side !== side || !c.immersed || ready(c)) continue;
+        const take = Math.min(capacity(c),c.cap/PROTECTION)*ratio;
+        c.volume += take;
+        b.pools[side] -= take;
+        if (ready(c)) c.pumped = true;
+    }
+}
+function step(b) {
+    ++b.tick;
+    if (b.shieldEnd === b.tick) {
+        note(b,'expire',{amount:b.shield});
+        b.shield = b.shieldEnd = 0;
+    }
+    if (b.immuneEnd === b.tick) b.immuneEnd = 0;
+    const p = Math.min(6,b.hp[0]), e = Math.min(6,b.hp[1]);
+    b.hp[0] -= p; b.hp[1] -= e;
+    if (through(b.guard)) {
+        pour(b,b.blade,p/2);
+        pour(b,b.bell,p/2);
+    } else pour(b,b.guard,p);
+    pour(b,b.hammer,e);
+    pump(b,0); pump(b,1);
+    if (finish(b,'flow')) return;
+    refresh(b);
+    if (b.warnEnd && b.tick >= b.warnEnd) {
+        b.warnEnd = 0;
+        empty(b,b.hammer);
+        strike(b,b.hammer,14);
+        refresh(b);
+        finish(b,'hammer');
+    }
+}
+function advance(b,targetSeconds) {
+    const end = Math.floor(targetSeconds*HZ + 1e-7);
+    while (!b.finish && b.tick < end) step(b);
+}
+

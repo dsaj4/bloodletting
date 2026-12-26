@@ -1,0 +1,289 @@
+/* 银棘。原生 960×540 刻版，颜色索引按材质分成短阶。 */
+'use strict';
+const W=960,H=540, PI=Math.PI, TAU=PI*2, {sin,cos,abs,round:ir,floor,ceil,min,max,hypot,sqrt,pow}=Math;
+function colors(s){
+  return s.split(' ').map(hex=>{
+    let n=parseInt(hex,16);
+    return (0xff000000|(n>>16)|(n&65280)|((n&255)<<16))|0;
+  });
+}
+// 铁黑、蚀银、玻璃、茜红、黄铜、紫晶
+const N=colors('060609 0b0a10 100f17 16141f 1b1a25 242230 302d3c 403946');
+const S=colors('3e3d49 565361 747582 9696a0 b9b7b2 dcd8cb f4eedc fffbed');
+const G=colors('161823 1d202d 2c303e 404857 637184 92a2b1 bac7ca e4eef0');
+const R=colors('210d19 35101e 571325 80132a af1830 db2338 f73d45 ff6660 ff9e81 ffe2bc');
+const Y=colors('362622 584031 885f3b b38950 d5ac69 f4d692 ffecca');
+const V=colors('261931 46294e 704772 95639d c294de e3c0ff f0e5ff');
+const screenPlate={w:W,h:H,data:new Int32Array(W*H)};
+let dest=screenPlate, pxBuf=dest.data, ww=W, hh=H, ox=0, oy=0, mx=1;
+const clamp=(v,a=0,b=1)=>max(a,min(v,b));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const fract=x=>x-floor(x);
+function hash(n){
+  n=Math.imul((n^n>>>16),0x45d9f3b);
+  n=Math.imul((n^n>>>16),0x45d9f3b);
+  return ((n^n>>>16)>>>0)/4294967296;
+}
+function rng(start){ let n=start; return ()=>hash(++n); }
+function target(plate){
+  dest=plate; pxBuf=dest.data; ww=dest.w; hh=dest.h; ox=0; oy=0; mx=1;
+}
+function plate(w,h,draw){
+  const old=dest,X=ox,WY=oy,M=mx;
+  const p={w,h,data:new Int32Array(w*h)};
+  target(p); draw(p); target(old);
+  ox=X;oy=WY;mx=M;
+  return p;
+}
+function at(x,y,draw,mirror=1){
+  let X=ox,Y=oy,M=mx;
+  ox+=mx*ir(x); oy+=ir(y); mx*=mirror;
+  draw();
+  ox=X;oy=Y;mx=M;
+}
+function pair(draw){
+  draw(1); mx*=-1; draw(-1); mx*=-1;
+}
+function raw(x,y,c){
+  if(x>=0&&x<ww&&y>=0&&y<hh)pxBuf[y*ww+x]=c;
+}
+function dot(x,y,c){ raw(ox+mx*ir(x),oy+ir(y),c); }
+function sample(x,y){ return pxBuf[(oy+ir(y))*ww+ox+mx*ir(x)]; }
+function span(a,b,y,c){
+  y+=oy;
+  if(y<0||y>=hh) return;
+  let x=ox+(mx<0?-b:a), e=ox+(mx<0?-a:b);
+  if(x<0)x=0;
+  if(e>=ww)e=ww-1;
+  if(x>e)return;
+  pxBuf.fill(c,ww*y+x,ww*y+e+1);
+}
+function rect(x,y,w,h,c){
+  x=ir(x); y=ir(y); w=ir(w); h=ir(h);
+  if(w<=0||h<=0) return;
+  for(let j=y;j<y+h;j++)span(x,x+w-1,j,c);
+}
+function line(x0,y0,x1,y1,c,dash=0,phase=0){
+  x0=ir(x0); x1=ir(x1); y0=ir(y0); y1=ir(y1);
+  if(!dash && y0===y1){span(min(x0,x1),max(x0,x1),y0,c);return;}
+  const dx=abs(x1-x0),sx=x0<x1?1:-1,dy=-abs(y1-y0),sy=y0<y1?1:-1;
+  let e=dx+dy, i=phase;
+  for(;;){
+    if(!dash || (i++%dash===0))raw(ox+mx*x0,oy+y0,c);
+    if(x0===x1&&y0===y1) break;
+    const e2=e*2;
+    if(e2>=dy){e+=dy;x0+=sx;}
+    if(e2<=dx){e+=dx;y0+=sy;}
+  }
+}
+function wire(points,c,loop=false){
+  for(let j=2;j<points.length;j+=2)line(points[j-2],points[j-1],points[j],points[j+1],c);
+  if(loop)line(points[points.length-2],points[points.length-1],points[0],points[1],c);
+}
+function path(x,y,...segments){
+  const result=[x,y];
+  for(const seg of segments) {
+    if(seg.length===2){x=seg[0];y=seg[1];result.push(x,y);continue;}
+    const [a,b,c,d,e,f]=seg;
+    const n=max(4,ceil((hypot(a-x,b-y)+hypot(c-a,d-b)+hypot(e-c,f-d))/2));
+    for(let i=1;i<=n;i++) {
+      const t=i/n,k=1-t;
+      result.push(k*k*k*x+3*k*k*t*a+3*k*t*t*c+t*t*t*e,k*k*k*y+3*k*k*t*b+3*k*t*t*d+t*t*t*f);
+    }
+    x=e;y=f;
+  }
+  return result;
+}
+function curve(c,x,y,...segments){ wire(path(x,y,...segments),c); }
+function shape(points,fill,edge){
+  const rows=[];
+  let top=1e6,bottom=-1e6;
+  for(let j=0,i=points.length-2;j<points.length;i=j,j+=2) {
+    const ax=points[i],ay=points[i+1],bx=points[j],by=points[j+1];
+    if(ay===by)continue;
+    const start=ceil(min(ay,by)), end=ceil(max(ay,by));
+    top=min(top,start);bottom=max(bottom,end);
+    const step=(bx-ax)/(by-ay);
+    for(let y=start;y<end;y++) {
+      (rows[y] ||= []).push(ax+(y-ay)*step);
+    }
+  }
+  const fun=typeof fill==='function';
+  for(let y=top;y<bottom;y++){
+    const row=rows[y];
+    if(!row)continue;
+    row.sort((a,b)=>a-b);
+    for(let j=1;j<row.length;j+=2){
+      let a=ir(row[j-1]),b=ir(row[j]);
+      if(fun){
+        for(let x=a;x<=b;x++){
+          let k=fill(x,y,a,b);if(k!=null)dot(x,y,k);
+        }
+      }else span(a,b,y,fill);
+    }
+  }
+  if(edge!==undefined)wire(points,edge,true);
+}
+function oval(x,y,rx,ry,c){
+  x=ir(x);y=ir(y);rx=ir(rx);ry=ir(ry);
+  if(ry<1)return line(x-rx,y,x+rx,y,c);
+  for(let j=-ry;j<=ry;j++){
+    const dx=ir(rx*sqrt(1-j*j/(ry*ry)));
+    span(x-dx,x+dx,y+j,c);
+  }
+}
+function arc(x,y,rx,ry,a,b,c,dash=0){
+  let n=ceil(abs(b-a)*max(rx,ry)*1.25),u=ir(x+rx*cos(a)),v=ir(y+ry*sin(a));
+  for(let i=1;i<=n;i++){
+    const t=a+(b-a)*i/n,U=ir(x+rx*cos(t)),V0=ir(y+ry*sin(t));
+    if(!dash||i%dash===0)line(u,v,U,V0,c);
+    u=U;v=V0;
+  }
+}
+function ring(x,y,rx,ry,c,dash=0){arc(x,y,rx,ry,0,TAU,c,dash);}
+function diamond(x,y,rx,ry,c,edge){
+  shape([x,y-ry,x+rx,y,x,y+ry,x-rx,y],c,edge);
+}
+function gem(x,y,s,pal=Y){
+  diamond(x,y,s,s+1,pal[0],pal[2]);
+  diamond(x,y,s-1,s,pal[3]);
+  line(x-s+1,y,x,y-s,pal[5]);
+  line(x,y,x,y+s-1,pal[1]);dot(x,y-1,pal[6]);
+}
+function star(x,y,s,col=S[6],shine=S[3]){
+  line(x-s,y,x+s,y,shine);line(x,y-s-1,x,y+s+1,shine);
+  diamond(x,y,ceil(s*.45),ceil(s*.67),col);
+  if(s>4){dot(x-2,y-2,col);dot(x+2,y+2,col);}
+}
+function stamp(s,x=0,y=0,tint){
+  x=ox+ir(x)*mx;y=oy+ir(y);
+  const x1=max(0,mx===1?-x:x-ww+1),x2=min(s.w,mx===1?ww-x:x+1);
+  const y1=max(0,-y),y2=min(s.h,hh-y);
+  let data=s.data;
+  for(let j=y1;j<y2;j++){
+    let p=(y+j)*ww+x+x1*mx,u=j*s.w+x1;
+    for(let i=x1;i<x2;i++,u++,p+=mx) {
+      const k=data[u];if(k)pxBuf[p]=tint??k;
+    }
+  }
+}
+function shade(s,x,y,w,h,pattern){
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+    const c=pattern(i,j);if(c!=null)dot(x+i,y+j,c);
+  }
+}
+function stipple(x,y,w,h,seed,c,density){
+  let r=rng(seed);
+  for(let j=0;j<w*h*density;j++)dot(x+r()*w,y+r()*h,c);
+}
+function outline(points,col,s=1){
+  for(let i=-s;i<=s;i++)for(let j=-s;j<=s;j++){
+    if(i*i+j*j<=s*s)at(i,j,()=>wire(points,col));
+  }
+}
+function hatch(x,y,w,h,c,gap=3,slant=-.5){
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+    if((i+floor(j*slant))%gap===0)dot(x+i,y+j,c);
+  }
+}
+function rays(x,y,radius,len,num,pal,seed,start=0,end=TAU,aspect=1){
+  const r=rng(seed);
+  for(let i=0;i<num;i++){
+    const a=lerp(start,end,(i+.12*r())/num),k=radius+r()*2,
+      e=k+len*(i%5===0?1:r()*.7),u=cos(a),v=sin(a)*aspect;
+    line(x+u*k,y+v*k,x+u*e,y+v*e,pal[floor(r()*pal.length)]);
+  }
+}
+
+/* 数字为自绘两套字面；中文字取本机宋体，先制成像素墨版再着色。 */
+const figures={
+  '0':['..###..','.##.##.','##...##','##...##','##...##','##...##','##...##','##...##','##...##','.##.##.','..###..'],
+  '1':['...#...','..##...','.###...','..##...','..##...','..##...','..##...','..##...','..##...','..##...','.#####.'],
+  '2':['.####..','##..##.','#....##','.....##','....##.','...##..','..##...','.##....','##....#','#######','#######'],
+  '3':['.#####.','#...###','.....##','....##.','..###..','...###.','.....##','.....##','#....##','##..##.','.####..'],
+  '4':['....##.','...###.','..#.##.','..#.##.','.#..##.','#...##.','#...##.','#######','....##.','....##.','...####'],
+  '5':['.######','.#####.','.##....','.##....','.####..','....##.','.....##','.....##','#....##','##..##.','.####..'],
+  '6':['...###.','..##...','.##....','##.....','##.##..','###.##.','##...##','##...##','##...##','.##.##.','..###..'],
+  '7':['#######','#######','#....#.','....#..','...##..','...##..','..##...','..##...','.##....','.##....','.##....'],
+  '8':['.#####.','##...##','##...##','###..#.','.####..','..####.','.##.###','##...##','##...##','##...##','.#####.'],
+  '9':['..###..','.##.##.','##...##','##...##','##...##','.##.###','..##.##','.....##','....##.','...##..','.###...'],
+  '.':['..','..','..','..','..','..','..','..','..','##','##'],
+  ':':['..','..','##','##','..','..','..','##','##','..','..'],
+  '+':['.......','.......','...#...','...#...','...#...','#######','...#...','...#...','...#...','.......','.......'],
+  '-':['.....','.....','.....','.....','.....','#####','.....','.....','.....','.....','.....'],
+  '/':['.....','....#','....#','...#.','...#.','..#..','..#..','.#...','.#...','#....','#....'],
+  'L':['####..','.##...','.##...','.##...','.##...','.##...','.##...','.##...','.##..#','.##..#','######'],
+  's':['.....','.....','.....','.####','##...','##...','.###.','...##','...##','#..##','####.'],
+  ' ':['...']
+};
+const etchBits={
+  '0':'0e11111111110e','1':'040c040404040e','2':'0e11010204081f','3':'1e01010e01011e',
+  '4':'02060a121f0202','5':'1f10101e01011e','6':'0608101e11110e','7':'1f010204040808',
+  '8':'0e11110e11110e','9':'0e11110f01020c','L':'1010101010101f','s':'00000f100e011e',
+  'S':'0f10100e01011e','/':'01010204081010',' ':'00000000000000','+':'0004041f040400','-':'0000001f000000',
+  '.':'00000000000303',':':'00030300030300','x':'0000110a040a11','%':'19190204081313'
+};
+const etch={};
+for(const k in etchBits)etch[k]=etchBits[k].match(/../g).map(b=>parseInt(b,16).toString(2).padStart('.:'.includes(k)?2:k===' '?3:5,'0').replaceAll('0','.').replaceAll('1','#'));
+function numeral(str,x,y,c,scale=1,align=0,face=figures,tracking=1,shadow=false){
+  str=''+str;
+  let w=0;
+  for(const a of str)w+=(face[a][0].length+tracking)*scale;
+  w-=tracking*scale;
+  if(align===0)x-=floor(w/2);else if(align===1)x-=w;
+  if(shadow)numeral(str,x+1,y+1,N[0],scale,-1,face,tracking,false);
+  for(const a of str){
+    let f=face[a];
+    for(let j=0;j<f.length;j++){
+      let row=f[j];
+      for(let i=0;i<row.length;i++){
+        if(row[i]==='#')rect(x+i*scale,y+j*scale,scale,scale,c);
+      }
+    }
+    x+=(f[0].length+tracking)*scale;
+  }
+  return w;
+}
+function small(str,x,y,c,align=0,shadow=false,tracking=1){
+  return numeral(str,x,y,c,1,align,etch,tracking,shadow);
+}
+const fontCache=new Map(), textCanvas=document.createElement('canvas');
+textCanvas.width=80;textCanvas.height=80;
+const letterCtx=textCanvas.getContext('2d',{willReadFrequently:true});
+function glyph(letter,sz,bold){
+  const id=letter+sz+(bold?'h':'s');
+  if(fontCache.has(id))return fontCache.get(id);
+  const ctx=letterCtx;
+  ctx.clearRect(0,0,80,80);
+  ctx.font=(bold?'bold ':'')+sz+'px "SimSun","NSimSun","STSong",serif';
+  ctx.fillStyle='#fff';ctx.textBaseline='middle';
+  ctx.fillText(letter,4,38);
+  const buffer=ctx.getImageData(0,0,80,80).data;
+  const glyph={w:ir(ctx.measureText(letter).width),points:[]};
+  for(let y=0;y<80;y++)for(let x=0;x<80;x++){
+    const k=buffer[(y*80+x)*4+3];
+    if(k>89)glyph.points.push(x-4,y-38);
+  }
+  fontCache.set(id,glyph);
+  return glyph;
+}
+function textWidth(str,sz=16,gap=0,bold=false){
+  return Array.from(''+str).reduce((a,l)=>a+glyph(l,sz,bold).w+gap,-gap);
+}
+function words(str,x,y,c,sz=16,gap=0,align=0,bold=false,shadow=false){
+  const w=textWidth(str,sz,gap,bold);
+  if(align===0)x-=floor(w/2);else if(align===1)x-=w;
+  if(shadow)words(str,x+1,y+1,N[0],sz,gap,-1,bold,false);
+  for(const letter of ''+str){
+    const g=glyph(letter,sz,bold),p=g.points;
+    for(let j=0;j<p.length;j+=2)dot(x+p[j],y+p[j+1],c);
+    x+=g.w+gap;
+  }
+}
+const CX=[228,732], CY=60, GRID=150, CELL=58, FLOOR=GRID+5*CELL;
+const VESSEL=[
+  {x:CX[0],y:GRID+CELL*1.5},
+  {x:CX[0]-64,y:GRID+CELL*3.5},
+  {x:CX[0]+64,y:GRID+CELL*3.5},
+  {x:CX[1],y:GRID+CELL*2}
+];

@@ -1,0 +1,111 @@
+"use strict";
+/* All sound starts here, from oscillators and seeded white noise. No
+ * recordings or network requests. Voice envelopes are bounded per action. */
+class Chime {
+  constructor(){
+    this.ctx=null;
+    this.last=-1;
+    this.hiss=null;
+    this.bus=null;
+  }
+  start(){
+    try {
+      if(!this.ctx){
+        const a=this.ctx=new AudioContext({latencyHint:'interactive'});
+        const master=this.bus=a.createGain();
+        master.gain.value=.52;
+        let limit=a.createDynamicsCompressor();
+        limit.threshold.value=-14;limit.ratio.value=8;
+        master.connect(limit);limit.connect(a.destination);
+        const echo=a.createDelay(.5),send=a.createGain(),cut=a.createBiquadFilter();
+        send.gain.value=.16;
+        cut.frequency.value=1370;echo.delayTime.value=.168;
+        master.connect(cut);cut.connect(echo);echo.connect(send);send.connect(master);
+        const n=a.createBuffer(1,a.sampleRate*2,a.sampleRate);
+        const v=n.getChannelData(0),R=F.rng(28837);
+        for(let j=0;j<v.length;j++)v[j]=(R()-.5)*2;
+        this.hiss=n;
+      }
+      if(this.ctx.state==='suspended')this.ctx.resume().catch(()=>{});
+      this.last=-1;
+      this.tone(220,220,.086,1.3,0,'sine');
+      this.bell(330,.14);
+      this.noise(740,160,.12,.88,0,.73);
+    }catch(e){this.ctx=null}
+  }
+  voice(src,start,amp,dur,attack=.006){
+    const g=this.ctx.createGain(),q=g.gain;
+    q.setValueAtTime(.00001,start);
+    q.exponentialRampToValueAtTime(amp,start+attack);
+    q.exponentialRampToValueAtTime(.00001,start+dur);
+    g.connect(this.bus);src.connect(g);
+  }
+  tone(from,to,amp,dur,lag=0,wave='sine',attack=.006){
+    const a=this.ctx,o=a.createOscillator(),t=a.currentTime+lag;
+    o.type=wave;o.frequency.setValueAtTime(from,t);
+    o.frequency.exponentialRampToValueAtTime(to,t+dur*.7);
+    this.voice(o,t,amp,dur,attack);o.start(t);o.stop(t+dur+.03);
+  }
+  noise(from,to,amp,dur,lag=0,q=1){
+    const a=this.ctx,src=a.createBufferSource(),filter=a.createBiquadFilter();
+    const t=a.currentTime+lag;
+    src.buffer=this.hiss;src.loop=true;
+    filter.type='bandpass';filter.Q.value=q;
+    filter.frequency.setValueAtTime(from,t);filter.frequency.exponentialRampToValueAtTime(to,t+dur);
+    src.connect(filter);this.voice(filter,t,amp,dur,.017);
+    src.start(t);src.stop(t+dur+.03);
+  }
+  bell(root,amp){
+    for(let [k,w,d] of [[1,1,1.35],[2.012,.44,1.04],[2.72,.24,.47],[4.012,.14,.63],[5.401,.14,.33]])this.tone(root*k,root*k*.999,amp*w,d);
+  }
+  beat(time,hp){
+    const beat=Math.floor(time*.985);
+    if(!this.ctx||this.last===beat)return;
+    this.last=beat;
+    let a=hp<14?.18:.095;
+    this.tone(92,48,a,.235,.16);
+    this.tone(83,52,a*.72,.22,.36);
+    this.noise(220,46,.08,.27,.16);
+  }
+  play(k,info={}){
+    if(!this.ctx)return;
+    if(k==='ready')this.bell(({ward:659.25,blade:440,bell:554.37})[info.cup.key],.072);
+    if(k==='warn'){
+      this.tone(101,57,.31,.98);
+      this.tone(156,147,.09,1.48,0,'triangle');
+      this.bell(147,.16);
+      this.noise(195,1200,.32,1.23,.05,1.7);
+    }
+    if(k==='tap'){this.tone(470,184,.09,.083);this.noise(3400,1700,.061,.07)}
+    if(k==='ward'){
+      this.tone(274,820,.132,.417);
+      this.bell(660,.139);this.tone(495,493,.09,1.1,.045);
+      this.noise(2160,494,.16,.42);
+    }
+    if(k==='blade'){
+      this.tone(975,96,.157,.32,0,'triangle');
+      this.noise(3800,530,.42,.36);this.tone(150,43,.31,.32,.085);
+    }
+    if(k==='bell'){
+      this.bell(457,.14);this.bell(449,.115);
+      this.tone(86,55,.29,.91);this.noise(2700,169,.26,.63);
+      if(info.broken){
+        for(let i=0;i<7;i++)this.tone(654+i*171,314+i*120,.043,.35,.04*i+.06);
+        this.noise(2270,590,.31,.76,.12);
+      }
+    }
+    if(k==='hit'){
+      this.tone(151,32,.48,.67);this.noise(1654,67,.52,.88,.02,.5);
+      this.noise(320,67,.72,.78);
+      this.tone(75,40,.35,.67,.13,'triangle');
+      if(info.block){this.bell(554.37,.17);this.bell(831,.064)}
+    }
+    if(['hit','blade','bell','ward'].includes(k)&&!info.wet)this.noise(550,225,.23,.42,.13,.93);
+    if(k==='fade')this.tone(617,334,.041,.32);
+    if(k==='end'){
+      const notes=info.win?[220,330,440,554.37,660]:[196,185,146.83,98];
+      notes.forEach((v,j)=>this.tone(v,v*.997,.127,1.86,j*.125,'triangle',.041));
+      this.tone(147,info.win?220:49,.19,2.4);
+    }
+  }
+}

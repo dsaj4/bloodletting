@@ -1,0 +1,107 @@
+B01-R01-S08-D01-A01 / owner /root/s08
+窗口使用隐藏 Win32 客户区和真实计时消息。离屏耗时包含模拟、三角光栅、近邻放大和 GDI 中文合成。短片按同一程序输入回放导出。
+E03 按统筹勘误保留水量守恒，详见 src/README.txt。
+
+--- timeline ---
+start 2026-12-12T14:11:46.6579103+08:00 | owner /root/s08 | B01-R01-S08-D01-A01
+14:14 +08:00 | Zig工具链预编译通过；缓存隔离于 cache。
+14:27:08 +08:00 | 首张 E01 场景，1536×864，38080 triangles / 93803 shaded samples。烛光过曝、心尖偏暗，预警需加倒计时与回执。
+14:30:19 +08:00 | 初审 HUD。左右心血牌、钟盘、预警起效；降低侧光，让烛芯和红色液柱分层。
+14:31:59 +08:00 | E01–E04 结算检查和 256 组脉冲输入首次通过。E03 原题时刻冲突按守恒口径记录。
+14:36:00 +08:00 | 窗口、回放、合成音效接通。反制画面显示泄洪过直、结算胜负不突出。
+14:39:23 +08:00 | 泄洪按重力加速分成水团和碎滴，加入失色心脏、结算旗和折射窗影。
+14:41:12 +08:00 | CPU 录制管线轻试 6 帧。检查后错开底池读数与杯名，增加预警期护盾预测。
+14:45:01 +08:00 | 复验通过，选用无需叠盾的 21.1 秒胜局作为主回放，保留叠盾 23 秒胜的额外测试。
+14:45:12 +08:00 | 生成 E01、E02、E03 关键图与 E04 胜局图，核对 120 Hz 步号和分流结果。
+14:49:00.054–14:49:14.473 +08:00 | 总控串行时段，窗口消息、300 帧离屏和短片录制均退出 0。
+14:49:41 +08:00 | 抽查 H.264 成片第 10.75 秒，确认震洒与血刃连击、指针和中文。AAC 峰值 -3.0 dB。
+2026-12-12T14:50:30.8287464+08:00 | submitted | elapsed 38.74 min
+
+--- hardware ---
+OS Microsoft Windows 11 专业版 10.0.26300 build 26300
+CPU Intel(R) Core(TM) Ultra 7 255HX, 20 cores / 20 logical, RAM 31.4 GiB
+NVIDIA GeForce RTX 5060 Laptop GPU driver 32.0.16.1656 
+Intel(R) Graphics driver 32.0.101.8860 1680x1050
+Win32 GDI DIB. No Direct3D, OpenGL or explicit GPU context. Desktop composition and presentation are not attributed per adapter.
+
+--- serial ---
+start=2026-12-12T14:49:00.0542222+08:00
+window exit=0 wall=5.651s
+benchmark exit=0 wall=2.479s
+recording exit=0 wall=6.287s
+finish=2026-12-12T14:49:14.4732886+08:00
+
+--- performance ---
+single CPU thread: simulation + raster + Chinese GDI DIB (uncapped, no display) frames=300 wall=2.4473s rate=122.59/s meanFrameCost=8.157ms peakFrameCost=12.529ms maxInterval=12.529ms
+max triangles=44312 max shaded samples=114717 target=1536 x 864 explicit GPU API=none
+
+--- window ---
+mouse t=0.0000 pos=(256.00,266.00) accepted=1
+live  tick=0 t=0.0000 state=duel hp=60.000/60.000 armor=0 shieldTill=0.000 guard/blade/bell/maul=0.000/0.000/0.000/0.000 split=0+0 pools=0.000/0.000 due=0.000 maulImmuneTill=0.000 maulHits=0 blocked=0 interrupts=0 spent=0.000/0.000 conservation=OK
+mouse t=0.3413 pos=(114.00,188.00) accepted=0
+live  tick=40 t=0.3333 state=duel hp=59.333/59.333 armor=0 shieldTill=0.000 guard/blade/bell/maul=0.667/0.000/0.000/0.667 split=0+0 pools=0.000/0.000 due=0.000 maulImmuneTill=0.000 maulHits=0 blocked=0 interrupts=0 spent=0.000/0.000 conservation=OK
+mouse t=4.5006 pos=(145.00,126.00) accepted=1
+live  tick=540 t=4.5000 state=duel hp=51.000/51.000 armor=7 shieldTill=7.500 guard/blade/bell/maul=0.000/2.500/2.500/8.000 split=0+0 pools=4.000/1.000 due=5.500 maulImmuneTill=0.000 maulHits=0 blocked=0 interrupts=0 spent=0.000/0.000 conservation=OK
+live end  tick=673 t=5.6083 state=duel hp=41.783/48.783 armor=0 shieldTill=7.500 guard/blade/bell/maul=2.217/2.500/2.500/0.217 split=0+0 pools=4.000/11.000 due=0.000 maulImmuneTill=0.000 maulHits=1 blocked=7 interrupts=0 spent=0.000/0.000 conservation=OK
+hidden-window QPC WM_LBUTTONDOWN + RMB GDI frames=337 wall=5.6082s rate=60.09/s meanFrameCost=7.833ms peakFrameCost=14.453ms maxInterval=23.923ms
+right-detail frames=29 checks=pass size=1536 x 864
+
+--- record ---
+24fps offline pipe frames=540 wall=5.1457s rate=104.94/s meanFrameCost=8.600ms peakFrameCost=37.317ms maxInterval=40.820ms
+controls 4.5:g,10.5:q,10.7:b,12.7:g,16.9:b,18.6:q,21.1:b
+last  tick=2532 t=21.1000 state=victory hp=3.800/0.000 armor=0 shieldTill=15.700 guard/blade/bell/maul=4.000/0.000/3.333/8.000 split=1+1 pools=22.867/34.200 due=21.600 maulImmuneTill=21.600 maulHits=2 blocked=14 interrupts=2 spent=12.000/0.000 conservation=OK
+
+--- clip-info ---
+codec_name=h264|width=1536|height=864|r_frame_rate=24/1|nb_frames=540
+codec_name=aac|r_frame_rate=0/0|nb_frames=1056
+duration=22.500000|size=10518794
+
+--- audio-check ---
+mean_volume: -29.9 dB
+max_volume: -3.0 dB
+
+--- frames ---
+evidence/preview.png  tick=576 t=4.8000 state=duel hp=50.400/50.400 armor=0 shieldTill=0.000 guard/blade/bell/maul=4.000/2.800/2.800/8.000 split=1+1 pools=0.000/1.600 due=5.500 maulImmuneTill=0.000 maulHits=0 blocked=0 interrupts=0 spent=0.000/0.000 conservation=OK
+evidence/shield.png  tick=583 t=4.8583 state=duel hp=50.283/50.283 armor=7 shieldTill=7.500 guard/blade/bell/maul=0.717/2.500/2.500/8.000 split=0+0 pools=4.000/1.717 due=5.500 maulImmuneTill=0.000 maulHits=0 blocked=0 interrupts=0 spent=0.000/0.000 conservation=OK
+evidence/quake.png  tick=1232 t=10.2667 state=duel hp=25.467/32.467 armor=0 shieldTill=0.000 guard/blade/bell/maul=4.000/0.067/0.267/5.533 split=1+1 pools=16.200/15.000 due=0.000 maulImmuneTill=13.000 maulHits=1 blocked=0 interrupts=1 spent=0.000/0.000 conservation=OK
+evidence/victory.png  tick=2532 t=21.1000 state=victory hp=3.800/0.000 armor=0 shieldTill=15.700 guard/blade/bell/maul=4.000/0.000/3.333/8.000 split=1+1 pools=22.867/34.200 due=21.600 maulImmuneTill=21.600 maulHits=2 blocked=14 interrupts=2 spent=12.000/0.000 conservation=OK
+
+--- events ---
+E01  tick=240 t=2.0000 state=duel hp=56.000/56.000 armor=0 shieldTill=0.000 guard/blade/bell/maul=4.000/0.000/0.000/4.000 split=1+1 pools=0.000/0.000 due=0.000 maulImmuneTill=0.000 maulHits=0 blocked=0 interrupts=0 spent=0.000/0.000 conservation=OK
+E01  tick=480 t=4.0000 state=duel hp=52.000/52.000 armor=0 shieldTill=0.000 guard/blade/bell/maul=4.000/2.000/2.000/8.000 split=1+1 pools=0.000/0.000 due=5.500 maulImmuneTill=0.000 maulHits=0 blocked=0 interrupts=0 spent=0.000/0.000 conservation=OK
+E01  tick=576 t=4.8000 state=duel hp=50.400/50.400 armor=0 shieldTill=0.000 guard/blade/bell/maul=4.000/2.800/2.800/8.000 split=1+1 pools=0.000/1.600 due=5.500 maulImmuneTill=0.000 maulHits=0 blocked=0 interrupts=0 spent=0.000/0.000 conservation=OK
+E02 guard @4.5  tick=540 t=4.5000 state=duel hp=51.000/51.000 armor=7 shieldTill=7.500 guard/blade/bell/maul=0.000/2.500/2.500/8.000 split=0+0 pools=4.000/1.000 due=5.500 maulImmuneTill=0.000 maulHits=0 blocked=0 interrupts=0 spent=0.000/0.000 conservation=OK
+E02  tick=660 t=5.5000 state=duel hp=42.000/49.000 armor=0 shieldTill=7.500 guard/blade/bell/maul=2.000/2.500/2.500/0.000 split=0+0 pools=4.000/11.000 due=0.000 maulImmuneTill=0.000 maulHits=1 blocked=7 interrupts=0 spent=0.000/0.000 conservation=OK
+E03  tick=660 t=5.5000 state=duel hp=35.000/49.000 armor=0 shieldTill=0.000 guard/blade/bell/maul=4.000/3.500/3.500/0.000 split=1+1 pools=0.000/11.000 due=0.000 maulImmuneTill=0.000 maulHits=1 blocked=0 interrupts=0 spent=0.000/0.000 conservation=OK
+E03  tick=1140 t=9.5000 state=duel hp=27.000/41.000 armor=0 shieldTill=0.000 guard/blade/bell/maul=4.000/4.000/4.000/8.000 split=1+1 pools=7.000/11.000 due=11.000 maulImmuneTill=0.000 maulHits=1 blocked=0 interrupts=0 spent=0.000/0.000 conservation=OK
+E03 bell @10  tick=1200 t=10.0000 state=duel hp=26.000/38.000 armor=0 shieldTill=0.000 guard/blade/bell/maul=4.000/4.000/0.000/5.000 split=1+1 pools=12.000/15.000 due=0.000 maulImmuneTill=13.000 maulHits=1 blocked=0 interrupts=1 spent=0.000/0.000 conservation=OK
+E03 blade @10.2  tick=1224 t=10.2000 state=duel hp=25.600/32.600 armor=0 shieldTill=0.000 guard/blade/bell/maul=4.000/0.000/0.200/5.400 split=1+1 pools=16.200/15.000 due=0.000 maulImmuneTill=13.000 maulHits=1 blocked=0 interrupts=1 spent=0.000/0.000 conservation=OK
+E03  tick=1320 t=11.0000 state=duel hp=24.000/31.000 armor=0 shieldTill=0.000 guard/blade/bell/maul=4.000/0.800/1.000/7.000 split=1+1 pools=16.200/15.000 due=0.000 maulImmuneTill=13.000 maulHits=1 blocked=0 interrupts=1 spent=0.000/0.000 conservation=OK
+E03  tick=1380 t=11.5000 state=duel hp=23.000/30.000 armor=0 shieldTill=0.000 guard/blade/bell/maul=4.000/1.300/1.500/8.000 split=1+1 pools=16.200/15.000 due=13.000 maulImmuneTill=13.000 maulHits=1 blocked=0 interrupts=1 spent=0.000/0.000 conservation=OK
+E03  tick=1560 t=13.0000 state=duel hp=6.000/27.000 armor=0 shieldTill=0.000 guard/blade/bell/maul=4.000/2.800/3.000/0.000 split=1+1 pools=16.200/26.000 due=0.000 maulImmuneTill=13.000 maulHits=2 blocked=0 interrupts=1 spent=0.000/0.000 conservation=OK
+E03 discrepancy: after a 3 L spill at t=10, rate 2 L/s restores exactly 7 L by t=11, 8 L by t=11.5. No strike at t=11.
+E04 idle  tick=1920 t=16.0000 state=defeat hp=0.000/28.000 armor=0 shieldTill=0.000 guard/blade/bell/maul=4.000/4.000/4.000/8.000 split=1+1 pools=20.000/24.000 due=16.500 maulImmuneTill=0.000 maulHits=2 blocked=0 interrupts=0 spent=0.000/0.000 conservation=OK
+E04 restart  tick=0 t=0.0000 state=duel hp=60.000/60.000 armor=0 shieldTill=0.000 guard/blade/bell/maul=0.000/0.000/0.000/0.000 split=0+0 pools=0.000/0.000 due=0.000 maulImmuneTill=0.000 maulHits=0 blocked=0 interrupts=0 spent=0.000/0.000 conservation=OK
+E04 controls 4.5:g,10.5:q,10.7:b,12.7:g,16.9:b,18.6:q,21.1:b
+E04  tick=540 t=4.5000 state=duel hp=51.000/51.000 armor=7 shieldTill=7.500 guard/blade/bell/maul=0.000/2.500/2.500/8.000 split=0+0 pools=4.000/1.000 due=5.500 maulImmuneTill=0.000 maulHits=0 blocked=0 interrupts=0 spent=0.000/0.000 conservation=OK
+E04  tick=1260 t=10.5000 state=duel hp=32.000/37.000 armor=0 shieldTill=7.500 guard/blade/bell/maul=4.000/4.000/0.000/5.000 split=1+1 pools=13.000/16.000 due=0.000 maulImmuneTill=13.500 maulHits=1 blocked=7 interrupts=1 spent=0.000/0.000 conservation=OK
+E04  tick=1284 t=10.7000 state=duel hp=31.600/31.600 armor=0 shieldTill=7.500 guard/blade/bell/maul=4.000/0.000/0.200/5.400 split=1+1 pools=17.200/16.000 due=0.000 maulImmuneTill=13.500 maulHits=1 blocked=7 interrupts=1 spent=0.000/0.000 conservation=OK
+E04  tick=1524 t=12.7000 state=duel hp=27.600/27.600 armor=7 shieldTill=15.700 guard/blade/bell/maul=0.000/2.000/2.200/8.000 split=0+0 pools=21.200/17.400 due=13.500 maulImmuneTill=13.500 maulHits=1 blocked=7 interrupts=1 spent=0.000/0.000 conservation=OK
+E04  tick=2028 t=16.9000 state=duel hp=12.200/14.200 armor=0 shieldTill=15.700 guard/blade/bell/maul=4.000/0.000/4.000/6.800 split=1+1 pools=21.800/27.000 due=0.000 maulImmuneTill=13.500 maulHits=2 blocked=14 interrupts=1 spent=4.000/0.000 conservation=OK
+E04  tick=2232 t=18.6000 state=duel hp=8.800/8.800 armor=0 shieldTill=15.700 guard/blade/bell/maul=4.000/2.267/0.000/5.000 split=1+1 pools=22.933/32.200 due=0.000 maulImmuneTill=21.600 maulHits=2 blocked=14 interrupts=2 spent=8.000/0.000 conservation=OK
+E04  tick=2532 t=21.1000 state=victory hp=3.800/0.000 armor=0 shieldTill=15.700 guard/blade/bell/maul=4.000/0.000/3.333/8.000 split=1+1 pools=22.867/34.200 due=21.600 maulImmuneTill=21.600 maulHits=2 blocked=14 interrupts=2 spent=12.000/0.000 conservation=OK
+E04 outcome  tick=2532 t=21.1000 state=victory hp=3.800/0.000 armor=0 shieldTill=15.700 guard/blade/bell/maul=4.000/0.000/3.333/8.000 split=1+1 pools=22.867/34.200 due=21.600 maulImmuneTill=21.600 maulHits=2 blocked=14 interrupts=2 spent=12.000/0.000 conservation=OK
+edge stacked shield win  tick=2760 t=23.0000 state=victory hp=14.000/0.000 armor=0 shieldTill=22.108 guard/blade/bell/maul=4.000/4.000/4.000/7.689 split=1+1 pools=26.000/38.311 due=0.000 maulImmuneTill=19.783 maulHits=3 blocked=42 interrupts=1 spent=8.000/0.000 conservation=OK
+edge serial and partial spill  tick=720 t=6.0000 state=duel hp=34.000/41.000 armor=7 shieldTill=9.000 guard/blade/bell/maul=0.000/0.000/0.000/0.000 split=0+0 pools=12.000/12.000 due=0.000 maulImmuneTill=9.000 maulHits=1 blocked=0 interrupts=0 spent=0.000/0.000 conservation=OK
+edge stacked guard  tick=660 t=5.5000 state=duel hp=49.000/49.000 armor=0 shieldTill=7.000 guard/blade/bell/maul=3.000/0.000/0.000/0.000 split=0+0 pools=8.000/11.000 due=0.000 maulImmuneTill=0.000 maulHits=1 blocked=14 interrupts=0 spent=0.000/0.000 conservation=OK
+edge submerged trigger  tick=2000 t=16.6667 state=duel hp=26.667/14.667 armor=0 shieldTill=15.508 guard/blade/bell/maul=4.000/0.000/4.000/7.100 split=1+1 pools=21.333/26.233 due=0.000 maulImmuneTill=13.117 maulHits=2 blocked=28 interrupts=1 spent=4.000/0.000 conservation=OK
+256 deterministic conservation simulations and edge tests. Peak pools 44.000/45.000. Submerged consumption seen yes/yes.
+failed assertions=0
+
+--- SHA256 ---
+B91ABF878865E130AC6AC8A2A9D260E636EAB8EB888368C01ACECF01609CBBE8  build/Vigil.exe
+8DDF9BC820DB390DE8A9A6B1B9B87BC677D5CA3B71CF5BADD0F7F6708DCDEE0D  evidence/preview.png
+9FFDD0E6EAF3DAD542EF0039A3C42CB1563FC53F9DCEA2FAC2924E937AC14A96  evidence/shield.png
+9122C391064D65BD77DD2F7417A41DDF1641F271A490D8E10F218488FAAAED33  evidence/quake.png
+B058A8210EBEEC47CDBD17D0FC9ED0FDB5F7A3B3116D91570D4EDED908FDC2FC  evidence/victory.png
+125A3096D81B3EC05E85675F6A6C09485B8C4CC257535232D0E5E036714F435F  evidence/counter.mp4

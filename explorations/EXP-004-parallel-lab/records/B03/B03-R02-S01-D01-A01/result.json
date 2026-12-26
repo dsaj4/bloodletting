@@ -1,0 +1,228 @@
+{
+  "receipt": {
+    "id": "B03-R02-S01-D01-A01",
+    "commonId": "82e415b81215d162e1205dc88bf8be5c76e7291e2fe544ac7e428c458a1de3bf",
+    "inputId": "3766733d486df8b45680cb4604a6b144101dcbef042c0ba1843b455c6547417c",
+    "mode": "interactive",
+    "status": "submitted",
+    "owner": "B03-R02-S01-D01-A01",
+    "actualInputs": "input/GDD.txt、input/S01.txt、input/events.json、input/rule-01.txt 至 input/rule-07.txt、input/HRT-0001.txt、input/BTL-0001.txt、input/VSL-0001.txt、input/VSL-0002.txt、input/VSL-0004.txt、input/VSL-0005.txt",
+    "commands": "双击 build/index.html 运行。重新烘焙执行 src/README.txt 中的 py -B src/bake.py 命令。",
+    "environment": "Windows 本机 Edge 离线运行，1280×720。原创参数网格与排线由本机 Python 3.14、NumPy 与 Pillow 烘焙。交互使用浏览器 Canvas 2D 与 Web Audio。",
+    "minutes": 27.8,
+    "observations": [],
+    "limitations": "特定叠盾和震洒时序可使敌池达到 50 L。输入未定漫顶流速增幅与溢出转化额外失血系数。本作保留上限与漫顶表现，沿用题面 2.0 L/s，已通知总控。",
+    "entry": "build/index.html",
+    "files": [
+      "build/art/bell-back.png",
+      "build/art/bell-core.png",
+      "build/art/bell-front.png",
+      "build/art/blade-back.png",
+      "build/art/blade-core.png",
+      "build/art/blade-front.png",
+      "build/art/bottle-back.png",
+      "build/art/bottle-front.png",
+      "build/art/chamber.png",
+      "build/art/cradle.png",
+      "build/art/hammer-back.png",
+      "build/art/hammer-core.png",
+      "build/art/hammer-front.png",
+      "build/art/heart.png",
+      "build/art/liquid.js",
+      "build/art/shield-back.png",
+      "build/art/shield-core.png",
+      "build/art/shield-front.png",
+      "build/index.html",
+      "evidence/preview.png",
+      "src/bake.py",
+      "src/chamber.css",
+      "src/chamber.js",
+      "src/duel.js",
+      "src/glass.py",
+      "src/mesh.py",
+      "src/models/bell.obj",
+      "src/models/blade.obj",
+      "src/models/bottle.obj",
+      "src/models/hammer.obj",
+      "src/models/heart.obj",
+      "src/models/shield.obj",
+      "src/pixels.js",
+      "src/README.txt"
+    ],
+    "preview": "evidence/preview.png",
+    "failure": ""
+  },
+  "files": [
+    {
+      "name": "build/art/bell-back.png",
+      "digest": "109e36cd789979971261e60147ad7a0621d5ab807bd8fc1df5f1381552b68ddd",
+      "size": 527
+    },
+    {
+      "name": "build/art/bell-core.png",
+      "digest": "9da98fb82c07d381d1b498555b7502aa58a042d0e1e22fc41d3c2deaff4c621e",
+      "size": 855
+    },
+    {
+      "name": "build/art/bell-front.png",
+      "digest": "dcf89c28de4e31a5d33c0bb572e1fd2ec981bfcbc9376c5dcdec5aeba96d4550",
+      "size": 952
+    },
+    {
+      "name": "build/art/blade-back.png",
+      "digest": "d73ab8e375fb08538972ad0b33f5a434211568cb6ab7a1b4ab27b05d7aebb901",
+      "size": 516
+    },
+    {
+      "name": "build/art/blade-core.png",
+      "digest": "4622a5cf39325aed83f3984eb212fd929c46da0978ea92363066d0ab54e90797",
+      "size": 794
+    },
+    {
+      "name": "build/art/blade-front.png",
+      "digest": "06ded129684776fd1981c7df054c2b5c7b17d2e9e22a4f96038b19865332bb9e",
+      "size": 978
+    },
+    {
+      "name": "build/art/bottle-back.png",
+      "digest": "eed721614c6cb55f6cfe053d7fea165d92fdd3bb1ceed4db5558233748a68fa5",
+      "size": 1656
+    },
+    {
+      "name": "build/art/bottle-front.png",
+      "digest": "725b4598dc0b30dab36fe621c65e25e7182f318bf0b20b2dacf0323596b99e0b",
+      "size": 6378
+    },
+    {
+      "name": "build/art/chamber.png",
+      "digest": "779466e92904405443c4e8fa7cd46f35a0b914e0c0b28f30be8296fb34b5bca7",
+      "size": 165922
+    },
+    {
+      "name": "build/art/cradle.png",
+      "digest": "82f8509daee8b579b78a905309d8c2b71aa67ea7fe32d0e6764011e0b29e2824",
+      "size": 1875
+    },
+    {
+      "name": "build/art/hammer-back.png",
+      "digest": "7e61a725b87bff27bdf7af032a3ee8d4d23056f89e194300c946e08e5246874d",
+      "size": 713
+    },
+    {
+      "name": "build/art/hammer-core.png",
+      "digest": "9e7f1bc1f669da55b46ead0de8b422a4fbb108f1c52c07eb5a40b7164a28f35a",
+      "size": 1552
+    },
+    {
+      "name": "build/art/hammer-front.png",
+      "digest": "a49159938db79a390c52b8c4d3ad8b083c70a4ca0cd589c297717d3891941bdc",
+      "size": 1529
+    },
+    {
+      "name": "build/art/heart.png",
+      "digest": "3b0688708f3c434f45fcffa9f02a6017b11a1ef9067c731d24e7e97807baade9",
+      "size": 4396
+    },
+    {
+      "name": "build/art/liquid.js",
+      "digest": "a46c06dc6eabcef5ce90ffdcd01d6216615549851ef392377a676d7fd0ab9b90",
+      "size": 22299
+    },
+    {
+      "name": "build/art/shield-back.png",
+      "digest": "871f24337ba04ba065af17c7cd797281e516a28c48d53032b1c7dd46c5645c75",
+      "size": 526
+    },
+    {
+      "name": "build/art/shield-core.png",
+      "digest": "16a16781ac67b70f2e5a0e993fcc4b151e99b6f9ce65d0fc4e477b46a5253422",
+      "size": 1109
+    },
+    {
+      "name": "build/art/shield-front.png",
+      "digest": "17c9008b23c82ba8eaf4282c48cf1eb5c62eb79a55ed1b32b9bd06c6f3d9d694",
+      "size": 967
+    },
+    {
+      "name": "build/index.html",
+      "digest": "e31f1b6189b5e635fdb581161e963a23dce98bed8560fb4d0a8fae1daaaabc08",
+      "size": 5195
+    },
+    {
+      "name": "evidence/preview.png",
+      "digest": "e286061167a41c9473933bc8bfa7ad19f61a1990aae4885faeeaad36c5c55fd7",
+      "size": 302391
+    },
+    {
+      "name": "src/bake.py",
+      "digest": "df5ee26e3204711e3c8e2ccbfb5064a294b4de3ef25452c12d722b0bdb2f7a15",
+      "size": 10813
+    },
+    {
+      "name": "src/chamber.css",
+      "digest": "6be0327a62786f0099da54273d3d358c939cfb55ce06e18b75fdbe3f4b340790",
+      "size": 10448
+    },
+    {
+      "name": "src/chamber.js",
+      "digest": "3c5977e302d5626696725d30478e01725f8de3c6670f0dbcce73bcab981b56dd",
+      "size": 12519
+    },
+    {
+      "name": "src/duel.js",
+      "digest": "5e418b1c77dec6c3bd8b9caddfe73073f6de9f6516dbc29660e0d73398bc6e99",
+      "size": 7443
+    },
+    {
+      "name": "src/glass.py",
+      "digest": "4ca50d08d4da3d17db5dcf44b29e96d2cdbcbb30b71e6be89685ce579fc67c59",
+      "size": 11868
+    },
+    {
+      "name": "src/mesh.py",
+      "digest": "1cb1d17257f46783baa3a4b50ded432f24fea31428fb2560af273405654b05a1",
+      "size": 11953
+    },
+    {
+      "name": "src/models/bell.obj",
+      "digest": "153ef1e9d9a14fc1d1c751217c028898a29ed86e6ab0eb340361e9cb48aefe63",
+      "size": 121710
+    },
+    {
+      "name": "src/models/blade.obj",
+      "digest": "4fb0451b64d790ffa6a89cfb9f5198531ab5d6fec324d6905d81428dd69d947b",
+      "size": 43324
+    },
+    {
+      "name": "src/models/bottle.obj",
+      "digest": "9fa62d6a060711055f489c3719e01ca7da15003837ac6be7b70322bc37bec742",
+      "size": 205010
+    },
+    {
+      "name": "src/models/hammer.obj",
+      "digest": "c764ac149817b8eb3ce8bbee2b28eb8c02057bb285be5198fb6e39e5cf39f773",
+      "size": 203101
+    },
+    {
+      "name": "src/models/heart.obj",
+      "digest": "dc4a34bda463635165f5f56ed17d75fa5399e944ce0f090d8fc9ce8414e78b30",
+      "size": 409660
+    },
+    {
+      "name": "src/models/shield.obj",
+      "digest": "94ad772a04c7243164a3c4e6420d0a7ca4bc40574661d3a9550029811b7c124d",
+      "size": 48881
+    },
+    {
+      "name": "src/pixels.js",
+      "digest": "29a1b74961007f0557d45064908ebf2af8ad801d6aaefd1ecbc92b204e402858",
+      "size": 21738
+    },
+    {
+      "name": "src/README.txt",
+      "digest": "e523cb2e6929c0097ba0d2a71acc9fd84d13ec361f6577cab9a598de285b0106",
+      "size": 949
+    }
+  ],
+  "collectedAt": "2026-12-12T08:51:14.619Z"
+}

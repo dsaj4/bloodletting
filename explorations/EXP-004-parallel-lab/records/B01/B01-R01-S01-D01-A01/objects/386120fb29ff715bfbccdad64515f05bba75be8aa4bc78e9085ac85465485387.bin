@@ -1,0 +1,11 @@
+@echo off
+setlocal
+cd /d "%~dp0.."
+if not defined FFMPEG if exist "%LOCALAPPDATA%\Microsoft\WinGet\Packages\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\ffmpeg-8.1.1-full_build\bin\ffmpeg.exe" set "FFMPEG=%LOCALAPPDATA%\Microsoft\WinGet\Packages\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\ffmpeg-8.1.1-full_build\bin\ffmpeg.exe"
+if not defined FFMPEG set FFMPEG=ffmpeg
+if not exist build\Vein.exe call src\build.cmd
+if not exist build\Vein.exe exit /b 1
+build\Vein.exe --sound
+if errorlevel 1 exit /b 1
+build\Vein.exe --raw | "%FFMPEG%" -nostdin -loglevel warning -f rawvideo -pixel_format bgra -video_size 1600x900 -framerate 24 -i pipe:0 -f s16le -ar 48000 -ac 2 -i cache\sound.pcm -c:v libx264 -preset veryfast -threads 4 -crf 15 -pix_fmt yuv420p -c:a aac -b:a 160k -movflags +faststart -shortest -y evidence\duel.mp4
+exit /b %errorlevel%

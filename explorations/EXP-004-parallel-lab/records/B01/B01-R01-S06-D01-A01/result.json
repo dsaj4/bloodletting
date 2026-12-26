@@ -1,0 +1,191 @@
+{
+  "receipt": {
+    "id": "B01-R01-S06-D01-A01",
+    "commonId": "09fad2e0019a0d2ee9499b3dcee22d4cdf052d8e0ad81d1b3e76fcd6ccd43bdc",
+    "inputId": "852974ec4010764fc278b7f04ce93c23ffbc3fd1216be7ac6e50980e04424554",
+    "mode": "interactive",
+    "status": "submitted",
+    "owner": "/root/s06",
+    "actualInputs": "先读 input/events.json，再读 GDD.txt、S06.txt、rule-03/05/06/07.txt、HRT-0001.txt、BTL-0001.txt、VSL-0001/0002/0004/0005.txt。其他规则仅看章节入口。仅用此冻结战斗与总控测试口径，全部模型、材质、像素字、血流与合成音效由本件代码生成。",
+    "commands": "双击 build/Pulse.exe。工作目录取包根，cmd.exe 执行 src\\build.cmd 复建、src\\verify.cmd 复测。build\\Pulse.exe --trace 11.5 10q 10.2b 可自定义输入时刻。--shot preview 或 --shot guard 或 --shot counter 生成实帧，--bench 实时负载。设置 FFMPEG 为本机 ffmpeg.exe 后 --movie 可复录。详见 src/README.txt。",
+    "environment": "Windows x64，Intel Core Ultra 7 255HX，当前桌面 Intel Graphics 1680×1050，另有 NVIDIA GeForce RTX 5060 Laptop。已有 Zig 0.14.1 的 zig cc 编译 C++17，Win32/GDI/WinMM 与系统 Microsoft YaHei UI。CPU 三维像素光栅、动态高度场、玻璃折射近似，640×360 主体两倍放大，中文叠绘 1280×720。FFmpeg 8.1.1 仅用于录像编码和检查。无网络端口。",
+    "minutes": 32.64,
+    "observations": [
+      {
+        "id": "E01",
+        "result": "2.0 秒盾满，左右各 1 L/s。4.0 秒敌锤开始 1.5 秒预警。4.8 秒双方 50.4 L，刃铃各 2.8 L，敌池 1.6 L，预警剩 0.7 秒。独立 --trace 与 preview 的 PNG 哈希相同。"
+      },
+      {
+        "id": "E02",
+        "result": "4.5 秒开盾，护盾 7，底池增 4 L。5.5 秒左右仍各 2.5 L，14 伤抵 7，己方心血 42 L，敌池 11 L。"
+      },
+      {
+        "id": "E03",
+        "result": "5.5 秒首击，9.5 秒再预警。10 秒点震，敌锤余 5 L，敌池由 12 增至 15 L，防震至 13 秒。10.2 秒点刃，两次合计攻心 7。按统筹勘误，11 秒锤为 7 L、旧攻击取消，11.5 秒重满，13 秒新攻击。"
+      },
+      {
+        "id": "E04",
+        "result": "无操作 16 秒己方流干。原生窗口点击重开后依次 3、5、8、10、13、15 秒盾，17 刃，18、20 盾，21 震，22 刃，23 盾，24 秒双方心血 12/0，胜。再开重置。只连开盾可达 30 秒同零判负。"
+      }
+    ],
+    "limitations": "仅冻结阵。重复盾按 +7、上限 30 且刷新 3 秒，浸没按空杯 3 秒匀速及底缘回差，均为测试口径。1200 局逐步守恒通过，未见 50 L 漫顶，未补定未决漫顶参数。11.8076 秒隐藏窗口 706 帧，60 帧上限下实测 59.79 fps，均值 10.191 ms，p95 11.1 ms，最慢 39.299 ms。未经玩家盲测，不含可见桌面合成和扬声器回放测量。短片为同一模型的 30 fps 输入回放。",
+    "entry": "build/Pulse.exe",
+    "files": [
+      "build/Pulse.exe",
+      "evidence/counter.png",
+      "evidence/measurements.txt",
+      "evidence/play.mp4",
+      "evidence/preview.png",
+      "evidence/shield.png",
+      "src/bottle.hpp",
+      "src/build.cmd",
+      "src/capture.hpp",
+      "src/checks.hpp",
+      "src/cups.hpp",
+      "src/fight.hpp",
+      "src/frame.hpp",
+      "src/fx.hpp",
+      "src/hud.hpp",
+      "src/liquid.hpp",
+      "src/main.cpp",
+      "src/mesh.hpp",
+      "src/organ.hpp",
+      "src/pixel.hpp",
+      "src/rack.hpp",
+      "src/README.txt",
+      "src/sound.hpp",
+      "src/verify.cmd",
+      "src/window.hpp"
+    ],
+    "preview": "evidence/preview.png",
+    "failure": ""
+  },
+  "files": [
+    {
+      "name": "build/Pulse.exe",
+      "digest": "05211c631e3d8eb9748edff88018a76b3b3e834c27bb275a8ccc7f5653d4b641",
+      "size": 442880
+    },
+    {
+      "name": "evidence/counter.png",
+      "digest": "ccd6fde6b2c86513bbcbfdf746bc7417e745a27aa067235aec8aad8b58dddb08",
+      "size": 2769183
+    },
+    {
+      "name": "evidence/measurements.txt",
+      "digest": "9495e5f2b097bc75ec417b3c44b1eed52b7043c1146837212e1bdd443aa80f6e",
+      "size": 15342
+    },
+    {
+      "name": "evidence/play.mp4",
+      "digest": "7c7191817e184a0a5770521798cca62db236edf0b4b9f7910fd6aa4103edcc3d",
+      "size": 5766106
+    },
+    {
+      "name": "evidence/preview.png",
+      "digest": "78720c0e408aee2bec1c440817a8534a5ae5ebb824f4723de703a9a2321ef060",
+      "size": 2769183
+    },
+    {
+      "name": "evidence/shield.png",
+      "digest": "315c2f6220dac4b142caaaa0339c266c2e9f5a8a092bc6e6aa6f6a927ba8c3a7",
+      "size": 2769183
+    },
+    {
+      "name": "src/bottle.hpp",
+      "digest": "87ee3ef2fd73ea860e307cecccab12cecbce2d30087edcffc6d5e914cbcb9a88",
+      "size": 6339
+    },
+    {
+      "name": "src/build.cmd",
+      "digest": "f44104a006f090a365953ba2f4499edd3ccb8bc129bfa6a8c28f3c8d0d4ca0a2",
+      "size": 888
+    },
+    {
+      "name": "src/capture.hpp",
+      "digest": "cabb67325aa2254a2f3d0ad90fcfac865f0a3ca78412f033bc8a189b2b761417",
+      "size": 4239
+    },
+    {
+      "name": "src/checks.hpp",
+      "digest": "05135e1be746d5239b494bfc02615259b8594541c756e43d10ae48f673d85611",
+      "size": 4511
+    },
+    {
+      "name": "src/cups.hpp",
+      "digest": "52050da6d78a597c11fccb9d53f0e33f20115f675b2e58cf64ff457a8e85ce5d",
+      "size": 8792
+    },
+    {
+      "name": "src/fight.hpp",
+      "digest": "8e1c7dcc203a07ebe182020046efb0295c9474f2774f75b2f05fdaa052c8680c",
+      "size": 6022
+    },
+    {
+      "name": "src/frame.hpp",
+      "digest": "7b1a41b727c6b4653efb6be45ef792b29ea3e967eb3eb720e6674445f8199ee2",
+      "size": 1398
+    },
+    {
+      "name": "src/fx.hpp",
+      "digest": "e3e49757528e7b831f6a2b172020c7a28b03f3e81b4c9d91484ff3b5178ffa6e",
+      "size": 3578
+    },
+    {
+      "name": "src/hud.hpp",
+      "digest": "15d59470d8ab24ff4533d37348edde7adb955d03037c2592d7d140f81bb301b1",
+      "size": 12197
+    },
+    {
+      "name": "src/liquid.hpp",
+      "digest": "6ad92719bfd67c76a075ffe750026ea5037df84894093cda120d75a62088fa14",
+      "size": 7678
+    },
+    {
+      "name": "src/main.cpp",
+      "digest": "3f7145b6622ea447fd708e27b7e3bc0ef4ffc913acbbad04b665d2fc89c17553",
+      "size": 1123
+    },
+    {
+      "name": "src/mesh.hpp",
+      "digest": "42adbde38120388fc59af8804abf09ef3f8328132290d980f793b1a30098c1a3",
+      "size": 9750
+    },
+    {
+      "name": "src/organ.hpp",
+      "digest": "d691ff376e099a687c6cd8c8dc1c28a4e2c2ba713b4e8ff8fa6a3473a1574d3b",
+      "size": 5549
+    },
+    {
+      "name": "src/pixel.hpp",
+      "digest": "48bbb45527ffae3e20998d3b41a323cddf96c01459211035d28cc233a2676829",
+      "size": 9123
+    },
+    {
+      "name": "src/rack.hpp",
+      "digest": "b50de81d2d2d89e27f2096e596d09d7d4b55ce737bbadd05073eec09bbcb2d2b",
+      "size": 7257
+    },
+    {
+      "name": "src/README.txt",
+      "digest": "7458fbc5677d04b9d592a65cca9eb40a6422d8b114632727de7123938852ff49",
+      "size": 4960
+    },
+    {
+      "name": "src/sound.hpp",
+      "digest": "15e06f476ba7d22cac47becc4417bf75a664d5225dbb78380e4a86d5d2cc7151",
+      "size": 4183
+    },
+    {
+      "name": "src/verify.cmd",
+      "digest": "6a56986b25086d350beefed64221c6119c7210c7aea398c3af0f9a7dc3a794a8",
+      "size": 549
+    },
+    {
+      "name": "src/window.hpp",
+      "digest": "b8db86a9b96261b2bdd657cbea1a8c3efd070cef72906491b66ec4071f26102d",
+      "size": 9508
+    }
+  ],
+  "collectedAt": "2026-12-12T06:51:57.994Z"
+}

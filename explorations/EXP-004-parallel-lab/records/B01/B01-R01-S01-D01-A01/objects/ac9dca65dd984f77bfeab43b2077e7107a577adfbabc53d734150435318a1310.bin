@@ -1,0 +1,63 @@
+#pragma once
+#include "letters.hpp"
+#include "battle.hpp"
+namespace stage {
+using namespace ink; using namespace blood;
+constexpr float px=425,ex=1175,base=748,top=248;
+inline float beat(float t){
+    float phase=fmodf(t, .91f);
+    return expf(-sq((phase-.132f)*22))+.58f*expf(-sq((phase-.32f)*15));
+}
+inline void anatomy(float x,float t,float fill,float trauma){
+    float pulse=beat(t),s=1-.053f*pulse, move=3.7f*pulse;
+    float blink=trauma*trauma;
+    auto a=[&](float u,float v,float z=0){return P(x+u*s,106+(v-106)*(1+.028f*pulse)+move,z);};
+    U heart=mix(mix(0x8e1526,0xf51c33,.46f+.54f*fill),0xffbca0,blink);
+    U pipe=mix(0x9f1a2c,0xf62537,fill);
+    U deep=mix(0x510b19,0xa41627,fill),glint=mix(0xb73443,0xff654b,fill);
+    glow({x,112,-95},146,136,0xba1026,.23f+pulse*.12f);
+    // Aortic arch, three great branches and a flared vena cava.
+    horn(a(-8,103,-26),a(-21,-4,-30),a(49,5,-19),a(38,89,-12),15,12,pipe,meat,24,15);
+    for(int i=-1;i<=1;i++){
+        float u=9+14*i;
+        horn(a(u,48,-26),a(u+1,32,-25),a(u-2,20,-26),a(u+5*i,14+abs(i)*5,-22),7-i,4,pipe,meat,8);
+        sphere(a(u+5*i,14+abs(i)*5,-19),{4,1.7f,3},0x5e101d,meat,1,.1f*i);
+    }
+    horn(a(-36,85,-29),a(-36,55,-21),a(-49,43,-30),a(-42,27,-24),18,9,deep,meat,16,12);
+    sphere(a(-42,27,-20),{10,4,3},0xc23a37,meat);
+    sphere(a(-42,27,-18),{7,2,3},0x380715,meat);
+    horn(a(-13,65,-14),a(-40,50,-17),a(-47,57,-8),a(-64,46,-5),13,8,pipe,meat);
+    horn(a(13,89,-28),a(45,66,-15),a(58,73,-30),a(70,54,-30),13,8,deep,meat);
+    // Independent deformations of the two ventricles. No image warps.
+    turn(a(0,0,0),{{60,17,16,-13},{66,37*s,25,-10},{78,52*s,37,-6},{94,61*s,42,-3},{111,60*s,40*s,-3},{131,49*s,35,3},{149,39*s,27,12},{162,27*s,20,20},{172,17,12,28},{176,5,5,32},{172,0,0,39}},heart,meat,1,64,.012f,.03f);
+    turn(a(20,-2,13),{{70,21,14,4},{79,34*s,24,7},{100,37*s,28,7},{120,32*s,27,9},{140,28*s,23,11},{158,20,13,13},{169,10,8,13},{173,2,1,12}},pipe,meat,1,40,.018f,.038f);
+    sphere(a(-42,81,8),{25*s,27*s,20},heart,meat,1,.18f,26,15);
+    sphere(a(43,79,6),{26*s,22*s,22},deep,meat,1,-.5f,22,15);
+    // Pulmonary trunk across the base of the atria.
+    horn(a(-26,92,21),a(-15,64,34),a(5,48,9),a(52,45,8),15,10,heart,meat,18,14);
+    horn(a(16,54,14),a(41,55,7),a(52,60,8),a(65,52,18),9,6,pipe,meat);
+    sphere(a(51,45,12),{7,10,6},glint,meat,1,-.43f);
+    sphere(a(53,44,15),{5,8,5},0x320719,meat,1,-.43f);
+    sphere(a(65,52,21),{5,6,4},deep,meat);
+    // Coronary vessels, each sitting proud of a black engraved furrow.
+    auto branch=[&](P A,P B,P C,P D,float w,U tone){
+        horn(A,B,C,D,w*1.65f,.6f,0x3b0717,meat,11,6);
+        horn(A+Z*w,B+Z*w,C+Z*w,D+Z*.55f,w,.45f,tone,meat,11,6);
+    };
+    branch(a(-45,86,31),a(5,70,49),a(-13,131,51),a(27,168,22),3.4f,glint);
+    branch(a(-8,103,48),a(16,84,46),a(34,109,43),a(58,87,23),2.7f,pipe);
+    branch(a(-12,94,47),a(-32,111,48),a(-39,95,51),a(-61,116,17),2.8f,glint);
+    branch(a(-1,126,45),a(13,109,50),a(31,131,37),a(50,124,38),2.3f,glint);
+    branch(a(-8,111,44),a(-29,119,41),a(-8,132,36),a(-34,135,20),2,pipe);
+    branch(a(13,150,33),a(28,144,34),a(33,139,32),a(37,133,32),1.8f,glint);
+    branch(a(18,94,46),a(34,84,40),a(23,73,38),a(42,68,30),2,glint);
+    for(int i=0;i<12;i++){
+        float d=i*3.1f;
+        streak(a(-42+d,112,44),a(-39+d,128,44),a(-20+d,145,33),a(7+d*.54f,154,25),1.55f,.2f,i%3?0x570d1b:0xfc5548,.73f,9);
+    }
+    for(int i=0;i<7;i++){
+        float d=i*3.6f;
+        streak(a(44+d*.5f,91+d,38),a(59,106+d,35),a(42,125+d,37),a(39,132+d,27),2,.3f,0x490b18,.84f,9);
+    }
+}
+}

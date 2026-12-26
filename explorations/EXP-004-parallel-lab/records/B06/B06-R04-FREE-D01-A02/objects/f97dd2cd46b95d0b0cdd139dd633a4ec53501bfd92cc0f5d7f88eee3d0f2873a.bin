@@ -1,0 +1,112 @@
+"use strict";
+(()=>{
+  const canvas=document.getElementById('scene');
+  const pointer={x:-1,y:-1,right:false};
+  const state={t:0,phase:'ready',b:null,scene:null,hot:false,hover:null,focus:null,detail:null};
+  const sfx=new Chime();
+  let start=performance.now(),last=-1,endAt=0;
+  const inside=(x,y,w,h)=>pointer.x>=x&&pointer.x<=x+w&&pointer.y>=y&&pointer.y<=y+h;
+  const locate=(evt)=>{
+    const rect=canvas.getBoundingClientRect();
+    pointer.x=(evt.clientX-rect.left)*1280/rect.width;
+    pointer.y=(evt.clientY-rect.top)*720/rect.height;
+  };
+  function reset(phase,stamp){
+    state.phase=phase;
+    state.scene=new Theatre.Scene();
+    state.b=new Game.Battle((type,info)=>{
+      state.scene.add(type,info,state.b.time,[pointer.x,pointer.y]);
+      // Late background frames resolve the whole battle, but do not
+      // replay several seconds of audio over the end chord.
+      if(state.t-state.b.time<.19||type==='end')sfx.play(type,info);
+    });
+    state.t=0;
+    start=stamp;
+    last=-1;endAt=0;
+    pointer.right=false;
+    if(phase==='live')sfx.start();
+  }
+  function readMouse(){
+    state.hover=state.focus=state.detail=null;
+    state.hot=false;
+    if(state.phase==='end'){
+      state.hot=inside(534,506,212,72);
+      for(let i=0;i<HUD.dataRows.length;i++){
+        if(inside(505,291+39*i,270,37))state.focus=HUD.dataRows[i];
+      }
+    }else{
+      const ready=state.phase==='ready';
+      state.hot=ready&&(Math.hypot(pointer.x-640,pointer.y-315)<73||inside(584,388,112,45));
+      for(let [key,[x,y]] of Object.entries(Seal.coords)){
+        const hammer=key==='mallet',w=hammer?61:47,h=hammer?87:45;
+        if(inside(x-w,y-h,w*2,h*2)||inside(x-(hammer?85:63),hammer?509:y+47,hammer?170:126,34)){
+          state.hover=key;break;
+        }
+      }
+      if(ready||pointer.right){
+        state.detail=state.hover;
+        for(let x of Chapel.X){
+          if(Math.hypot(pointer.x-x,pointer.y-79)<72)state.detail='heart';
+          if(!state.detail&&pointer.right&&inside(x-216,166,432,480))state.detail='tank';
+        }
+      }
+    }
+    const valid=state.phase==='live'&&state.hover&&state.hover!=='mallet'&&state.b[state.hover].full;
+    const cursor=state.hot||valid?'pointer':state.focus||state.detail?'help':'default';
+    if(canvas.style.cursor!==cursor)canvas.style.cursor=cursor;
+  }
+  function synchronize(stamp){
+    state.t=Math.max(state.t,(stamp-start)/1000);
+    if(state.phase!=='live')return;
+    const b=state.b;
+    b.advanceTo(state.t);
+    if(b.done){
+      state.phase='end';
+      endAt=stamp;
+      pointer.right=false;
+    }else sfx.beat(b.time,b.p.heart);
+  }
+  function redraw(){
+    readMouse();
+    state.scene.draw(state.b,state.t,state.phase,state.hover,state.focus);
+    HUD.draw(canvas,state);
+  }
+  const timeOf=evt=>evt.timeStamp>0&&evt.timeStamp<=performance.now()+1?evt.timeStamp:performance.now();
+  canvas.addEventListener('mousedown',evt=>{
+    evt.preventDefault();locate(evt);
+    const t=timeOf(evt);
+    synchronize(t);
+    if(evt.button===2){pointer.right=true;readMouse();return}
+    if(evt.button!==0)return;
+    readMouse();
+    if(state.phase==='ready'||state.phase==='end'){
+      if(state.hot&&(state.phase!=='end'||t>endAt+145))reset('live',t);
+    }else {
+      const key=state.hover;
+      // Actions, water and shield are settled here in arrival order. Never
+      // buffer input until another frame and never wait on a projectile.
+      if(key!=='mallet')state.b.use(key);
+      else state.b.use(null);
+      if(state.b.done){state.phase='end';endAt=t}
+    }
+    last=-1;
+  });
+  canvas.addEventListener('mousemove',locate);
+  window.addEventListener('mouseup',evt=>{if(evt.button===2)pointer.right=false});
+  window.addEventListener('blur',()=>{pointer.right=false;pointer.x=pointer.y=-1});
+  canvas.addEventListener('mouseleave',()=>{pointer.x=pointer.y=-1});
+  canvas.addEventListener('contextmenu',evt=>evt.preventDefault());
+  window.addEventListener('dragstart',evt=>evt.preventDefault());
+  function paint(stamp){
+    if(last<0||stamp-last>=(state.phase==='live'?14:30)){
+      synchronize(stamp);
+      redraw();
+      last=stamp;
+    }
+    requestAnimationFrame(paint);
+  }
+  Theatre.bake();
+  reset('ready',performance.now());
+  redraw();
+  requestAnimationFrame(paint);
+})();

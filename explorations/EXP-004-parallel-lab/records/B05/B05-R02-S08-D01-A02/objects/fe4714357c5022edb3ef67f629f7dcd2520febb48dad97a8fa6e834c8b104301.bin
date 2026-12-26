@@ -1,0 +1,161 @@
+'use strict';
+// 360 quanta/L at 120 Hz. At this resolution 2 L/s, 1 L/s and both
+// C/3 submerged rates are integers. The visual clock never drives routing.
+const HZ = 120, UNIT = 360, FLOW = 6;
+const L = x => x / UNIT;
+const full = c => c.v >= c.cap;
+function goblet(id,capacity,top,bottom) {
+  return {id,cap:capacity*UNIT,v:0,top:top*UNIT,bottom:bottom*UNIT,under:false};
+}
+function flask(cells) { return {life:60*UNIT,pool:0,cells}; }
+class Duel {
+  constructor(){
+    this.cups=[goblet(0,4,40,30),goblet(1,4,20,10),goblet(2,4,20,10),goblet(3,8,40,20)];
+    this.me=flask(this.cups.slice(0,3));
+    this.foe=flask(this.cups.slice(3));
+    this.tick=0;
+    this.outcome=null;
+    this.shield=0;
+    this.shieldUntil=0;
+    this.guardUntil=0;
+    this.windupEnd=0;
+    this.journal=[];
+    this.stats={uses:[0,0,0,0],blocks:0,stops:0,spills:0,harm:[0,0,0,0]};
+  }
+  get seconds(){return this.tick/HZ}
+  get warning(){return Math.max(0,(this.windupEnd-this.tick)/HZ)}
+  get immunity(){return Math.max(0,(this.guardUntil-this.tick)/HZ)}
+  get ward(){return this.shield>0 ? Math.max(0,(this.shieldUntil-this.tick)/HZ):0}
+  get branches(){return full(this.cups[0])&&!this.cups[0].under}
+  get upperFeed(){return !this.cups[0].under}
+  get fork(){return full(this.cups[3])&&!this.cups[3].under}
+  fx(type,id,data={}){this.journal.push({type,id,t:this.seconds,...data})}
+  updateWet(side){
+    for(const c of side.cells){
+      if(!c.under && side.pool>=c.top){
+        c.under=true;
+        this.fx('wet',c.id);
+      }else if(c.under && !full(c) && (side.pool<c.bottom || side.pool<=0)){
+        c.under=false;
+      }
+    }
+  }
+  feed(c,q){
+    if(c.under||full(c))return q;
+    const uptake=Math.min(q,c.cap-c.v);
+    c.v+=uptake;
+    if(full(c))this.fx('full',c.id);
+    return q-uptake;
+  }
+  pump(side){
+    // A submerged cell stays primed through its lower edge. The charge
+    // consumed by its next activation cannot be poured back into the pool.
+    let request=0;
+    for(const c of side.cells)if(c.under&&!full(c))request+=Math.min(c.cap-c.v,c.cap/(3*HZ));
+    if(request>0){
+      const fraction=Math.min(1,side.pool/request);
+      for(const c of side.cells)if(c.under&&!full(c)){
+        const take=fraction*Math.min(c.cap-c.v,c.cap/(3*HZ));
+        c.v+=take;
+        if(full(c))this.fx('full',c.id);
+      }
+      side.pool=Math.max(0,side.pool-fraction*request);
+    }
+    this.updateWet(side);
+  }
+  empty(id){
+    const c=this.cups[id], f=id<3 ? this.me:this.foe;
+    const drain=!c.under;
+    if(drain)f.pool+=c.v;
+    this.fx('use',id,{drain});
+    c.v=0;
+    c.under=false;
+    this.stats.uses[id]++;
+  }
+  decide(cause){
+    if(this.me.life>0 && this.foe.life>0)return false;
+    const won=this.me.life>0;
+    this.outcome={won,cause:!won&&this.foe.life<=0?'tie':cause,t:this.seconds};
+    this.fx('end',won?1:0,{won});
+    return true;
+  }
+  tap(id){
+    if(this.outcome || id<0 || id>2)return false;
+    if(!full(this.cups[id])){
+      this.fx('tap',id);
+      return false;
+    }
+    this.empty(id);
+    if(id===0){
+      const before=this.shield;
+      this.shield=Math.min(30,7+this.shield);
+      this.shieldUntil=this.tick+3*HZ;
+      this.fx('aegis',0,{value:this.shield-before});
+    }else{
+      const damage=id===1?5:2;
+      this.stats.harm[id]+=Math.min(damage,L(this.foe.life));
+      this.foe.life=Math.max(0,this.foe.life-damage*UNIT);
+      this.fx('wound',id,{value:damage});
+      if(id===2){
+        const c=this.cups[3], spill=Math.min(c.v,3*UNIT);
+        if(spill>0 && this.guardUntil<=this.tick){
+          const stop=this.windupEnd!==0;
+          c.v-=spill;
+          this.foe.pool+=spill;
+          this.windupEnd=0;
+          this.guardUntil=this.tick+3*HZ;
+          this.stats.spills+=L(spill);
+          if(stop)this.stats.stops++;
+          this.fx('disrupt',3,{amount:L(spill),stop});
+        }else this.fx('resist',3,{immune:this.immunity>0});
+      }
+    }
+    this.updateWet(this.me);
+    this.updateWet(this.foe);
+    this.decide(id===1?'blade':'bell');
+    return true;
+  }
+  beat(){
+    this.tick++;
+    if(this.tick>=this.shieldUntil && this.shield>0){
+      this.shield=0;
+      this.fx('expired',0);
+    }
+    const [guard,blade,bell,hammer]=this.cups;
+    const a=this.me, b=this.foe;
+    const qa=Math.min(FLOW,a.life),qb=Math.min(FLOW,b.life);
+    a.life-=qa;b.life-=qb;
+    if(guard.under)a.pool+=qa;
+    else{
+      const half=this.feed(guard,qa)/2;
+      a.pool+=this.feed(blade,half)+this.feed(bell,half);
+    }
+    b.pool+=this.feed(hammer,qb);
+    this.pump(a);
+    this.pump(b);
+    if(this.decide('bleed'))return;
+    if(!this.windupEnd && full(hammer)){
+      this.windupEnd=this.tick+HZ*1.5;
+      this.fx('alarm',3);
+    }
+    if(this.windupEnd && this.tick>=this.windupEnd){
+      this.windupEnd=0;
+      this.empty(3);
+      const blocked=Math.min(14,this.shield);
+      const damage=14-blocked;
+      this.shield-=blocked;
+      this.stats.blocks+=blocked;
+      this.stats.harm[3]+=Math.min(damage,L(a.life));
+      a.life=Math.max(0,a.life-damage*UNIT);
+      this.fx('impact',3,{value:damage,blocked});
+      this.updateWet(b);
+      this.decide('hammer');
+    }
+    while(this.journal.length && this.journal[0].t<this.seconds-3)this.journal.shift();
+  }
+  to(seconds){
+    const goal=Math.floor(seconds*HZ+1e-7);
+    while(!this.outcome && this.tick<goal)this.beat();
+  }
+}
+if(typeof module!=='undefined')module.exports={Duel,HZ,L,full};

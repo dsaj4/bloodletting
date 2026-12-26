@@ -1,0 +1,95 @@
+{
+  "receipt": {
+    "id": "B05-R06-S08-D01-A02",
+    "commonId": "e25f378a49b9bbe3e24362d3b073995b0eae2f4a84920727d4cd02556d14e0b3",
+    "inputId": "2878dd7bf43bfe551ea588ad28ae9b3ebccf6dcc1a957e4ea3ee9851dc757ff2",
+    "mode": "interactive",
+    "status": "submitted",
+    "owner": "B05-R06-S08-D01-A02",
+    "actualInputs": "BRIEF.txt、input/events.json、GDD.txt、rule-01 至 rule-07、HRT-0001、BTL-0001、VSL-0001/0002/0004/0005、S08.txt，均为本件随附材料。",
+    "commands": "双击 src/index.html 离线启动。左键点满杯，按住右键查杯，结算后点再战。用本机 Node.js 检查脚本，Python Playwright 驱动 Edge 截取开战后 4.800 秒画面。",
+    "environment": "Windows，本机 Edge。原生 JavaScript、Canvas 2D 软件像素绘制、系统宋体、Web Audio 合成。画面与音效均为本件原创，无外部素材和网络依赖。",
+    "minutes": 49,
+    "observations": [
+      {
+        "id": "E01",
+        "result": ""
+      },
+      {
+        "id": "E02",
+        "result": ""
+      },
+      {
+        "id": "E03",
+        "result": ""
+      },
+      {
+        "id": "E04",
+        "result": ""
+      }
+    ],
+    "limitations": "按本题试配，浸没抽速按满杯容量除以 3 秒恒定计算。像素画布 512×288，预览 1536×864。",
+    "entry": "src/index.html",
+    "files": [
+      "src/index.html",
+      "src/duel.js",
+      "src/pixels.js",
+      "src/chapel.js",
+      "src/vessels.js",
+      "src/display.js",
+      "src/echo.js",
+      "src/play.js",
+      "evidence/preview.png"
+    ],
+    "preview": "evidence/preview.png",
+    "failure": ""
+  },
+  "files": [
+    {
+      "name": "src/index.html",
+      "digest": "998e3f7a94b253b5333a2da00db450e8e7bc5e80ca9b4ce60340329956450998",
+      "size": 926
+    },
+    {
+      "name": "src/duel.js",
+      "digest": "2583996d4b8ced868cf72a6500155dd644e9376ab64410479f9d0ffe93e94d58",
+      "size": 5855
+    },
+    {
+      "name": "src/pixels.js",
+      "digest": "6bf443678679a276bb6aeea68df8bb05362779231e4791531ad8aa81dcb1af3e",
+      "size": 7347
+    },
+    {
+      "name": "src/chapel.js",
+      "digest": "78a5bfb804656b7847aea31bdc4fae85d8ff4c20e0fbc6aee24d002198b9d804",
+      "size": 20760
+    },
+    {
+      "name": "src/vessels.js",
+      "digest": "461a2f79d0d7525c2af79001cf0a6eacdc0081a57fdc5040fe1faa67cb1b098e",
+      "size": 37277
+    },
+    {
+      "name": "src/display.js",
+      "digest": "85e634d295dd000ca101e43a3f073926e077f47cdaf79b1b3f5912abb2e895b8",
+      "size": 19734
+    },
+    {
+      "name": "src/echo.js",
+      "digest": "0cb0debf1bd8d0767d7d83f618470cc93f57901fcb8ecba647b412f79c33072c",
+      "size": 4609
+    },
+    {
+      "name": "src/play.js",
+      "digest": "f566f8f1140dcb2d2b96763e5d9ccc88a3294ef950dfa12ae5c688249c0e6298",
+      "size": 10327
+    },
+    {
+      "name": "evidence/preview.png",
+      "digest": "8f188334089c1abf818e74e19dc8bad49e12b7a3939fef40c9aa99869aec40b2",
+      "size": 201499
+    }
+  ],
+  "collectedAt": "2026-12-12T17:23:28.324Z"
+}

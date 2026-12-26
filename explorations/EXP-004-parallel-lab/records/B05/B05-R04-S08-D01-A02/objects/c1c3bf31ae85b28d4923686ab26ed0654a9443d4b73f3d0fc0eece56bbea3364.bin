@@ -1,0 +1,213 @@
+'use strict';
+function brackets(p,x,y,w,h,c,n=4){
+  for(let a of [-1,1])for(let b of [-1,1]){
+    p.line(x+a*(w-n),y+b*h,x+a*w,y+b*h,c);
+    p.line(x+a*w,y+b*h,x+a*w,y+b*(h-n),c);
+  }
+}
+function drop(p,x,y,r,c,g){
+  if(r>1){
+    p.poly([x,y-r*1.97,x+r,y,x-r,y],c);
+    p.oval(x,y,r,r,c);
+    p.p(x-r*.43,y-.5,g);
+    if(r>2)p.p(x-r*.43,y-1.5,g);
+  }else p.p(x,y,c);
+}
+class Vessel {
+  constructor(i){
+    this.id=i;
+    this.sigil=iconBuilders[i]();
+    this.mount=collar(i);
+    const skin=new Mesh().lathe(CASKS[i],MAT.crystal,i===2?10:22,0,0,0,[.75,.44,.78,.54][i]);
+    this.yaw=[.04,.18,-.16,-.06][i];
+    const data={depth:new Float32Array(W*H),probe:new Float32Array(W*H*3)};
+    data.depth.fill(-1e5);
+    skin.render(data,new Pose(32,36,0,this.yaw,.174));
+    this.skin=[];
+    const cool=i===2?lilac:i===3?lampTone:glassTone;
+    for(let y=3;y<70;y++){
+      let a=68,b=0;
+      for(let x=0;x<64;x++){
+        if(data.depth[y*W+x]<-50)continue;
+        a=min(x,a);b=max(x,b);
+      }
+      for(let x=a;x<=b;x++){
+        let v=y*W+x,q=v*3,u=x-32,n=data.probe[q],d=min(x-a,b-x),
+          gate=clamp(abs(n)), opacity=clamp(.11+.57*gate);
+        let c=cool[floor(1+gate*4)];
+        if(d===0){ c=cool[4];opacity=.94 }
+        if(d===1){ c=cool[1];opacity=.92 }
+        if(d===2){ c=cool[3];opacity=.74 }
+        if(d===3&&x<32){c=cool[5];opacity=.48}
+        if(d===4&&x>32){c=cool[5];opacity=.22}
+        if(d>4)opacity*=.52;
+        this.skin.push({x:u,y:y-36,z:data.depth[v],c,opacity,d});
+      }
+    }
+    this.hh=i===3?28:13;
+  }
+  under(p,g,t,k,hover){
+    const i=this.id,c=g.cups[i],x=GX[i]+k,y=GY[i];
+    const live=!g.result&&c.v===c.max;
+    let a=.5+.5*sin(5*t+i*2.7);
+    p.oval(x,y+3,16,this.hh+1,iron[0],.84);
+    p.glow(x,y,23,HALO[i],(live?.39+.10*a:.06)+(hover?.14:0),i===3?1.5:1);
+    if(live&&i===3) {
+      const heat=1-g.remaining/1.5;
+      p.glow(x,y,49,blood[5],.42+.12*sin(t*17),1.37);
+      p.glow(x,y+36,57,blood[4],.24*heat,1.46);
+      for(let j=0;j<32;j++){
+        const a=hash21(j,5),v=wrap(hash21(j,16)+t*(.76+.61*a));
+        let u=(j%2===1?-1:1)*(17+22*a+5*sin(t*3+j))*sin(v*1.23+1);
+        const h=29-72*v;
+        const alpha=sin(v*Math.PI);
+        p.box(x+u,y+h,1,1+round(1.3*a),blood[j%3===1?6:5],alpha*.83);
+        if(a>.88&&alpha>.95)p.p(x+u,y+h+1,blood[8]);
+      }
+    }
+    if(live&&i<3){
+      p.glow(x,y,34,HALO[i],.16+.16*a);
+      for(let j=0;j<11;j++){
+        let b=wrap(t*.65+j*.0957),r=18+cos(j*.71+t*.8)*3;
+        p.p(x+r*(j%2===1?-1:1),y+16-38*b,HALO_LIGHT[i],sin(b*Math.PI)*.92);
+      }
+    }
+  }
+  paint(p,g,t,k,hover,reveal,overrun,look=0){
+    const i=this.id,c=g.cups[i],h=this.hh;
+    const ready=!g.result&&c.v===c.max,lit=g.time-c.lit+overrun,cast=g.time-c.cast+overrun;
+    const tap=g.time-c.tap+overrun,f=c.v/c.max;
+    let x=GX[i]+k,y=GY[i];
+    const flash=clamp(1-cast/.36),throb=.5+.5*cos(t*5.6+i*2);
+    const ring=ready&&i===2?sin(t*39)*.7:0;
+    const shake=i===3?clamp(1-(g.time-g.rival.shock+overrun)/.52):0;
+    if(tap<.2)x+=round(1.22*sin(tap*69)*(1-tap/.2));
+    if(flash)y+=round(2.8*flash*sin(t*26));
+    if(i===3&&ready)y-=round(sin((1.5-g.remaining)*1.06)*1.5);
+    const amp=1.2*flash+3.5*shake;
+    const lo=h-1.8-f*(2*h-3.2);
+    const pal=[aqua,glassTone,lilac,gold][i];
+    const waves=[];
+    for(let s=-18;s<=18;s++){
+      waves[s+18]=lo+sin(s*.27+t*7)*.33+sin(s*.22-t*5)*.3+amp*cos(s*.12+t*18);
+    }
+    const fluid=c.pump?[blood[1],blood[2],blood[3],blood[4],blood[6],gold[5],gold[6],cream,cream]:blood;
+    // The interface between liquid and air is clipped by the front depth
+    // of the lathed body. The little crescent at the meniscus is independent.
+    for(let j of this.skin){
+      const u=j.x,v=j.y,level=waves[u+18],wet=v-level;
+      let col=iron[1];
+      if(c.v>0 && wet>-.9){
+        const edge=.56*abs(u)/13;
+        const b=sin(.51*v+.34*u+6*t)*.45+hash21(u,v)*.33;
+        let band=clamp(floor(5.1+edge+b-.068*wet-1.1*(u>1)),1,6);
+        if(wet<1)band=7;
+        if(wet<-.1)band=6;
+        if(wet<.8&&abs(u+3)<4)band=8;
+        if(ready)band=min(band+1,7);
+        col=fluid[band];
+      }else{
+        const shade=clamp(1-.13*abs(u+4));
+        col=mix(iron[1],pal[2],.25+.21*shade);
+      }
+      let a=j.opacity,reflection=j.c;
+      if(j.d===2 && abs(v+h*.44)<3){a=.84;reflection=pal[pal.length-2]}
+      if(j.d===3 && v<-h*.54){a=.74;reflection=pal[pal.length-1]}
+      if(ready&&j.d===0)reflection=HALO_LIGHT[i];
+      if(ready&&j.d===1)reflection=HALO[i];
+      p.p(u+x,v+y,mix(col,reflection,a));
+    }
+    // Through the glass one can follow the free jet all the way to the
+    // meniscus. The suspended metal sigil occludes the middle of this stream.
+    if(c.flow>0&&!c.pump&&c.v<c.max&&g.tick>0&&!g.result){
+      const r=c.flow===12?1.56:1.08;
+      for(let yy=-h+1;yy<=lo;yy++){
+        let q=x+.35*sin(t*21+yy*.48),sh=sin(yy*.53-22*t);
+        p.box(q-r,y+yy,r*2,1,sh>.48?blood[5]:blood[4],.87);
+        p.p(q-r,y+yy,sh>.68?blood[7]:blood[6],.81);
+      }
+      const k=sin(t*10+x);
+      p.oval(x,y+lo,.4+2.3*r,.75,blood[6],.92);
+      p.p(x-3+k*1.4,y+lo-1.2-k*2,blood[7]);
+      p.p(x+4+k,y+lo-1.6+k*2,blood[6]);
+    }
+    if(f>0)for(let j=0;j<(i===3?10:5);j++){
+      let v=wrap(t*.51+j*.41);
+      let q=y+h-3-v*max(0,h-lo-3),u=x+(j%2?-1:1)*(7+1.13*sin(t*7+j)+j%3);
+      if(q>y+lo+2&&q<y+h-4)p.p(u,q,blood[7],.7);
+    }
+    this.mount.render(p,new Pose(x,y,55,this.yaw,.174),ready?.14:0,HALO_LIGHT[i],flash*.8);
+    // Glass spouts straddle the rim; a ready meniscus physically bridges them.
+    if(ready){
+      const r=i===3?15:13;
+      p.oval(x,y-h,r,.98,fluid[4]);p.line(x-r+4,y-h-1,x+4,y-h-1,fluid[6]);
+      p.box(x-9,y-h-1,4,1,fluid[8]);
+      p.glow(x,y-h,15,HALO[i],.22,.43);
+    }
+    let angle=[-.07,.53,-.13,.48][i],scale=i===3?1:.99,dy=i===3?.5:-.7;
+    let bob=.68*sin(t*3.2+i*.91);
+    if(ready){
+      scale+=.05*throb+.13*clamp(1-lit/.23);
+      if(i===3){
+        angle=.39+.17*cos(g.remaining*1.8);
+        dy=-4.1+cos(t*22)*.52;
+        scale+=.024;
+      }
+      if(i===2)angle+=sin(t*40)*.13;
+    }
+    if(flash)scale-=.21*flash;
+    if(i===3)angle+=.65*flash;
+    if(shake>0)angle+=sin(t*30)*.35*shake;
+    const tilt=.06+.09*sin(t*1.86+i)+look*.19;
+    const roll=angle+sin(t*2.68+i)*.045;
+    const retreat=flash>0?sin(flash*Math.PI):0;
+    const tiltBack=[-.58,-.27,.25,-.51][i]*retreat;
+    const twist=[-.11,1.31,-.88,-.21][i]*retreat;
+    const transform=new Pose(x+ring,y+dy+bob,76,this.yaw+tilt+twist,.11+.06*sin(t*2)+tiltBack,roll,scale);
+    this.sigil.render(p,transform,ready?.075:-.022,HALO_LIGHT[i],flash*.59);
+    if(reveal)p.glow(x,y,30,HALO[i],.31);
+    // Corner cues separate click readiness on the left from intent on the right.
+    const hit=hover||reveal;
+    if(ready||hit||c.pump){
+      const tone=hit?(ready||reveal?cream:glassTone[5]):c.pump?gold[6]:HALO_LIGHT[i],v=hit?.99:(.76+.24*throb);
+      let w=i===3?21:18,d=h+4;
+      if(i===3&&ready){
+        p.arc(x,y,22.6,34.6,blood[4],0,TAU,.82);
+        p.arc(x,y,22.7,34.8,blood[7],-TAU/4,TAU*(g.remaining/1.5-.25));
+      }
+      if(c.pump)p.arc(x,y,w,d,gold[6],-TAU/4,TAU*(f-.25));
+      if(i!==3||hit)brackets(p,x,y,w,d,mix(pal[2],tone,v),4);
+      if(ready&&i!==3){
+        for(let s of [-1,1]) {
+          p.diamond(x+s*(w+1),y,2,HALO[i]);p.p(x+s*(w+1),y,HALO_LIGHT[i]);
+        }
+        if(throb>.79)p.glint(x-14,y-h+3,1+round((throb-.8)*6),tone);
+      }
+    }
+    if(flash){
+      p.glow(x,y,31,HALO[i],.32*flash);
+      p.arc(x,y,15+12*(1-flash),h+(1-flash)*16,HALO_LIGHT[i],0,TAU,flash);
+    }
+    if(ready&&i!==3) {
+      for(let z=0;z<2;z++){
+        const a=TAU*wrap(t*.68+z*.5);
+        p.arc(x,y,19,18,HALO[i],a-.87,a,.3+.4*throb);
+        p.p(x+19*cos(a),y+18*sin(a),HALO_LIGHT[i]);
+      }
+    }
+    if(ready&&i===2){
+      let q=wrap(t*1.61);
+      for(let s of [0,Math.PI])p.arc(x,y,18+q*7,18+q*6,lilac[4],s-.58,s+.58,1-q);
+    }
+    if(i===3 && ready){
+      for(let j=0;j<20;j++){
+        let a=TAU*(j/20+t*.04),z=wrap(t*.75+j*.141);
+        p.line(x+cos(a)*(22+z*5),y+sin(a)*(33+z*6),x+cos(a)*(22+z*9),y+sin(a)*(34+z*10),
+          blood[j%2?7:6],.92-z*.72);
+      }
+      for(let s of [-1,1]) {
+        p.glint(x+s*20,y-22,sin(t*12+s)>0?2:1,blood[6],cream);
+      }
+    }
+  }
+}

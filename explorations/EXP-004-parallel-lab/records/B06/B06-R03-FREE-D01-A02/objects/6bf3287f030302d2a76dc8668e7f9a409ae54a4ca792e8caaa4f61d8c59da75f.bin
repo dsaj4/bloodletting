@@ -1,0 +1,171 @@
+'use strict';
+// 640 × 360 原生像素层。线、面、弧和图符都按整数像素写入，汉字最后以 2 倍分辨率排印。
+const W = 640, H = 360, PI = Math.PI, TAU = PI * 2;
+const {sin, cos, abs, atan2, sqrt, floor, ceil, round, max, min, hypot, pow} = Math;
+const clamp = (n, lo = 0, hi = 1) => max(lo, min(hi, n));
+const lerp = (a,b,t) => a+(b-a)*t;
+const frac = n => n - floor(n);
+const bell = (x,w=1) => Math.exp(-(x*x)/(w*w));
+const pulse = x => (sin(x)+1)*.5;
+const X = [166,474], Y0 = 96, CELL = 42, FLOOR = Y0 + 5 * CELL;
+const POS = [[166,159],[124,243],[208,243],[474,180]];
+const ink = '#090912', soot = '#12111d', bone = '#ffeab6';
+const golds = ['#140e19','#37212b','#573638','#8c5140','#b57a4e','#e3a561','#ffdb8d','#fff2cb'];
+const steels = ['#0b0c17','#1b1e30','#343046','#4c4c63','#706c80','#9795a0','#c4c3c0','#ffedd1'];
+const glass = ['#091020','#10233b','#244059','#385e73','#59869a','#85bac1','#b3e6dc','#eefee7'];
+const reds = ['#1b0b1e','#420e23','#741333','#a81838','#e43341','#ff5948','#ff9c6d','#ffedbb'];
+const cupsColor = ['#aefdf4','#ff8e69','#eabaff','#ff7756'];
+const sigils = ['#41e0db','#ff4845','#bc62ff','#ff351c'];
+let seed = 7;
+function random() {
+  seed = Math.imul(seed,1664525) + 1013904223 | 0;
+  return (seed >>> 0) / 0x100000000;
+}
+function ri(a,b) { return a + floor(random()*(b-a+1)) }
+function pick(list) { return list[ri(0,list.length-1)] }
+function mix(a,b,t) {
+  let ca = parseInt(a.slice(1),16), cb = parseInt(b.slice(1),16);
+  let out = 0;
+  for(let k = 0; k <= 16; k+=8)
+    out |= (round(lerp((ca>>k)&255,(cb>>k)&255,clamp(t))) << k);
+  return '#' + out.toString(16).padStart(6,'0');
+}
+function canvas(w=W,h=H) {
+  let cv = document.createElement('canvas');
+  cv.width = w; cv.height = h;
+  return cv;
+}
+const frame = canvas();
+let g = frame.getContext('2d');
+g.imageSmoothingEnabled = false;
+function bake(fn,w=W,h=H) {
+  const old = g, cv = canvas(w,h);
+  g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+  fn(); g = old;
+  return cv;
+}
+function at(x,y,fn,dir=1) {
+  g.save();
+  g.translate(round(x)+(dir<0?1:0),round(y));
+  if (dir<0) g.scale(-1,1);
+  fn(); g.restore();
+}
+function fade(a,fn) {
+  if(a<=0) return;
+  g.save(); g.globalAlpha *= min(1,a); fn(); g.restore();
+}
+function mask(x,y,w,h,fn) {
+  g.save(); g.beginPath(); g.rect(round(x),round(y),w,h); g.clip(); fn(); g.restore();
+}
+function img(cv,x=0,y=0) { g.drawImage(cv,round(x),round(y)) }
+function R(x,y,w,h,c) {
+  if(w===0 || h===0) return;
+  if(c) g.fillStyle = c;
+  g.fillRect(round(x),round(y),round(w),round(h));
+}
+function P(x,y,c) { if(c) g.fillStyle=c; g.fillRect(round(x),round(y),1,1) }
+function hpix(x,y,w,c) {R(x,y,w,1,c)}
+function vline(x,y,h,c) {R(x,y,1,h,c)}
+function box(x,y,w,h,c) {
+  hpix(x,y,w,c); hpix(x,y+h-1,w); vline(x,y,h); vline(x+w-1,y,h);
+}
+// Bresenham，含起止点
+function line(x0,y0,x1,y1,c,size=1) {
+  if(c) g.fillStyle=c;
+  x0=round(x0); y0=round(y0); x1=round(x1); y1=round(y1);
+  let dx=abs(x1-x0), sx=x0<x1?1:-1, dy=-abs(y1-y0), sy=y0<y1?1:-1, err=dx+dy;
+  while(true) {
+    g.fillRect(x0-(size>>1),y0-(size>>1),size,size);
+    if(x0===x1 && y0===y1) break;
+    let e2=2*err;
+    if(e2>=dy) { err+=dy; x0+=sx }
+    if(e2<=dx) { err+=dx; y0+=sy }
+  }
+}
+function path(points,c,size=1) {
+  if(c) g.fillStyle=c;
+  for(let i=2;i<points.length;i+=2) line(points[i-2],points[i-1],points[i],points[i+1],null,size);
+}
+function poly(a,c,border) {
+  let y0=1e5, y1=-1e5;
+  for(let i=1;i<a.length;i+=2) { y0=min(y0,a[i]); y1=max(y1,a[i]) }
+  if(c) g.fillStyle=c;
+  let xs=[];
+  for(let y=ceil(y0); y<y1; y++) {
+    xs.length=0;
+    for(let i=0,j=a.length-2;i<a.length;j=i,i+=2) {
+      let u=a[i+1], v=a[j+1];
+      if((u<=y&&v>y)||(v<=y&&u>y))
+        xs.push(round(a[i]+(y-u)*(a[j]-a[i])/(v-u)));
+    }
+    xs.sort((a,b)=>a-b);
+    for(let k=1;k<xs.length;k+=2) g.fillRect(xs[k-1],y,xs[k]-xs[k-1]+1,1);
+  }
+  if(border) path([...a,a[0],a[1]],border);
+}
+function oval(x,y,rx,ry,c) {
+  if(c) g.fillStyle=c;
+  x=round(x);y=round(y);ry=round(ry);
+  if(!ry) { hpix(x-rx,y,2*rx+1); return }
+  for(let j=-ry;j<=ry;j++) {
+    let d=floor(rx*sqrt(max(0,1-(j/(ry+.35))**2))+.35);
+    g.fillRect(x-d,y+j,2*d+1,1);
+  }
+}
+function arc(x,y,rx,ry,a,b,c,size=1) {
+  if(c) g.fillStyle=c;
+  const n=max(1,ceil(max(rx,ry)*abs(b-a)*1.06));
+  let x0=round(x+rx*cos(a)),y0=round(y+ry*sin(a));
+  for(let i=1;i<=n;i++) {
+    let t=a+(b-a)*i/n, x1=round(x+rx*cos(t)), y1=round(y+ry*sin(t));
+    line(x0,y0,x1,y1,null,size);
+    x0=x1;y0=y1;
+  }
+}
+function ring(x,y,r,c,size=1) {arc(x,y,r,r,0,TAU,c,size)}
+function gem(x,y,w,h,c,d) {poly([x-w,y,x,y-h,x+w,y,x,y+h],c,d)}
+function star(x,y,r,c,k=1) {
+  hpix(x-r,y,r*2+1,c); vline(x,y-r*k,r*2*k+1);
+  if(r>2) R(x-1,y-1,3,3);
+}
+function stud(x,y,r=2,p=golds) {
+  oval(x,y,r+1,r+1,p[0]); oval(x,y,r,r,p[3]); oval(x,y,r-1,r-1,p[4]);
+  hpix(x-1,y-r,2,p[5]); P(x-1,y-r+1,p[6]); P(x+1,y+1,p[2]);
+}
+function cross(x,y,r,c) {line(x-r,y-r,x+r,y+r,c);line(x-r,y+r,x+r,y-r)}
+function mirrored(fn) { at(0,0,()=>fn(1)); at(0,0,()=>fn(-1),-1) }
+function ramp(x,y,w,h,cs) {
+  for(let j=0;j<h;j++) {
+    const n=(cs.length-1)*j/max(1,h-1),k=floor(n);
+    hpix(x,y+j,w,mix(cs[k],cs[min(k+1,cs.length-1)],n-k));
+  }
+}
+// 有限个像素光晕印版，避免重复计算径向渐变
+const auras = new Map();
+function glow(x,y,r,c,alpha=1,ry=r) {
+  if(alpha<=0 || r<=0 || ry<=0) return;
+  let cache=auras.get(c);
+  if(!cache) {
+    cache=bake(()=>{
+      const grad=g.createRadialGradient(48,48,0,48,48,48);
+      for (let [u,a] of [[0,'ff'],[.18,'ce'],[.42,'69'],[.73,'1e'],[1,'00']])
+        grad.addColorStop(u,c+a);
+      R(0,0,96,96,grad);
+    },96,96);
+    auras.set(c,cache);
+  }
+  g.save();g.globalCompositeOperation='lighter';g.globalAlpha*=clamp(alpha);
+  g.drawImage(cache,round(x-r),round(y-ry),round(2*r+1),round(2*ry+1));g.restore();
+}
+function ribbon(x,y,w,h,fill,rim) {
+  const a=round(w/2), b=round(h/2);
+  poly([x-a-4,y,x-a,y-b,x+a,y-b,x+a+4,y,x+a,y+b,x-a,y+b],fill,rim);
+}
+function decoRule(x,y,w,p=golds) {
+  hpix(x-w,y,2*w+1,p[3]);
+  for(let d of [-1,1]) {
+    gem(x+d*w,y,2,1,p[4]);gem(x+d*(w+4),y,1,1,p[5]);
+  }
+  gem(x,y,3,3,p[2],p[4]);gem(x,y,1,1,p[6]);
+}
+

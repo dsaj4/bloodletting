@@ -1,0 +1,126 @@
+'use strict';
+// All sound is synthesized in-session. A tapped bottle is a small bank of
+// inharmonic modes, not a recording. Audio never clocks the simulation.
+class Chapel {
+  constructor(){this.ctx=null;this.alarm=null;this.alarmPhase=-1}
+  init(){
+    try{
+      let A=window.AudioContext||window.webkitAudioContext;if(!A)return;
+      if(!this.ctx){
+        const a=this.ctx=new A({latencyHint:'interactive'});
+        this.mix=a.createGain();this.mix.gain.value=.29;
+        this.mix.connect(a.destination);
+        // A very quiet return from the far wall.
+        const echo=a.createDelay(.6),send=a.createGain(),cut=a.createBiquadFilter();
+        echo.delayTime.value=.187;send.gain.value=.15;cut.frequency.value=2700;
+        this.mix.connect(echo);echo.connect(cut);cut.connect(send);send.connect(a.destination);
+        this.wind=a.createBuffer(1,a.sampleRate*2,a.sampleRate);
+        let samples=this.wind.getChannelData(0),r=random(2097);
+        for(let j=0;j<samples.length;j++)samples[j]=r(-1,1)
+      }
+      if(this.ctx.state==='suspended')this.ctx.resume().catch(()=>{});
+    }catch{this.ctx=null}
+  }
+  start(){
+    this.init();if(!this.ctx)return;
+    this.alarmPhase=-1;this.prevBeat=-1;this.lastDrop=-1;this.lastBed=-1;
+    this.ring(195.997,.27,2.1);
+    this.note(118,.68,.21,0,49,'sine');
+    this.air(.31,.16,390,0,'lowpass')
+  }
+  envelope(src,length,vol,delay,attack,group){
+    const a=this.ctx,t=a.currentTime+delay,g=a.createGain();
+    g.gain.setValueAtTime(.00001,t);
+    g.gain.linearRampToValueAtTime(vol,t+attack);
+    g.gain.exponentialRampToValueAtTime(.00004,t+length);
+    src.connect(g);g.connect(group||this.mix);
+    return t
+  }
+  note(f,len,vol,delay=0,to=f,wave='sine',attack=.005,group){
+    const a=this.ctx,o=a.createOscillator(),t=this.envelope(o,len,vol,delay,attack,group);
+    o.type=wave;
+    o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+len*.84);
+    o.start(t);o.stop(t+len+.01)
+  }
+  air(len,vol,freq,delay=0,type='bandpass'){
+    const a=this.ctx,o=a.createBufferSource(),filter=a.createBiquadFilter();
+    filter.type=type;filter.frequency.value=freq;filter.Q.value=1.65;
+    o.buffer=this.wind;o.connect(filter);
+    const t=this.envelope(filter,len,vol,delay,.006);
+    o.start(t);o.stop(t+len+.02)
+  }
+  ring(f,amp=.18,len=1.6,delay=0,group){
+    let k=1;
+    for(let n of [1,2.009,2.71,4.13,5.61]){
+      this.note(f*n,len*k,amp*k*k,delay,f*n*.997,'sine',.004,group);k*=.68
+    }
+  }
+  hush(){
+    if(!this.alarm||!this.ctx)return;
+    let t=this.ctx.currentTime;this.alarm.gain.cancelScheduledValues(t);
+    this.alarm.gain.setTargetAtTime(.00001,t,.01);this.alarm=null;
+    this.alarmPhase=-1
+  }
+  signal(e){
+    if(!this.ctx)return;
+    const i=e.i;
+    if(e.name==='ready'){
+      if(i===3){
+        this.hush();
+        let bus=this.alarm=this.ctx.createGain();bus.connect(this.mix);
+        this.ring(116.54,.32,2.4,0,bus);
+        this.note(71,1.61,.25,0,184,'triangle',.64,bus);
+        this.note(84,1.5,.13,0,218,'sine',1.29,bus)
+      }else this.ring([587.33,739.99,880][i],.086,1.05,i===2?.075:0);
+    }else if(e.name==='knock'){
+      this.ring([352,417,490][i],.074,.17);
+      this.air(.08,.067,1100)
+    }else if(e.name==='guard'){
+      this.ring(784,.14,1.2);
+      this.ring(1174.66,.09,.78,.048);
+      this.note(247,.54,.14,0,622);
+      this.air(.31,.08,2108)
+    }else if(e.name==='cast'){
+      this.air(.27,.15,512);
+      if(i===1){
+        this.air(.21,.34,3401);this.note(822,.23,.14,0,218,'triangle')
+      }else if(i===2){
+        this.ring(415.3,.27,1.9);this.ring(622.25,.18,1.43,.056)
+      }else if(i===3)this.hush();
+    }else if(e.name==='spill'){
+      this.hush();this.air(.43,.29,976);this.note(175,.48,.28,.03,53,'triangle');
+      for(let j=0;j<6;j++)this.ring(580+j*97,.057,.37,j*.047)
+    }else if(e.name==='hit'){
+      let big=i===3;
+      this.note(big?135:190,.58,big?.49:.22,.077,41,'sine');
+      this.air(big?.48:.27,big?.52:.19,big?187:445,.074,'lowpass');
+      if(e.v2>0)this.ring(1032,.163,1.16,.051)
+    }else if(e.name==='end'){
+      this.hush();
+      (i?[293.66,369.99,440,587.33]:[220,164.81,146.83,73.41]).forEach((v,j)=>this.ring(v,.194,2.3,.14+j*.126));
+    }
+  }
+  frame(f){
+    if(!this.ctx||f.end)return;
+    const t=f.t,b=floor(t*1.07),w=floor(t*.25),d=floor(t*2.4);
+    if(this.prevBeat!==b){
+      let amp=f.hp[0]<17*L?.24:.129;
+      this.note(81,.32,amp,.046,39);this.note(92,.238,amp*.75,.245,47);
+      this.prevBeat=b;
+    }
+    if(w!==this.lastBed){
+      let root=[73.416,55,65.406,58.27][w%4];
+      for(let f of [root,root*1.499,root*2.006])this.note(f,6.3,.036,0,f*.994,'triangle',1.6);
+      this.lastBed=w
+    }
+    if(d!==this.lastDrop){
+      let hz=379+174*sin(d*2.178);
+      this.note(hz,.124,.027,.036,hz*2.1);this.air(.123,.026,1092);
+      this.lastDrop=d
+    }
+    if(f.danger&&this.alarm){
+      let u=floor((1.5-f.remaining)*3);
+      if(u!==this.alarmPhase){this.note(105+u*14,.16,.132,0,58,'triangle',.003,this.alarm);this.alarmPhase=u}
+    }
+  }
+}

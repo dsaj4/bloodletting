@@ -1,0 +1,202 @@
+'use strict';
+const litInk=palette('f2d799 fff1c4 ccc0d5 a79ab9 e4b070 f2c57c f8aa98 fffde7 98dcdf eeb4fd');
+const redInk=color(0xff7766);
+const cssColor=c=>'rgb('+(c&255)+','+((c>>8)&255)+','+((c>>16)&255)+')';
+const liters=u=>(u/L).toFixed(1);
+const tenths=t=>(ceil(t*10-1e-7)/10).toFixed(1);
+const ArtText={
+  canvas:null, ctx:null,
+  begin(){
+    if(!this.canvas){ this.canvas=document.querySelector('#script');this.ctx=this.canvas.getContext('2d') }
+    this.ctx.clearRect(0,0,1536,864);
+    this.ctx.textBaseline='middle';this.ctx.lineJoin='round';
+  },
+  say(s,x,y,size,color=litInk[1],align='center',heading=false,bold=true){
+    let ctx=this.ctx;
+    ctx.font=(bold?'700 ':'500 ')+round(size*3)+'px '+(heading?'"KaiTi","STKaiti","SimSun",':'')+'"Microsoft YaHei UI","Microsoft YaHei","SimHei",sans-serif';
+    ctx.textAlign=align;
+    ctx.fillStyle=cssColor(color);
+    ctx.strokeStyle='rgba(15,7,20,.92)';ctx.lineWidth=3.7;
+    x=round(x*3);y=round(y*3)+1;
+    ctx.strokeText(s,x,y+1);
+    ctx.fillText(s,x,y);
+  }
+};
+function label(...args){ ArtText.say(...args) }
+function lineOrnament(p,x,y,w,c){
+  p.line(x-w,y,x+w,y,c);
+  p.diamond(x-w,y,1,c);p.diamond(x+w,y,1,c);
+  p.diamond(x,y,2,iron[0]);p.diamond(x,y,1,gold[5]);
+}
+function badgeBase(p,x,y,w,h,c,fill=iron[0]){
+  w=round(w/2);h=round(h/2);
+  p.box(x-w-1,y-h+2,w*2+3,h*2-1,iron[0],.81);
+  p.box(x-w,y-h+1,w*2+1,h*2-1,fill);
+  p.box(x-w+2,y-h,w*2-3,h*2+1,fill);
+  for(let s of [-1,1]){
+    p.line(x-w+2,y+h*s,x+w-2,y+h*s,c);
+    p.line(x-w,y+h*s-2*s,x-w+2,y+h*s,c);
+    p.line(x+w,y+h*s-2*s,x+w-2,y+h*s,c);
+    p.line(x+w*s,y-h+2,x+w*s,y+h-2,c);
+    p.p(x+w*s,y,gold[5]);
+  }
+}
+function mouseGlyph(p,x,y,button,dim=false){
+  let fg=dim?lavender[5]:litInk[1],bg=iron[1],hi=dim?lavender[3]:gold[5];
+  p.box(x-3,y-4,7,9,fg);p.box(x-2,y-5,5,11,fg);p.box(x-2,y-4,5,9,bg);
+  p.box(x-3,y,7,1,fg);p.box(x,y-4,1,4,fg);p.box(x+(button?1:-2),y-4,2,4,hi);
+}
+function tinyHeart(p,x,y,b){
+  const motif=['01100110','13333331','13233331','13333331','01333310','00133100','00011000'];
+  for(let j=0;j<7;j++)for(let i=0;i<8;i++){
+    const value=motif[j][i];
+    if(value!=='0')p.p(x+i-4,y+j-3,b?blood[Number(value)*2]:iron[4]);
+  }
+}
+function dial(p,t,g){
+  const x=256,y=26;
+  makeChain(p,235,-3,243,10);makeChain(p,277,-3,269,10);
+  makeChain(p,256,-4,256,7);
+  p.oval(x,y+1,22.5,22.5,dark);
+  for(let i=0;i<6;i++)p.arc(x,y,22-i,22-i,gold[[0,3,2,5,2,0][i]]);
+  p.arc(x,y,21,21,gold[5],2.99,4.44);
+  p.arc(x,y,21,21,gold[4],-.6,.62);
+  p.oval(x,y,17,17,iron[1]);
+  p.arc(x,y,16,16,iron[2]);
+  const end=clamp(g.time/30);
+  for(let j=0;j<30;j++){
+    const a=TAU*(j/30-.25);
+    const col=j<end*30?blood[6]:j%5===0?gold[6]:gold[3];
+    let inner=j%5?18:16;
+    p.line(x+inner*cos(a),y+inner*sin(a),x+19*cos(a),y+19*sin(a),col);
+  }
+  for(let s of [-1,1]) {
+    p.diamond(x+s*21,y,3,gold[1]);
+    p.diamond(x+s*21,y,2,gold[4]);p.p(x+s*21,y,cream);
+    p.diamond(x,y+21*s,3,gold[1]);p.diamond(x,y+21*s,2,gold[4]);p.p(x,y+21*s,cream);
+  }
+  p.line(x-3,y-12,x+3,y-12,gold[5]);p.line(x-3,y-6,x+3,y-6,gold[5]);
+  p.line(x-2,y-11,x+2,y-7,gold[4]);p.line(x+2,y-11,x-2,y-7,gold[4]);
+  p.p(x,y-10,gold[6]);p.box(x-1,y-7,3,1,gold[6]);
+  p.write(g.time.toFixed(1).padStart(4,'0'),x,y-3,litInk[1],1,.5,dark);
+  p.write('s',x,y+6,gold[5],0,.5);
+  for(let s of [-1,1])p.box(x+s*7-2,y+8,5,1,gold[3]);
+}
+function status(p,t,g,side){
+  const body=side?g.rival:g.hero,base=SX[side],x=base-55,y=27,number=base+56;
+  const hue=side?redInk:litInk[8],core=body.hp>0;
+  label(side?'敌 方':'我 方',x,y-3,10,hue,'center',true);
+  lineOrnament(p,x,y+4,17,gold[3]);
+  drop(p,x-16,y+11,2,blood[5],blood[8]);
+  label(g.result?'0.0 L/s':'2.0 L/s',x+3,y+11.1,6.4,litInk[2]);
+  for(let s of [-1,1]){
+    p.diamond(x+s*17,y-3,2,side?blood[2]:aqua[1]);
+    p.p(x+s*17,y-3,side?blood[6]:aqua[4]);
+  }
+  const hp=liters(body.hp);
+  tinyHeart(p,number-17,y-3,core);
+  p.write(hp,number+1,y-7,body.hp<12*L?redInk:litInk[1],2,.5,blood[1]);
+  p.write('L',number+18,y-3,litInk[4],0,.5,dark);
+  const w=44,fill=round(w*body.hp/(60*L)),lx=number-w/2;
+  p.box(lx-2,33,w+4,7,gold[1]);p.box(lx-1,34,w+2,5,iron[0]);
+  p.box(lx-2,33,w+4,1,gold[3]);p.box(lx-2,39,w+4,1,gold[2]);
+  p.box(lx,35,w,3,iron[2]);
+  p.box(lx,35,fill,3,blood[3]);p.box(lx,35,fill,1,blood[6]);p.box(lx,36,fill,1,blood[5]);
+  if(fill) p.box(lx+fill-1,35,1,3,blood[8]);
+  for(let dx=1;dx<6;dx++)p.box(lx+round(dx*w/6),35,1,3,iron[0],.39);
+  for(let s of [-1,1]){
+    p.diamond(number+s*24,36,2,gold[4]);p.p(number+s*24,36,gold[6]);
+  }
+  if(body.armor){
+    const n=ceil(g.shieldTime*10)/10;
+    p.box(lx,38,round(w*body.armor/30),1,aqua[4]);
+    label('盾 '+body.armor+'   '+n.toFixed(1)+'s',number,46,6.3,aqua[4]);
+  }
+}
+function reservoir(p,x,pool){
+  const y=235;
+  badgeBase(p,x,y,46,12,gold[3]);
+  for(let s of [-1,1]){
+    p.path([x+21*s,y-3,x+27*s,y-3,x+33*s,y-6,x+29*s,y-1,x+26*s,y-1,x+23*s,y+2],gold[3]);
+    p.diamond(x+24*s,y,2,gold[2]);p.p(x+24*s,y,gold[5]);
+  }
+  for(let n=0;n<2;n++)for(let i=0;i<9;i++){
+    p.p(x-18+i,y-1+n*3+round(sin(i*1.18)),n===0?blood[6]:blood[4]);
+  }
+  p.write(liters(pool),x+2,y-3,litInk[0],1,.5);
+  p.write('L',x+17,y-1,gold[5],0,.5);
+}
+function carved(p,text,x,y,tone){
+  for(let [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1]])p.write(text,x+dx,y+dy,dark,1,.5);
+  p.write(text,x,y,tone,1,.5);
+}
+function measured(p,g,i,k){
+  const v=g.cups[i],x=GX[i]+k,y=GY[i]+21+(i===3?15:0);
+  if(v.v===v.max&&i!==3){
+    for(let m=-1;m<=1;m++)p.diamond(x+6*m,y,m===0?2:1,HALO_LIGHT[i]);
+    return;
+  }
+  const measured=liters(v.v),suffix='/'+v.max/L;
+  const tone=(!v.pump&&v.flow===0&&g.tick>0)?litInk[3]:litInk[2];
+  carved(p,measured+suffix,x,y-3,tone);
+}
+function splitLabel(p,g,t,dx){
+  const c=g.cups[0];
+  let running=!c.pump&&c.v===c.max, y=146,x=GX[0]+dx;
+  if(g.result){
+    for(let i of [0,1,2])measured(p,g,i,dx);
+    return;
+  }
+  if(running){
+    for(let s of [-1,1]) {
+      const off=round(sin(t*5)*1.5);
+      p.path([x+(10+off)*s,y-2,x+(12+off)*s,y,x+(10+off)*s,y+2],aqua[3]);
+      p.path([x+(14+off)*s,y-2,x+(16+off)*s,y,x+(14+off)*s,y+2],aqua[2]);
+    }
+    label('分流',x,y,6.1,aqua[4]);
+    for(let s of [-1,1])label('1 L/s',x+46*s,y,6.2,litInk[2]);
+  } else {
+    carved(p,liters(c.v)+'/4',x,y-5,litInk[2]);
+    if(c.cast>0){
+      const remaining=(c.max-c.v)/(c.pump?4*L/3:2*L);
+      label((c.pump?'抽取 ':'截流 ')+tenths(remaining)+'s',x,y+6,6.35,c.pump?gold[6]:aqua[4]);
+    }
+  }
+  for(let i of [1,2]){
+    let cup=g.cups[i];
+    measured(p,g,i,dx);
+    if(cup.pump){
+      label(cup.v===cup.max?'浸满':'抽取',GX[i]+dx,211,5.8,gold[6]);
+    }
+  }
+}
+function intent(p,g,t,k){
+  let x=SX[1]+k,y=190,c=g.cups[3];
+  if(g.warning>0&&!g.result) {
+    const f=g.remaining/1.5,pulse=.5+.5*sin(t*16);
+    p.glow(x,y,34,color(0xfa2015),.31+.23*pulse);
+    for(let s of [-1,1]){
+      p.path([x+s*18,y-13,x+s*18,y-18,x+s*15,y-16,x+s*11,y-17,x+s*8,y-15],blood[4]);
+      p.path([x+s*20,y+9,x+s*23,y+15,x+s*17,y+13,x+s*13,y+15],blood[4]);
+      p.path([x+s*19,y-14,x+s*21,y-20,x+s*17,y-16],blood[6]);
+    }
+    badgeBase(p,x,y,45,28,blood[4],color(0x370e25));
+    for(let s of [-1,1]){
+      p.path([x+22*s,y-8,x+24*s,y-5,x+24*s,y+5,x+22*s,y+8],blood[6]);
+      p.diamond(x+s*22,y,2,blood[5]);p.p(x+22*s,y,litInk[1]);
+    }
+    label('重击',x-7,y-6.1,7.5,litInk[6]);
+    p.write('14',x+10,y-9,litInk[7],1,.5,blood[3]);
+    p.write(tenths(g.remaining),x-2,y+1,litInk[1],2,.5,blood[4]);
+    p.write('s',x+11,y+3,litInk[6],1,.5);
+    p.box(x-18,y+12,37,1,blood[2]);
+    p.box(x-18,y+12,round(37*f),1,blood[7]);
+    p.p(x-18+round(37*f),y+12,cream);
+    p.line(x-14,y-14,x-3,y-14,blood[6]);p.line(x+3,y-14,x+14,y-14,blood[6]);
+    p.diamond(x,y-14,2,blood[5]);p.p(x,y-14,cream);
+  } else {
+    measured(p,g,3,k);
+    if(c.pump&&!g.result)label('浸没抽取',x,184,6.5,gold[6]);
+  }
+  if(g.immune>0&&!g.result)label('防震 '+tenths(g.immune)+'s',x,g.warning?212:195,6.8,litInk[9]);
+}

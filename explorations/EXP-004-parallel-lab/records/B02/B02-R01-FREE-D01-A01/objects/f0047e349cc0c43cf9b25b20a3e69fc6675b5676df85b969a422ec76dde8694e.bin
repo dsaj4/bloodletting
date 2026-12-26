@@ -1,0 +1,50 @@
+放血  /  Vesper
+Windows x64 · 离线单场对决
+
+直接双击 build\Vesper.exe，点中间「开闸」。左键点击发亮的己方满杯。鼠标停在器皿上按住右键看详情，松开即收。战斗没有暂停，结束后点「再战」。战果条目可悬停回亮原器皿。Esc 退出。
+
+第一局可以等到右侧刻度环点燃时再开盾。盾杯留满时每侧流入 1 L/s。开盾后，4 L 倾入己方底池，两路同时停流，直到盾杯重新蓄满。另一种走法是保留下层震铃，等骨锤预警再打断，然后点血刃。紫波撞瓶，红弧攻心。浸没后金色环表示从底池抽水的充能进度。
+
+复建
+
+在含有 src 的交付根目录打开 PowerShell。运行与复建均不需要主库或 input。原生应用单个 EXE 即可运行。需要支持 OpenGL 3.3 及以上的 Windows 驱动和系统中文字体。
+    .\src\build.cmd
+    .\build\Vesper.exe
+
+构建脚本使用现有 Zig 0.14.1 的 C++17 前端与 Windows GNU 目标。默认查找本机已知路径和 PATH。也可在调用脚本前指定 $env:ZIG 为本地 zig.exe 的绝对路径。中间产物和编译缓存写在 cache。无需下载、联网、安装或开启端口。
+
+复验
+
+    .\src\check.cmd
+
+脚本先跑定步长断言，再用隐藏的本机窗口接收 WM 鼠标消息，最后用同一套实时渲染代码生成七张 PNG。结果写到 logs 和 cache\check。原始交付证据在 evidence，测试与图像状态见 evidence\tests.txt。游戏实时时钟取自 QueryPerformanceCounter，复验用可控时钟，点击经过同一个串行结算入口。
+
+在 PowerShell 中单独复现一帧或状态时，管道会等待这个 Windows 图形程序退出。输入按时间顺序列出，单位秒，同刻按列出顺序结算。shield 是护盾，bell 是震铃，blade 是血刃。
+    .\build\Vesper.exe --frame 4.8 cache\idle.png | Out-Null
+    .\build\Vesper.exe --frame 4.8 cache\defend.png 4.5:shield | Out-Null
+    .\build\Vesper.exe --frame 10.4 cache\reverse.png 10:bell 10.2:blade | Out-Null
+    .\build\Vesper.exe --trace 11 cache\probe.txt 10:bell 10.2:blade | Out-Null
+    .\build\Vesper.exe --frame 20.5 cache\victory.png 4.5:shield 8:blade 10.8:bell 12:blade 12.3:shield 18:blade 18.2:bell | Out-Null
+    .\build\Vesper.exe --bench 5 cache\bench.txt 10:bell 10.2:blade | Out-Null
+
+只有重录短片需要现有 FFmpeg，实测 8.1.1。可先指定 $env:FFMPEG 为本地 ffmpeg.exe 的绝对路径，再运行 .\src\film.cmd。该脚本会覆盖 evidence\reversal.mp4。短片直接从原生渲染缓冲输出 1280×720 原始帧，经管道编码为 H.264，每秒 30 帧，另将同一事件驱动的实时合成器离线输出为 AAC 立体声。13.5 秒涵盖第一次重击、第二次被打断、重新蓄势和新攻击。没有预设战果，没有抓取桌面或系统音频。
+
+证据
+
+preview.png    E01，4.8 秒，无操作。左右分流，右侧仪表剩 0.7 秒。
+guard.png      E02，4.5 秒点盾，4.8 秒。同一时刻可与 preview 对照。
+block.png      E02，5.7 秒，显示挡住 7 点后的回执。5.5 秒即时数值见 tests.txt。
+counter.png    E03，10 秒震铃、10.2 秒血刃，10.4 秒。红紫两路分开显示。
+loss.png       E04，不操作，16 秒放血流干。
+pumps.png      E04，主动打法的 19 秒，金环显示两杯并发抽取。
+win.png        E04，同一打法 20.5 秒获胜，余 5 L。两场间真实重开按钮见窗口消息回归。
+gpu.csv        nvidia-smi 整卡采样，包含系统其他负载。峰值显存读数不能当作应用单独占用。
+timeline.txt   负责人、时刻、工具、打磨和实测记录。
+
+实现和边界
+
+duel.hpp 用 120 Hz 定步长和每升 360 整数单位逐步核算。活水、底池、已消耗量和直接伤害分别入账。按本题骨锤预警 1.5 秒。统筹勘误后，10 秒震洒剩 5 L，11 秒为 7 L 且旧击取消，11.5 秒重满，13 秒新击。按统筹试验口径，浸没抽速按空杯 3 秒充满等速补足，叠盾加 7、上限 30、刷新 3 秒。同刻归零判玩家负。只实现这一固定阵型，未扩展整备、合并、地图和超过本战自然上限的规则。
+
+mesh、heart、reliquary、ornament、vessels 用 C++ 生成三维几何。flow、effects 联动真实液量、警报截止和输入事件。render、shaders 实现定向光、局部反射、屏幕空间折射、程序噪声、辉光和后处理。液体用受蓄量约束的动态表面、连续流束及粒子表现，未做全体积流体求解。主材质、全部模型与合成音效原创。平台只用 Windows 自带 Win32、WGL/OpenGL、WIC、GDI、WinMM 等接口。字体从系统 Microsoft YaHei UI、KaiTi、Cambria、Times New Roman 运行时栅格化，不分发字库。
+
+实测 Windows 11 专业版 10.0.26300，Core Ultra 7 255HX，RTX 5060 Laptop GPU，OpenGL 4.6.0 NVIDIA 616.56。内部 3200×1800，测试输出 1600×900。5.0069 秒 glFinish 串行完整绘制 576 帧，均值 115.04 帧/秒，P50 8.632 ms，P95 10.428 ms，P99 14.978 ms。这个隐藏窗口测试不含交换链、音频或抓帧，游玩目标限速 72 帧/秒。只验证了这台电脑，其他驱动、低端显卡、现场扬声器听感与玩家重开意愿未验证。

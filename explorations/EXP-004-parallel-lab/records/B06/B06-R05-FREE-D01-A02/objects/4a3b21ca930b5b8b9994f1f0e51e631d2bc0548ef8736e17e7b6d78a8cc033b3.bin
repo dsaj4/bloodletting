@@ -1,0 +1,144 @@
+'use strict';
+// 时间用 1/120 秒，血量用 1/720 L。由此 2 L/s、半流、双劈和三秒抽满均可精确累加。
+const HZ = 120, L = 720, Q = L * 2/HZ;
+const CAP = [4,4,4,8].map(n=>n*L);
+const TOP = [40,20,20,40].map(n=>n*L), BOTTOM = [30,10,10,20].map(n=>n*L);
+const SHIELD=0, BLADE=1, BELL=2, MAUL=3;
+class Duel {
+  constructor(signal=()=>{}) {
+    this.signal = signal;
+    this.t = 0;
+    this.hp = [60*L,60*L];
+    this.pool = [0,0];
+    this.v = [0,0,0,0];
+    this.pumping = [false,false,false,false];
+    this.subfull = [false,false,false,false];
+    this.ward = 0;
+    this.wardUntil = this.steadyUntil = 0;
+    this.due = 0;
+    this.result=0;
+    this.cause='';
+    this.fired=[0,0,0,0];
+    this.stats={blocked:0,damage:[0,0,0,0],interrupted:0,spilled:0};
+    this.lost=[0,0];  // 抽满后触发所净消耗的血
+    this.mark=[0,0];
+  }
+  get time() { return this.t/HZ; }
+  get warning() {return this.due ? (this.due-this.t)/HZ : 0;}
+  get shieldLeft() {return this.ward ? Math.max(0,(this.wardUntil-this.t)/HZ):0;}
+  get steady() {return Math.max(0,(this.steadyUntil-this.t)/HZ);}
+  full(i) {return this.v[i]>=CAP[i];}
+  wet(i) {return this.pumping[i] || this.subfull[i];}
+  fork(i) {return this.full(i) && !this.wet(i);}
+  emit(type,i,data=0) {this.signal(type,i,data,this.time);}
+  level() {
+    for (let i=0;i<4;i++) {
+      const p=this.pool[+(i===MAUL)];
+      if(p>=TOP[i]) this.pumping[i]=true;
+      else if(p<BOTTOM[i] || (this.full(i) && !this.subfull[i])) this.pumping[i]=false;
+    }
+  }
+  check(cause='流尽') {
+    this.hp[0]=Math.max(0,this.hp[0]); this.hp[1]=Math.max(0,this.hp[1]);
+    this.result = this.hp[0]===0 ? -1 : this.hp[1]===0 ? 1 : 0;
+    if(this.result) {
+      this.cause=cause; this.emit('end',this.result);
+    }
+    return !!this.result;
+  }
+  // 抽水并发分摊。已由瓶底抽满的杯子保留消耗属性，点击后重新判断顶缘。
+  fillPool(side, first,last) {
+    let ask=0;
+    for(let i=first;i<=last;i++) if(this.pumping[i])
+      ask+=Math.min(CAP[i]-this.v[i],CAP[i]/(3*HZ));
+    if(ask<=0) return;
+    let ratio = Math.min(1, this.pool[side]/ask);
+    for(let i=first;i<=last;i++) if(this.pumping[i]&&!this.full(i)) {
+      const take = Math.min(CAP[i]-this.v[i],CAP[i]/(3*HZ))*ratio;
+      this.v[i]+=take;
+      this.pool[side]=Math.max(0,this.pool[side]-take);
+      if(this.full(i)) this.subfull[i]=true;
+    }
+  }
+  route(i,amount) {
+    if(this.wet(i)) {this.pool[+(i===MAUL)]+=amount; return;}
+    const inCup=Math.min(CAP[i]-this.v[i],amount);
+    this.v[i]+=inCup;
+    if(inCup===amount) return;
+    const rest=amount-inCup;
+    if(i===SHIELD) {this.route(BLADE,rest/2);this.route(BELL,rest/2);}
+    else this.pool[+(i===MAUL)]+=rest;
+  }
+  step() {
+    if(this.result) return;
+    this.t++;
+    if(this.ward && this.wardUntil<=this.t) { this.ward=0; this.emit('fade',0); }
+    const mask=+this.full(0) | +this.full(1)<<1 | +this.full(2)<<2;
+    for(let k=0;k<=1;k++) {
+      const amount=Math.min(Q,this.hp[k]);
+      this.hp[k]-=amount;
+      this.route(k ? MAUL : SHIELD,amount);
+    }
+    this.fillPool(0,0,2); this.fillPool(1,3,3);
+    this.level();
+    if(this.check())return;
+    for(let i=0;i<3;i++) if(!(mask & 1<<i) && this.full(i)) this.emit('ready',i);
+    if(this.full(MAUL) && !this.due) {
+      this.due=this.t+HZ*3/2;
+      this.emit('warning',MAUL);
+    } else if(this.due===this.t) this.fire(MAUL);
+  }
+  to(seconds) {
+    let stop=Math.round(seconds*HZ);
+    while(this.t<stop&&!this.result) this.step();
+  }
+  tap(i) {
+    if(this.result || i<0 || i>2) return;
+    if(!this.full(i)) {this.emit('tap',i); return;}
+    this.fire(i);
+  }
+  fire(i) {
+    const side = +(i===MAUL);
+    const consumed=this.wet(i);
+    if(consumed) this.lost[side]+=this.v[i];
+    else this.pool[side]+=this.v[i];
+    this.v[i]=0;
+    this.pumping[i]=this.subfull[i]=false;
+    this.fired[i]++;
+    this.emit('empty',i,+consumed);
+    if(i===SHIELD) {
+      const prev=this.ward;
+      this.ward=Math.min(30,prev+7);
+      this.wardUntil=this.t+3*HZ;
+      this.emit('ward',0,this.ward-prev);
+    } else {
+      let dmg=[0,5,2,14][i];
+      if(side) {
+        this.due=0;
+        const absorbed=Math.min(this.ward,dmg);
+        this.ward-=absorbed;
+        this.stats.blocked+=absorbed;
+        dmg-=absorbed;
+        if(absorbed) this.emit('block',0,absorbed);
+      }
+      const dealt=Math.min(dmg*L,this.hp[1-side]);
+      this.hp[1-side]-=dealt;
+      this.stats.damage[i]+=dealt/L;
+      this.mark[1-side]+=dealt;
+      this.emit('strike',i,dmg);
+      if(i===BELL && !this.steady && this.v[MAUL]>0) {
+        const spilled=Math.min(3*L,this.v[MAUL]);
+        this.v[MAUL]-=spilled;
+        this.subfull[MAUL]=false;
+        this.pool[1]+=spilled;
+        this.stats.spilled+=spilled/L;
+        if(this.due) { this.stats.interrupted++; this.emit('break',3); }
+        this.due=0;
+        this.steadyUntil=this.t+3*HZ;
+        this.emit('spill',3,spilled/L);
+      }
+    }
+    this.level();
+    this.check(i===MAUL?'重击':i===BLADE?'血刃':'碎铃');
+  }
+}

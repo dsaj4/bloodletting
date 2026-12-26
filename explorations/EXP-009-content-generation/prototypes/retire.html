@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>骨锥的下一战 · Bloodletting</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--text:#f6ebd8;--muted:#d4c4b8;--edge:#614846;--gold:#f3cc91;--aqua:#94e3d0;--red:#ff9788;--ink:#1a161bf7}
+body{margin:0;background:#160e14;color:var(--text);font:16px/1.55 "Microsoft YaHei","PingFang SC",sans-serif;font-variant-numeric:tabular-nums}
+body:before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(125deg,#19111780,#160e14c9 60%,#100b0ffc),url(../../../prototypes/first-playable/assets/atelier.png) center/cover}
+main{max-width:1030px;margin:0 auto;padding:clamp(20px,4vh,45px) 20px}
+header{display:flex;gap:22px;align-items:center;margin-bottom:20px}
+canvas{flex:none;width:118px;height:92px;mix-blend-mode:screen;filter:drop-shadow(0 0 20px #ca804c66)}
+h1,h2,h3,p{margin:0}h1,h2{font-family:STSong,SimSun,serif}h1{font-size:clamp(28px,4vw,43px);line-height:1.4;letter-spacing:2px}
+h2{font-size:22px}h3{font-size:16px;color:var(--gold)}header small{letter-spacing:2px;color:var(--gold)}
+.dim,small,footer{font-size:14px;color:var(--muted)}footer{margin-top:16px}
+button,select{cursor:pointer;font:inherit;background:#2a2024;border:1px solid #775851;padding:9px 12px;color:var(--text);border-radius:9px;min-height:43px}
+select{display:block;max-width:100%;width:100%;font-size:15px}
+button:hover,select:hover{border-color:var(--gold);background:#422f2d}
+button:focus-visible,select:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid var(--aqua);outline-offset:3px}
+button[aria-pressed=true]{color:#ffdfa7;border-color:var(--gold);background:#4b342b;box-shadow:inset 0 0 0 1px #edc48730}
+nav,.flex{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+nav button{flex:1}nav{margin:11px 0 13px}
+.box,details{background:var(--ink);border-radius:14px;border:1px solid var(--edge);padding:19px;box-shadow:0 12px 32px #1009093d}
+.box+.box,details,.grid{margin-top:15px}.grid>.box{margin:0}
+.grid{display:grid;grid-template-columns:1.24fr 1fr;gap:15px;align-items:start}
+.grid>*{min-width:0}
+#actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:11px 0 15px}
+#actions button{text-align:left;padding:10px}
+#actions b,#actions small{display:block}
+#actions small{margin-top:4px;font-size:13px}
+.rule{border-top:1px solid var(--edge);padding-top:13px;margin-top:14px}
+#hint{margin-top:9px}
+select{margin:5px 0 10px}
+label{display:block;color:var(--muted);font-size:14px}
+input{width:17px;height:17px;vertical-align:middle;accent-color:#e4b976;margin:0 7px 2px 0}
+#proof{margin-top:10px}
+.prices{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}
+.prices div{padding:10px 12px;background:#271f23;border-radius:9px}
+.prices b{display:block;color:var(--gold);font:bold 24px/1.35 Georgia,serif}
+.prices div:nth-child(2) b{color:var(--red)}
+.run{background:var(--gold);font-weight:bold;color:#291a1b;width:100%;margin-top:13px}
+.run:hover{background:#ffdfac}
+#result{margin-top:15px;scroll-margin-top:10px}
+#cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:12px 0}
+article{border:1px solid #57423e;border-radius:10px;padding:13px;background:#211b20}
+article.chosen{border-color:var(--gold);background:#342824}
+article strong{display:block;font:bold 27px/1.6 Georgia,serif}
+.good{color:var(--aqua)}.bad{color:var(--red)}.gold{color:var(--gold)}
+#report{border-left:3px solid var(--gold);padding-left:13px}
+#report p+p{margin-top:6px}#result .flex button{font-size:14px}
+summary{cursor:pointer;color:var(--gold);font-weight:bold}details p{margin-top:9px}
+[hidden]{display:none!important}
+@media(max-width:760px){
+ main{padding:16px 12px}.grid{grid-template-columns:1fr}.box,details{padding:14px}
+ canvas{width:80px;height:62px}header{gap:10px}header small{letter-spacing:1px;font-size:12px}
+ header p{font-size:14px}nav{gap:6px}nav button{padding:8px 4px;font-size:14px}
+ #cards{grid-template-columns:1fr;gap:8px}article{padding:9px 11px}article strong{font-size:22px}
+ #actions{gap:5px}#actions button{padding:8px}
+}
+@media(max-width:370px){canvas{display:none}button,select,#actions b{font-size:14px}#actions small{font-size:12px}nav button{font-size:13px}}
+</style>
+<main>
+<header>
+  <canvas id="tip" width="282" height="218" aria-hidden="true"></canvas>
+  <div><small>BLOODLETTING　 /　第一幕 · 5A</small>
+    <h1>骨锥的下一战</h1><p>它刚陪你打过巨坝。现在熔掉值 6 凝血，留着还能穿盾。你怎么选？</p></div>
+</header>
+<section class="box">
+  <div class="flex"><h2>下一站</h2><span class="dim" id="source"></span></div>
+  <nav id="lanes" aria-label="下一战"><button>6A 狂血客</button><button>6B 巨坝</button><button>6B 试排</button></nav>
+  <p id="warning"></p>
+  <p class="dim" id="hint">先争取通关，再试试赶在关底巨炮发射前取胜。换一站，沿用同一笔交易看看。</p>
+</section>
+<div class="grid">
+<section class="box">
+  <h2>工坊里的决定</h2>
+  <div id="actions" role="group" aria-label="如何处理骨锥">
+    <button><b>熔掉</b><small>拿 6 凝血</small></button>
+    <button><b>暂存</b><small>让锤单独蓄满</small></button>
+    <button><b>接锤</b><small>多 4 L 容量<br>整炉穿盾</small></button>
+  </div>
+  <label for="blood">放血买货，随即熔解</label>
+  <select id="blood">
+    <option>不换货</option><option>1 件　付 7 L，得 6 凝血</option>
+    <option>2 件　付 14 L，净得 8 凝血</option><option>2 件　付 18 L，净得 12 凝血</option>
+  </select>
+  <label><input type="checkbox" id="pierce">花 12 凝血，为锤加永久穿盾</label>
+  <div class="rule">
+    <label for="reward">回到 3B 奖励，重做一次选择</label>
+    <select id="reward"><option>放弃奖励，得到 5 凝血</option><option selected>带走血锚，在工坊熔成 6 凝血</option></select>
+    <label><input type="checkbox" id="rest">7A 静养回心，放弃免费精修</label>
+  </div>
+</section>
+<section class="box">
+  <div class="flex"><h2>离店前</h2><button id="reset">重置</button></div>
+  <p class="dim" id="bill"></p>
+  <div class="prices" id="stats"></div>
+  <p id="proof" class="dim"></p>
+  <button class="run" id="go">带着这笔交易出发 →</button>
+</section>
+</div>
+<section id="result" class="box" hidden aria-live="polite">
+  <div class="flex"><h2>只换骨锥的去留</h2><span class="dim">每种办法从首战重放 64 组节拍</span></div>
+  <div id="cards"></div>
+  <div id="report"></div>
+  <div class="rule flex"><button id="compare">沿用交易，换个对手</button><button id="back">回到工坊</button></div>
+</section>
+<details>
+  <summary>行程、账本与限制</summary>
+  <p>种子 4。1A 盾接锤，首奖拿骨锥。2A 花 6 凝血加一次创击。3B 用骨锥接锤，精英强化与 4A 圣所均加心血上限。5A 进店时的心血在标准节拍下为 50 L。回看 3B 只改变领奖，战斗过程不变。</p>
+  <p>这组练习固定熔解初始血刃杯和盾杯，共得 8 凝血。选放弃时有 33 + 8，选血锚时有 28 + 6 + 8。先按你的选择交易，再把余额尽量用于每次 6 凝血的创击精修。熔解与暂存都会让骨锤单独承流。接锤给这炉增加 3 创击和穿盾，蓄满多需 2 秒。</p>
+  <p>放血货位恰好也是骨锥。每件花 7 L，立即熔成 6 凝血。第二次购买须刷新一次，可花 4 凝血或 4 L。这里固定熔解新货。卖旧留新也能保有同样的能力。</p>
+  <p>6 层胜利后按原型回充，放弃掉落。7A 默认把一次免费精修给锤。8A 所有方案均单锤直承。巨潮兽第一炮原定第 9.5 秒。若前面落败，关底面板只是一项计划。</p>
+  <p>6B 试排对调两件敌方器物，演练额外给出威胁提示，未进入正式原型。其余两站沿用原阵。64 组为出手时刻对照，未赋予真人频率。账本和战报详例选每 200 毫秒检查。此页使用随附脚本预先跑完的 288 种安排，每种均有完整行程数据支持。</p>
+</details>
+<footer>EXP-009　·　离线策划演练　/　单幕记录，未计入正式玩法。</footer>
+</main>
+<script src="retire-table.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),art=new Image();
+art.onload=()=>$('tip').getContext('2d').drawImage(art,834,290,282,218,0,0,282,218);
+art.src='../../../prototypes/first-playable/assets/vessels.png';
+const warnings=['快攻割裂 · 对方残血时双刃齐发，留心第二锤要等多久。','高防圣坝 · 大盾会消退，留意两次筑盾之间的空当。','连续补盾 · 小盾频繁续上，等待护盾消退很难奏效。'];
+const titles=['割喉狂血客','圣坛巨坝','圣坛巨坝 · 试排'],acts=['熔掉','暂存','接锤'];
+let lane=0,action=1;
+function flags(){return [$('reward').selectedIndex,$('blood').selectedIndex,Number($('pierce').checked),Number(!$('rest').checked)]}
+function lookup(a){
+  const [t,b,p,f]=flags();
+  return retireTable[[lane,t,a,b,p,f].join('')];
+}
+function highlight(id,n){
+  Array.from($(id).children).forEach((el,j)=>el.setAttribute('aria-pressed',String(n===j)));
+}
+function change(){
+  highlight('lanes',lane);highlight('actions',action);
+  $('source').textContent=lane===2?'研究试排 · 另给提示':'第一幕原阵';
+  $('warning').textContent=warnings[lane];
+  $('result').hidden=true;
+  const [t,b,p,f]=flags(),row=lookup(action),[, , ,hp,balance,hit]=row;
+  const boost=[0,6,8,12][b],funds=41+t+boost+(action===0?6:0)-p*12;
+  const spent=(action===0?' + 6':'')+(boost?' + '+boost:'')+(p?' − 12':'');
+  $('bill').textContent='进店有 50 L。熔解初始双杯'+(t?'和血锚':'')+'后有 '+(41+t)+' 凝血。'+(spent?(41+t)+spent+' = '+funds+'。':'')+'每 6 凝血精修一次。';
+  const values=[['再精修 · 余钱 '+balance,(hit-1)+' 次'],['下战心血',hp+' L'],['下战每锤创击',14+hit+(action===2?3:0)],['计划关底每锤',14+hit+f]];
+  $('stats').innerHTML=values.map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join('');
+  $('proof').textContent=(action===2?'骨锥接锤，约 6 秒一击。':'骨锤直承，约 4 秒一击。')+
+    (p&&action===2?'穿盾已重叠。':p||action===2?'这一炉可以穿盾。':'这一炉不能穿盾。')+
+    (f?'营地再加 1，关底只用锤。':'营地静养，关底只用锤。');
+}
+function resolve(scroll){
+  const rows=acts.map((_,i)=>lookup(i));
+  $('cards').innerHTML=rows.map(([pass,zero,fell],i)=>'<article class="'+(i===action?'chosen':'')+'"><h3>'+acts[i]+(i===action?' · 你的选择':'')+'</h3><strong class="'+(pass===0?'bad':zero===64?'good':'gold')+'">'+pass+' / 64 <small>通关</small></strong>其中 '+zero+' 组赶在炮前获胜<br><small>下一站落败 '+(64-pass-fell)+' 组，关底落败 '+fell+' 组</small></article>').join('');
+  const [, , , , , ,t,hp,boss,fires]=rows[action];
+  const story=fires.length?fires.map(([when,d,block])=>when+' 秒造成 '+d+(block?'，另有 '+block+' 被挡':'')).join('　/　'):'没能打出第一锤';
+  $('report').innerHTML='<h3>你的行程　·　每 0.2 秒检查一次</h3><p>'+titles[lane]+'，'+t+' 秒'+(boss?'胜，余 '+hp+' L':'落败')+'。</p><p class="dim">实际伤害　'+story+'</p><p>'+
+    (boss?'关底以 '+boss[0]+' L 进场，'+boss[1]+' 秒'+(boss[2]>0?'胜，余 '+boss[2]+' L':'落败')+'。'+(boss[3]?'巨炮已发。':'巨炮未发。'):'行程止于下一站，没能抵达营地。')+'</p>';
+  $('compare').textContent=lane===2?'沿用交易，回到 6A':'沿用交易，去 6B'+(lane===1?' 试排':' 原阵');
+  $('result').hidden=false;
+  if(scroll)$('result').scrollIntoView({block:'nearest'});
+}
+function setLane(i){lane=i;change()}
+Array.from($('lanes').children).forEach((el,i)=>el.onclick=()=>setLane(i));
+Array.from($('actions').children).forEach((el,i)=>el.onclick=()=>{action=i;change()});
+for(const key of ['reward','blood','pierce','rest'])$(key).onchange=change;
+$('go').onclick=()=>resolve(true);
+$('compare').onclick=()=>{setLane((lane+1)%3);resolve(true)};
+$('back').onclick=()=>{$('result').hidden=true;$('actions').scrollIntoView({block:'center'})};
+$('reset').onclick=()=>{
+  $('reward').selectedIndex=1;$('blood').selectedIndex=0;
+  $('pierce').checked=false;$('rest').checked=false;action=1;setLane(0);
+};
+change();
+</script>
+</html>

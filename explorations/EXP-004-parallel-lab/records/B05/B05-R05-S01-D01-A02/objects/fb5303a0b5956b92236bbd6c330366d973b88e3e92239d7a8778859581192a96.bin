@@ -1,0 +1,172 @@
+'use strict';
+// 角花与金工。用变截面样条压出浮雕的深度场，再按入射角蚀出阴影线。
+class Chasing {
+ constructor(w=88,h=88){
+   this.w=w;this.h=h;this.cx=round(w*.5);this.cy=round(h*.5);
+   this.z=new Float32Array(w*h);this.z.fill(-20);
+ }
+ cord(pts,d=0){
+   const w=this.w,h=this.h,z=this.z;
+   let n=0;
+   for(let j=1;j<pts.length;j++)n+=ceil(hypot(pts[j][0]-pts[j-1][0],pts[j][1]-pts[j-1][1])*3);
+   for(let j=0;j<=n;j++){
+     let [x,y,r]=spline(pts,j/n);x+=this.cx;y+=this.cy;r=max(.18,r);
+     let l=max(1,ceil(x-r)),a=max(1,ceil(y-r)),u=min(w-2,floor(x+r)),b=min(h-2,floor(y+r));
+     for(let v=a;v<=b;v++)for(let i=l;i<=u;i++){
+       let dist=(v-y)**2+(i-x)**2;if(dist>r*r)continue;
+       z[v*w+i]=max(z[v*w+i],d+sqrt(r*r-dist));
+     }
+   }
+ }
+ press(p,x,y,s,dy=1,t=metal,strength=1){
+   const w=this.w,h=this.h,z=this.z;
+   for(let j=1;j<h-1;j++)for(let i=1;i<w-1;i++){
+      let u=x+(i-this.cx)*s,v=y+(j-this.cy)*dy,q=i+j*w,c=z[q];
+      if(c< -10){
+        if(z[q-s]>-10||z[q-dy*w]>-10||z[q+s]>-10||z[q+dy*w]>-10)p.put(u,v,black);
+        continue;
+      }
+      let left=z[q-s],right=z[q+s],up=z[q-dy*w],down=z[q+dy*w];
+      const nx=clamp((right-left)*.62,-1.7,1.7),ny=clamp((down-up)*.62,-1.7,1.7);
+      let val=(.58*nx+.85*ny+.36)/sqrt(1+nx*nx+ny*ny);
+      let polish=2.4*max(0,1-1.7*((nx-.31)**2+(ny-.51)**2))**3;
+      let level=2.45+val*3.9+polish+clamp(c*.22,-.8,.84);
+      if((i+j*2)%4===0)level+=.84;
+      if((i*2+j)%4===0)level-=.66;
+      if(up-c>.8)level-=1.4;
+      if(left< -10&&up< -10)level=7;
+      p.put(u,v,t[clamp(round(level*strength),1,9)]);
+   }
+ }
+}
+function foliage(p,x,s,side){
+ const leaf=new Chasing(104,96);
+ const stroke=(a,d)=>leaf.cord(a,d);
+ stroke([[-45,-10,.2],[-29,-7,1.8],[-16,-8,2.7],[-6,-9,3.4],[5,-5,4.1],[10,3,3.6],[9,16,2.4],[11,29,1],[13,36,.2]]);
+ stroke([[-39,-8,.4],[-22,-4,1.1],[-9,-4,1.35],[-1,1,2],[3,11,1.5],[1,21,.15]]);
+ stroke([[-29,-7,.37],[-20,-3,1.52],[-9,1,1.9],[-5,6,1.65],[-9,10,1.29],[-12,7,1.1],[-9,5,.6]],.4);
+ stroke([[-24,-6,.4],[-19,-11,1.55],[-14,-12,1.4],[-11,-9,.4]]);
+ stroke([[2,-4,2.8],[10,-8,2],[11,-14,1.45],[13,-22,.2]],1.2);
+ stroke([[4,-6,1.95],[10,-13,1.9],[13,-18,.4]],2);
+ stroke([[9,7,2.6],[14,13,2.5],[17,18,1.4],[19,14,1],[17,13,.45]]);
+ stroke([[7,1,2],[5,11,1.4],[7,23,1.68],[6,32,.2]],.9);
+ stroke([[-6,-7,1.7],[-1,-12,1.95],[4,-13,1.2],[5,-16,.28]],.72);
+ stroke([[-1,-10,.2],[5,-11,1],[11,-16,1],[13,-20,.18]],1);
+ stroke([[-39,-7,.3],[-29,-9,1.3],[-25,-12,1.3],[-21,-14,.27]],.5);
+ stroke([[0,1,1.88],[-5,-4,2.97],[-11,-5,1.52],[-18,-1,.25]],2);
+ stroke([[3,-1,2.24],[1,5,1.8],[4,12,.3]],1);
+ stroke([[-11,-9,.5],[-4,-8,1.26],[3,-6,1.75],[7,-2,1.4],[11,7,.2]],3);
+ stroke([[3,-3,4.4],[1,0,4.83],[-4,3,.55]],2.4);
+ if(side){
+   stroke([[-15,-4,1.1],[-22,1,1.7],[-32,3,.2]],-.9);
+   stroke([[-11,0,.9],[-15,5,1.5],[-22,8,.2]],-.9);
+   stroke([[-4,4,1.8],[-1,14,1.2],[-4,19,.1]]);
+ } else {
+   stroke([[-17,-3,1.8],[-22,2,1.2],[-25,4,.55]]);
+   stroke([[-1,3,1.6],[-4,10,1],[-3,14,.42]]);
+ }
+ const u=x+s*102;
+ leaf.press(p,u,95,s,1,metal,1);
+ p.path(pl(u,95,[-3,1,1,-6,6,-7,6,-3,3,1,-3,2],s),bone[4]);
+ gem(p,u+2*s,93,4,6,metal);
+ gem(p,u+2*s,93,2,4,side?red:glass);
+ p.put(u+1*s,92,bone[8]);
+}
+function oldWings(p,x,side){
+ for(let s of both){
+   let root=x+18*s;
+   const leaf=new Chasing(96,86);
+   for(let i=0;i<5;i++){
+     let q=i*.9,span=36-4*q;
+     leaf.cord([[0,-1,1.8],[14,-q*1.23-1,1.72],[span*.76,-5-q*2.1,1.6],[span+q*4,-9-q*3,.19]],i*.54-1.3);
+   }
+   leaf.cord([[2,2,.8],[14,4,2.45],[28,6,1.33],[37,4,1.13],[40,6,1.17],[36,7,.6]]);
+   leaf.cord([[-1,1,2.76],[5,-3,2.47],[7,-9,1.95],[13,-9,1.44],[13,-6,1.3],[9,-5,.74]],1.66);
+   leaf.cord([[6,-2,1],[18,-4,1.35],[29,-9,.53]],3.47);
+   leaf.cord([[2,3,.54],[13,1,1.43],[24,4,1.2],[35,3,.68]],.65);
+   leaf.press(p,root,81,s,1,side?bone:metal,.88);
+   gem(p,x+s*20,83,3,5,bone);
+ }
+}
+function convex(p,x,side){
+ const rand=rng(side?84:708);
+ for(let s of both){
+   for(let j=0;j<184;j++){
+     let z=j/183,bulge=5*sin(PI*z);
+     let y=j+108,hit=.22*max(0,1-z*3.5)+.18*max(0,(z-.74)/.26);
+     let u0=101-bulge;
+     for(let i=0;i<19;i++){
+       let u=x+s*(u0-i);
+       const shape=.29+sin(.68*i)*.14+.24*cos(.49*i+z*.6)+rand()*.08;
+       let amount=shape*(.067+hit+.04*sin(z*6));
+       if(i===0||i===5)amount*=1.8;
+       if((i+j)%5===0)amount*=.7;
+       p.add(u,y,glass[5],amount);
+     }
+   }
+   p.curve(pl(x,0,[82,100,90,103,95,128,94,143],s),glass[2]);
+   p.curve(pl(x,0,[102,107,100,140,100,170,98,179],s),glass[3]);
+   p.line(x+99*s,132,x+98*s,157,glass[4]);
+   for(let i=0;i<14;i++){
+      let v=113+i*3;
+      p.line(x+(i%3?95:93)*s,v,x+98*s,v-3,glass[2+(i%3===0?1:0)]);
+   }
+   for(let j=0;j<60;j++){
+      let y=103+rand()*194,l=rand()*4,u=99-rand()*8;
+      p.line(x+s*(u-l),y,x+s*u,y-l,rand()>.89?glass[3]:glass[2]);
+   }
+   for(let i=0;i<42;i++){
+      let h=2+(i%4)*.85;
+      p.line(x+s*(19+i*1.7),96,x+s*(19+i*1.7-h),96+h,glass[i%3?1:2]);
+   }
+ }
+}
+
+
+function capitals(p,x,s,side){
+ const f=new Chasing(108,84),m=metal;
+ f.cord([[-43,3,.35],[-26,3,1.45],[-16,2,2.23],[-5,0,1.9],[4,-6,2.63],[10,-19,1.56],[10,-29,.2]]);
+ f.cord([[-24,4,1.1],[-8,4,2.16],[3,1,1.6],[8,-5,.8]],.92);
+ f.cord([[-22,2,.35],[-11,-2,1.4],[-6,-7,1.7],[-10,-10,1.55],[-14,-7,1.21],[-11,-5,.6]],.36);
+ f.cord([[-4,-1,1.2],[2,-9,2.2],[4,-16,1.18],[1,-21,.17]],1);
+ f.cord([[8,-4,1.1],[6,-14,2],[10,-22,1.67],[8,-29,1.1],[10,-38,.2]],.4);
+ f.cord([[9,-8,1.8],[14,-14,1.44],[12,-18,1.12],[10,-16,.73]]);
+ f.cord([[5,-6,1.7],[2,-1,3],[-3,1,1]],1.1);
+ f.cord([[-29,3,.5],[-21,0,1.2],[-13,0,.3]],-.4);
+ f.press(p,x+104*s,311,s,1,m,.86);
+ gem(p,x+108*s,306,4,6,bone);gem(p,x+108*s,306,3,4,side?red:glass);
+}
+function awake(p,x,y,n,t,life){
+ let f=life*.5+.5,m=n===0?glass:n===1?red:violet;
+ for(let d of both){
+   const b=(z,k)=>p.path(pl(x,y,z,d),m[k]);
+   if(n===0){
+     // 满溢时盾上的双翼展开，松开时折回。
+     for(let i=3;i>=0;i--){
+       let rise=round(4+i*4+2.7*f),u=35+i*.8;
+       let pts=pl(x,y,[14,3,23,1-i,29,-i*2,u,-rise,u-3,-rise+5,26,3-i*2,17,7,13,7],d);
+       p.poly(pts,m[3+i%2],black);
+       b([15,4,25,1-i,30,-i*2,u,-rise],6+i%2);
+       b([23,4-i,31,1-i*2,u,-rise],5);
+     }
+     b([14,9,22,6,29,4,34,1],6);
+     b([18,12,24,10,27,7],4);
+     gem(p,x+d*21,y+3,3,5,metal);
+   } else if(n===1){
+     b([16,-7,23,-14,25,-23,22,-6,17,-2],6);
+     b([17,-7,22,-11,24,-18],8);
+     b([18,4,27,-5,22,5,17,9],5);
+     b([17,12,25,7,18,16],6);
+   } else {
+     let a=d>0?-.84:PI-.84;
+     p.arc(x,y,26+3*f,18+3*f,m[6],a,a+1.68);
+     p.arc(x,y,29+4*f,21+4*f,m[4],a+.23,a+1.45);
+   }
+   for(let i=0;i<6;i++){
+     let q=(t*.83+i*.185+n*.32)%1;
+     let u=round(x+(18+12*sin(PI*q)+sin(i*74)*5)*d),v=round(y+16-35*q);
+     p.add(u,v,m[7],sin(PI*q)*.93);
+   }
+ }
+}
+

@@ -1,0 +1,78 @@
+{
+  "receipt": {
+    "id": "B03-R06-S08-D01-A01",
+    "commonId": "82e415b81215d162e1205dc88bf8be5c76e7291e2fe544ac7e428c458a1de3bf",
+    "inputId": "d6ce7a3d87d1ae6fa9018998bc3799e745aa97c86f462ab693502255efd71408",
+    "mode": "interactive",
+    "status": "submitted",
+    "owner": "B03-R06-S08-D01-A01",
+    "actualInputs": "BRIEF.txt、input/events.json、S08 风格文字、总纲、规则与条目。图形与音效均为本件程序原创。",
+    "commands": "在 Windows 浏览器中直接打开 src/index.html，点「开闸」。",
+    "environment": "Windows、Microsoft Edge；Canvas 2D、Web Audio、原生 JavaScript；预览用本机 Node.js 与 Edge 实机截图。",
+    "minutes": 34,
+    "observations": [],
+    "limitations": "规则 05 未规定漫顶增速与超额溢出失血的系数。极少数长局到达 50 L 时按瓶容积封顶，沿用本题 2 L/s 流速；已报总控。",
+    "entry": "src/index.html",
+    "files": [
+      "src/index.html",
+      "src/style.css",
+      "src/physics.js",
+      "src/atelier.js",
+      "src/sprites.js",
+      "src/paint.js",
+      "src/sound.js",
+      "src/app.js",
+      "evidence/preview.png"
+    ],
+    "preview": "evidence/preview.png",
+    "failure": ""
+  },
+  "files": [
+    {
+      "name": "src/index.html",
+      "digest": "d9e01c31a281ad88f568f35b8c6c95b5022c1d78e22a0faeb0cd1411eae3eedf",
+      "size": 4503
+    },
+    {
+      "name": "src/style.css",
+      "digest": "bada406dae20d8064d745634a8691ab4c5ee136d6c4f1493d567e4f4d158fa3a",
+      "size": 10962
+    },
+    {
+      "name": "src/physics.js",
+      "digest": "1137bb6d32c44714de46a07f344f8e3205cb46c4ff1054a865b3e1595652480d",
+      "size": 7801
+    },
+    {
+      "name": "src/atelier.js",
+      "digest": "f727243c814495cae28bca95f2feab3d4cb83c36ab9fbd5ce294ce24524c3140",
+      "size": 27474
+    },
+    {
+      "name": "src/sprites.js",
+      "digest": "a51b3eaf7f13129b1b3a1ae668e3e2c34d1f6a1dbfcc53ffd530e65ca8630fba",
+      "size": 15385
+    },
+    {
+      "name": "src/paint.js",
+      "digest": "ec4f9c6c709f0de88462c1f397aed629b052ad73a2074df59f6488d093da24ad",
+      "size": 21623
+    },
+    {
+      "name": "src/sound.js",
+      "digest": "603168e32fc15ca6da375b60fe12dab2b0faec3f73487ecc1407abf186fe616f",
+      "size": 4177
+    },
+    {
+      "name": "src/app.js",
+      "digest": "0ba185406b8eb613ee449c4d95830955f53afee5b215f0c533ea6a66cba2a0d0",
+      "size": 13035
+    },
+    {
+      "name": "evidence/preview.png",
+      "digest": "307cfda19aa54a9c6a6d99828c545ba4e28203def6b260491c217ad33e56c526",
+      "size": 230529
+    }
+  ],
+  "collectedAt": "2026-12-12T08:58:45.238Z"
+}

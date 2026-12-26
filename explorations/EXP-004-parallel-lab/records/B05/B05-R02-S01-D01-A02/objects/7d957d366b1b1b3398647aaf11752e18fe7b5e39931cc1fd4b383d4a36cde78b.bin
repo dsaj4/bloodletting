@@ -1,0 +1,147 @@
+"""The living anatomical plate. Each systole is re-modelled and ray cast."""
+from copper import *
+
+def heart(t=0,side=0):
+    m=Model(118,126,ss=3)
+    def vessel(path,mat,phase=1):
+        m.sweep([(x,y-(y-8)*.018*t*phase,z,r*(1+.035*t)) for x,y,z,r in path],mat,.42)
+    def hole(x,y,z,r,rot,mat):
+        # foreshortened cut of a vessel
+        a=math.radians(rot); h=r*.49
+        m.ell((x,y,z+1),(r+.75,h+1,1.8),mat,(0,0,rot))
+        m.ell((x,y-.2,z+2.35),(r-.7,h-.25,1.4),0,(0,0,rot))
+    # cut arteries at the root, posterior pulmonary vessels
+    vessel([(55,53,-10,12),(72,45,-15,10),(88,38,-12,6),(101,38,-11,6)],2)
+    vessel([(64,60,-7,14),(82,54,-10,8),(94,52,-9,5),(103,50,-8,4.2)],3)
+    vessel([(53,59,-7,10),(32,52,-13,11),(18,51,-11,6),(10,47,-6,5)],2)
+    vessel([(44,48,-13,10),(27,35,-10,8),(14,36,-7,5)],1)
+    vessel([(74,51,-10,8),(81,29,-12,6),(86,21,-11,4)],3)
+    for x,y,z,r,a in [(101,38,-5,6,68),(103,50,-3,4,-73),(10,47,0,5,-57),(14,36,-1,5,-31),(86,21,-6,4,38)]:hole(x,y,z,r,a,2)
+    # Superior caval trunk. A long posterior vessel and a dark cut.
+    vessel([(33,51,0,12),(30,36,0,9),(28,22,3,7.3),(26,17,4,7.3)],2)
+    hole(26,16,12,7.7,-16,2)
+    vessel([(30,40,5,1.9),(31,36,7,1.4),(29,27,10,.95),(29,22,11,.4)],1)
+    # Aortic arch with three branches
+    vessel([(50,33,-1,5.8),(45,19,-1,4.5),(41,10,2,4.4)],1)
+    vessel([(56,27,-4,5.1),(57,14,-2,4.7),(55,6,0,3.8)],1)
+    vessel([(66,26,-4,6.4),(68,16,-3,4.4),(72,9,-1,4.5)],3)
+    for x,y,z,r,a in [(41,10,7.2,4.8,-32),(55,6,5,4.3,-4),(72,9,4.4,4.7,26)]:hole(x,y,z,r,a,1)
+    vessel([(76,53,-9,9),(74,32,-6,10),(67,23,-2,10.5),(54,24,0,10),(48,35,4,11),(48,52,5,12)],1)
+    vessel([(40,42,11,1.1),(41,31,12,1.4),(49,21,10,.95),(57,18,7,.6)],2)
+    # Cardiac muscle. Each longitudinal section has its own axial offset.
+    def muscle(profile,material):
+        q=np.array(profile)
+        Y,X=np.mgrid[0:m.h*m.ss,0:m.w*m.ss]/m.ss-.5+.5/m.ss
+        # More shortening at the apex than the base; twisting in systole
+        yy=(Y-47)/(1-.061*t)+47
+        xx=(X-55+t*(Y-45)*.05)/(1-.065*t)+55
+        c,r,d,cz=CubicSpline(q[:,0],q[:,1:],bc_type='natural')(np.clip(yy[:,0],q[0,0],q[-1,0])).T
+        a=(xx-c[:,None])/np.maximum(.1,r[:,None])
+        ok=(abs(a)<=1)&(yy>=q[0,0])&(yy<=q[-1,0])
+        z=d[:,None]*np.sqrt(np.maximum(0,1-a*a))+cz[:,None]
+        z+=np.sin(yy*.15+np.arcsin(np.clip(a,-1,1))*10)*.21
+        m.splat(np.s_[:,:],z,ok,material)
+    muscle([(38,65,1,1,0),(42,66,15,12.5,1),(55,69,24,22,0),
+        (68,69,25,25,0),(83,67,23,22,0),(99,66,17,15,0),(108,64,11.5,10,0),(114,64,6,5,.25),(116,64,.25,.5,0)],1)
+    muscle([(41,38,.25,.25,0),(46,40,14,14,2),(56,41,21,20,3),
+        (66,40,22,20,3),(78,43,21,20,2),(89,48,17,17,1),(101,56,12,10,0),(111,60,5.6,6,.3),(114,62,1,2,.2)],3)
+    # Two auricles curving around main trunk
+    m.ell((32,49,-1),(15,16,10),3,(12,-20,-5))
+    m.ell((81,47,4),(12,12.4,9),3,(19,12,-42))
+    vessel([(89,52,8,6),(84,48,11,8),(76,43,11,7),(68,47,14,6.2),(71,53,17,4.8),(73,57,16,2.8)],3)
+    # Pulmonary trunk over aorta
+    vessel([(52,58,14,11),(59,44,14,10),(67,37,10,9),(77,32,8,8.3),(87,30,11,7.6)],2)
+    hole(88,30,20,8,57,2)
+    vessel([(61,50,23,1.5),(66,42,22,1),(73,38,17,1),(81,34,16,.6)],3)
+    vessel([(23,59,6,5),(23,47,9,10),(31,42,13,11.1),(39,44,16,9),(45,46,17,7),(47,51,17,4.3),(44,55,21,2.3)],1)
+    vessel([(15,51,12,1.4),(19,44,17,1.3),(25,42,23,.95),(29,42,25,.5)],2)
+    vessel([(27,38,23,1.2),(32,36,23,.85),(39,39,23,.66)],2)
+    # The coronary plexus follows the surface instead of sticking to a flat decal.
+    surface=m.z.copy()
+    burins=[]
+    def coronary(path,r=1,mat=2,dc=False):
+        p=cubic(path,max(8,round(sum(hypot(x-u,y-v) for (x,y),(u,v) in zip(path,path[1:]))*1.6)))
+        strokes=[]
+        for i,(x,y) in enumerate(p):
+            if not dc:
+                x=55+(x-55)*(1-.065*t)-t*(y-45)*.05
+                y=47+(y-47)*(1-.061*t)
+            j=round((x+.5)*m.ss-.5); k=round((y+.5)*m.ss-.5)
+            z=surface[k,j]
+            if z<-30: continue
+            strokes.append((x,y))
+            rr=r*(1-.78*i/len(p))+.11
+            m.sphere(x,y,z+.05,rr*1.45,3,.35)
+            m.sphere(x,y-.13,z+.36,rr,mat,.91)
+        burins.append((strokes,r))
+    coronary([(20,58),(31,52),(40,50),(48,56),(58,62),(64,77),(66,92),(62,106),(64,114)],2.62,2)
+    coronary([(57,64),(62,61),(67,61),(73,56),(81,54),(89,57)],2.7,2)
+    coronary([(60,65),(62,70),(60,79),(61,87),(60,99),(59,105)],1.1,1)
+    coronary([(44,53),(50,58),(48,65),(42,68),(39,75),(29,81)],1.7)
+    coronary([(48,62),(53,68),(55,76),(53,84),(55,96)],1.3,1)
+    coronary([(58,62),(67,68),(70,76),(77,83),(81,94)],1.58)
+    coronary([(74,56),(80,61),(82,70),(89,74)],1.3,2)
+    coronary([(29,53),(30,59),(24,66),(25,74)],1.08)
+    coronary([(32,53),(38,56),(37,64),(33,69),(31,75)],1.1)
+    coronary([(65,84),(69,88),(70,97),(74,102)],1.5)
+    for p in [
+        [(26,64),(23,63),(21,62)],[(33,68),(36,69),(39,68)],[(43,68),(45,74),(44,78),(40,83)],
+        [(41,72),(36,73),(32,77)],[(48,66),(48,71),(50,76),(48,81)],[(54,74),(58,78),(57,84)],
+        [(53,82),(50,88),(51,95)],[(60,91),(56,93),(55,98)],[(69,73),(75,73),(80,75)],
+        [(72,79),(72,84),(75,89)],[(72,59),(72,63),(77,70)],[(82,67),(87,67),(91,71)],[(80,60),(86,61),(91,65)],
+        [(67,87),(69,82),(68,78)],[(66,93),(65,100),(70,106)],[(61,103),(56,102),(50,100)],
+        [(43,53),(41,59),(42,64)],[(63,71),(68,73),(68,78)],[(55,96),(49,93),(46,89)]]:
+        coronary(p,.71,2)
+    pals=list(MAT)
+    pals[2]=palette('100814 260d1c 431422 5c192c 812636 a03d44 c46160 e5937b fac0a2 faddbd fff3d5')
+    a=m.engrave(pals=pals,hatch=1.10,light=1.13)
+    p=Pen(a)
+    for path,r in burins:
+        if len(path)<3:continue
+        # A dry line sits on the arris, with small breaks where a vessel turns away.
+        if r>=1.35:
+            p.line([(x+.75,y+.4) for x,y in path],RUBY[0])
+        for i,(x,y) in enumerate(path):
+            q=i/len(path)
+            if r>=1.35 and (i+int(y))%17>2:
+                p.dot(x-.34,y-.4,VEIN[(8 if r>2 else 7) if q<.55 else 5])
+            if r<1.35 and q<.9 and (i+int(x))%7>2:
+                p.dot(x-.5,y-.4,VEIN[6 if q<.4 else 4])
+            if r>=2 and i%14<2:p.dot(x-1,y-1,VEIN[9])
+    for cx,cy in [(30,37),(49,19),(58,39),(22,46),(32,62),(76,52),(82,73),(52,74),(39,31),(40,47)]:
+        p.line([(cx,cy),(cx+1,cy-1)],FLESH[9])
+    # Black cut openings and broken ivory lips, hand cut at final resolution
+    for cx,cy,rx,ry,deg in [(26,16,7,3,-16),(41,10,4,1.6,-32),(55,6,3.5,1.5,-4),(72,9,3.6,1.5,26),
+                          (88,30,7.4,3.8,57),(101,38,4.5,2.2,68),(103,50,3.4,1.7,-73),
+                          (10,47,4.5,2,-57),(14,36,4,1.7,-31),(86,21,3.5,1.5,38)]:
+        a0=math.radians(deg)
+        def ring(k,u):
+            x=rx*np.cos(k)*u; y=ry*np.sin(k)*u
+            return (cx+x*cos(a0)-y*sin(a0),cy+x*sin(a0)+y*cos(a0))
+        p.poly([ring(k,1.12) for k in np.linspace(0,2*pi,30)],RUBY[0],VEIN[5])
+        p.line([ring(k,1.12) for k in np.linspace(pi*.7,pi*1.75,18)],VEIN[8])
+        p.line([ring(k,.8) for k in np.linspace(pi*.03,pi*.66,8)],RUBY[3])
+    if side:
+        a=ImageOps.mirror(a)
+    return a
+
+def bake():
+    # Registered quire. Eight sculpted contractions across, seven stages
+    # of pallor down. The high veins blanch before the ventricular apex.
+    atlas=canvas(118*8,126*7)
+    y,x=np.mgrid[0:126,0:118]
+    boundary=(y-3+6*np.cos(x/6)+4*np.sin((x-y)*.24))/116
+    for i in range(8):
+        frame=np.asarray(heart(i/7)).copy()
+        red=frame[:,:,:3].astype('f')
+        gray=red@np.array([.48,.36,.16])
+        ash=np.clip((gray[:,:,None]**1.07)*np.array([.58,.56,.60])+np.array([1,2,5]),0,255)
+        for j in range(7):
+            strength=j/6
+            band=np.clip((strength-boundary)*6+.2,0,1)
+            tint=(np.minimum(1,band*.65+strength*.38) if j>0 else band*0)
+            if j==6:tint=np.ones_like(tint)
+            frame[:,:,:3]=np.uint8((1-tint[:,:,None])*red+tint[:,:,None]*ash)
+            atlas.paste(Image.fromarray(frame),(118*i,126*j))
+    atlas.save(OUT/'systole.png')
+if __name__=='__main__':bake()

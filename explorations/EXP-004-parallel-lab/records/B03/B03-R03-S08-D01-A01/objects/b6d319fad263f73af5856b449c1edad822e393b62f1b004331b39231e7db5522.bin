@@ -1,0 +1,267 @@
+'use strict';
+
+const HZ = 120;
+const MAX_HEART = 60;
+const BASE_RATE = 2;
+const POOL_LIMIT = 50;
+const LITERS_PER_ROW = 10;
+const ROWS = 5;
+const SUBMERGED_FILL = 3;
+const EPSILON = 1e-8;
+
+// Rule 05 leaves these two local overflow coefficients open.
+const OVERLOAD_RATE = 4;
+const OVERFLOW_LOSS = 1;
+
+const VESSELS = {
+  ward: { id: 'ward', name: '凝血护盾杯', short: '盾杯', col: 2, row: 1, height: 1, cap: 4,
+    detail: '满杯分流。释放后截流，获得 7 点护盾，持续 3 秒。' },
+  blade: { id: 'blade', name: '分流血刃杯', short: '血刃', col: 1, row: 3, height: 1, cap: 4,
+    detail: '造成 5 点创击。留满会把来流继续向两侧分开。' },
+  bell: { id: 'bell', name: '震响碎铃杯', short: '震杯', col: 3, row: 3, height: 1, cap: 4,
+    detail: '2 点创击。震洒至多 3 L，打断预警，敌锤防震 3 秒。' },
+  hammer: { id: 'hammer', name: '重击骨锤', short: '骨锤', col: 2, row: 1, height: 2, cap: 8,
+    detail: '满杯分流，预警 1.5 秒后自动重击，造成 14 点创击。' }
+};
+
+function sideFor(ids) {
+  return {
+    heart: MAX_HEART,
+    pool: 0,
+    ward: 0,
+    wardUntil: 0,
+    vessels: ids.map(id => ({
+      ...VESSELS[id],
+      water: 0,
+      submerged: false,
+      filledFromPool: false
+    }))
+  };
+}
+
+function isFull(vessel) {
+  return vessel.water >= vessel.cap - EPSILON;
+}
+
+function rateOf(side) {
+  return side.pool >= POOL_LIMIT - EPSILON ? OVERLOAD_RATE : BASE_RATE;
+}
+
+function updateImmersion(side, level = side.pool) {
+  for (const vessel of side.vessels) {
+    const top = (ROWS - vessel.row) * LITERS_PER_ROW;
+    const bottom = top - vessel.height * LITERS_PER_ROW;
+    if (vessel.submerged) {
+      if (level + EPSILON < bottom || level <= EPSILON) vessel.submerged = false;
+    } else if (level >= top - EPSILON) {
+      vessel.submerged = true;
+    }
+  }
+}
+
+// The same column traversal supplies the step solver and the painted flow paths.
+function routeWater(side, amount, apply, paths) {
+  function fall(col, firstRow, volume, from, direction) {
+    if (volume <= EPSILON) return 0;
+    const vessel = side.vessels.find(item => item.col === col && item.row >= firstRow);
+    const into = vessel && !vessel.submerged ? vessel : null;
+    if (paths) paths.push({ col, from, into, direction, volume });
+    if (!into) return volume;
+
+    let overflow = volume;
+    if (!isFull(into)) {
+      if (!apply) return 0;
+      const kept = Math.min(volume, into.cap - into.water);
+      into.water += kept;
+      overflow -= kept;
+      if (isFull(into)) {
+        into.water = into.cap;
+        into.filledFromPool = false;
+      }
+    }
+    const downstream = into.row + 1;
+    return fall(col - 1, downstream, overflow / 2, into, -1) +
+      fall(col + 1, downstream, overflow / 2, into, 1);
+  }
+  return fall(2, 0, amount, null, 0);
+}
+
+function flowPaths(side) {
+  const paths = [];
+  routeWater(side, rateOf(side), false, paths);
+  return paths;
+}
+
+class Duel {
+  constructor() {
+    this.player = sideFor(['ward', 'blade', 'bell']);
+    this.enemy = sideFor(['hammer']);
+    this.phase = 'ready';
+    this.ticks = 0;
+    this.warningDue = 0;
+    this.protectedUntil = 0;
+    this.events = [];
+    this.counters = { ward: 0, blade: 0, bell: 0, hammer: 0, blocked: 0, breaks: 0 };
+    this.cause = '';
+  }
+
+  get seconds() {
+    return this.ticks / HZ;
+  }
+
+  get warning() {
+    return this.warningDue ? Math.max(0, this.warningDue - this.ticks) / HZ : 0;
+  }
+
+  get protection() {
+    return Math.max(0, this.protectedUntil - this.ticks) / HZ;
+  }
+
+  start() {
+    this.phase = 'battle';
+  }
+
+  event(type, data = {}) {
+    this.events.push({ type, ...data });
+  }
+
+  applyPool(side, level) {
+    side.pool = Math.min(POOL_LIMIT, Math.max(0, level));
+    const overflow = Math.max(0, level - POOL_LIMIT);
+    if (overflow > EPSILON) {
+      side.heart = Math.max(0, side.heart - overflow * OVERFLOW_LOSS);
+      if (side.heart <= EPSILON) side.death = '瓶口漫溢耗尽了心血';
+    }
+    updateImmersion(side);
+  }
+
+  drainHeart(side) {
+    const dropped = Math.min(side.heart, rateOf(side) / HZ);
+    side.heart = Math.max(0, side.heart - dropped);
+    if (side.heart <= EPSILON) side.death = '心血随活水流尽';
+
+    let available = side.pool + routeWater(side, dropped, true);
+    updateImmersion(side, available);
+
+    const requests = side.vessels
+      .filter(vessel => vessel.submerged && !isFull(vessel))
+      .map(vessel => ({
+        vessel,
+        amount: Math.min(vessel.cap - vessel.water, vessel.cap / (SUBMERGED_FILL * HZ))
+      }));
+    const total = requests.reduce((sum, request) => sum + request.amount, 0);
+    const ratio = total > available ? available / total : 1;
+    for (const { vessel, amount } of requests) {
+      const share = amount * ratio;
+      vessel.water += share;
+      available -= share;
+      if (isFull(vessel)) {
+        vessel.water = vessel.cap;
+        vessel.filledFromPool = true;
+      }
+    }
+    this.applyPool(side, available);
+  }
+
+  empty(side, vessel) {
+    const returnToPool = !vessel.submerged && !vessel.filledFromPool;
+    const water = vessel.water;
+    vessel.water = 0;
+    vessel.submerged = false;
+    vessel.filledFromPool = false;
+    if (returnToPool) this.applyPool(side, side.pool + water);
+    else updateImmersion(side);
+    return returnToPool ? water : 0;
+  }
+
+  strike(side, amount, from) {
+    const blocked = Math.min(side.ward, amount);
+    const damage = amount - blocked;
+    side.ward -= blocked;
+    const wasAlive = side.heart > EPSILON;
+    side.heart = Math.max(0, side.heart - damage);
+    if (wasAlive && side.heart <= EPSILON) {
+      side.death = side === this.player ? '重击击碎了己方心脏' : '创击耗尽了敌方心血';
+    }
+    if (side === this.player) this.counters.blocked += blocked;
+    this.event('strike', { from, damage, blocked });
+  }
+
+  hammerFires(hammer) {
+    this.warningDue = 0;
+    this.counters.hammer++;
+    const poured = this.empty(this.enemy, hammer);
+    this.event('release', { id: 'hammer', poured });
+    this.strike(this.player, 14, 'hammer');
+  }
+
+  finishIfNeeded() {
+    if (this.player.heart <= EPSILON) {
+      this.player.heart = 0;
+      this.phase = 'loss';
+      this.cause = this.enemy.heart <= EPSILON ? '双方心血同时归零' : this.player.death;
+    } else if (this.enemy.heart <= EPSILON) {
+      this.enemy.heart = 0;
+      this.phase = 'win';
+      this.cause = this.enemy.death;
+    }
+    return this.phase !== 'battle';
+  }
+
+  step() {
+    if (this.phase !== 'battle') return;
+    this.ticks++;
+    if (this.player.ward && this.ticks >= this.player.wardUntil) {
+      this.player.ward = 0;
+    }
+
+    this.drainHeart(this.player);
+    this.drainHeart(this.enemy);
+    const hammer = this.enemy.vessels[0];
+    if (this.warningDue && this.ticks >= this.warningDue) this.hammerFires(hammer);
+    if (this.finishIfNeeded()) return;
+
+    if (!this.warningDue && isFull(hammer)) {
+      this.warningDue = this.ticks + 1.5 * HZ;
+      this.event('warning');
+    }
+  }
+
+  activate(id) {
+    if (this.phase !== 'battle') return;
+    const vessel = this.player.vessels.find(item => item.id === id);
+    if (!vessel) return;
+    if (!isFull(vessel)) {
+      this.event('tap', { id });
+      return;
+    }
+
+    this.counters[id]++;
+    const poured = this.empty(this.player, vessel);
+    this.event('release', { id, poured });
+    if (id === 'ward') {
+      this.player.ward = Math.min(30, this.player.ward + 7);
+      this.player.wardUntil = this.ticks + 3 * HZ;
+      this.event('wardBegins');
+    } else if (id === 'blade') {
+      this.strike(this.enemy, 5, 'blade');
+    } else if (id === 'bell') {
+      this.strike(this.enemy, 2, 'bell');
+      const hammer = this.enemy.vessels[0];
+      const spilled = this.protection === 0 ? Math.min(3, hammer.water) : 0;
+      if (spilled > EPSILON) {
+        const broke = Boolean(this.warningDue);
+        hammer.water -= spilled;
+        this.applyPool(this.enemy, this.enemy.pool + spilled);
+        this.protectedUntil = this.ticks + 3 * HZ;
+        this.warningDue = 0;
+        if (broke) this.counters.breaks++;
+        this.event('quake', { spilled, broke, immune: false });
+      } else {
+        this.event('quake', { spilled: 0, broke: false, immune: this.protection > 0 });
+      }
+    }
+    this.finishIfNeeded();
+  }
+}
+

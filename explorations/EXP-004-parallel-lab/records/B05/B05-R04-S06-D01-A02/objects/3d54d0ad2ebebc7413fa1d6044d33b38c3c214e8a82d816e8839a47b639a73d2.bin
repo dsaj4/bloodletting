@@ -1,0 +1,115 @@
+"use strict";
+/* Oscillators and filtered, generated noise only. Quiet multiples of the
+ * physiological beat leave space for the three critical transients. */
+class Transducer {
+  constructor(){this.ctx=null;this.step=-1;this.alarm=-1}
+  power() {
+    if(!window.AudioContext)return;
+    try {
+      if(!this.ctx) {
+        const a=this.ctx=new AudioContext();
+        this.bus=a.createGain();this.bus.gain.value=.31;
+        const comp=a.createDynamicsCompressor();
+        comp.threshold.value=-16;comp.knee.value=9;comp.ratio.value=7;
+        this.bus.connect(comp);comp.connect(a.destination);
+        this.hiss=a.createBuffer(1,floor(a.sampleRate*1.1),a.sampleRate);
+        const samples=this.hiss.getChannelData(0);
+        const rng=Rand(300345);
+        for(let i=0;i<samples.length;i++)samples[i]=2*rng()-1;
+      }
+      if(this.ctx.state==='suspended')this.ctx.resume().catch(()=>{});
+    }catch{this.ctx=null}
+  }
+  shape(source,start,duration,volume,attack){
+    const a=this.ctx,g=a.createGain();
+    g.gain.setValueAtTime(.0001,start);
+    g.gain.exponentialRampToValueAtTime(volume,start+attack);
+    g.gain.exponentialRampToValueAtTime(.0001,start+duration);
+    source.connect(g);g.connect(this.bus);
+  }
+  tone(f0,f1,dur,vol,type='sine',delay=0,attack=.006) {
+    if(!this.ctx)return;
+    const a=this.ctx,o=a.createOscillator(),start=a.currentTime+delay;
+    o.type=type;o.frequency.setValueAtTime(f0,start);
+    o.frequency.exponentialRampToValueAtTime(f1,start+dur*.81);
+    this.shape(o,start,dur,vol,attack);
+    o.start(start);o.stop(start+dur+.002);
+  }
+  noise(freq,end,dur,vol,delay=0,width=.8){
+    if(!this.ctx)return;
+    const a=this.ctx,start=a.currentTime+delay;
+    const f=a.createBiquadFilter(),o=a.createBufferSource();
+    f.type='bandpass';f.Q.value=width;f.frequency.setValueAtTime(freq,start);
+    f.frequency.exponentialRampToValueAtTime(end,start+dur*.89);
+    o.buffer=this.hiss;o.connect(f);this.shape(f,start,dur,vol,.008);
+    o.start(start);o.stop(start+dur+.005);
+  }
+  act(e) {
+    if(!this.ctx)return;
+    switch(e.type) {
+      case 'start':
+        this.step=-1;
+        this.noise(2150,132,.22,.23);this.tone(205,64,.35,.21,'triangle');
+        this.tone(487,480,.32,.09,'sine',.08);this.tone(730,716,.35,.06,'sine',.14);break;
+      case 'tap':
+        this.tone(174,109,.105,.096,'triangle');this.noise(900,670,.061,.10);break;
+      case 'ready': {
+        const root=[670,558,985][e.id];
+        this.tone(root,root*1.01,.36,.081);
+        this.tone(root*1.49,root*1.51,.29,.039,'sine',.05);
+        this.noise(2330,810,.12,.09);break;
+      }
+      case 'drain':
+        this.noise(2180,270,.38,.23);
+        this.tone(320,53,.29,.12,'triangle');
+        this.tone(201,74,.16,.12,'sine',.038);break;
+      case 'alarm':
+        this.alarm=-1;
+        this.tone(59,87,1.44,.17,'triangle',0,.45);
+        this.noise(173,788,1.1,.085,.1);break;
+      case 'guard':
+        for(const f of [410,615,808,1221])this.tone(f,f*1.014,.62,.089,'sine',(f-410)*.00012);
+        this.noise(420,1220,.28,.18);break;
+      case 'smash':
+        this.noise(1610,87,.65,.6);
+        this.tone(144,29,.68,.67);this.tone(75,42,.72,.25,'triangle',.065);
+        if(e.absorb>0) for(const f of [774,946,2120])this.tone(f,f*.93,.58,.122);
+        else this.noise(111,62,.58,.5);
+        break;
+      case 'slash':
+        this.noise(710,4040,.14,.27);
+        this.tone(550,72,.24,.19,'triangle',.048);
+        this.tone(103,53,.28,.29,'sine',.12);break;
+      case 'shock':
+        this.tone(72,35,.61,.52,'triangle');
+        for(const f of [244,345,636,989])this.tone(f,f*.974,.67,.102);
+        if(e.stopped)this.noise(2180,118,.57,.47,.12,1.2);
+        break;
+      case 'submerge':this.noise(430,180,.7,.12);break;
+      case 'end':
+        (e.win?[265,399,529,795]:[164,130,98,65]).forEach((f,i)=>{
+          this.tone(f,f*1.002,1.08,.17,'triangle',.12*i+.18);
+        });break;
+    }
+  }
+  sample(game) {
+    if(game.phase!=='run'||!this.ctx)return;
+    const pulse=floor(game.time/.84);
+    if(pulse!==this.step) {
+      this.step=pulse;
+      const dose=game.heart[0]<18*UNIT?.24:.137;
+      this.tone(87,45,.18,dose);this.tone(73,40,.19,dose*.68,'sine',.16);
+      this.noise(493,120,.20,dose*.36);
+      this.tone(816,824,.085,.021,'sine',.065);
+    }
+    if(game.strikeAt) {
+      const span=(game.strikeAt-game.n)/HZ;
+      const current=span>1?0:span>.5?1:span>.23?2:3;
+      if(current!==this.alarm){
+        this.alarm=current;
+        this.tone(345+current*56,323+current*56,.175,.11,'triangle');
+        this.tone(682+current*114,701+current*114,.135,.07);
+      }
+    }
+  }
+}

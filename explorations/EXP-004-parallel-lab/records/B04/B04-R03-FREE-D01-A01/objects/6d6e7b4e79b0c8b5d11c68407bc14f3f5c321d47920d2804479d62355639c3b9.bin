@@ -1,0 +1,318 @@
+/* Original pixel clusters and glass contours, drawn directly into a 640 × 360 raster. */
+const Apparatus = (() => {
+  'use strict';
+
+  const CELL = 36;
+  const TOP = 118;
+  const FLOOR = TOP + 5 * CELL;
+  const rigs = {
+    player: {
+      x: 178, tint: '#527977', deep: '#233940', pale: '#adcbc0',
+      lamina: '#5a8b8b', backing: '#151c26', warm: '#b18058'
+    },
+    enemy: {
+      x: 462, tint: '#946455', deep: '#463039', pale: '#e6b697',
+      lamina: '#9e6f62', backing: '#231922', warm: '#cb885b'
+    }
+  };
+  const aspects = {
+    shield: {pale: '#e3f2d4', light: '#accac2', mid: '#547e7c', dark: '#324952'},
+    blade:  {pale: '#ffe0ae', light: '#ed9e7d', mid: '#ad6258', dark: '#592f37'},
+    quake:  {pale: '#f3d6f8', light: '#c39cde', mid: '#84649d', dark: '#49395e'},
+    hammer: {pale: '#ffe3aa', light: '#e3a976', mid: '#a06b58', dark: '#543741'}
+  };
+
+  function px(c, x, y, w, h, color) {
+    if (w <= 0 || h <= 0) return;
+    c.fillStyle = color;
+    c.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(w)), Math.max(1, Math.round(h)));
+  }
+
+  function shape(c, color, points) {
+    c.beginPath();
+    c.moveTo(points[0][0], points[0][1]);
+    for (let i = 1; i < points.length; i++) c.lineTo(points[i][0], points[i][1]);
+    c.closePath();
+    c.fillStyle = color;
+    c.fill();
+  }
+
+  function trace(c, color, width, points) {
+    c.beginPath();
+    c.moveTo(points[0][0], points[0][1]);
+    for (let i = 1; i < points.length; i++) c.lineTo(points[i][0], points[i][1]);
+    c.lineWidth = width;
+    c.strokeStyle = color;
+    c.stroke();
+  }
+
+  function bolt(c, x, y, bright = '#aa8a6b', shadow = '#2b2028') {
+    px(c, x - 2, y - 1, 5, 3, shadow);
+    px(c, x - 1, y - 2, 3, 5, shadow);
+    px(c, x - 1, y - 1, 3, 3, bright);
+    px(c, x - 1, y + 1, 2, 1, '#51403e');
+    px(c, x, y, 1, 1, shadow);
+  }
+
+  function random(seed) {
+    const wave = Math.sin(seed * 127.1 + 37.1) * 43758.5453;
+    return wave - Math.floor(wave);
+  }
+
+  function arch(c, x, side) {
+    const outline = [[x-122,306],[x-122,137],[x-118,118],[x-104,93],[x-83,76],
+      [x-57,59],[x-24,49],[x+24,49],[x+57,59],[x+83,76],[x+104,93],
+      [x+118,118],[x+122,137],[x+122,306]];
+    trace(c, '#191620', 13, outline);
+    trace(c, '#3b2a33', 4, outline);
+    trace(c, '#67483c', 1, outline);
+    const inner = outline.map(([xx, yy]) => [x + (xx - x) * .94, yy + (yy < 134 ? 6 : 0)]);
+    trace(c, side === 'player' ? '#574c4a' : '#6a5046', 1, inner);
+    for (const dir of [-1, 1]) {
+      px(c, x + dir * 120 - 2, 143, 5, 150, '#30262e');
+      px(c, x + dir * 120 - 1, 149, 1, 138, '#665044');
+      px(c, x + dir * 120 - 4, 162, 8, 2, '#755b47');
+      px(c, x + dir * 120 - 4, 249, 8, 2, '#755b47');
+      bolt(c, x + dir * 120, 153, '#9a7c59');
+      bolt(c, x + dir * 120, 269, '#9a7c59');
+      for (let yy = 177; yy <= 240; yy += 7) {
+        const bright = yy % 3 === 0;
+        const width = bright ? 6 : 3;
+        px(c, x + dir * 128 - (dir < 0 ? width : 0), yy, width, 1, bright ? '#7e6052' : '#48393b');
+      }
+    }
+    for (const dir of [-1, 1]) {
+      const startX = x + dir * 111;
+      const region = [[startX, 102],[x+dir*104,86],[x+dir*82,66],[x+dir*58,53],[x+dir*31,44]];
+      trace(c, '#241e2a', 1, region);
+      bolt(c, x + dir * 83, 77, '#846248');
+    }
+  }
+
+  function medallion(c, x, y, side) {
+    const fill = side === 'player' ? '#39545c' : '#654340';
+    const ring = side === 'player' ? '#7a9d91' : '#af7a5e';
+    shape(c, '#121217', [[x-16,y-8],[x-8,y-16],[x+8,y-16],[x+16,y-8],
+      [x+16,y+8],[x+8,y+16],[x-8,y+16],[x-16,y+8]]);
+    shape(c, '#46353a', [[x-14,y-7],[x-7,y-14],[x+7,y-14],[x+14,y-7],
+      [x+14,y+7],[x+7,y+14],[x-7,y+14],[x-14,y+7]]);
+    shape(c, '#171820', [[x-11,y-5],[x-5,y-11],[x+5,y-11],[x+11,y-5],
+      [x+11,y+5],[x+5,y+11],[x-5,y+11],[x-11,y+5]]);
+    trace(c, fill, 1, [[x-10,y+4],[x-10,y-4],[x-4,y-10],[x+4,y-10],[x+10,y-4]]);
+    for (let i = -3; i <= 3; i++) {
+      const xx = x + i * 3;
+      px(c, xx, y + (i % 2 ? 7 : 9), 1, 2, ring);
+    }
+    bolt(c, x, y, '#c59a75');
+    trace(c, '#d2a686', 1, [[x,y],[x+(side === 'player' ? -5 : 5),y-6]]);
+  }
+
+  function pipe(c, dir, side) {
+    const mirror = (x) => dir === -1 ? x : 640 - x;
+    const p = (value, y) => [mirror(value), y];
+    const main = [p(68,121),p(51,121),p(41,131),p(41,271),p(47,277),p(60,277),p(65,282),p(65,306),p(81,306)];
+    trace(c, '#130f16', 12, main);
+    trace(c, '#574044', 7, main);
+    trace(c, '#84604f', 3, main);
+    trace(c, '#2f272f', 1, main);
+    const branch = [p(43,226),p(30,226),p(26,230),p(26,293),p(34,301),p(62,301)];
+    trace(c, '#17141c', 6, branch);
+    trace(c, '#724d46', 2, branch);
+    for (const y of [144,154,254,263]) {
+      px(c, mirror(41) - 6, y, 12, 2, '#a17659');
+      px(c, mirror(41) - 5, y+2, 10, 3, '#3f3138');
+    }
+    medallion(c, mirror(41), 198, side);
+  }
+
+  function scenery(c) {
+    const back = c.createLinearGradient(0, 45, 0, 331);
+    back.addColorStop(0, '#16151e');
+    back.addColorStop(.55, '#10141c');
+    back.addColorStop(1, '#1c161f');
+    c.fillStyle = back;
+    c.fillRect(0,0,640,360);
+    for (const [x, col] of [[169,'#314047'],[459,'#573036']]) {
+      const glow = c.createRadialGradient(x,157,3,x,157,156);
+      glow.addColorStop(0, col);
+      glow.addColorStop(.53, col + '50');
+      glow.addColorStop(1, '#17151b00');
+      c.fillStyle = glow;
+      c.fillRect(x-160,44,320,280);
+    }
+    for (let i = 0; i < 3420; i++) {
+      const x = Math.floor(random(i*3) * 638);
+      const y = 43 + Math.floor(random(i*3+1) * 280);
+      const fade = i % 3 ? '#d0a3960d' : '#100b1870';
+      px(c,x,y,i%13 === 0 ? 3 : 1,1,fade);
+    }
+    for (let x = 7; x < 636; x += 8) {
+      px(c, x, 43, 1, 1, '#89604a4d');
+      px(c, x, 318, 1, 2, '#89604a4d');
+    }
+    for (const y of [39,40,322,323,350]) {
+      px(c,29,y,582,1, y === 39 || y === 322 ? '#85604e' : '#34262d');
+      px(c,29,y,24,1,'#bf8b62');
+      px(c,587,y,24,1,'#bf8b62');
+    }
+    for (const o of [[178,'player'],[462,'enemy']]) arch(c, ...o);
+    pipe(c,-1,'player');
+    pipe(c,1,'enemy');
+
+    // The narrow gap stays dark behind the mid-air throws, with engraved channels at its edges.
+    for (const dir of [-1, 1]) {
+      const x = t => 320 + t * dir;
+      trace(c,'#382831',1,[[x(41),57],[x(34),64],[x(34),124],[x(49),140],
+        [x(49),151],[x(44),156],[x(44),221],[x(51),229],[x(51),296],[x(36),311]]);
+      trace(c,'#685043',1,[[x(46),162],[x(46),172],[x(42),177],[x(42),209],[x(46),214],[x(46),219]]);
+      for (let y=97; y<=304; y+=8) px(c, x(37), y, 2, 1, '#53394480');
+    }
+    shape(c,'#18151e',[[320,144],[355,159],[358,187],[358,218],[320,237],[282,218],[282,187],[285,159]]);
+    trace(c,'#5a3b3c',1,[[320,144],[355,159],[358,187],[358,218],[320,237],[282,218],[282,187],[285,159],[320,144]]);
+    trace(c,'#382833',1,[[320,148],[352,162],[355,189],[355,215],[320,232],[285,215],[285,189],[288,162],[320,148]]);
+    for (const x of [287,353]) { bolt(c,x,169,'#704a44'); bolt(c,x,207,'#704a44'); }
+    px(c,317,238,7,2,'#845743');
+    px(c,319,240,3,42,'#50353b');
+    px(c,316,283,9,1,'#7d5644');
+    px(c,319,284,3,2,'#ad7654');
+  }
+
+  function bottleBack(c, rig) {
+    const {x, backing, tint, deep, pale, warm} = rig;
+    const shell = [[x-24,103],[x+24,103],[x+35,112],[x+89,112],[x+104,127],
+      [x+104,294],[x+88,309],[x-88,309],[x-104,294],[x-104,127],[x-89,112],[x-35,112]];
+    shape(c,'#0e111a',shell.map(([xx,yy])=>[xx,yy+3]));
+    shape(c,deep,shell);
+    trace(c,'#111423',4,[...shell,shell[0]]);
+    trace(c,tint,1,[...shell,shell[0]]);
+    const chamber = c.createLinearGradient(x-110,170,x+96,235);
+    chamber.addColorStop(0, tint + '60');
+    chamber.addColorStop(.15, backing + 'd9');
+    chamber.addColorStop(.44, '#12141c99');
+    chamber.addColorStop(.82, backing + 'ec');
+    chamber.addColorStop(1, tint + '60');
+    shape(c,chamber,[[x-89,119],[x+89,119],[x+97,128],[x+97,291],
+      [x+88,301],[x-88,301],[x-97,292],[x-97,128]]);
+    px(c,x-88,124,176,172,'#0a0f193d');
+    for (let i = 0; i <= 5; i++) {
+      const y = TOP + i * CELL;
+      px(c,x-90,y,181,1,i===5 ? tint : tint + '46');
+      px(c,x-94,y,9,1,tint);
+      px(c,x+86,y,9,1,tint);
+      if (i !== 5) for (let h=1; h<4; h++) {
+        px(c,x-94,y+h*9,4,1,tint+'80');
+        px(c,x+90,y+h*9,4,1,tint+'80');
+      }
+    }
+    for (let i = 0; i <= 5; i++) {
+      px(c,x-90+i*CELL,TOP,1,180,tint+'3b');
+      px(c,x-90+i*CELL,TOP+2,1,4,pale+'55');
+    }
+
+    for (let i=0; i<220; i++) {
+      const u = x - 90 + Math.floor(random(i*5+x) * 180);
+      const v = TOP + Math.floor(random(i*5+x+1) * 180);
+      const col = i % 3 === 0 ? pale+'23' : '#00000955';
+      px(c,u,v,i%13===0 ? 3 : 1,1,col);
+    }
+    trace(c,tint+'61',1,[[x-81,294],[x-72,285],[x-72,133],[x-66,126]]);
+    trace(c,tint+'50',1,[[x+82,125],[x+75,132],[x+75,280],[x+86,293]]);
+    shape(c, pale+'15', [[x-96,136],[x-89,128],[x-89,214],[x-96,224]]);
+    shape(c, pale+'21', [[x-96,247],[x-89,235],[x-89,279],[x-96,289]]);
+    shape(c, pale+'12', [[x+86,129],[x+91,132],[x+91,184],[x+86,189]]);
+    shape(c, pale+'23', [[x+86,222],[x+91,214],[x+91,266],[x+86,275]]);
+
+    for (const dir of [-1,1]) {
+      const toe = x + dir * 80;
+      shape(c,'#11101a',[[toe-19,300],[toe+19,300],[toe+22,311],[toe+26,319],
+        [toe-26,319],[toe-22,311]]);
+      shape(c,'#3b2b33',[[toe-16,301],[toe+16,301],[toe+18,311],[toe+23,317],
+        [toe-23,317],[toe-18,311]]);
+      px(c,toe-17,304,34,1,warm);
+      px(c,toe-17,307,34,4,'#694b43');
+      px(c,toe-21,315,42,2,'#8b6048');
+      px(c,toe-15,308,30,1,'#a3795d');
+      bolt(c,toe-10,313,warm);
+      bolt(c,toe+10,313,warm);
+    }
+
+    shape(c,'#28212c',[[x-42,298],[x+42,298],[x+45,303],[x+45,313],[x+40,317],
+      [x-40,317],[x-45,313],[x-45,303]]);
+    trace(c,warm,1,[[x-42,298],[x+42,298],[x+45,303],[x+45,313],[x+40,317],
+      [x-40,317],[x-45,313],[x-45,303],[x-42,298]]);
+    px(c,x-38,301,76,12,'#15131c');
+    px(c,x-37,302,75,1,'#6d4943');
+    bolt(c,x-40,307,warm);
+    bolt(c,x+40,307,warm);
+
+    // Thick, inset glass neck with separate metal seating collar.
+    shape(c,'#211a26',[[x-31,105],[x-25,101],[x+25,101],[x+31,105],[x+31,111],
+      [x+24,115],[x-24,115],[x-31,111]]);
+    px(c,x-27,104,54,2,warm);
+    px(c,x-30,108,60,2,'#805c4e');
+    px(c,x-27,110,54,2,deep);
+    px(c,x-25,113,50,2,tint);
+    px(c,x-13,103,26,13,'#18232a');
+    px(c,x-12,104,24,2,pale);
+    px(c,x-12,107,24,4,tint);
+    px(c,x-9,109,18,8,'#2f3439');
+    px(c,x-7,108,14,2,'#b38e63');
+    px(c,x-7,111,14,3,'#665052');
+    px(c,x-3,110,6,6,'#571b37');
+    px(c,x-2,112,4,5,'#b3444b');
+    bolt(c,x-21,108,warm);
+    bolt(c,x+21,108,warm);
+  }
+
+  function backdrop() {
+    const layer = document.createElement('canvas');
+    layer.width = 640;
+    layer.height = 360;
+    const c = layer.getContext('2d');
+    scenery(c);
+    bottleBack(c, rigs.player);
+    bottleBack(c, rigs.enemy);
+    return layer;
+  }
+
+  function glass(c, rig, side, moment) {
+    const {x, tint, pale, deep, lamina, warm} = rig;
+    // Three separate thickness cues: polished bevel, dark backing and an inner hairline.
+    trace(c, '#1b1723', 6, [[x-87,115],[x-100,129],[x-100,291],[x-85,304]]);
+    trace(c, tint, 4, [[x-89,115],[x-101,129],[x-101,291],[x-86,305]]);
+    trace(c, pale, 1, [[x-91,117],[x-101,129],[x-101,274]]);
+    trace(c, pale+'a3', 1, [[x-101,282],[x-101,291],[x-90,302]]);
+    trace(c, tint, 3, [[x+89,115],[x+101,129],[x+101,291],[x+86,305]]);
+    trace(c, pale+'80', 1, [[x+90,117],[x+102,129],[x+102,158]]);
+    trace(c, pale+'a4', 1, [[x+103,245],[x+103,292],[x+92,302]]);
+    trace(c, lamina, 1, [[x+92,126],[x+95,131],[x+95,273]]);
+    px(c,x-91,115,54,2,tint);
+    px(c,x+38,115,53,2,tint);
+    px(c,x-87,117,41,1,pale+'85');
+    px(c,x+49,116,30,1,pale+'85');
+    px(c,x-88,296,176,1,pale+'33');
+    for (const dir of [-1,1]) {
+      const xx = x + dir * 100;
+      px(c,xx-5,179,10,3,deep);
+      px(c,xx-5,180,10,1,pale+'71');
+      px(c,xx-5,269,10,4,deep);
+      px(c,xx-5,270,10,1,pale+'88');
+      bolt(c,xx,182,warm);
+      bolt(c,xx,272,warm);
+    }
+    if (side.pool >= Battle.BOTTLE) {
+      for (const dir of [-1,1]) {
+        const xx=x+dir*99;
+        const y=129+(moment*83)%150;
+        px(c,xx-2,126,4,166,'#9b405d');
+        px(c,xx-1,y,2,13,'#ef8578');
+      }
+    }
+  }
+
+  function potPosition(rig, pot) {
+    return {x: rig.x + (pot.col - 2) * CELL, y: TOP + pot.row * CELL};
+  }
+
+  return {CELL, TOP, FLOOR, rigs, aspects, px, shape, trace, bolt, random, backdrop, glass, potPosition};
+})();

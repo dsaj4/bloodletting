@@ -1,0 +1,230 @@
+'use strict';
+// 正交相机下的血流。沿水路布置具有半径和纵深的流体粒子，累加
+// 高斯密度，取近表面深度差分恢复受光面，再用十级红墨着色。
+const vesselPos=[[CX[0],TOP+63],[CX[0]-CELL,TOP+147],[CX[0]+CELL,TOP+147],[CX[1],TOP+84]];
+const poolColors=scale('220b18 3f0b1c 550f21 711121 881622 ae2430 dc3738 fe644e ffa87b ffe3cc');
+const BW=222,BH=222,BY=90;
+class Blood {
+ constructor(){
+   this.z=new Float32Array(BW*BH);
+   this.d=new Float32Array(BW*BH);
+   this.cells=new Uint16Array(BW*BH);
+   this.g=Float32Array.from({length:256},(_,i)=>Math.exp(-i/93));
+   this.count=0;
+ }
+ clear(x){
+   this.x=x-BW/2;this.z.fill(-9);this.d.fill(0);this.count=0;
+ }
+ drop(x,y,z,r,s=1,weight=1){
+   x-=this.x;y-=BY;
+   const w=1.32*r,h=w*s;
+   const l=max(1,ceil(x-w)),u=min(BW-2,floor(x+w)),a=max(1,ceil(y-h)),b=min(BH-2,floor(y+h));
+   for(let j=a;j<=b;j++){
+     let v=((j-y)/h)**2,k=j*BW+l;
+     for(let i=l;i<=u;i++,k++){
+       let d=((i-x)/w)**2+v;
+       if(d>1)continue;
+       const f=this.g[floor(d*255)];
+       if(!this.d[k])this.cells[this.count++]=k;
+       this.d[k]+=f*weight;
+       this.z[k]=max(this.z[k],z+r*(1-d));
+     }
+   }
+ }
+ stream(x0,y0,x1,y1,rate,t,seed,edge=0){
+   const arc=x0!==x1,dx=x1-x0,sign=dx>0?1:-1;
+   let b=.02*seed;
+   const w=1.79*sqrt(rate),duration=.12+sqrt(max(0,y1-y0))*.036;
+   let n=ceil((abs(dx)+abs(y1-y0))*1.22)+2;
+   let phase=t/duration;
+   const wave=(q)=>sin(12*q+seed)+.64*sin(q*37-b)+.54*sin(9*q+b);
+   for(let j=0;j<=n;j++){
+     let a=j/n;
+     let x=arc?x0+dx*(1-(1-min(a/.42,1))**3):x0;
+     let y=y0+(y1-y0)*(.16*a+.84*a*a)-(arc?7*sin(min(1,a*2.6)*PI):0);
+     let q=a-phase;
+     let rw=wave(q),r=(w+.11*rw+.14*sin(q*26))*(1.05-a*.24);
+     if(a<.12)r+=.7*(1-a/.12);
+     x+=(.44*sin(26*q+b)+.37*sin(17*q-b))*sin(PI*a);
+     if(arc)x+=sign*.52*rw;
+     let z=rw*.245+.11*sin(q*34+seed);
+     this.drop(x,y,z,r,1+.38*a,a<.2?.6:1);
+     // 颈缩处脱落的细滴与主体处在不同的景深。
+     if(j%6===2&&a>.12&&rw>.89)this.drop(x+sign*(w+.8)*sin(a*18+seed),y,z+.5,.85,1.7);
+   }
+   if(edge===1)this.spray(x1,y1,rate,t,seed);
+ }
+ spray(x,y,rate,t,seed){
+   for(let n=0;n<12;n++){
+     let a=(t*(2.93+.32*sin(n+seed))+n*.273+seed*.73)%1;
+     if(a<0)a+=1;
+     let phi=n*2.399+seed*31,h=(4.7+1.6*cos(n*5))*sqrt(rate),w=(8+4*sin(n*11))*sqrt(rate);
+     this.drop(x+w*cos(phi)*a,y-4*h*a*(1-a),sin(phi)*a*3,(.42+rate*.35)*(1.2-.47*a),1.33,1.1);
+   }
+ }
+ light(p,t,base=FLOOR){
+   const depth=this.z,density=this.d;
+   for(let i=0;i<this.count;i++){
+     const k=this.cells[i],x=this.x+k%BW,y=BY+floor(k/BW),v=density[k];
+     if(v<.26||y>base+2)continue;
+     let z=depth[k],nx=z-depth[k-1],ny=z-depth[k-BW];
+     let gradX=clamp(nx,-1,1)+clamp(depth[k+1]-z,-1,1);
+     let gradY=clamp(ny,-1,1)+clamp(depth[k+BW]-z,-1,1);
+     let h=.5*gradX+.32*gradY;
+     let q=5.2+1.72*h+1.1*sin(y*.205-t*31+x*.72+z*3)+.62*cos(y*.31-t*25+x*.39);
+     if(h>.44&&h<.98&&v>.74)q+=1.84;
+     if(v<.53)q=min(q,3.4);
+     let col=red[clamp(round(q),2,9)];
+     if(v>.5&&density[k-1]<.3&&density[k+1]>.68)col=red[4];
+     p.put(x,y,col);
+     if(v>1.2&&density[k+1]<.4)p.add(x+1,y,red[5],.3);
+   }
+ }
+}
+const river=new Blood();
+const levelY=s=>FLOOR-s.pool/L*.1*CELL;
+function pool(p,s,x,side,t,last){
+ let top=levelY(s),h=FLOOR-top;
+ if(h<.05)return;
+ const age=t-last.t,amount=last.flood&&age<1.6?Math.exp(-age*3.2):0;
+ const src=last.cup===undefined?0:vesselPos[last.cup][0]-x;
+ const a1=side?0:1.2;
+ const flow=full(s.cups[0])&&(!side?full(s.cups[1])||full(s.cups[2]):true);
+ for(let i=-105;i<=105;i++){
+   const d=abs(i-src);
+   let ripple=(sin(i*.10+t*4+a1)+.63*sin(i*.215-t*5.7)+.5*cos(i*.32+t*7))*.58;
+   ripple+=amount*(6*sin(d*.12-age*24)+4*cos(d*.21-age*31))*(1-.45*d/210);
+   let impact=flow?max(0,1-abs(abs(i)-(side?42:84))/12):0;
+   ripple+=impact*(1+sin(t*23+i*.4));
+   let y0=min(FLOOR-1,round(top+ripple*min(h*.38,1)));
+   for(let y=y0;y<=FLOOR;y++){
+     let j=y-y0,y2=FLOOR-y,dep=(y-top)/h;
+     let q=.39+.24*(1-dep)+.075*sin(.054*i+y*.069+t*.6);
+     let u=clamp(floor(3.24-2.35*dep+.53*cos(i*.15+t*.61+j*.65)),0,4);
+     p.blend(x+i,y,poolColors[u],q);
+     if(j>2&&((i+(y<<1))%8===0)&&(abs(i)>90||j<8||y2<5))p.add(x+i,y,poolColors[4],.24);
+   }
+   p.put(x+i,y0,poolColors[5+floor(1.8*(.7+.5*cos(i*.18+t*3)))]);
+   if(sin(i*.21+t*3.91)+.33*cos(i*.68-t*5)>.6)p.put(x+i,y0,poolColors[8]);
+   if(y0+1<FLOOR)p.put(x+i,y0+1,poolColors[2]);
+   if(abs(i)>98)p.line(x+i,y0,x+i,y0-(abs(i)-98)*.44,poolColors[4]);
+   if(h>10&&sin(i*.32+t*5)>.67)p.add(x+i,y0+3,red[6],.42);
+ }
+ let count=min(55,round(h*.9));
+ for(let i=1;i<=count;i++){
+   let a=(t*(.3+.29*sin(i*2))+i*.243)%1,z=cos(i*13+t*.71),u=x+(i*53%195-97)+sin(t*2+i)*3,v=FLOOR-a*(h-4);
+   if(i%7===0&&z>.2){
+     p.arc(u,v,1.5,1.5,poolColors[3]);p.put(u-1,v-1,poolColors[6]);
+   }else p.add(u,v,red[5],(.31+.24*z)*min(1,(1-a)*7));
+ }
+}
+function paths(side,g,line,ghost=false){
+ const s=side?g.enemy:g.me,x=CX[side],c=s.cups[0],h=levelY(s),f=TOP+CELL;
+ if(s.hp<=0&&!ghost)return;
+ if(c.wet){line(x,99,x,h,2,1);return;}
+ line(x,99,x,f+1,2,1);
+ if(!ghost&&!full(c))return;
+ for(const d of both){
+   const x2=x+CELL*d,receiver=side?null:s.cups[d<0?1:2];
+   let end=receiver&&!receiver.wet?TOP+3*CELL+1:h;
+   line(x+d*16,f+2,x2,end,1,d+4);
+   if(receiver&&!receiver.wet&&(ghost||full(receiver))){
+     for(let k of both){
+       let x3=x2+CELL*k;
+       if(x3===x&&(ghost||full(s.cups[1])&&full(s.cups[2]))){
+         line(x2+k*16,end+3,x3,end+27,.5,8+d);
+         if(d>0)line(x3,end+27,x3,h,1,9);
+       }else line(x2+k*16,end+3,x3,h,.5,9+3*d+k);
+     }
+   }
+ }
+}
+function flow(p,side,g,t){
+ const s=side?g.enemy:g.me,ghost=g.mode==='ready',x=CX[side],h=levelY(s);
+ if(ghost){
+   paths(side,g,(x0,y0,x1,y1,q,b)=>{
+     for(let y=y0;y<=y1;y++){
+       const v=clamp((y-y0)/12);
+       let x=lerp(x0,x1,ease(v));
+       if((y-floor(t*17))%7<3)p.put(x,y,metal[3]);
+     }
+   },true);
+   return;
+ }
+ if(g.mode!=='play')return;
+ river.clear(x);
+ paths(side,g,(x0,y0,x1,y1,q,b)=>{
+    if(y1<y0)return;
+    river.stream(x0,y0,x1,y1,q,t,b+side*31,1);
+ });
+ river.light(p,t,h);
+}
+function flood(p,g,e,t){
+ const [x,y]=vesselPos[e.cup],s=e.cup===3?g.enemy:g.me;
+ const h=levelY(s),age=t-e.t;
+ if(age<0||age>.78)return;
+ if(!e.flood){
+   for(let i=0;i<15;i++){
+     let a=i*2.4+t*2,r=18+27*age;
+     if(age<.38)p.put(x+cos(a)*r,y+sin(a)*r,red[round(8-age*17)]);
+   }
+   return;
+ }
+ river.clear(e.cup===3?CX[1]:CX[0]);
+ for(let i=0;i<57;i++){
+   let v=age-i*.0031;if(v<0)continue;
+   let a=2.4*i,dx=cos(a),dz=sin(a);
+   let ox=x+dx*(10+v*12),oy=y+8+v*145+800*v*v;
+   if(oy<h){
+     river.drop(ox,oy,dz*5,1.8+.7*cos(i*11),2.81);
+   }else{
+     let u=clamp(v-(sqrt(145**2+3200*max(0,h-y-8))-145)/1600,0,1);
+     if(u>.44)continue;
+     river.drop(ox+u*dx*75,h-u*(145+37*sin(i*2))+420*u*u,dz*5,1.35-u*1.5,1.42);
+   }
+ }
+ river.light(p,t,h);
+}
+
+
+// 双凹小体的表面散点。随瓶底回流缓缓翻面，按纵深与液面裁剪。
+const corpuscle=(()=>{
+ const points=[];
+ for(let k=0;k<7;k++){
+   let r=(k+.15)/6.15,n=round(4+16*r),z=.16+.24*sin(r*PI)-.14*r**8;
+   for(let j=0;j<n;j++){
+     let a=TAU*j/n;
+     for(let d of both)points.push([cos(a)*r,sin(a)*r,z*d]);
+   }
+ }
+ return points;
+})();
+const cellZ=new Float32Array(121);
+function floatCell(p,x,y,r,tilt,angle,strength){
+ let c=cos(tilt),s=sin(tilt),u=cos(angle),v=sin(angle);
+ cellZ.fill(-10);
+ for(let i=0;i<corpuscle.length;i++){
+    const point=corpuscle[i],a=point[0]*r,b=(point[1]*c-point[2]*s)*r,z=(point[2]*c+point[1]*s)*r;
+    const k=60+round(a*u-b*v)+11*round(a*v+b*u);
+    if(z>cellZ[k])cellZ[k]=z;
+ }
+ for(let j=1;j<10;j++)for(let i=1;i<10;i++){
+   let k=j*11+i,w=cellZ[k];if(w< -9)continue;
+   let edge=cellZ[k-1]< -9||cellZ[k-11]< -9;
+   const diff=clamp(1+(w-cellZ[k-1])*.8+(w-cellZ[k-11])*.8,0,3);
+   let color=edge?poolColors[5]:poolColors[round(diff)];
+   p.blend(x+i-5,y+j-5,color,strength);
+ }
+}
+function shoal(p,x,s,t,side){
+ const h=FLOOR-levelY(s);
+ if(h<9)return;
+ const count=min(42,ceil(h*.25));
+ for(let j=1;j<=count;j++){
+   let a=j*8.11+t*.45+side*29;
+   let depth=(.5+.5*sin(a*1.6)),r=1.66+1.33*depth;
+   let xx=x+j*113.78%184-92+8*sin(a),y=FLOOR-4-(h-9)*(.5+.48*cos(a*.51));
+   floatCell(p,xx,y,r,a*2.72,a*1.3,.15+.26*depth);
+ }
+}
+

@@ -1,0 +1,256 @@
+'use strict';
+
+(() => {
+  const HZ = 120;
+  const L = 720;
+  const MAX_HEART = 60 * L;
+  const MAX_POOL = 50 * L;
+  const INLET = 2 * L / HZ;
+  const SUBMERSION_TICKS = 3 * HZ;
+  const WARNING_TICKS = HZ * 1.5;
+
+  const plans = {
+    shield: { col: 2, row: 1, rows: 1, capacity: 4 * L },
+    blade: { col: 1, row: 3, rows: 1, capacity: 4 * L },
+    bell: { col: 3, row: 3, rows: 1, capacity: 4 * L },
+    hammer: { col: 2, row: 1, rows: 2, capacity: 8 * L },
+  };
+
+  function vessel(key) {
+    const plan = plans[key];
+    return {
+      key,
+      ...plan,
+      crown: (5 - plan.row) * 10 * L,
+      heel: (5 - plan.row - plan.rows) * 10 * L,
+      charge: 0,
+      submerged: false,
+      chargedFromPool: false,
+    };
+  }
+
+  function bottle(keys) {
+    return {
+      vessels: keys.map(vessel),
+      heart: MAX_HEART,
+      pool: 0,
+      shield: 0,
+      shieldUntil: 0,
+    };
+  }
+
+  function refreshWaterline(bottle) {
+    for (const cup of bottle.vessels) {
+      cup.submerged = bottle.pool >= cup.crown
+        || (cup.submerged && bottle.pool >= cup.heel && bottle.pool > 0);
+    }
+  }
+
+  function bank(bottle, amount) {
+    bottle.pool = Math.min(MAX_POOL, bottle.pool + amount);
+  }
+
+  /**
+   * Follow the same column routes for simulation and display. With no amount,
+   * return the current streams and their rates without altering any volume.
+   */
+  function distribute(bottle, amount) {
+    const recording = amount === undefined;
+    const segments = [];
+    const flows = [{ col: 2, after: 0, from: null, rate: recording ? INLET : amount }];
+    let toPool = 0;
+    for (const flow of flows) {
+      const cup = bottle.vessels.find((candidate) =>
+        candidate.col === flow.col && candidate.row >= flow.after);
+      if (recording) {
+        segments.push({
+          col: flow.col,
+          from: flow.from,
+          to: cup && !cup.submerged ? cup : null,
+          litresPerSecond: flow.rate * HZ / L,
+        });
+      }
+
+      if (!cup || cup.submerged) {
+        toPool += flow.rate;
+        continue;
+      }
+
+      let overflow = 0;
+      if (recording) {
+        overflow = cup.charge === cup.capacity ? flow.rate : 0;
+      } else {
+        const held = Math.min(flow.rate, cup.capacity - cup.charge);
+        cup.charge += held;
+        overflow = flow.rate - held;
+      }
+
+      if (overflow > 0) {
+        const after = cup.row + cup.rows;
+        flows.push(
+          { col: cup.col - 1, after, from: cup, rate: overflow / 2 },
+          { col: cup.col + 1, after, from: cup, rate: overflow / 2 },
+        );
+      }
+    }
+    return recording ? segments : toPool;
+  }
+
+  function pump(bottle) {
+    const demands = bottle.vessels
+      .filter((cup) => cup.submerged && cup.charge < cup.capacity)
+      .map((cup) => ({ cup, need: Math.min(cup.capacity - cup.charge, cup.capacity / SUBMERSION_TICKS) }));
+    const total = demands.reduce((sum, draw) => sum + draw.need, 0);
+    if (total === 0) return;
+
+    const available = Math.min(total, bottle.pool);
+    let demandSoFar = 0;
+    let paid = 0;
+    for (const { cup, need } of demands) {
+      demandSoFar += need;
+      const cumulative = Math.floor(available * demandSoFar / total);
+      cup.charge += cumulative - paid;
+      if (cup.charge === cup.capacity) cup.chargedFromPool = true;
+      paid = cumulative;
+    }
+    bottle.pool -= paid;
+  }
+
+  function tickBottle(bottle) {
+    const fed = Math.min(bottle.heart, INLET);
+    bottle.heart -= fed;
+    bottle.pool += distribute(bottle, fed);
+    pump(bottle);
+    bottle.pool = Math.min(MAX_POOL, bottle.pool);
+    refreshWaterline(bottle);
+  }
+
+  function empty(bottle, cup) {
+    const amount = cup.charge;
+    const poured = !(cup.submerged || cup.chargedFromPool);
+    cup.charge = 0;
+    cup.chargedFromPool = false;
+    // Once emptied, a dipping cup needs its lip covered to start another draw.
+    if (!poured) cup.submerged = bottle.pool >= cup.crown;
+    if (poured) bank(bottle, amount);
+    return { poured, amount: amount / L };
+  }
+
+  function strike(bottle, amount) {
+    const blocked = Math.min(bottle.shield, amount * L);
+    const damage = Math.min(bottle.heart, amount * L - blocked);
+    bottle.shield -= blocked;
+    bottle.heart -= damage;
+    return { blocked: blocked / L, damage: damage / L };
+  }
+
+  class Duel {
+    constructor() {
+      this.player = bottle(['shield', 'blade', 'bell']);
+      this.enemy = bottle(['hammer']);
+      this.tick = 0;
+      this.warning = 0;
+      this.protectedUntil = 0;
+      this.result = null;
+      this.events = [];
+      this.stats = { shield: 0, blade: 0, bell: 0, interrupts: 0, blows: 0 };
+    }
+
+    emit(kind, values = {}) {
+      this.events.push({ kind, tick: this.tick, ...values });
+    }
+
+    cup(key) {
+      return (key === 'hammer' ? this.enemy : this.player).vessels.find((cup) => cup.key === key);
+    }
+
+    finish(cause) {
+      if (this.player.heart > 0 && this.enemy.heart > 0) return false;
+      const won = this.player.heart > 0;
+      this.result = { won, cause, tied: this.player.heart === 0 && this.enemy.heart === 0 };
+      this.emit('finish', this.result);
+      return true;
+    }
+
+    advanceTo(seconds) {
+      const finalTick = Math.floor(seconds * HZ + 1e-7);
+      while (!this.result && this.tick < finalTick) this.advance();
+    }
+
+    advance() {
+      this.tick += 1;
+      for (const side of [this.player, this.enemy]) {
+        if (this.tick >= side.shieldUntil) side.shield = 0;
+        tickBottle(side);
+      }
+      if (this.finish('flow')) return;
+
+      const hammer = this.cup('hammer');
+      if (this.warning && this.tick >= this.warning) {
+        const release = empty(this.enemy, hammer);
+        const hit = strike(this.player, 14);
+        this.warning = 0;
+        this.stats.shield += hit.blocked;
+        this.stats.blows += 1;
+        this.emit('hammer', { ...release, ...hit });
+        refreshWaterline(this.enemy);
+        this.finish('hammer');
+      } else if (!this.warning && hammer.charge === hammer.capacity) {
+        this.warning = this.tick + WARNING_TICKS;
+        this.emit('warning');
+      }
+    }
+
+    activate(key) {
+      if (this.result || key === 'hammer') return;
+      const cup = this.cup(key);
+      if (!cup) return;
+      if (cup.charge < cup.capacity) {
+        this.emit('knock', { key });
+        return;
+      }
+
+      const release = empty(this.player, cup);
+      if (key === 'shield') {
+        const before = this.player.shield;
+        this.player.shield = Math.min(30 * L, before + 7 * L);
+        this.player.shieldUntil = this.tick + 3 * HZ;
+        this.emit(key, { ...release, gain: (this.player.shield - before) / L });
+      } else if (key === 'blade') {
+        const hit = strike(this.enemy, 5);
+        this.stats.blade += hit.damage;
+        this.emit(key, { ...release, ...hit });
+      } else if (key === 'bell') {
+        const hit = strike(this.enemy, 2);
+        this.stats.bell += hit.damage;
+        const hammer = this.cup('hammer');
+        const immune = this.tick < this.protectedUntil;
+        const spilled = immune ? 0 : Math.min(3 * L, hammer.charge);
+        const interrupted = this.warning > 0 && spilled > 0;
+        if (spilled > 0) {
+          hammer.charge -= spilled;
+          hammer.chargedFromPool = false;
+          bank(this.enemy, spilled);
+          this.protectedUntil = this.tick + 3 * HZ;
+        }
+        if (interrupted) {
+          this.warning = 0;
+          this.stats.interrupts += 1;
+        }
+        this.emit(key, { ...release, ...hit, immune, spilled: spilled / L, interrupted });
+      }
+      refreshWaterline(this.player);
+      refreshWaterline(this.enemy);
+      this.finish(key);
+    }
+  }
+
+  globalThis.DuelModel = Object.freeze({
+    Duel,
+    HZ,
+    L,
+    MAX_HEART,
+    MAX_POOL,
+    trace: distribute,
+  });
+})();

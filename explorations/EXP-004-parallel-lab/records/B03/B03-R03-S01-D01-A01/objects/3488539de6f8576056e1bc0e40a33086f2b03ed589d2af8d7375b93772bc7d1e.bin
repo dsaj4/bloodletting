@@ -1,0 +1,300 @@
+(() => {
+  "use strict";
+
+  const { move } = PixelTools;
+  const { GRID, screw } = ScenePlate;
+  const heartBounds = [
+    [-24,-16],[-16,-19],[-10,-19],[-3,-16],[3,-10],[9,-14],[17,-15],[24,-12],
+    [29,-7],[31,0],[30,7],[26,14],[20,19],[13,22],[7,25],[0,27],[-8,27],
+    [-15,23],[-21,18],[-27,14],[-30,8],[-31,1],[-29,-9]
+  ];
+  const aorta = [
+    [-4,-8],[-10,-10],[-15,-16],[-15,-22],[-11,-27],[-4,-30],[6,-30],[14,-28],
+    [20,-22],[22,-14],[18,-7],[9,-7],[12,-14],[11,-18],[7,-21],[0,-21],[-4,-19],
+    [-4,-16],[0,-13]
+  ];
+  const vena = [[16,-5],[13,-15],[14,-23],[19,-27],[24,-27],[26,-24],[25,-20],
+    [23,-15],[25,-6],[21,-3]];
+  const brightLobe = [
+    [-27,-7],[-22,-13],[-14,-15],[-7,-12],[-1,-6],[0,1],[-3,8],[-9,11],[-11,17],
+    [-15,18],[-22,13],[-26,8],[-28,0]
+  ];
+  const lowerLobe = [[-4,9],[1,5],[10,3],[17,-4],[24,-3],[26,3],[24,10],[18,17],
+    [12,20],[4,23],[-4,24],[-10,20],[-9,15]];
+  const shadowLobe = [[1,-7],[10,-13],[17,-15],[24,-12],[29,-7],[30,4],[26,11],
+    [23,8],[21,3],[18,0],[15,2],[8,5],[3,5]];
+
+  function anatomy(p, x, y, life, frame, mirror) {
+    const pulse = life > 0 ? Math.max(0, Math.sin(frame * 0.163 + (mirror ? 0.9 : 0.1))) ** 10 : 0;
+    const scale = 1 + 0.033 * pulse;
+    const mx = mirror ? -scale : scale;
+    const sy = 1 - 0.038 * pulse;
+    const coords = points => move(points, x, y, mx, sy);
+    const path = (points, ink, width = 1) => p.path(coords(points), ink, width);
+    const fill = (points, ink, edge) => {
+      const positions = coords(points);
+      p.shape(positions, ink);
+      if (edge) p.path(positions, edge, 1, true);
+    };
+
+    fill(vena, "grain", "pewter");
+    path([[20,-26],[18,-22],[18,-14],[21,-9]], "silver");
+    path([[22,-24],[20,-21],[20,-16],[22,-11]], "ruby");
+    fill(aorta, life > 0 ? "oxblood" : "wine", "nickel");
+    path([[-13,-21],[-10,-25],[-4,-28],[6,-28],[12,-26],[17,-21],[19,-14]], "toast");
+    path([[-11,-21],[-7,-25],[0,-26],[7,-25],[13,-22]], life > 0 ? "coral" : "ruby");
+    path([[-13,-18],[-11,-14],[-7,-12]], "silver");
+    for (let i = 0; i < 5; i++)
+      path([[0 + i * 2,-29 + Math.floor(i / 3)],[0 + i * 2,-25 + Math.floor(i / 2)]], i % 2 ? "wine" : "hot");
+    path([[16,-8],[18,-12],[17,-18]], "wine");
+
+    const intake = [[-32,-8],[-32,-15],[-29,-19],[-24,-20],[-19,-17],[-19,-13],
+      [-25,-11],[-26,-6]];
+    fill(intake, "shade", "pewter");
+    path([[-30,-10],[-30,-15],[-27,-18],[-23,-17],[-22,-14]], "smoke");
+    path([[-29,-15],[-28,-13],[-26,-13]], "ruby");
+    fill(heartBounds, life > 0 ? "oxblood" : "#361824", "pewter");
+    fill(shadowLobe, "wine");
+    fill(lowerLobe, life > 0 ? "ruby" : "oxblood");
+    fill(brightLobe, life > 0 ? "ruby" : "oxblood");
+    fill([[-27,0],[-24,-5],[-18,-8],[-13,-8],[-8,-6],[-5,-2],[-7,2],[-13,4],[-17,9],
+      [-21,10],[-24,7]], life > 0 ? "blood" : "#683044");
+    fill([[-20,-10],[-14,-12],[-10,-10],[-10,-7],[-16,-7],[-22,-4],[-24,-4]],
+      life > 0 ? "coral" : "ruby");
+    fill([[4,12],[9,7],[14,7],[15,9],[12,14],[5,20],[0,21]], "blood");
+    path([[-27,-10],[-23,-14],[-17,-16],[-11,-16],[-6,-14]], "silver");
+    path([[-28,-7],[-29,-3],[-29,3],[-26,9],[-23,12]], "smoke");
+    path([[10,-13],[16,-14],[21,-12],[23,-10]], "smoke");
+    path([[25,-8],[28,-4],[29,1],[28,6],[25,9]], pulse > 0.55 ? "hot" : "toast");
+    path([[22,16],[17,19],[12,21],[6,24],[-1,26],[-6,26]], "toast");
+    path([[-12,23],[-16,20],[-19,16],[-22,15]], "pewter");
+
+    for (let i = 0; i < 8; i++) {
+      const n = i * 2;
+      path([[-27 + Math.floor(i / 4),8 + n * 0.6],[-23 + n * 0.66, 13 + n * 0.61],
+        [-19 + n * 0.75,14 + n * 0.7]], i % 3 === 0 ? "toast" : "maroon");
+    }
+    for (let i = 0; i < 10; i++) {
+      path([[8+i*1.9,-11+i*0.85],[10+i*1.84,-8+i*0.95],[9+i*1.77,-5+i*0.99]],
+        i % 4 === 1 ? "ruby" : "oxblood");
+    }
+    for (let i = 0; i < 10; i++) {
+      path([[17 + Math.floor(i/4),5+i], [13-i*0.4,10+i], [9-i*0.6,12+i]],
+        i % 3 === 0 ? "coral" : "oxblood");
+    }
+    for (let i = 0; i < 5; i++) {
+      path([[-22 + i * 3,-4 - (i % 2)],[-24 + i * 3,-1],[-23 + i*3,2]],
+        i % 3 === 0 ? "hot" : "ruby");
+    }
+
+    // Coronary forks cut through the clusters with dark tracks and thin copper light.
+    path([[1,-9],[4,-5],[1,0],[-3,5],[-1,10],[-4,18],[-3,23]], "wine", 2);
+    path([[2,-8],[2,-4],[-1,1],[-5,4],[-5,10],[-9,13]], "hot");
+    path([[-2,2],[-11,0],[-17,2],[-22,6]], "wine");
+    path([[-14,1],[-17,-1],[-19,-1]], "custard");
+    path([[-4,7],[3,9],[8,6],[14,3],[19,4],[23,2]], "maroon", 2);
+    path([[1,10],[8,8],[11,5],[14,5]], "coral");
+    path([[7,7],[7,12],[2,16],[1,21]], "wine");
+    path([[9,6],[10,9],[11,10]], "hot");
+    path([[-6,20],[-7,23],[-5,24]], "coral");
+    path([[-24,-4],[-21,-6],[-17,-6]], "hot");
+    path([[-14,-11],[-11,-9]], "glare");
+    path([[0,-8],[3,-10]], "custard");
+    for (const [dx, dy] of [[-24,4],[-19,-11],[-17,13],[-3,19],[2,22],
+      [11,14],[20,-7],[22,-3],[26,1],[-5,-8]]) {
+      p.dot(...coords([[dx, dy]])[0], life > 0 ? "coral" : "maroon");
+    }
+  }
+
+  function heart(p, x, owner, frame, tick, mirror) {
+    const active = owner.shield > 0;
+    const r = owner.heart / 60;
+    const halo = r < 0.26 ? "ruby" : "wine";
+    if (r < 0.65) p.ring(x, 83, 43, 29, halo, 3.4, 0.63, 8);
+    if (active) {
+      const left = Math.max(0, owner.shieldUntil - tick) / 180;
+      p.ring(x, 82, 44, 30, "smoke", -Math.PI / 2, left);
+      p.ring(x, 82, 42, 28, "oldGold", -Math.PI / 2, left, 3);
+      p.ring(x, 82, 46, 31, "slate", 1.13);
+      p.path([[x-4,51],[x,47],[x+4,51],[x,55]], "custard", 1, true);
+      for (let i = 0; i < 5; i++) {
+        const y = 67 + i * 6;
+        const w = Math.round(42 + 3 * Math.sin((i/5)*Math.PI));
+        p.line(x - w - 1, y, x - w + 2, y, "glare");
+        p.dot(x + w, y, "glare");
+      }
+    }
+    anatomy(p, x, 79, r, frame, mirror);
+    p.path([[x-5,101],[x-3,108],[x-2,111],[x+2,111],[x+3,108],[x+5,101]], "silver");
+    p.path([[x-2,102],[x-1,106],[x-1,111]], "coral");
+    p.dot(x + 3, 102, "glare");
+
+    const gaugeX = mirror ? x + 47 : x - 94;
+    p.rect(gaugeX, 98, 47, 4, "black");
+    p.rect(gaugeX, 98, 47, 1, "slate");
+    p.rect(gaugeX, 102, 47, 1, "grain");
+    const width = Math.round(47 * r);
+    const start = mirror ? gaugeX + 47 - width : gaugeX;
+    p.rect(start, 99, width, 2, r < 0.26 ? "coral" : "blood");
+    if (width) p.rect(mirror ? start : start + width - 1, 99, 1, 2, "hot");
+    for (let i = 1; i < 6; i++) {
+      const at = gaugeX + i * 8;
+      p.rect(at, 100, 1, 3, "maroon");
+    }
+  }
+
+  const smallSilhouettes = {
+    shield: [[-13,-10],[-10,-13],[10,-13],[13,-10],[13,6],[10,10],[6,13],
+      [-6,13],[-10,10],[-13,6]],
+    blade: [[-14,-11],[-9,-9],[-6,-12],[6,-12],[9,-9],[14,-11],[13,-5],
+      [10,0],[10,7],[6,12],[-6,12],[-10,7],[-10,0],[-13,-5]],
+    bell: [[-10,-12],[10,-12],[14,-8],[13,4],[10,10],[6,12],[-6,12],[-10,10],
+      [-13,4],[-14,-8]],
+    hammer: [[-12,-26],[-9,-29],[9,-29],[12,-26],[13,-13],[12,-7],[13,17],
+      [11,23],[6,28],[-6,28],[-11,23],[-13,17],[-12,-7],[-13,-13]]
+  };
+
+  function emblem(p, id, x, y, lit = true) {
+    if (id === "shield") {
+      const edge = lit ? "glare" : "smoke";
+      p.shape(move([[-8,-6],[-4,-8],[4,-8],[8,-6],[7,1],[4,5],[0,8],[-4,5],[-7,1]], x, y), lit ? "oldGold" : "slate");
+      p.shape(move([[-6,-4],[-3,-6],[0,-6],[0,6],[-4,3],[-6,-1]], x, y), lit ? "silver" : "pewter");
+      p.path(move([[-8,-6],[-4,-8],[4,-8],[8,-6],[7,1],[4,5],[0,8],[-4,5],[-7,1]], x, y), edge, 1, true);
+      p.path(move([[-3,-4],[0,-4],[2,-5],[3,-2],[1,0],[0,3],[-2,0],[-4,-1]], x, y), lit ? "glare" : "silver");
+      p.line(x + 4, y, x + 2, y + 4, "wine");
+      p.dot(x + 5, y - 4, "glare");
+      p.dot(x - 5, y - 3, "smoke");
+    } else if (id === "blade") {
+      const mask = [[1,-8],[5,-7],[5,-2],[3,3],[-1,5],[-1,7],[-3,9],
+        [-5,7],[-3,4],[-4,2],[-2,1],[-1,-4]];
+      p.shape(move(mask, x, y), lit ? "coral" : "ruby");
+      p.path(move(mask, x, y), lit ? "glare" : "toast", 1, true);
+      p.path(move([[2,-6],[2,-3],[1,0],[-1,3]], x, y), "hot");
+      p.path(move([[4,-4],[3,0],[1,2]], x, y), "oxblood");
+      p.line(x - 5, y + 2, x, y + 5, "silver");
+    } else if (id === "bell") {
+      const mask = [[-2,-8],[2,-8],[3,-5],[6,-2],[7,2],[8,4],[5,6],
+        [-5,6],[-8,4],[-7,2],[-6,-2],[-3,-5]];
+      p.shape(move(mask, x, y), lit ? "oldGold" : "slate");
+      p.path(move(mask, x, y), lit ? "custard" : "smoke", 1, true);
+      p.path(move([[-2,-5],[-4,0],[-4,3],[-6,4]], x, y), lit ? "glare" : "toast");
+      p.path(move([[2,-5],[2,-2],[0,-1],[2,1],[1,4]], x, y), "wine");
+      p.rect(x - 1, y + 6, 3, 2, "toast");
+      p.dot(x + 3, y + 3, "glare");
+    }
+  }
+
+  function fillShape(p, outline, x, y, level, frame, pooled, bell) {
+    const hammer = outline === smallSilhouettes.hammer;
+    const top = hammer ? -24 : -9;
+    const floor = hammer ? 24 : 9;
+    const surface = Math.round(floor - level * (floor - top));
+    const dark = pooled ? "oldGold" : bell ? "violetDeep" : "oxblood";
+    const base = pooled ? "ruby" : bell ? "maroon" : "ruby";
+    const line = pooled ? "custard" : bell ? "lilac" : "coral";
+    const shallow = [
+      [-9, surface], [-5, surface + 1], [-2, surface], [1, surface], [3, surface - 1],
+      [6, surface], [9, surface], [8, floor - 2], [5, floor], [-5, floor], [-8, floor - 2]
+    ];
+    p.shape(move(shallow, x, y), dark);
+    p.shape(move([[-8,surface+2],[-4,surface+3],[1,surface+1],[8,surface+2],[7,floor-2],
+      [5,floor],[-5,floor],[-7,floor-2]], x, y), base);
+    p.path(move(shallow.slice(0, 7), x, y), line);
+    const depth = Math.max(0, floor - surface - 2);
+    for (let i = 0; i < 6 && depth > 0; i++) {
+      const fx = x - 7 + (i * 7) % 15;
+      const fy = y + floor - 1 - (Math.floor(frame / (2 + (i % 3)) + i * 9) % depth);
+      p.dot(fx, fy, i % 3 ? dark : line);
+    }
+  }
+
+  function hammerBone(p, x, y, lit) {
+    const ivory = lit ? "glare" : "silver";
+    const bone = [[-8,-12],[-8,-16],[-6,-19],[-3,-18],[-2,-16],[3,-16],[5,-18],
+      [8,-18],[10,-15],[9,-10],[7,-7],[4,-7],[2,-9],[2,-4],[1,6],[2,13],
+      [0,16],[-3,16],[-4,13],[-2,6],[-2,-7],[-5,-8]];
+    p.shape(move(bone, x, y), "smoke");
+    p.path(move(bone, x, y), "grain", 1, true);
+    p.path(move([[-7,-13],[-6,-17],[-4,-17],[-3,-14],[3,-14],[6,-16],[8,-16],[8,-13]], x, y),
+      ivory);
+    p.path(move([[-6,-11],[-4,-10],[-1,-10],[2,-12],[5,-10],[8,-11]], x, y), "oldGold");
+    p.path(move([[-2,-7],[-1,-4],[-1,8],[-2,13]], x, y), ivory);
+    p.path(move([[1,-8],[0,-4],[1,7],[0,13]], x, y), "oldGold");
+    for (const [u, v] of [[-5,-13],[-3,-12],[1,-13],[4,-12],[5,-13],[7,-13],[-1,0],[-1,5]]) {
+      p.line(x + u, y + v, x + u - 1, y + v + 1, "slate");
+    }
+    p.dot(x, y + 15, "glare");
+  }
+
+  function itemPosition(item, center) {
+    return { x: center + (item.col - 2) * GRID.cell, y: GRID.top + (item.row + item.height / 2) * GRID.cell };
+  }
+
+  function container(p, item, center, frame, isHot, knocked, isHovered) {
+    const anchor = itemPosition(item, center);
+    const x = anchor.x + knocked;
+    const y = anchor.y;
+    const kind = item.id;
+    const isHammer = kind === "hammer";
+    const isBell = kind === "bell";
+    const isShield = kind === "shield";
+    const level = item.fill / item.capacity;
+    const ready = Duel.full(item);
+    const hull = smallSilhouettes[kind];
+    const outline = move(hull, x, y);
+    const iron = isBell ? "violet" : "pewter";
+    const interior = isBell ? "violetDeep" : "ink";
+    const glint = isHot ? "hot" : isBell ? "frost" : isShield ? "glare" : "silver";
+    const accent = item.immersed ? "custard" : isHot ? "coral" : isBell ? "lilac" : isShield ? "silver" : "hot";
+
+    p.shape(move(hull, x+1, y+2), "black");
+    p.shape(outline, interior);
+    if (level > 0.0001) fillShape(p, hull, x, y, level, frame, item.immersed || item.chargedFromPool, isBell);
+    if (isHammer) hammerBone(p, x, y, ready);
+    else emblem(p, kind, x, y, ready);
+
+    p.path(outline, ready ? accent : iron, 1, true);
+    const top = isHammer ? -26 : -10;
+    const bot = isHammer ? 22 : 7;
+    p.path(move([[-12, top + 2],[-11, top],[-9,top-1],[-5,top-1],[5,top-1],[9,top-1],
+      [11,top],[12,top+2]], x, y), isHot ? "hot" : "smoke");
+    p.path(move([[-11,top+4],[-10,top+1],[-5,top+1],[-2,top+2],[2,top+2],[5,top+1],
+      [10,top+1],[11,top+4]], x, y), isHot ? "blood" : "grain");
+    p.path(move([[-11,top+3],[-11,top+6],[-10,top+9]], x, y), glint);
+    p.path(move([[11,bot-4],[11,bot],[8,bot+3],[4,bot+3]], x, y), glint);
+    p.path(move([[-11,bot-3],[-10,bot],[-6,bot+3],[-3,bot+3]], x, y), isBell ? "lilac" : "nickel");
+    p.line(x - 7, y + bot + 4, x + 7, y + bot + 4, "black");
+    p.line(x - 4, y + bot + 3, x + 4, y + bot + 3, isHot ? "coral" : "slate");
+    p.dot(x - 11, y + top + 4, glint);
+    p.dot(x + 10, y + bot - 3, glint);
+
+    if (isBell) {
+      p.path(move([[-13,2],[-8,4],[-5,4]], x, y), "oldGold");
+      p.path(move([[5,4],[8,4],[13,2]], x, y), "toast");
+      p.dot(x - 13, y + 3, "custard");
+      p.dot(x + 13, y + 3, "custard");
+    }
+    if (isHammer) {
+      for (const [left, right] of [[-20,-18], [14,16]]) {
+        p.path(move([[-13,left],[-10,right],[-7,right]], x, y), "smoke");
+        p.path(move([[13,left],[10,right],[7,right]], x, y), "smoke");
+        p.dot(x + 13, y + left, isHot ? "hot" : "toast");
+      }
+      p.path(move([[-11,20],[-12,16],[-12,-1],[-11,-7],[-11,-17]], x, y), "nickel");
+      p.path(move([[11,-12],[11,-7],[10,-2],[10,10],[11,14]], x, y), "slate");
+      screw(p, x - 10, y + 20, isHot);
+      screw(p, x + 10, y + 20, isHot);
+      p.rect(x - 12, y - 2, 2, 4, isHot ? "hot" : "toast");
+      p.rect(x + 11, y - 2, 2, 4, isHot ? "hot" : "toast");
+    }
+
+    if (ready || item.immersed || isHovered) {
+      const pulse = Math.floor(frame / 12) % 4;
+      const spread = isHammer ? 32 : 16;
+      p.corners(x-16, y-spread, 33, 2*spread+1, ready && pulse < 2 ? 6 : 4,
+        ready || isHovered ? accent : "oldGold");
+    }
+  }
+
+  globalThis.SceneAnatomy = { heart, itemPosition, container };
+})();

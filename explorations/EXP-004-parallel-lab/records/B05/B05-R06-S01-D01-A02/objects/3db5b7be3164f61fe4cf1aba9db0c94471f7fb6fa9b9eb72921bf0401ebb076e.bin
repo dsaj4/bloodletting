@@ -1,0 +1,392 @@
+'use strict';
+const LEFT=170, RIGHT=470, TOP=92, STEP=42, BOTTOM=TOP+5*STEP;
+const cupX=[LEFT,LEFT-STEP,LEFT+STEP,RIGHT];
+const cupY=[TOP+63,TOP+147,TOP+147,TOP+84];
+const heartFrames=[];
+function coronet(beat) {
+  const flesh=['#210919','#430820','#6a0920','#8e0d23','#ba1123','#de1e2a',
+    '#fc3430','#ff6251','#ff9f79','#ffd4a0'];
+  // Independent shortening of the ventricles, torsion at the root, rebound of the arch.
+  const map=cmd=>{
+    const a=contour(cmd);
+    for(let i=0;i<a.length;i+=2){
+      let x=a[i]-36,y=a[i+1]-36;
+      const factor=clamp((y+18)/42);
+      a[i]=36+x*(1-beat*(.037+.105*factor))+beat*(y*.051-1);
+      a[i+1]=36+y*(1-beat*.10)-beat*(factor*1.5+x*.051);
+    }
+    return a;
+  };
+  const fill=(d,c,e=0)=>shape(map(d),flesh[c],e<0?null:flesh[e]);
+  const cut=(d,c,w=1)=>path(map(d),flesh[c],w);
+  // Veins in silhouette.
+  fill('12 27 7 18 11 15 18 21 14 11 20 9 27 18 47 18 58 11 61 15 56 20 63 17 65 22 54 29 21 33',2);
+  cut('10 17 16 23 13 17',4);
+  cut('58 13 51 19',5);
+  cut('61 19 55 23',5);
+  cut('16 11 21 18',5);
+  fill('14 14 12 7 18 5 23 19 25 25 16 27',3);
+  cut('14 8 19 24',6,2);
+  cut('17 8 21 20',5);
+  cut('13 8 18 6',1,2);
+  cut('14 7 17 6',8);
+  // Three branches on the aortic arch.
+  fill('26 15 23 7 28 6 32 11 32 4 37 4 38 10 41 3 46 5 44 13 Q54 19 49 33 35 28 36 22 Q26 16 30 36 19 32 Q19 18 26 15',3);
+  fill('23 30 Q20 17 29 14 27 8 31 13 35 13 34 5 37 6 37 12 41 13 43 5 44 7 42 14 Q48 15 49 23 43 19 39 18 Q27 13 25 31',5,-1);
+  cut('24 26 Q24 13 34 13',7);
+  cut('25 19 29 15 33 14',8);
+  cut('26 22 Q30 12 41 17',6);
+  cut('34 5 35 11',8);
+  cut('25 8 28 12',6);
+  cut('43 5 41 11',7);
+  cut('29 24 Q33 16 40 25',1,2);
+  for(let i=0;i<4;i++)cut([40+i*2,15+i,38+i*2,18+i],i%2?3:7);
+  // Primary silhouette and right ventricle.
+  fill('18 22 Q8 24 9 35 Q9 47 22 56 Q35 65 48 66 Q56 65 60 54 Q67 39 59 27 Q56 20 43 22 35 31 29 25',2);
+  fill('12 36 Q11 26 22 24 30 29 36 27 Q48 41 49 61 Q45 66 31 60 Q11 51 12 36',3,-1);
+  fill('13 38 Q11 27 25 29 Q39 30 42 45 Q46 57 43 60 Q35 63 22 50 Q15 47 13 38',4,-1);
+  fill('15 35 Q22 25 32 34 Q41 42 40 52 Q35 57 25 49 Q17 45 15 35',5,-1);
+  fill('17 35 Q21 29 30 35 Q37 41 36 46 31 46 24 39',6,-1);
+  // Cross-contour shading on the broad muscular plane.
+  for(let i=0;i<10;i++) {
+    const x=14+i*2.6,y=39+i*2.35-.085*i*i;
+    cut([x,y,x+2+i*.28,y+5-i*.35],i<2?2:3);
+    if(i>1) cut([x+1,y-2,x+2,y+1],6);
+  }
+  for(let i=0;i<6;i++)cut([21+i*3,52+i*1.42,25+i*3,54+i*1.34],i%2?2:5);
+  cut('18 37 Q19 31 28 34',7);
+  cut('20 35 22 33 25 33',8);
+  cut('26 34 30 36 33 40',7);
+  cut('15 39 Q15 44 21 47',6);
+  cut('28 41 32 44 35 45',7);
+  cut('28 38 30 40',8);
+  // Left ventricular wall: ridges wrap down to a dark apex.
+  fill('37 30 Q38 20 52 23 Q63 23 62 40 Q61 54 54 61 48 64 Q47 43 37 30',3);
+  fill('40 29 Q53 19 59 32 Q63 41 52 58 Q52 43 40 29',4,-1);
+  fill('42 29 Q54 21 58 33 Q61 40 54 47 Q53 38 42 29',5,-1);
+  fill('46 28 Q55 26 57 35 Q56 36 53 34',6,-1);
+  for(let i=0;i<10;i++)cut([59-i*.36,34+i*2,57-i*.58,39+i*2],i%2?2:4);
+  cut('50 28 Q56 27 58 36',7);
+  cut('59 28 61 32 62 40 60 47',6);
+  cut('54 30 56 33',8);
+  cut('54 39 55 43 54 48',6);
+  cut('52 49 Q53 52 51 57',5);
+  cut('51 58 49 62 44 63',4);
+  cut('55 59 Q52 65 47 65',6);
+  // Pulmonary trunk, passing in front of the arch.
+  fill('27 30 Q28 21 38 20 50 17 54 12 58 15 53 21 Q46 21 42 25 38 28 38 33 34 36',4);
+  cut('28 29 Q31 22 39 22 49 19',6,2);
+  cut('31 27 Q34 23 41 22',8);
+  cut('30 29 34 28 37 25 45 22',5);
+  cut('51 18 55 14',7);
+  cut('33 31 Q35 28 38 28',2);
+  // Auricles.
+  fill('12 24 Q19 17 26 24 31 29 28 31 18 31 10 37 8 30',3);
+  fill('10 29 Q15 20 21 23 26 27 19 26 11 33',5,-1);
+  cut('10 29 14 24 18 22 23 24',7);
+  cut('14 26 16 24 20 24',8);
+  cut('11 33 17 28 24 27 29 30',5);
+  cut('10 35 16 31 23 29',6);
+  fill('42 25 Q44 20 49 20 54 21 53 24 48 24 46 29 41 29',3);
+  cut('43 24 46 21 51 21',7);
+  cut('43 26 46 23 50 22',5);
+  // Descending groove and branching coronary tree.
+  cut('36 29 Q44 31 46 39 46 45 49 50 49 57 47 63',1,3);
+  cut('36 29 Q44 31 46 39 46 45 49 50 49 57 47 63',5);
+  cut('39 31 43 34 46 41',8);
+  cut('46 45 48 49',7);
+  cut('49 52 49 56 47 60',6);
+  for(const d of ['44 36 49 33 52 33 55 31','47 44 50 40 50 38 54 35','49 51 54 48 56 43',
+     '45 38 40 40 37 39 34 40','47 47 41 46 37 48 32 48','49 55 44 53 41 50','47 58 43 59 40 58',
+     '33 30 29 32 27 35 23 36 19 40 18 44','24 36 22 41 24 46','16 33 14 38 15 43']){
+    cut(d,2);
+    const d2=contour(d);for(let k=1;k<d2.length;k+=2)--d2[k];cut(d2,6);
+  }
+  cut('45 36 47 34',8);
+  cut('23 35 26 34 29 31',8);
+  cut('31 30 35 29',8);
+  cut('14 47 18 52 21 54',5);
+  cut('30 59 39 63 44 64',5);
+}
+function rubies(){
+  for(let i=0;i<=8;i++) heartFrames.push(bake(72,72,()=>coronet(i/8)));
+}
+function systole(t) {
+  const p=fract(t/.82);
+  return exp(-pow((p-.13)/.064,2))+.57*exp(-pow((p-.345)/.08,2));
+}
+// Each icon has its own silhouette. The lightest lines are reserved for active vessels.
+function shieldMark(p,g) {
+  const d='0 -11 Q5 -7 12 -8 11 2 Q10 8 0 13 Q-10 8 -11 2 -12 -8 Q-6 -7 0 -11';
+  shape(d,black,black,3);
+  shape(d,p[2],p[6]);
+  both(()=>{
+    shape('0 -9 Q6 -6 10 -6 9 2 Q8 6 0 11',p[4],p[2]);
+    stroke('1 -10 Q6 -7 11 -7 10 0',p[7]);
+    stroke('0 -7 7 -4 6 3 0 9',p[6]);
+    for(let i=0;i<4;i++)line(2,-5+i*3,6,-4+i*2,p[3]);
+    stroke('4 -2 8 -3 6 1 4 1',p[7]);
+    pix(9,-5,white);
+  });
+  line(0,-9,0,10,p[7]);
+  diamond(0,-1,4,6,p[1],p[6]);
+  diamond(0,-1,2,4,g[6]);
+  rect(-1,-3,1,3,g[8]);pix(0,-4,white);
+}
+function bladeMark(p,g) {
+  shape('0 -14 5 -1 3 4 10 1 9 6 3 7 2 12 0 14 -2 12 -3 7 -9 6 -10 1 -3 4 -5 -1',black,black,3);
+  shape('0 -14 4 -2 2 5 -3 5 -4 -2',g[3],p[6]);
+  shape('0 -12 0 4 -3 2 -3 -2',g[6]);
+  line(0,-10,0,4,p[7]);line(2,0,1,3,g[5]);
+  both(()=>{
+    shape('0 4 5 4 10 1 8 6 3 7 2 9',p[2],p[6]);
+    line(5,4,8,3,p[8]);
+  });
+  rect(-1,7,3,5,p[3]);line(0,7,0,11,p[5]);
+  diamond(0,12,2,2,g[5],p[6]);
+  pin(0,5,2,g);
+}
+function bellMark(p,g) {
+  oval(0,-9,3,4,black);
+  arc(0,-10,2,2,g[6]);
+  shape('-10 6 -6 0 Q-6 -8 0 -8 Q6 -8 6 0 10 6 0 9',black,black,3);
+  shape('-10 6 -6 0 Q-6 -8 0 -8 Q6 -8 6 0 10 6 0 9',g[3],g[6]);
+  shape('0 -7 3 0 6 4 -8 4 -5 1 -4 -4',g[5]);
+  stroke('-6 2 -4 -4 -2 -6 0 -6',g[8]);
+  stroke('-3 2 -2 -2',g[7]);
+  stroke('2 -2 0 0 2 2 0 5',black);
+  arc(0,6,9,2,p[2]);rect(-8,4,17,1,g[7]);
+  oval(0,9,3,2,black);rect(-1,9,3,2,g[6]);pix(-1,9,g[8]);
+  both(()=>{
+    stroke('8 -6 10 -4 10 0',p[6]);
+    stroke('10 -9 13 -5 13 0',p[4]);
+  });
+}
+function hammerMark(p,g) {
+  // A split ossified hammer head. The heavy end rises as liquid enters.
+  shape('-3 -13 3 -13 2 19 4 23 0 27 -4 23 -2 19',black,black,3);
+  rect(-2,-12,5,34,p[3]);
+  line(-2,-8,-2,20,p[7]);line(0,-9,0,21,p[5]);
+  for(let y=2;y<22;y+=3){line(-2,y,2,y-2,p[2]);line(-2,y+1,2,y-1,p[6]);}
+  diamond(0,23,3,4,p[4],p[7]);diamond(0,23,1,2,g[6]);
+  shape('-14 -20 -11 -22 -7 -19 -3 -18 0 -22 3 -18 7 -19 11 -22 14 -20 15 -14 14 -8 11 -5 7 -8 3 -8 0 -4 -3 -8 -7 -8 -11 -5 -14 -8 -15 -14',p[1],black,3);
+  both(()=>{
+    shape('0 -18 6 -18 11 -22 14 -21 15 -15 14 -8 11 -5 7 -8 0 -8',p[5],p[8]);
+    shape('1 -14 7 -15 11 -18 10 -13 13 -10 9 -8 6 -11 2 -10',p[3]);
+    line(12,-20,13,-14,p[7],2);
+    line(3,-17,9,-18,p[7],2);
+    line(8,-18,8,-9,p[2]);
+    line(9,-18,9,-9,p[7]);
+    line(10,-7,13,-9,p[2]);
+    line(3,-14,6,-14,p[6]);line(4,-12,6,-12,p[4]);
+    pix(12,-20,white);
+  });
+  shape('-6 -11 -5 -18 0 -23 5 -18 6 -11 0 -4',p[2],black);
+  shape('-5 -13 -4 -18 0 -21 4 -18 5 -13 2 -10 2 -7 -2 -7 -2 -10',p[6],p[3]);
+  both(()=>{
+    line(1,-13,3,-14,p[0],2);pix(2,-14,g[6]);pix(1,-9,p[3]);
+  });
+  pix(0,-11,black);line(-3,-17,0,-19,p[8]);
+  pin(0,-22,2,g);
+}
+
+// The curved shoulder is cut several times. Alternating narrow polished
+// lines, dark glass, and lost edges keep it separate from the silver setting.
+function bottleBack(enemy) {
+  const q=rng(enemy?41:29);
+  const P=glass;
+  const contourHalf='0 65 29 65 29 71 34 75 91 80 Q116 82 117 102 117 289 Q117 308 100 310 0 310';
+  both(()=>shape(contourHalf,'#0a0b14'));
+  rect(-104,91,209,211,'#0e101c');
+  glow(0,141,130,170,'#232636',.58);
+  glow(0,253,100,73,'#000008',.43);
+  both(()=>{
+    rect(87,101,18,190,'#141624');
+    rect(99,96,7,201,'#161b2b');
+    rect(103,92,4,207,'#232837');
+    alpha(.3,()=>{
+      shape('91 92 96 92 96 134 91 151',P[3]);
+      shape('91 169 95 150 96 226 91 248',P[2]);
+      shape('54 296 102 234 102 244 61 296',P[2]);
+      shape('63 296 102 250 102 253 66 296',P[2]);
+    });
+  });
+  // Diffuse scratches and entrained air specks.
+  for(let i=0;i<340;i++){
+    const x=q(-104,104),y=q(94,298);
+    alpha(q(.05,.3),()=>line(x,y,x+q(0,2),y-q(0,2),P[3]));
+  }
+  for(let k=1;k<5;k++){
+    const yy=TOP+k*STEP,xx=-105+k*STEP;
+    line(-102,yy,102,yy,'#252837',1,5);
+    line(xx,93,xx,BOTTOM-2,'#222533',1,5);
+    for(let l=1;l<5;l++){
+      const x=-105+l*STEP;
+      line(x-2,yy,x+2,yy,P[2]);line(x,yy-2,x,yy+2,P[2]);pix(x,yy,P[4]);
+    }
+  }
+  both(()=>{
+    stroke('0 84 69 84 94 87 Q104 89 105 101',P[2]);
+    stroke('0 86 66 86 93 88 Q103 89 104 99',P[1]);
+    rect(34,90,58,1,P[2]);
+    line(86,94,96,94,P[4]);
+    line(77,94,84,94,P[3]);
+    path([97,95,100,96,101,101],P[5]);
+    rect(101,102,1,21,P[3]);
+    rect(100,112,1,4,P[3]);
+    rect(102,278,1,10,P[3]);
+    stroke('99 287 Q100 298 91 298 72 298',P[3]);
+  });
+}
+function bottleGlass(enemy) {
+  const q=rng(enemy?91:78),P=glass,M=silver;
+  both(side=>{
+    // outer wall, clear gap and the dark opposite edge seen through the roundover
+    shape('0 65 29 65 29 71 34 75 91 80 Q116 82 117 102 117 289 Q117 308 100 310 0 310 0 302 95 302 Q106 302 106 289 106 102 Q106 92 95 91 35 86 25 83 20 76 0 76',P[2]);
+    stroke('0 67 29 67 29 71 34 75 91 80 Q116 82 117 102 117 289 Q117 308 100 310 0 310',P[5]);
+    stroke('25 69 28 73 Q30 78 41 78 95 82 Q114 84 115 103 115 287 Q115 306 98 307 0 307',P[1],2);
+    stroke('21 71 Q26 80 34 81 95 85 Q111 87 111 105 111 283 Q111 305 96 305 0 305',P[4]);
+    stroke('20 71 Q25 82 34 83 95 88 Q109 89 109 103 109 287 Q109 304 93 304 0 304',P[0],2);
+    stroke('19 72 Q24 84 34 85 96 90 Q106 91 106 102 106 289 Q106 302 95 302 0 302',P[5]);
+    // shoulder ribs interrupted by reflections
+    stroke('24 69 Q29 79 37 79 90 83 Q108 83 112 98',P[6]);
+    stroke('28 72 32 76 44 77 75 80',P[7]);
+    stroke('51 83 90 86 Q104 86 108 94',P[5]);
+    stroke('36 85 73 88',P[7]);
+    line(38,78,48,79,P[4]);line(54,79,59,79,P[8],2);
+    for(let k=0;k<13;k++){
+      const x=40+k*4,y=78+floor(k*.33);
+      line(x,y+1,x-4,y+5,k%5===2?P[5]:P[3]);
+    }
+    // Long unbroken planes.
+    for(const [x,y,w,h,c] of [[112,103,2,178,1],[108,114,1,135,2],[116,112,1,45,7],[116,169,1,58,4],
+      [116,230,1,37,6],[114,135,1,43,5],[114,259,1,29,5],[105,118,1,97,3],[107,241,1,35,4],
+      [109,114,1,50,3],[109,170,1,25,4],[109,198,1,19,2],[111,116,1,25,7],
+      [111,144,1,17,6],[111,194,1,14,6],[111,219,1,53,6],[108,248,1,24,4]]){
+      rect(x,y,w,h,P[c]);
+    }
+    for(let i=0;i<21;i++){
+      const start=round(q(113,268));
+      const x=q(0,1)<.5?110:115;
+      line(x,start,x-2,start+4,P[floor(q(2,6))]);
+    }
+    for(const yy of [142,177,230,267]){
+      line(116,yy,112,yy+12,P[5]);
+      line(115,yy,110,yy+15,P[6]);
+      line(117,yy+1,114,yy+10,P[7]);
+      pix(114,yy+12,P[7]);
+    }
+    rect(106,154,1,24,P[6]);rect(107,199,1,37,P[5]);
+    line(109,107,109,126,P[7]);line(112,180,112,197,P[6]);
+    if(side<0) {rect(112,103,2,32,P[7]);rect(112,118,1,41,P[8]);rect(108,265,2,14,P[7]);}
+    stroke('112 270 112 287 Q112 307 90 306 34 306',P[7]);
+    // Broken, oblique caustics rather than an even band around the vessel.
+    alpha(.14,()=>{
+      shape('104 126 101 162 96 174 99 135',P[4]);
+      shape('102 168 97 244 95 252 98 181',P[3]);
+      shape('75 96 81 96 59 119 53 119',P[2]);
+      shape('88 97 90 97 69 118 67 118',P[2]);
+      shape('24 298 47 275 50 275 27 298',P[2]);
+    });
+    for(const [x,y,c] of [[99,117,5],[102,228,4],[88,287,4],[63,96,3]]) {
+      pix(x,y,P[c]);pix(x-1,y+1,P[c-1]);
+    }
+    rect(12,304,57,1,P[4]);
+    rect(16,302,22,1,P[7]);rect(40,302,6,1,P[7]);
+    for(let x=37;x<93;x+=4)line(x,303,x-4,307,P[3]);
+    // Faceted notes at the water scale.
+    for(let k=0;k<=5;k++){
+      const y=BOTTOM-k*STEP;
+      line(96,y,105,y,P[6]);pix(95,y,P[5]);
+      if(k>0 && (side===1)===enemy) {
+        // Move the top mark off the broad bevel at each shoulder.
+        const xx=k===5?86:89, yy=k===5?y+6:y;
+        at(xx,yy,()=>{
+          rect(-5,-3,10,7,'#0c0d17bc');
+          tiny(-4,-2,String(k*10),P[5]);
+        },side<0);
+        if(k===5)path([91,yy,94,yy,97,y+2],P[4]);
+      }
+      if(k===5)break;
+      for(let n=1;n<10;n++){
+        const yy=y-round(n*4.2);
+        rect(n===5?99:102,yy,n===5?6:3,1,P[n===5?5:4]);
+      }
+    }
+    // Jewellery that captures the 4 corners without closing off the glass.
+    for(const [xx,yy] of [[101,88],[114,105],[113,286],[98,302]]){
+      pin(xx,yy,2,M);
+    }
+  });
+  neck();
+}
+function neck() {
+  const P=glass,M=silver;
+  // high polished lip, and the narrow blood nozzle below the heart
+  oval(0,73,30,5,P[0]);
+  arc(0,72,30,5,P[5]);arc(0,71,30,5,P[7],0,PI);
+  arc(0,70,25,3,P[3],0,PI);
+  arc(0,69,25,3,P[5],0,PI);
+  arc(0,66,31,5,P[6]);
+  arc(0,64,33,5,M[4]);
+  both(()=>{
+    shape('9 63 30 60 34 63 34 67 31 70 16 72 9 70',P[1],M[2]);
+    stroke('10 63 30 61 33 63',M[5]);
+    stroke('10 71 29 69 33 67',P[6]);
+    stroke('11 68 30 66 33 64',P[5]);
+    for(let x=12;x<31;x+=3){
+      const y=64-floor((x-12)*.11);
+      line(x,y,x-1,y+4,x%4?M[3]:M[6]);
+    }
+    line(12,65,27,63,M[7]);pix(27,64,M[8]);rect(16,69,3,1,M[7]);
+    pin(30,65,3,M);
+    shape('0 59 11 59 12 68 7 75 7 79 4 82 0 82',P[0]);
+    stroke('11 61 11 68 6 75 6 80 3 82',P[6]);
+    stroke('9 61 9 68 4 75 4 79',P[4]);
+    line(7,61,6,68,M[7]);
+    line(2,65,2,78,ruby[4]);
+    line(1,69,1,81,ruby[3]);
+    line(0,68,0,82,ruby[5]);
+  });
+  arc(0,67,12,2,M[6],0,PI);
+  arc(0,71,9,2,M[4],0,PI);
+  arc(0,80,6,2,P[7],0,PI);
+  pin(0,69,3,gold);
+}
+function diadem() {
+  const p=silver;
+  shape('0 3 5 -2 12 -3 17 0 12 3 8 4 5 9 4 17 0 21 -4 17 -5 9 -8 4 -12 3 -17 0 -12 -3 -5 -2',p[1],black,2);
+  both(()=>{
+    shape('0 2 7 -3 12 -3 16 0 10 1 6 4 4 11 3 17 0 22',p[3],p[5]);
+    stroke('0 4 7 -1 12 -2 14 -1',p[7]);
+    stroke('2 11 4 4 9 2 7 5 4 7',p[1]);
+    stroke('5 3 8 0 11 0',p[5]);
+    line(1,10,1,16,p[6]);
+    pix(13,1,p[6]);
+  });
+  pin(0,4,4,p);
+  pin(0,4,2,gold);
+  diamond(0,14,1,4,p[7]);
+  pix(0,20,p[6]);
+}
+function base() {
+  const p=silver;
+  rect(-118,310,237,14,p[0]);
+  both(()=>{
+    for(const [y,w,c] of [[309,106,4],[310,109,6],[311,112,2],[312,114,4],[314,113,2],[321,113,3],[322,117,6],[323,119,2],[325,121,4],[326,122,1]])rect(0,y,w,1,p[c]);
+    shape('36 317 40 313 92 313 106 318 92 321 40 321',p[1],p[3]);
+    rect(44,314,50,1,p[2]);
+    for(let x=45;x<100;x+=4)line(x,316,x-2,319,p[2]);
+    stroke('40 317 55 317 59 315 70 315 73 317 99 317',p[4]);
+    stroke('42 317 57 317 64 320 71 317 96 317',p[4]);
+    pin(64,317,2,p);
+    rect(54,322,28,1,p[7]);
+    for(let x=41;x<113;x+=6)rect(x,324,3,1,p[3]);
+    at(95,310,()=>diadem());
+    at(111,304,()=>diadem());
+  });
+  shape('-47 316 -40 308 -34 308 -31 306 31 306 34 308 40 308 47 316 39 324 28 324 25 326 -25 326 -28 324 -39 324',p[0],p[4]);
+  path([-38,310,-30,310,-28,308,28,308,30,310,38,310],p[3]);
+  path([-36,322,-26,322,-24,324,24,324,26,322,36,322],p[3]);
+  both(()=>pin(39,316,3,gold));
+}

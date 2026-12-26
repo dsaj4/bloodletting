@@ -1,0 +1,60 @@
+{
+  "receipt": {
+    "id": "B03-R06-S06-D01-A01",
+    "commonId": "82e415b81215d162e1205dc88bf8be5c76e7291e2fe544ac7e428c458a1de3bf",
+    "inputId": "8eaa5f069c9a4fe441117e11210252e980270869e4aea9b5f66397b577c392cf",
+    "mode": "interactive",
+    "status": "submitted",
+    "owner": "B03-R06-S06-D01-A01",
+    "actualInputs": "BRIEF.txt；input 中的 events.json、GDD、战斗与水力学规则、心脏和瓶身规格、四件器皿规格及 S06 风格说明。",
+    "commands": "在 Windows 浏览器直接打开 src/index.html，点击开始对抗。",
+    "environment": "Windows，本机 Microsoft Edge。手绘 Canvas 2D 像素与 Web Audio 合成，HTML、CSS 和 JavaScript 源件随附。使用本机 Edge 和 Node.js 24 捕获 1440×810 实机画面。",
+    "minutes": 24,
+    "observations": [],
+    "limitations": "漫顶保留 50 L 池容上限与可见溢流。规则 05 的漫顶加速及溢血转伤系数待标定，本件在该极端边界沿用基础心流。",
+    "entry": "src/index.html",
+    "files": [
+      "src/index.html",
+      "src/monitor.css",
+      "src/monitor.js",
+      "src/battle.js",
+      "src/pixel-art.js",
+      "evidence/preview.png"
+    ],
+    "preview": "evidence/preview.png",
+    "failure": ""
+  },
+  "files": [
+    {
+      "name": "src/index.html",
+      "digest": "edcd401e36fe2c3448c9e50e4ed421e51506e9589362e122a9e1ec4a2111adb4",
+      "size": 6968
+    },
+    {
+      "name": "src/monitor.css",
+      "digest": "2a262f93f0bce7eb75f6128788347133d42d336d2446f57e9d747582971dbf9a",
+      "size": 16917
+    },
+    {
+      "name": "src/monitor.js",
+      "digest": "77cb6bd8283f8d4fdaa3c80c23a9ba34a0d8fdaee940fff74515b0d4ae01d0c8",
+      "size": 18645
+    },
+    {
+      "name": "src/battle.js",
+      "digest": "f88f37e80edbee987b1911224f51610856df65d479d10af2834cfe0988caf31e",
+      "size": 8905
+    },
+    {
+      "name": "src/pixel-art.js",
+      "digest": "35759cdda6893ccf19b96992155697a29c49b495189abfe478404adec804cd81",
+      "size": 36668
+    },
+    {
+      "name": "evidence/preview.png",
+      "digest": "f9b54917da6e88df61ff1baf18a93b7837381a90854d9d58ddf5a7aa2208ee20",
+      "size": 311722
+    }
+  ],
+  "collectedAt": "2026-12-12T08:48:14.268Z"
+}

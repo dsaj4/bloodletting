@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>最后一次静养 · Bloodletting</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#f3c986;--muted:#d7c3ad;--good:#90e0ce;--edge:#674c46;--red:#ffa295;--bg:#211a1df5}
+body{margin:0;color:#fbf1dc;background:#140f13;font:16px/1.6 "Microsoft YaHei","PingFang SC",sans-serif;font-variant-numeric:tabular-nums}
+body:before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(110deg,#180e16ce,#17101888 50%,#160e14cc),url(../../../prototypes/first-playable/assets/atelier.png) center/cover}
+main{margin:auto;max-width:928px;padding:clamp(14px,4vh,46px) 18px}
+header,section,footer{margin:0 auto 18px}
+header{display:flex;gap:22px;align-items:center}
+#seal{width:103px;aspect-ratio:1;flex-shrink:0;background:#24171c url(../../../prototypes/first-playable/assets/portraits.png) 100% 0/300% auto;border-radius:50%;border:2px solid #bb9271;box-shadow:0 2px 36px #d666502f}
+header small{color:var(--gold);letter-spacing:2px;font-weight:bold}
+h1,h2,h3,p{margin:0}
+h1,h2{font-family:"STSong","SimSun",serif}
+h1{font-size:clamp(29px,5vw,41px);line-height:1.5;letter-spacing:2px}
+h2{font-size:22px}
+h3{font-size:17px;color:var(--gold)}
+section,details{background:var(--bg);border:1px solid var(--edge);border-radius:15px;padding:clamp(14px,2.5vw,23px);box-shadow:0 10px 32px #110a0c40}
+button{font:inherit;cursor:pointer;line-height:1.5;min-height:43px;color:inherit;border-radius:9px;background:#362a2a;border:1px solid #826052;padding:8px 14px}
+button:hover{border-color:#f3c986;background:#493331}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--good);outline-offset:3px}
+button[aria-pressed=true]{border-color:var(--gold);background:#52372e;color:#ffe3af}
+nav,.line{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+nav button{flex:1;white-space:nowrap;padding:7px 9px;min-height:40px}
+nav{margin-bottom:16px;gap:7px}
+.stats{border-block:1px solid #57403b;margin:15px 0;padding:11px 0;display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:12px}
+.stats b{display:block;font:bold clamp(19px,3vw,25px)/1.5 Georgia,serif;color:var(--gold)}
+.stats div:first-child b{color:var(--red)}
+small,footer,.dim{color:var(--muted);font-size:14px}
+.muted{color:var(--muted)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+#decide{margin:17px 0 0}
+#decide button{text-align:left;border-color:#8c6356;padding:12px 15px}
+#decide strong{display:block;color:var(--good);font-size:18px}
+#decide button+button strong{color:var(--gold)}
+#result{border-top:1px solid var(--edge);padding-top:15px;margin-top:17px}
+.card{border:1px solid #67514b;background:#191417cf;border-radius:10px;padding:12px 15px}
+.card.selected{border-color:var(--gold)}
+.n{display:block;font-size:27px;font-family:Georgia,serif}
+.warm{color:var(--red)}
+.good{color:var(--good)}
+#clock{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:18px}
+#clock input{width:100%;margin:0;accent-color:var(--gold);cursor:pointer;min-width:0}
+output{font-size:20px;color:var(--gold)}
+.timeline{position:relative;margin:17px 12px 10px;padding-top:12px}
+.track{height:6px;background:linear-gradient(to right,#765950 0 75%,#944950 75%);border-radius:6px}
+.marker,.needle{position:absolute;top:7px;left:75%;height:16px;width:2px;background:var(--red)}
+.needle{height:14px;width:14px;top:8px;transform:translateX(-50%) rotate(45deg);background:var(--gold);border:2px solid #251714}
+.labels{display:flex;justify-content:space-between;position:relative;padding-top:7px;font-size:13px;color:var(--muted)}
+.labels b{position:absolute;left:75%;transform:translateX(-50%);white-space:nowrap;color:var(--red)}
+#reason{margin:13px 0 18px}
+#ledger{margin:12px 0 0}
+#ledger p+p{padding-top:9px}
+summary{color:var(--gold);cursor:pointer;font-weight:bold}
+footer{margin-top:12px}
+[hidden]{display:none!important}
+@media(max-width:550px){
+  main{padding-inline:12px}#seal{width:65px}header{gap:11px}header small{letter-spacing:1px;font-size:11px}
+  header p{font-size:14px}nav{display:grid;grid-template-columns:1fr 1fr}nav button{font-size:14px}
+  #decide button,.card{padding:9px}.pair{gap:8px}.card h3{font-size:15px}.card small{font-size:13px}
+  #clock{gap:8px;grid-template-columns:auto auto}#clock input{grid-area:2/1/3/3;min-height:28px}
+  .stats{gap:5px;grid-template-columns:1.4fr 1fr 1fr}.stats small{font-size:13px}.stats b{font-size:18px}
+  #decide small{font-size:13px}#decide strong{font-size:16px}
+}
+</style>
+<main>
+<header>
+  <div id="seal" aria-hidden="true"></div>
+  <div><small>BLOODLETTING　/　第一幕　07 · 08</small><h1>最后一次静养</h1>
+  <p>过了营地就是巨潮兽。只剩一次整备，你会选哪一项？</p></div>
+</header>
+<nav id="tabs" aria-label="切换局面"></nav>
+<section>
+  <div class="line"><h2 id="title">营地</h2><span class="dim">常搏凡心 · 骨锤直承</span></div>
+  <div class="stats" id="stats"></div>
+  <p id="hint"></p>
+  <p class="dim">按默认节拍，骨锤第 4、8 秒蓄满。巨潮兽有 66 L 心血，每秒流失 2 L，巨炮在第 9.5 秒造成 17 创击并强灌 10 L。</p>
+  <div class="pair" id="decide">
+    <button id="rest"><strong>静养回心</strong><small id="restLabel"></small></button>
+    <button id="hit"><strong>精修骨锤</strong><small id="hitLabel"></small></button>
+  </div>
+  <div id="result" hidden>
+    <div class="pair" id="scores" aria-live="polite"></div>
+    <div class="dim" id="remaining" style="margin-top:10px"></div>
+    <p id="reason"></p>
+    <div id="clock"><label for="slider">第二锤计划出手时间</label><input type="range" id="slider" min="80" max="100" value="80" step="1"><output id="time" for="slider"></output></div>
+    <div class="timeline" aria-hidden="true"><div class="track"></div><i class="marker"></i><i class="needle" id="needle"></i>
+    <div class="labels"><span>8 秒</span><b>9.5 巨炮</b><span>10 秒</span></div></div>
+    <div class="line"><button id="test">试试 9.5 秒</button><button id="next">下个局面 →</button></div>
+  </div>
+</section>
+<details id="source"><summary>回看账本 · 这局怎么走到这里</summary><div id="ledger"></div></details>
+<footer>离线策划演练　·　种子 39　·　采用原型战斗结算<br>四个局面均由第一幕实际路线生成。余血取自胜利一刻，未计战后回充。没有加入新敌阵、评分或额外通关条件。</footer>
+</main>
+<script src="../../../prototypes/first-playable/src/cards.js"></script>
+<script src="../../../prototypes/first-playable/src/engine.js"></script>
+<script src="../../../prototypes/first-playable/src/run.js"></script>
+<script src="replay-fight.js"></script>
+<script type="application/json" id="cases">[[{"k":8,"now":1,"hp":55.633,"left":5,"spec":{"heart":0,"bottle":0,"max":66,"hp":66,"extra":0,"items":[{"uid":1,"n":1,"x":1,"y":1,"r":0,"ai":"","spout":0},{"uid":2,"n":5,"x":2,"y":4,"r":0,"ai":"","spout":0,"hit":8},{"uid":3,"n":2,"x":5,"y":1,"r":0,"ai":"","spout":0}]},"proof":[27,11,1]},{"k":8,"now":1,"hp":55.633,"left":5,"spec":{"heart":0,"bottle":0,"max":66,"hp":55.633333333339365,"extra":0,"items":[{"uid":1,"n":1,"x":1,"y":1,"r":0,"ai":"","spout":0},{"uid":2,"n":5,"x":2,"y":4,"r":0,"ai":"","spout":0,"hit":9},{"uid":3,"n":2,"x":5,"y":1,"r":0,"ai":"","spout":0}]},"proof":[18.633,10,1]}],[{"k":9,"now":1,"hp":55.633,"left":0,"spec":{"heart":0,"bottle":0,"max":66,"hp":66,"extra":0,"items":[{"uid":1,"n":1,"x":1,"y":1,"r":0,"ai":"","spout":0},{"uid":2,"n":5,"x":2,"y":4,"r":0,"ai":"","spout":0,"hit":9},{"uid":3,"n":2,"x":5,"y":1,"r":0,"ai":"","spout":0}]},"proof":[29,10,1]},{"k":9,"now":1,"hp":55.633,"left":0,"spec":{"heart":0,"bottle":0,"max":66,"hp":55.633333333339365,"extra":0,"items":[{"uid":1,"n":1,"x":1,"y":1,"r":0,"ai":"","spout":0},{"uid":2,"n":5,"x":2,"y":4,"r":0,"ai":"","spout":0,"hit":10},{"uid":3,"n":2,"x":5,"y":1,"r":0,"ai":"","spout":0}]},"proof":[37.633,9,0]}],[{"k":9,"now":0,"hp":37.3,"left":0,"spec":{"heart":0,"bottle":0,"max":66,"hp":63.700000000006014,"extra":0,"items":[{"uid":1,"n":1,"x":1,"y":1,"r":0,"ai":"","spout":0},{"uid":2,"n":5,"x":2,"y":4,"r":0,"ai":"","spout":0,"hit":9},{"uid":3,"n":2,"x":5,"y":1,"r":0,"ai":"","spout":0}]},"proof":[26.7,10,1]},{"k":9,"now":0,"hp":37.3,"left":0,"spec":{"heart":0,"bottle":0,"max":66,"hp":37.30000000000601,"extra":0,"items":[{"uid":1,"n":1,"x":1,"y":1,"r":0,"ai":"","spout":0},{"uid":2,"n":5,"x":2,"y":4,"r":0,"ai":"","spout":0,"hit":10},{"uid":3,"n":2,"x":5,"y":1,"r":0,"ai":"","spout":0}]},"proof":[19.3,9,0]}],[{"k":10,"now":1,"hp":55.633,"left":2,"spec":{"heart":0,"bottle":0,"max":66,"hp":66,"extra":0,"items":[{"uid":2,"n":5,"x":2,"y":4,"r":0,"ai":"","spout":0,"hit":10}]},"proof":[48,9,0]},{"k":10,"now":1,"hp":55.633,"left":2,"spec":{"heart":0,"bottle":0,"max":66,"hp":55.633333333339365,"extra":0,"items":[{"uid":2,"n":5,"x":2,"y":4,"r":0,"ai":"","spout":0,"hit":11}]},"proof":[39.633,8,0]}]]</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const cases=JSON.parse($('cases').textContent);
+const labels=['一 · 营火前','二 · 多一枚','三 · 旧伤','四 · 空瓶底'];
+const names=['静养','精修'];
+const litre=x=>Number(x.toFixed(2))+' L';
+let ix=0,picked=-1;
+function matchup(o,t){
+  const times=Array.from({length:250},(_,i)=>(i+1)/5).filter(v=>v<8||v>t);
+  times.push(t);times.sort((a,b)=>a-b);
+  return BL.practice.result(BL.practice.match(o.spec,BL.enemy('boss'),times,'ready'));
+}
+function select(i){
+  ix=i;picked=-1;
+  const [a,b]=cases[i],hp=a.hp,amount=14+a.k;
+  $('title').textContent='第 '+(i+1)+' 局　·　7A 静养营地';
+  Array.from($('tabs').children).forEach((el,j)=>el.setAttribute('aria-pressed',String(j===i)));
+  $('stats').innerHTML='<div><small>当前心血</small><b>'+Number(hp.toFixed(2))+' / 66</b></div><div><small>每锤创击</small><b>'+amount+'</b></div><div><small>剩余凝血</small><b>'+a.left+'</b></div>';
+  $('hint').textContent=i===3?'只剩骨锤。比较两种选择，想想强化还能少挨哪一击。':'初始三件仍在。想好你更在意打完剩多少心血，还是让巨炮一次也放不出来。';
+  $('restLabel').textContent='补 '+litre(a.spec.hp-b.spec.hp)+'，以 '+litre(a.spec.hp)+' 进场';
+  $('hitLabel').textContent='每锤 '+(amount+1)+'，以 '+litre(b.spec.hp)+' 进场';
+  $('result').hidden=true;$('slider').value=80;$('source').open=false;
+  for(const el of [$('rest'),$('hit')])el.removeAttribute('aria-pressed');
+  const before=a.now?11:17,earn=a.k===8?5:6,extra=i===3?8:0,gold=before+12+12+7+earn+extra;
+  $('ledger').innerHTML='<p>1A → 2A → 3A → 4A → 5B → 6C → 7A → 8A。首战放弃奖励得 5，加上战利 12。'+
+    (a.now?'2A 花 6 给骨锤加一次创击。':'2A 留下 17 凝血，晚到 6C 才精修，前两战多损失了 18.33 L 心血。')+'</p>'+
+    '<p>3A、5B 各挣 12，圣所只加上限。3A 留下备用骨锤，到 6C 熔成 7。'+
+    (a.k===8?'5B 放弃奖励得 5。':'5B 留下深渊骨爪，到 6C 熔成 6。')+
+    (extra?'另熔掉初始血刃杯和盾杯，各得 4。':'')+'</p>'+
+    '<p>6C 可用 '+gold+' 凝血，再精修 '+(a.k-a.now)+' 次，还剩 '+a.left+'。骨锤的基础创击为 14，累计精修 '+a.k+' 次。</p>';
+}
+function show(p){
+  picked=p;
+  const t=Number($('slider').value)/10;
+  const rows=cases[ix].map(o=>matchup(o,t));
+  $('rest').setAttribute('aria-pressed',String(!p));$('hit').setAttribute('aria-pressed',String(!!p));
+  $('result').hidden=false;
+  $('time').textContent=t.toFixed(1)+' 秒';
+  $('needle').style.left=(t-8)*50+'%';
+  $('test').textContent=t===9.5?'退回 9.4 秒':'试试 9.5 秒';
+  $('scores').innerHTML=rows.map((r,j)=>'<div class="card '+(p===j?'selected':'')+'"><h3>'+names[j]+(p===j?' · 你的选择':'')+'</h3><span class="n">'+litre(r.left)+'</span><span class="'+(r.shots?'warm':'good')+'">'+(r.shots?'巨炮已发':'巨炮未发')+'</span><br><small>'+r.time+' 秒'+(r.win?'获胜':'落败')+'</small></div>').join('');
+  const [a,b]=rows,delta=b.left-a.left;
+  const max=cases[ix][0].spec.max;
+  const hp=rows.map(row=>row.win?Math.min(max,row.left+max*BL.config.recharge):0);
+  if(!b.win){
+    $('remaining').textContent='静养路线胜后回充至 '+litre(hp[0])+'。精修路线在战斗中落败，无法回充。';
+    $('reason').textContent='巨炮在第 9.5 秒把你打到只剩 1.3 L。紧接着血刃补刀，第二锤没能出手。把出手计划拨回 9.5 秒，再试 9.4 秒。';
+    return;
+  }
+  $('remaining').textContent='再计入胜后回充，静养剩 '+litre(hp[0])+'，精修剩 '+litre(hp[1])+'。'+(Math.abs(hp[0]-hp[1])<.001?'两边都回满。':'');
+  const why=a.shots!==b.shots?'多出的创击让巨炮来不及发射。'+(delta<0?'这次失去的静养量更大，两个目标会选出不同答案。':'少挨这一炮，足以抵过放弃的静养。'):
+    a.shots?(t>=9.5?'到 9.5 秒巨炮先结算，同一时刻出手也会吃到这一炮。':'两边都吃到巨炮，快一点结束也补不回静养的心血。'):'原本就能抢在巨炮之前结束。再快一点，只省下少量自然流失。';
+  $('reason').textContent=why+' 胜利时，'+(delta>0?'精修':'静养')+'多留 '+litre(Math.abs(delta))+'。';
+}
+labels.forEach((s,i)=>{let el=document.createElement('button');el.textContent=s;el.onclick=()=>select(i);$('tabs').appendChild(el)});
+$('rest').onclick=()=>show(0);$('hit').onclick=()=>show(1);
+$('slider').oninput=()=>show(picked);
+$('test').onclick=()=>{$('slider').value=$('slider').value==='95'?94:95;show(picked)};
+$('next').onclick=()=>{select((ix+1)%cases.length);$('tabs').scrollIntoView({block:'nearest'})};
+select(0);
+</script>
+</html>

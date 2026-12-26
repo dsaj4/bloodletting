@@ -1,0 +1,222 @@
+#pragma once
+// Native window and offline capture call the same renderer. Playback maps
+// input points through the client viewport exactly like external messages.
+double now(){
+    static LARGE_INTEGER f={}; if(!f.QuadPart)QueryPerformanceFrequency(&f);
+    LARGE_INTEGER t;QueryPerformanceCounter(&t);
+    return double(t.QuadPart)/double(f.QuadPart);
+}
+struct Viewport{
+    int x,y,w,h;
+    void fit(HWND win){
+        RECT rect;GetClientRect(win,&rect);
+        int width=rect.right,height=rect.bottom;
+        w=bigger(1,smaller(width,height*16/9));h=bigger(1,w*9/16);
+        x=(width-w)/2;y=(height-h)/2;
+    }
+    void present(HDC dc){
+        if(w==DW&&h==DH)BitBlt(dc,x,y,w,h,surface,0,0,SRCCOPY);
+        else {SetStretchBltMode(dc,COLORONCOLOR);StretchBlt(dc,x,y,w,h,surface,0,0,DW,DH,SRCCOPY);}
+    }
+} view;
+int hover(const Game& g,float x,float y){
+    if(g.phase==LOST||g.phase==WON)return recapHover(x,y);
+    return slotHit(x,y);
+}
+struct Session{
+    Game g;
+    bool right,probe,quit,muted;
+    float mx,my;
+    double epoch,launch;
+    FILE* log;
+    void move(LPARAM l){
+        mx=(short(LOWORD(l))-view.x)*float(W)/view.w;
+        my=(short(HIWORD(l))-view.y)*float(H)/view.h;
+    }
+    void advance(double time){
+        if(g.phase==DUEL)g.advance(int((time-epoch)*rate));
+    }
+    void click(double time){
+        advance(time);
+        Phase old=g.phase;
+        bool accepted=press(g,mx,my,muted?nullptr:score::signal);
+        if(accepted&&old!=DUEL)epoch=time;
+        if(log){
+            fprintf(log,"mouse t=%.4f pos=(%.2f,%.2f) accepted=%d\n",time-epoch,mx,my,accepted);
+            record(log,"live",g);fflush(log);
+        }
+    }
+} live;
+LRESULT CALLBACK interact(HWND h,UINT msg,WPARAM w,LPARAM l){
+    switch(msg){
+        case WM_ERASEBKGND:return 1;
+        case WM_CREATE:view.fit(h);return 0;
+        case WM_SIZE:
+            view.fit(h);InvalidateRect(h,nullptr,TRUE);return 0;
+        case WM_PAINT:{
+            PAINTSTRUCT p;HDC dc=BeginPaint(h,&p);
+            RECT r;GetClientRect(h,&r);FillRect(dc,&r,(HBRUSH)GetStockObject(BLACK_BRUSH));
+            view.present(dc);EndPaint(h,&p);return 0;
+        }
+        case WM_MOUSEMOVE:live.move(l);return 0;
+        case WM_RBUTTONDOWN:
+            live.move(l);live.right=true;if(!live.probe)SetCapture(h);return 0;
+        case WM_RBUTTONUP:
+            live.move(l);live.right=false;if(!live.probe)ReleaseCapture();return 0;
+        case WM_CAPTURECHANGED:case WM_KILLFOCUS:live.right=false;return 0;
+        case WM_LBUTTONDOWN:
+            live.move(l);live.click(now());return 0;
+        case WM_SETCURSOR:
+            if(LOWORD(l)==HTCLIENT){
+                bool active=(live.g.phase==DUEL)?(slotHit(live.mx,live.my)>=0&&slotHit(live.mx,live.my)<3):onButton(live.mx,live.my);
+                SetCursor(LoadCursor(nullptr,active?IDC_HAND:IDC_ARROW));return TRUE;
+            }
+            break;
+        case WM_DESTROY:live.quit=true;PostQuitMessage(0);return 0;
+    }
+    return DefWindowProcW(h,msg,w,l);
+}
+struct Meter{
+    double start,last,sum,peak,gap;
+    int frames;
+    void begin(){*this={};start=last=now();}
+    void add(double cost){
+        double t=now();sum+=cost;peak=bigger(peak,cost);gap=bigger(gap,t-last);last=t;++frames;
+    }
+    void finish(FILE* out,const char* mode){
+        fprintf(out,"%s frames=%d wall=%.4fs rate=%.2f/s meanFrameCost=%.3fms peakFrameCost=%.3fms maxInterval=%.3fms\n",
+                mode,frames,last-start,frames/(last-start),1000*sum/frames,1000*peak,1000*gap);
+    }
+};
+int interactive(bool probe,bool muted,bool logging){
+    SetProcessDPIAware();live.probe=probe;live.muted=muted||probe;live.g.init();live.mx=live.my=-100;
+    HINSTANCE instance=GetModuleHandleW(nullptr);
+    WNDCLASSW wc={};wc.style=CS_OWNDC;wc.lpfnWndProc=interact;wc.hInstance=instance;
+    wc.hCursor=LoadCursor(nullptr,IDC_ARROW);wc.lpszClassName=L"VigilBloodNative";
+    if(!RegisterClassW(&wc))return 2;
+    RECT work={};SystemParametersInfoW(SPI_GETWORKAREA,0,&work,0);
+    DWORD style=WS_OVERLAPPEDWINDOW;
+    int w=DW,h=DH;
+    if(!probe&&(work.right-work.left<1580||work.bottom-work.top<925)){w=1280;h=720;}
+    RECT r={0,0,w,h};AdjustWindowRect(&r,style,FALSE);
+    int wide=r.right-r.left,high=r.bottom-r.top;
+    HWND window=CreateWindowExW(0,wc.lpszClassName,L"放血  ·  烛下对决",style,
+                      (work.left+work.right-wide)/2,(work.top+work.bottom-high)/2,wide,high,
+                      nullptr,nullptr,instance,nullptr);
+    if(!window)return 3;
+    view.fit(window);
+    HDC dc=GetDC(window);if(!dc)return 4;
+    frame(live.g,0,-1,false,false);
+    if(!probe){ShowWindow(window,SW_SHOWNORMAL);UpdateWindow(window);}
+    if(!live.muted)score::begin();
+    if(probe||logging)live.log=fopen(probe?"logs/window.txt":"logs/last-round.txt","wt");
+    if(probe&&!live.log)return 5;
+    timeBeginPeriod(1);
+    live.launch=now();
+    double next=live.launch;
+    Meter m;m.begin();
+    int stage=0;bool ok=true;int probes=0;
+    auto send=[&](UINT message,int x,int y){
+        LPARAM p=MAKELPARAM(view.x+x*view.w/W,view.y+y*view.h/H);
+        SendMessageW(window,message,0,p);
+    };
+    while(!live.quit){
+        MSG msg;
+        while(PeekMessageW(&msg,nullptr,0,0,PM_REMOVE)){
+            if(msg.message==WM_QUIT){live.quit=true;break;}
+            TranslateMessage(&msg);DispatchMessageW(&msg);
+        }
+        if(live.quit)break;
+        double t=now();score::pump();
+        if(probe){
+            double u=t-live.epoch;
+            if(stage==0){send(WM_LBUTTONDOWN,256,266);++stage;continue;}
+            if(stage==1&&u>=.34){send(WM_LBUTTONDOWN,114,188);ok&=live.g.when[TAP]>0;stage++;}
+            if(stage==2&&u>=.74){send(WM_RBUTTONDOWN,145,126);ok&=live.right;stage++;}
+            if(stage==3&&u>=1.23){send(WM_RBUTTONUP,145,126);ok&=!live.right;stage++;}
+            if(stage==4&&u>=4.5){send(WM_LBUTTONDOWN,145,126);ok&=live.g.armor==7;stage++;}
+            if(stage==5&&u>=5.61){
+                live.advance(t);ok&=live.g.absorbed==7&&live.g.uses[3]==1;record(live.log,"live end",live.g);
+                m.finish(live.log,"hidden-window QPC WM_LBUTTONDOWN + RMB GDI");
+                fprintf(live.log,"right-detail frames=%d checks=%s size=%d x %d\n",probes,ok?"pass":"failed",view.w,view.h);
+                if(!probes)ok=false;
+                break;
+            }
+        }
+        if(t<next-.0013){Sleep(1);continue;}
+        if(t<next){Sleep(1);continue;}
+        next=bigger(next+1./60.,t);
+        live.advance(t);
+        bool end=live.g.phase==LOST||live.g.phase==WON;
+        float anim=live.g.phase==TITLE?float(t-live.launch):(end?live.g.elapsed():float(t-live.epoch));
+        int selection=hover(live.g,live.mx,live.my);
+        if(live.right&&selection>=0)++probes;
+        frame(live.g,anim,selection,live.right,onButton(live.mx,live.my));
+        if(!IsIconic(window))view.present(dc);
+        m.add(now()-t);
+    }
+    timeEndPeriod(1);
+    if(live.log)fclose(live.log);
+    if(!live.muted)score::stop();
+    if(IsWindow(window)){ReleaseDC(window,dc);DestroyWindow(window);}
+    return ok?0:7;
+}
+void actionPointer(const Replay& replay,int tick){
+    // The replay marker shows input, including taps rejected by the game.
+    int best=-1,closest=100;
+    for(int i=0;i<replay.count;++i){
+        int a=abs(tick-replay.plan[i].tick);
+        if(a<closest){best=i;closest=a;}
+    }
+    if(best<0||closest>29)return;
+    int i=replay.plan[best].slot;
+    int x=X[i]+3,y=Y[i]+3;
+    int age=tick-replay.plan[best].tick;
+    if(age>=0){
+        arc(x,y,5+age*.68f,5+age*.68f,0xffefce,0,TAU,236-age*7);
+    }
+    for(int j=0;j<10;++j){
+        box(x,y+j,1+j*3/4,1,0x1c0f24);
+        if(j>1&&j<9)box(x+1,y+j,bigger(1,j*3/4-1),1,age>=0?0xffb350:0xfff7d8);
+    }
+}
+int renderMovie(int end,const char* actions){
+    HANDLE out=GetStdHandle(STD_OUTPUT_HANDLE);
+    if(!out||out==INVALID_HANDLE_VALUE||GetFileType(out)!=FILE_TYPE_PIPE)return 6;
+    Replay r;if(!r.start(actions))return 2;
+    Meter m;m.begin();DWORD total=DW*DH*4;
+    for(int i=0;i<end;i+=5){
+        double t=now();
+        r.runTo(i);
+        frame(r.g,r.g.elapsed(),-1,false,false,&r,i);
+        double cost=now()-t;
+        DWORD done=0;
+        while(done<total){
+            DWORD n=0;
+            if(!WriteFile(out,(char*)large+done,total-done,&n,nullptr)||!n)return 4;
+            done+=n;
+        }
+        m.add(cost);
+    }
+    FILE* f=fopen("logs/record.txt","wt");
+    if(f){m.finish(f,"24fps offline pipe");fprintf(f,"controls %s\n",actions?actions:"");record(f,"last",r.g);fclose(f);}
+    return 0;
+}
+int benchmark(){
+    FILE* f=fopen("logs/performance.txt","wt");if(!f)return 2;
+    Meter m;
+    Replay r;r.start("4.5:g,10:q,10.2:b,11.8:g");
+    frame(r.g,.0f,-1,false,false);
+    m.begin();
+    int maxTri=0,maxSample=0;
+    for(int i=0;i<300;++i){
+        double t=now();
+        r.runTo(i*6);
+        frame(r.g,r.g.elapsed(),-1,false,false);
+        maxTri=bigger(maxTri,triCount);maxSample=bigger(maxSample,shadeCount);
+        m.add(now()-t);
+    }
+    m.finish(f,"single CPU thread: simulation + raster + Chinese GDI DIB (uncapped, no display)");
+    fprintf(f,"max triangles=%d max shaded samples=%d target=%d x %d explicit GPU API=none\n",maxTri,maxSample,DW,DH);
+    fclose(f);return 0;
+}

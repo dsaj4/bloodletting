@@ -1,0 +1,23 @@
+{
+  "route": "R01",
+  "commonId": "9b5d600f738445b285751d06a81156d808ac5bf0352be779eeac28f37f33c43f",
+  "owner": "R01 独立路线总控 /root",
+  "understanding": "原生 C++ 自建三维几何、实时光照、材质和动态液体。心血每秒流出 2 L 同时失去生命。己左敌右，顶心、垂流、杯液与底池须能连读。盾满时左右各分 1 L/s，点盾立得 7 护盾并泄 4 L，换来两秒截流。重击预警 1.5 秒内可以挡伤，或用震杯令敌锤少 3 L、取消旧预警、让其重新蓄满。底池与攻心伤害分开结算。验证无暂停单击、落败、重开换打法和因果可见性。只做冻结阵，省略地图、整备、抽卡、未入阵器物与不可达的 40 秒血沸。 E03 按统筹勘误，11 秒查旧击未发生，11.5 秒重满，13 秒新击。",
+  "questions": [
+    "空杯浸没快充 3 秒、重复盾加 7 至 30 并刷新 3 秒仅作本轮试验假设。",
+    "未测真人首局理解和自发重开意愿，亦未测其他显卡和听感。"
+  ],
+  "blocked": [],
+  "recommended": "B02-R01-FREE-D01-A01",
+  "component": "B02-R01-FREE-D01-A01 的中轴倒计时同步敌锤刻度。开盾前标明能抵 7 和两侧停流 2 秒，震后改为洒出量和重新蓄力。建议保留这组状态切换。",
+  "evidence": [
+    {
+      "id": "B02-R01-FREE-D01-A01",
+      "rebuild": "共 32 个声明文件。仅取 src/ 的 20 个文件，在空目录 rebuild/FREE 执行 src/build.cmd，Zig 0.14.1 用时 25.814 秒。build/Vesper.exe 与原件哈希相同。src/check.cmd、--bench 5 均返回 0。cache/check 生成的 7 张定时关键帧已留在 rebuild/FREE/evidence/，均与原包逐字节一致。",
+      "behavior": "E01–E04 按勘误通过，另有 1600 组确定性守恒检查。4.8 秒双心 50.4，5.5 秒盾组剩 42、敌池 11。10 秒震、10.2 秒刃，11 秒 7 L 无旧击，11.5 秒重预警，13 秒新击。固定步 20.5 秒胜余 5 L。另用真实时钟向可见窗口发鼠标消息，16 秒败后重开，换打法 24 秒胜余 12 L。紫波与红弧能区分震洒和攻心。未满震铃本身较亮，需确认首玩者会否误判可点。",
+      "sources": "自建 C++/WGL/GLSL 网格、光照、折射和液体粒子，WinMM 自合成音频。见 logs/FREE-files.json、logs/FREE-match.json、rebuild/FREE/logs/duel.txt、rebuild/FREE/logs/buttons.txt、rebuild/FREE/evidence/preview.png、evidence/FREE-live/、evidence/FREE-E03/ 和 logs/performance.json。"
+    }
+  ],
+  "next": "建议以 FREE 的重击倒计时、双路断流和震后重蓄做独立盲测，观察是否能预判下一击。性能为本机离屏全绘制与可见窗口分列数据，短片为原程序重放。未收件、未合并、未代替用户采纳。",
+  "at": "2026-12-12T07:40:41.483Z"
+}

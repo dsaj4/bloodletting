@@ -1,0 +1,219 @@
+/* 单场固定阵列。以整数刻度存储液量，与绘制和音效完全解耦。 */
+((root) => {
+  'use strict';
+
+  const HZ = 120;
+  const L = 1440;
+  const CAP = 60 * L;
+  const POOL_MAX = 50 * L;
+  const STREAM = 2 * L / HZ;
+  const WARNING = 1.5 * HZ;
+  const SHIELD_DURATION = 3 * HZ;
+  const GUARD_DURATION = 3 * HZ;
+  const PUMP_DURATION = 3 * HZ;
+
+  const SPECS = {
+    shield: { name: '凝血护盾杯', col: 2, row: 1, height: 1, capacity: 4 * L },
+    knife:  { name: '分流血刃杯', col: 1, row: 3, height: 1, capacity: 4 * L },
+    bell:   { name: '震响碎铃杯', col: 3, row: 3, height: 1, capacity: 4 * L },
+    hammer: { name: '重击骨锤', col: 2, row: 1, height: 2, capacity: 8 * L }
+  };
+
+  const inUnit = (value) => value / L;
+  const isFull = (cup) => cup.amount >= cup.capacity;
+  const makeCup = (id) => ({
+    ...SPECS[id], id, amount: 0, submerged: false, fromPool: false
+  });
+  const makeSide = (id, ids) => ({
+    id, heart: CAP, pool: 0, shield: 0, shieldExpiry: 0,
+    lastDamage: '', cups: ids.map(makeCup)
+  });
+
+  function refreshImmersion(side) {
+    for (const cup of side.cups) {
+      const top = (5 - cup.row) * 10 * L;
+      const bottom = (5 - cup.row - cup.height) * 10 * L;
+      cup.submerged = side.pool >= top || (
+        cup.submerged && side.pool > 0 && side.pool >= bottom
+      );
+    }
+  }
+
+  function flowFrom(side, amount, col, startRow) {
+    if (amount <= 0) return;
+
+    const cup = side.cups.find((candidate) => (
+      candidate.col === col && candidate.row >= startRow
+    ));
+    if (!cup || cup.submerged) {
+      side.pool += amount;
+      return;
+    }
+
+    const held = Math.min(amount, cup.capacity - cup.amount);
+    cup.amount += held;
+    const spill = (amount - held) / 2;
+    flowFrom(side, spill, col - 1, cup.row + 1);
+    flowFrom(side, spill, col + 1, cup.row + 1);
+  }
+
+  function pumpFromPool(side) {
+    const draws = [];
+    let demand = 0;
+    for (const cup of side.cups) {
+      if (!cup.submerged || isFull(cup)) continue;
+      const rate = Math.min(cup.capacity / PUMP_DURATION, cup.capacity - cup.amount);
+      draws.push({ cup, rate });
+      demand += rate;
+    }
+
+    const availability = demand > 0 ? Math.min(1, side.pool / demand) : 0;
+    for (const { cup, rate } of draws) {
+      const taken = rate * availability;
+      cup.amount += taken;
+      side.pool -= taken;
+      if (isFull(cup)) cup.fromPool = true;
+    }
+    side.pool = Math.max(0, Math.min(side.pool, POOL_MAX));
+  }
+
+  function flow(side) {
+    const amount = Math.min(STREAM, side.heart);
+    side.heart -= amount;
+    if (side.heart === 0) side.lastDamage = 'flow';
+    flowFrom(side, amount, 2, 0);
+    refreshImmersion(side);
+    pumpFromPool(side);
+    refreshImmersion(side);
+  }
+
+  function empty(cup, owner) {
+    const amount = cup.amount;
+    const fromPool = cup.submerged || cup.fromPool;
+    if (!fromPool) owner.pool = Math.min(POOL_MAX, owner.pool + amount);
+    cup.amount = 0;
+    cup.submerged = false;
+    cup.fromPool = false;
+    return { amount, fromPool };
+  }
+
+  class Battle {
+    constructor() {
+      this.tick = 0;
+      this.phase = 'ready';
+      this.player = makeSide('player', ['shield', 'knife', 'bell']);
+      this.enemy = makeSide('enemy', ['hammer']);
+      this.hammer = this.enemy.cups[0];
+      this.warningUntil = 0;
+      this.guardUntil = 0;
+      this.signals = [];
+      this.stats = {
+        shield: 0, knife: 0, bell: 0, blocked: 0, inflicted: 0, interrupted: 0
+      };
+      this.lastStrike = null;
+      this.resultCause = '';
+    }
+
+    start() {
+      if (this.phase === 'ready') this.phase = 'live';
+    }
+
+    emit(type, data = {}) {
+      this.signals.push({ type, tick: this.tick, ...data });
+    }
+
+    strike(target, value, cause) {
+      const blocked = Math.min(target.shield, value);
+      const harm = Math.min(target.heart, (value - blocked) * L);
+      target.shield -= blocked;
+      target.heart -= harm;
+      if (harm > 0) target.lastDamage = cause;
+      if (target === this.player) {
+        this.stats.blocked += blocked;
+        this.lastStrike = { tick: this.tick, blocked, harm: inUnit(harm) };
+      } else {
+        this.stats.inflicted += inUnit(harm);
+      }
+      this.emit('hit', { side: target.id, blocked, harm: inUnit(harm), cause });
+    }
+
+    finishIfNeeded() {
+      if (this.player.heart > 0 && this.enemy.heart > 0) return;
+      const failed = this.player.heart === 0;
+      this.phase = failed ? 'lost' : 'won';
+      this.resultCause = failed
+        ? (this.enemy.heart === 0 ? 'tie' : this.player.lastDamage)
+        : this.enemy.lastDamage;
+      this.emit('finish', { phase: this.phase });
+    }
+
+    step() {
+      if (this.phase !== 'live') return;
+
+      this.tick += 1;
+      if (this.tick >= this.player.shieldExpiry) this.player.shield = 0;
+
+      flow(this.player);
+      flow(this.enemy);
+
+      if (this.warningUntil && this.tick >= this.warningUntil) {
+        this.warningUntil = 0;
+        const discharge = empty(this.hammer, this.enemy);
+        this.emit('release', { id: 'hammer', side: 'enemy', ...discharge });
+        this.strike(this.player, 14, 'hammer');
+        refreshImmersion(this.enemy);
+      } else if (!this.warningUntil && isFull(this.hammer)) {
+        this.warningUntil = this.tick + WARNING;
+        this.emit('warning');
+      }
+
+      this.finishIfNeeded();
+    }
+
+    click(id) {
+      if (this.phase !== 'live') return false;
+      const cup = this.player.cups.find((item) => item.id === id);
+      if (!cup) return false;
+      if (!isFull(cup)) {
+        this.emit('knock', { id });
+        return false;
+      }
+
+      const discharge = empty(cup, this.player);
+      this.emit('release', { id, side: 'player', ...discharge });
+      this.stats[id]++;
+
+      if (id === 'shield') {
+        this.player.shield = Math.min(30, this.player.shield + 7);
+        this.player.shieldExpiry = this.tick + SHIELD_DURATION;
+        this.emit('shield');
+      }
+
+      if (id === 'knife') this.strike(this.enemy, 5, 'knife');
+      if (id === 'bell') {
+        this.strike(this.enemy, 2, 'bell');
+        if (this.hammer.amount > 0 && this.tick >= this.guardUntil) {
+          const spilled = Math.min(3 * L, this.hammer.amount);
+          const interrupted = this.warningUntil > 0;
+          this.hammer.amount -= spilled;
+          this.hammer.fromPool = false;
+          this.enemy.pool = Math.min(POOL_MAX, this.enemy.pool + spilled);
+          this.warningUntil = 0;
+          this.guardUntil = this.tick + GUARD_DURATION;
+          if (interrupted) this.stats.interrupted++;
+          this.emit('spill', { amount: spilled, interrupted });
+        } else {
+          this.emit('quakeBlocked', { guarded: this.tick < this.guardUntil });
+        }
+      }
+
+      refreshImmersion(this.player);
+      refreshImmersion(this.enemy);
+      this.finishIfNeeded();
+      return true;
+    }
+  }
+
+  root.Duel = { Battle, L, HZ, CAP, WARNING, SHIELD_DURATION, GUARD_DURATION, isFull, inUnit, SPECS };
+})(typeof window === 'undefined' ? globalThis : window);
+

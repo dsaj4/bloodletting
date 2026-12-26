@@ -1,0 +1,128 @@
+'use strict';
+let mode='wait',sim,now=0,epoch=0,events=[];
+const pointer={x:-1,y:-1};
+const historyStrip=[];
+let hover=-1,review=-1,study=false;
+function latest(kind,id) {
+  for(let i=events.length-1;i>=0;i--){
+    const f=events[i];
+    if(f.kind===kind&&f.id===id)return f;
+  }
+  return null;
+}
+const age=(kind,id)=>now-(latest(kind,id)?.at??-1000);
+function latestHit(side) {
+  for(let i=events.length-1;i>=0;i--){
+    const f=events[i];
+    if(f.kind==='strike'&&(f.id===3)!==!!side)return f;
+  }
+  return null;
+}
+function feedback(f) {
+  if(f.kind==='record'){
+    historyStrip.push(f);
+    if(historyStrip.length>60)historyStrip.shift();
+    return;
+  }
+  if(now-f.at<.2) synth.signal(f);
+  if(f.kind!=='beat')events.push(f);
+  if(f.kind==='end'){
+    mode='end';study=false;
+    output.setAttribute('aria-label',(f.win?'胜利':'战败')+'。点击重新开闸。');
+  }
+}
+function start(){
+  epoch=performance.now();
+  now=0;mode='live';events=[];study=false;review=-1;
+  historyStrip.length=0;
+  sim=new Fluid.Encounter(feedback);
+  output.setAttribute('aria-label','战斗中。左键点击己方满杯，按住右键查看器物。');
+  synth.begin();
+}
+function under(x,y) {
+  for(let i=0;i<4;i++){
+    if(abs(x-X[i])<=23&&y>=lipY[i]-3&&y<=lipY[i]+(i===3?76:38)+2)return i;
+  }
+  for(let s=0;s<2;s++){
+    if(abs(x-mainX[s])<44&&y>=3&&y<99)return 4+s;
+    if(abs(x-mainX[s])<105&&y>=99&&y<=314)return 6+s;
+  }
+  return -1;
+}
+function locate(e){
+  const r=output.getBoundingClientRect();
+  pointer.x=(e.clientX-r.left)*W/r.width;
+  pointer.y=(e.clientY-r.top)*H/r.height;
+  hover=under(pointer.x,pointer.y);
+  review=-1;
+  if(mode==='end'&&pointer.y>334)review=reviewBoxes.findIndex(x=>pointer.x>=x-6&&pointer.x<x+134);
+}
+function sync(ms=performance.now()){
+  now=Math.max(0,(ms-epoch)/1000);
+  if(mode==='live')sim.advance(now);
+  while(events.length&&now-events[0].at>3.5)events.shift();
+}
+function draw(){
+  const button=mode!=='live'&&insideLaunch(pointer.x,pointer.y);
+  const ready=mode==='live'&&hover>=0&&hover<3&&Fluid.full(sim.cups[hover]);
+  const cursor=button||ready?'pointer':hover>=0&&hover<3?'crosshair':'default';
+  if(output.style.cursor!==cursor)output.style.cursor=cursor;
+  backdrop();
+  drawRig(0);
+  drawRig(1);
+  paintEffects();
+  hud();
+  print();
+}
+function frameLoop(){
+  sync();
+  draw();
+  requestAnimationFrame(frameLoop);
+}
+function controls(){
+  output.addEventListener('pointermove',e=>{
+    locate(e);
+    study=Boolean(e.buttons&2);
+  });
+  output.addEventListener('pointerleave',()=>{
+    pointer.x=pointer.y=-1;
+    hover=review=-1;study=false;
+  });
+  function press(e){
+    e.preventDefault();
+    locate(e);
+    const before=mode;
+    sync();
+    if(e.button===2){study=true;return;}
+    if(e.button!==0||mode!==before)return;
+    if(mode==='live')sim.tap(hover);
+    else if(insideLaunch(pointer.x,pointer.y))start();
+    draw();
+  }
+  // Mouse-down fires for a second button while the first is held. Using
+  // pointer-down alone would swallow a cast during a right-button inspection.
+  output.addEventListener('mousedown',press);
+  output.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')press(e);});
+  window.addEventListener('mouseup',e=>{if(e.button===2)study=false;});
+  window.addEventListener('pointerup',e=>{if(e.button===2)study=false;});
+  window.addEventListener('blur',()=>{study=false;});
+  output.addEventListener('contextmenu',e=>e.preventDefault());
+  output.addEventListener('dragstart',e=>e.preventDefault());
+}
+async function boot(){
+  const boot=document.getElementById('boot');
+  try{
+    await Promise.all(['leads','jar_back','jar_front','collar','heart','cells','rims','inserts'].map(name=>new Promise((ok,fail)=>{
+      const img=new Image();
+      img.onload=()=>{art[name]=img;ok();};
+      img.onerror=()=>fail(name);
+      img.src=name+'.png';
+    })));
+    sim=new Fluid.Encounter();
+    prime();
+    controls();
+    boot.remove();
+    frameLoop();
+  }catch(e){boot.textContent='监测器未接通 · '+String(e);console.error(e);}
+}
+boot();

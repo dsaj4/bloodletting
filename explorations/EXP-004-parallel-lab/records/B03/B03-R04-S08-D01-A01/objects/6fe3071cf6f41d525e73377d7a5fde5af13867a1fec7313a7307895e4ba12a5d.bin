@@ -1,0 +1,367 @@
+(function () {
+  "use strict";
+
+  const { Battle, STEP, isFull } = window.BattleLogic;
+  const select = (looking, parent=document) => parent.querySelector(looking);
+  const stage=select("#stage"), canvas=select("#view"), marks=select("#markings");
+  const ink=marks.getContext("2d");
+  const time=select("#time"), hp={player:select("#player-heart"),enemy:select("#enemy-heart")};
+  const bars=Object.fromEntries(Object.entries(hp).map(([side,number])=>{
+    const wrapper=number.closest(".vital");
+    return [side,{wrapper,fill:select(".vital-fill",wrapper),loss:select(".vital-loss",wrapper),memory:60}];
+  }));
+  const pools={player: select("#player-pool"), enemy:select("#enemy-pool")};
+  const shield=select("#shield"), skin=select("#skin");
+  const intent=select("#intent"), countdown=select("#countdown"), countdownBar=select(".intent-track i"), intentDetail=select("#intent p");
+  const opener=select("#start"), result=select("#result"), statusLine=select("#event"), hint=select("#hint");
+  const details=select("#details"), begin=select("#begin"), again=select("#again");
+  const targets=Object.fromEntries([...document.querySelectorAll(".target")].map(e=>[e.dataset.key,e]));
+  const gauges=Object.fromEntries([...document.querySelectorAll("[data-gauge]")].map(e=>[
+    e.dataset.gauge,{root:e,track:select(".tool-track i",e),status:select(".read span",e),volume:select(".read strong",e)}
+  ]));
+  const NAMES={ward:"凝血护盾杯",blade:"分流血刃杯",bell:"震响碎铃杯",maul:"重击骨锤"};
+  const EXPLANATION={
+    ward:"4 L · +7 护盾，维持 3 秒。排空时分流暂歇。",
+    blade:"4 L · 对敌心造成 5 点创击。活水排入己方瓶底。",
+    bell:"4 L · 2 创击，另震洒骨锤至多 3 L。受震后保护 3 秒。",
+    maul:"8 L · 蓄满预警 1.5 秒，随后对己心造成 14 点创击。"
+  };
+  const fixed=(n)=>Math.max(0,n).toFixed(1);
+  const tenth=(n)=>Math.max(0,Math.ceil(n*10-.00001)/10).toFixed(1);
+  const birth=performance.now();
+  let scene, sim=new Battle(), startAt=null, infoKey="", summaryKey="";
+  let announcement=null, lastPaint=0, audio=null;
+
+  try {
+    scene=new window.AlchemyScene(canvas);
+  } catch (error) {
+    console.error(error);
+    opener.hidden=true;
+    select("#renderer-error").hidden=false;
+    return;
+  }
+
+  class Sound {
+    constructor() {
+      const Audio=window.AudioContext || window.webkitAudioContext;
+      this.context=new Audio();
+      this.master=this.context.createGain();
+      this.master.gain.value=.19;
+      this.master.connect(this.context.destination);
+    }
+
+    chord(partials) {
+      const at=this.context.currentTime+.008;
+      for(const [frequency,end,delay,life,level,form] of partials) {
+        const osc=this.context.createOscillator(), g=this.context.createGain();
+        const from=at+delay;
+        osc.type=form;
+        osc.frequency.setValueAtTime(frequency,from);
+        osc.frequency.exponentialRampToValueAtTime(end,from+life);
+        g.gain.setValueAtTime(.0001,from);
+        g.gain.exponentialRampToValueAtTime(level,from+Math.min(.022,life*.22));
+        g.gain.exponentialRampToValueAtTime(.0001,from+life);
+        osc.connect(g);
+        g.connect(this.master);
+        osc.start(from);
+        osc.stop(from+life+.013);
+      }
+    }
+
+    rumble(wound) {
+      const len=.34, audio=this.context, at=audio.currentTime;
+      const wave=audio.createBuffer(1,Math.floor(audio.sampleRate*len),audio.sampleRate);
+      const values=wave.getChannelData(0);
+      let low=0;
+      for(let i=0;i<values.length;i++) {
+        low=low*.845+(Math.random()-.5)*.155;
+        values[i]=low*(1-i/values.length)**2;
+      }
+      const gain=audio.createGain(), source=audio.createBufferSource();
+      const filter=audio.createBiquadFilter();
+      filter.type="lowpass";
+      filter.frequency.value=wound>0?610:1470;
+      gain.gain.value=wound>0?.63:.42;
+      source.buffer=wave;
+      source.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.master);
+      source.start(at+.053);
+    }
+
+    play(e) {
+      switch(e.kind) {
+        case "start": this.chord([[177,161,0,.30,.22,"triangle"],[471,439,.045,.20,.12,"sine"]]); break;
+        case "warning": this.chord([[118,127,0,.57,.32,"triangle"],[252,241,.10,.52,.12,"sine"]]); break;
+        case "ward": this.chord([[411,523,0,.36,.25,"sine"],[678,711,.030,.39,.12,"sine"],[973,904,.07,.24,.09,"triangle"]]); break;
+        case "blade": this.chord([[251,103,0,.22,.31,"triangle"],[629,416,.014,.18,.12,"sine"]]); break;
+        case "bell": this.chord([[319,238,0,.31,.31,"triangle"],[521,201,.049,.36,.16,"sine"],[655,487,.087,.19,.080,"sine"]]); break;
+        case "maul":
+          this.chord([[122,43,0,.38,e.wound>0?.49:.33,"triangle"],[344,140,.029,.26,.17,"triangle"]]);
+          this.rumble(e.wound);
+          break;
+        case "knock": this.chord([[130,83,0,.052,.16,"sine"]]); break;
+        case "end":
+          if (e.win) this.chord([[255,255,.14,.49,.17,"sine"],[381,382,.25,.44,.16,"sine"],[512,505,.33,.48,.12,"sine"]]);
+          else this.chord([[201,157,.14,.55,.20,"sine"],[139,104,.26,.53,.16,"triangle"]]);
+          break;
+      }
+    }
+  }
+
+  function fit() {
+    stage.style.setProperty("--fit",Math.min(innerWidth/1536,innerHeight/864));
+  }
+
+  function start() {
+    sim=new Battle();
+    startAt=performance.now();
+    opener.hidden=true;
+    result.hidden=true;
+    stage.dataset.round="active";
+    details.hidden=true;
+    summaryKey="";
+    infoKey="";
+    announcement=null;
+    lastPaint=0;
+    scene.reset();
+    for(const meter of Object.values(bars)) meter.memory=60;
+    try {
+      if(!audio) audio=new Sound();
+      if(audio.context.state!=="running") audio.context.resume().catch(()=>{});
+      audio.play({kind:"start"});
+    } catch {
+      audio=null;
+    }
+    document.activeElement.blur();
+  }
+
+  function advance(now) {
+    if(startAt===null||sim.result) return;
+    const current=Math.floor((now-startAt)/1000/STEP + 1e-8);
+    while(sim.frame<current&&!sim.result) sim.step();
+  }
+
+  function publish(kind, text, age, duration=2.7) {
+    announcement={kind,text,until:age+duration};
+  }
+
+  function composeResult() {
+    const { win,cause }=sim.result;
+    const stats=sim.stats;
+    stage.dataset.round=win?"win":"loss";
+    result.classList.toggle("victory",win);
+    select("h2",result).textContent=win?"对决获胜":"对决败北";
+    const tie=sim.player.heart<1e-8&&sim.enemy.heart<1e-8;
+    select(".result-heading span",result).textContent=win
+      ? cause==="flow"?"敌方心血先流干。":"最后一击击穿了敌心。"
+      : cause==="maul"?"骨锤击尽了己方心血。":tie?"双方心血同刻流干。":"己方心血已经流干。";
+    const group=select(".contributions",result);
+    group.replaceChildren();
+    const values = [
+      ["ward",stats.ward ? "盾杯挡下 "+stats.blocked+" 点" : "盾杯未开"],
+      ["blade",stats.blade ? "血刃命中 "+stats.blade+" 次" : "血刃未用"],
+      ["bell",stats.bell ? "震杯打断 "+stats.interrupted+" 次" : "震杯未用"]
+    ];
+    for(const [key,label] of values) {
+      const element=document.createElement("button");
+      element.type="button";
+      element.textContent=label;
+      element.onpointerenter=element.onfocus=()=>{summaryKey=key;};
+      element.onpointerleave=element.onblur=()=>{summaryKey="";};
+      group.append(element);
+    }
+    result.hidden=false;
+  }
+
+  function events(now) {
+    const age=(now-birth)/1000;
+    for (const e of sim.takeEvents()) {
+      // The record keeps consequences anchored to the simulation's real tick.
+      const stamp=(startAt-birth)/1000+e.time;
+      scene.record(e,stamp);
+      if(age-stamp<.42 || e.kind==="end") audio?.play(e);
+      switch(e.kind) {
+        case "warning": {
+          const bell=isFull(sim.player.cups.bell)&&sim.protectUntil<=sim.time;
+          const ward=isFull(sim.player.cups.ward);
+          const prompt=bell&&ward?"可开盾抵挡，或震洒打断":bell?"震杯就绪 · 震洒打断":ward?"盾杯就绪 · 开盾截流":"";
+          if(prompt) publish("maul",prompt,age,1.5);
+          break;
+        }
+        case "ward":
+          publish("ward",e.submerged?"激活护盾 · 消耗底水蓄血":"开盾 · 4 L 入底，左右停流",age);
+          break;
+        case "blade":
+          publish("blade","血刃命中 · 敌方心血 −"+e.wound+" L",age);
+          break;
+        case "bell":
+          publish("bell",e.protectedNow?"震杯命中 · 骨锤受防连震保护"
+            : e.interrupted?"预警打断 · 敌方底池 +"+fixed(e.spill)+" L"
+            : e.spill>0?"骨锤震洒 · 敌方底池 +"+fixed(e.spill)+" L":"震杯命中 · 骨锤未蓄血",age);
+          break;
+        case "maul":
+          publish("maul",e.blocked&&e.wound?"护盾抵消 "+e.blocked+" 点，己心承受 "+e.wound+" 点"
+            :e.blocked?"护盾挡住了整次重击":"骨锤命中 · 己方心血 −"+e.wound+" L",age,3.25);
+          break;
+        case "knock": publish(e.key,"器皿未满，活流继续",age,1.2); break;
+        case "end": composeResult(); break;
+      }
+    }
+  }
+
+  const coast = (element, val) => { if(element.textContent!==val)element.textContent=val; };
+  const scale = (element, ratio) => { element.style.transform="scaleX("+ratio.toFixed(4)+")"; };
+
+  function positionUI(layout) {
+    for(const [side,bottle] of Object.entries(pools)) {
+      bars[side].wrapper.style.left=layout[side+"Vital"]+"px";
+      const p=layout[side+"Pool"];
+      bottle.style.left=p[0]+"px";
+      bottle.style.top=(p[1]-7)+"px";
+    }
+    for(const [name,button] of Object.entries(targets)) {
+      const {center,width,height}=layout.targets[name];
+      button.style.left=center[0]+"px";
+      button.style.top=center[1]+"px";
+      button.style.width=width+"px";
+      button.style.height=height+"px";
+    }
+  }
+
+  function gaugeText(key,cup) {
+    const flows=sim.flows;
+    if(startAt===null) return key==="maul"?"待开闸":"等待落流";
+    if(key==="maul"&&sim.warnUntil!==null&&!sim.result) {
+      return sim.protectUntil>sim.time ? "重击蓄势 · 防连震" : "重击蓄势";
+    }
+    if(key==="maul"&&sim.protectUntil>sim.time) return "防连震 · "+tenth(sim.protectUntil-sim.time)+"s";
+    if(isFull(cup)) {
+      if(key==="ward"&&!cup.submerged) return "分流 · 左右各 1 L/s";
+      return key==="maul"?"蓄满":"蓄满 · 可释放";
+    }
+    if(cup.submerged) return "抽取瓶底积血";
+    if(key==="ward") return sim.player.shield>0?"截流 · 护盾生效":"截留中心活流";
+    if(key==="maul") return "蓄势";
+    return flows.playerSplit?"承接分流":"等待分流";
+  }
+
+  function ui(age, dt) {
+    coast(time,fixed(sim.time).padStart(4,"0"));
+    for(const side of ["player","enemy"]) {
+      const bottle=sim[side], bar=bars[side], alive=Math.max(0,bottle.heart);
+      coast(hp[side],fixed(alive));
+      bar.memory=alive+(bar.memory-alive)*Math.exp(-dt*4.9);
+      scale(bar.fill,alive/60);
+      scale(bar.loss,bar.memory/60);
+      const display=fixed(bottle.pool)+" L";
+      coast(select("strong",pools[side]),display);
+    }
+    skin.hidden=sim.player.shield<=0;
+    if(!skin.hidden) coast(shield,sim.player.shield+" · "+tenth(sim.player.shieldUntil-sim.time)+"s");
+    intent.hidden=sim.warnUntil===null||Boolean(sim.result)||startAt===null;
+    if(!intent.hidden) {
+      const left=Math.max(0,sim.warnUntil-sim.time);
+      coast(countdown,tenth(left)+"s");
+      const protection=sim.protectUntil-sim.time;
+      coast(intentDetail,protection>1e-8 ? "防连震 "+tenth(protection)+"s · 14 伤害" : "瞄准己心 · 14 伤害");
+      scale(countdownBar,left/1.5);
+    }
+
+    const cups={...sim.player.cups,...sim.enemy.cups};
+    for(const [key,cup] of Object.entries(cups)) {
+      const g=gauges[key], full=isFull(cup);
+      scale(g.track,Math.min(1,cup.volume/cup.capacity));
+      coast(g.volume,fixed(cup.volume)+" / "+cup.capacity+" L");
+      coast(g.status,gaugeText(key,cup));
+      g.root.dataset.bright=full?"yes":"no";
+      targets[key].classList.toggle("ready",full&&startAt!==null&&!sim.result);
+    }
+    const text=announcement&&announcement.until>age?announcement.text:"";
+    coast(statusLine,sim.result?"":text);
+    statusLine.dataset.tone=announcement?.kind || "";
+    hint.style.visibility=sim.result?"hidden":"visible";
+  }
+
+  function screenMarks(layout) {
+    ink.clearRect(0,0,1536,864);
+    if(startAt===null||sim.result) return;
+    if(!intent.hidden) {
+      const dest=layout.targets.maul.center;
+      const lineY=369;
+      ink.strokeStyle="#cd756fa3";
+      ink.lineWidth=2;
+      ink.beginPath();
+      ink.moveTo(865,lineY);
+      ink.lineTo(Math.round((dest[0]-127)/3)*3,lineY);
+      ink.lineTo(Math.round((dest[0]-45)/3)*3,Math.round((dest[1]-37)/3)*3);
+      ink.stroke();
+      ink.fillStyle="#ffc292";
+      ink.fillRect(Math.round((dest[0]-45)/3)*3-3,Math.round((dest[1]-37)/3)*3-3,6,6);
+    }
+    if (sim.flows.playerSplit) {
+      const section=window.AlchemyProps.DEFS.ward;
+      for (const direction of [-1,1]) {
+        const xy=scene.render.project([section.x+direction*.80,section.top-.72,section.z+.22]);
+        const xx=Math.round((xy[0]+direction*24)/3)*3, yy=Math.round(xy[1]/3)*3+1;
+        ink.textAlign="center";
+        ink.font="15px Consolas, monospace";
+        ink.fillStyle="#201322aa";
+        ink.fillRect(xx-22,yy-14,44,19);
+        ink.fillStyle="#f5b2a8";
+        ink.fillText("1 L/s",xx,yy);
+      }
+    }
+  }
+
+  function paint(now) {
+    advance(now);
+    events(now);
+    const age=(now-birth)/1000;
+    const dt=lastPaint?Math.min(.12,age-lastPaint):.016;
+    lastPaint=age;
+    const layout=scene.draw(sim,age,startAt!==null,summaryKey||infoKey);
+    positionUI(layout);
+    ui(age,dt);
+    screenMarks(layout);
+    requestAnimationFrame(paint);
+  }
+
+  function showInfo(key) {
+    infoKey=key;
+    coast(select("strong",details),NAMES[key]);
+    coast(select("span",details),EXPLANATION[key]);
+    details.hidden=false;
+  }
+
+  function clearInfo() {
+    infoKey="";
+    details.hidden=true;
+  }
+
+  for(const [key,target] of Object.entries(targets)) {
+    target.addEventListener("pointerdown",event=>{
+      if (event.button===2) {
+        event.preventDefault();
+        showInfo(key);
+      }
+      if(event.button===0&&key!=="maul"&&startAt!==null&&!sim.result) {
+        event.preventDefault();
+        const now=performance.now();
+        advance(now);
+        sim.activate(key);
+        events(now);
+      }
+    });
+    target.addEventListener("contextmenu",event=>event.preventDefault());
+  }
+  window.addEventListener("pointerup",event=>{if(event.button===2)clearInfo();});
+  window.addEventListener("pointercancel",clearInfo);
+  window.addEventListener("blur",clearInfo);
+  window.addEventListener("resize",fit);
+  begin.addEventListener("click",start);
+  again.addEventListener("click",start);
+  stage.dataset.round="waiting";
+  fit();
+  requestAnimationFrame(paint);
+})();

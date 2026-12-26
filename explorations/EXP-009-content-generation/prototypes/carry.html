@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>过关以后 · Bloodletting</title>
+<style>
+:root{color-scheme:dark;--paper:#f7e8d3;--gold:#f5cc8b;--muted:#cbb9a8;--green:#a0e3ce;--red:#ffa28f;--line:#efc89336}
+*{box-sizing:border-box}
+body{margin:0;color:var(--paper);font:15px/1.65 "Microsoft YaHei",sans-serif;background:#130f13;font-variant-numeric:tabular-nums}
+body:before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,#130e12aa,#160f14d9 45%,#130e12f7),url(../../../prototypes/first-playable/assets/valley.png) center top/cover}
+main{max-width:1110px;margin:auto;padding:20px 24px}
+header,footer,.spread,nav,.pair{display:flex;gap:9px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+header,footer{border-bottom:1px solid var(--line);color:var(--muted);padding:6px 0 14px;font-size:14px}
+header b{font:bold 17px Georgia;letter-spacing:4px;color:var(--gold)}
+h1,h2,h3,p{margin:0}
+h1{font:600 clamp(27px,4vw,40px)/1.4 "SimSun",serif;letter-spacing:.045em}
+h2{font-size:18px;color:var(--gold)}
+h3{font-size:16px}
+.intro{margin:22px 0 17px}.intro p{max-width:850px;margin-top:6px}
+section,.caption,details{margin:14px 0;border:1px solid var(--line);background:#1b1418ed;border-radius:8px;padding:16px 18px}
+nav{justify-content:flex-start;gap:8px;margin-bottom:10px}
+button,select{border:1px solid #957456;color:var(--paper);background:#2b1e20;font:inherit;cursor:pointer;border-radius:5px;padding:6px 10px;min-width:0;max-width:100%}
+select{display:block;width:100%;padding:8px 4px}
+button:hover,button[aria-pressed=true]{background:#5a382c;border-color:var(--gold);color:#ffe1ab}
+button[aria-pressed=true]{box-shadow:inset 0 -3px var(--gold)}
+:focus-visible{outline:3px solid var(--green);outline-offset:3px}
+button,small,label,footer{font-size:14px}
+label,small,.sub,footer{color:var(--muted)}
+label span{display:block;margin-bottom:4px}
+.ctrl{display:grid;grid-template-columns:1.18fr 1fr 1.18fr 1.26fr 1.42fr;gap:12px;margin:12px 0}
+.pick{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+input{accent-color:#f0bc75;width:18px;height:18px;margin:0}
+.pick label{display:flex;align-items:center;gap:6px;color:var(--paper);cursor:pointer}
+.caption{border-left:4px solid var(--gold);background:linear-gradient(100deg,#48291ff7,#24191bed)}
+.caption b{font-size:19px;color:var(--gold)}
+.caption p{margin-top:4px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.grid section{margin:0}
+.pair{align-items:stretch;flex-wrap:nowrap;margin-top:11px}
+.box{flex:1 1 0;min-width:0;border:1px solid var(--line);border-radius:6px;background:#0e0c0eb8;padding:10px 12px}
+.box.best{background:linear-gradient(#22342fe6,#14201e);border-color:#75b49c}
+.box small{display:block;margin:5px 0;font-size:13px}
+.box .value{font-size:20px;font-weight:600}
+.win,.best .value{color:var(--green)}
+.lost{color:var(--red)}
+meter{width:100%;height:12px;display:block;margin:4px 0}
+meter::-webkit-meter-bar{background:#523735;border:none}
+meter::-webkit-meter-optimum-value{background:#ec927c}
+section h2+small{display:block;margin:4px 0}
+dl{display:grid;grid-template-columns:auto auto;justify-content:space-between;font-size:14px;margin:7px 0 0}
+dt{color:var(--muted)}dd{margin:0;text-align:right}
+summary{cursor:pointer;color:var(--gold)}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}th,td{border-bottom:1px solid var(--line);text-align:right;padding:9px 5px}
+th{font-weight:500;color:var(--muted)}
+td:first-child,th:first-child{text-align:left}
+.bk{background:#362423}
+.ledger{margin-top:10px}
+td button{font-size:14px;min-width:80px}
+details p{margin-top:10px}
+a{color:var(--gold)}footer{border-top:1px solid var(--line);border-bottom:0}
+@media(max-width:900px){.ctrl{grid-template-columns:repeat(3,minmax(0,1fr))}.grid{grid-template-columns:1fr}}
+@media(max-width:690px){main{padding:10px}.ctrl{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}section,details,.caption{padding:12px}.ctrl label:last-child{grid-column:1/-1}
+table,tbody,td,tr{display:block}thead{display:none}tr{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:9px 3px;border-bottom:1px solid var(--line)}
+td,td:first-child{text-align:left;border:0;padding:0}td:not(:first-child):before{content:attr(data-h);display:block;font-size:12px;color:var(--muted)}
+.box{padding:8px}.box .value{font-size:18px}.pair{gap:6px}dl{display:block}dd{text-align:left}dt{margin-top:3px}header b{font-size:14px}.box small{line-height:1.55;font-size:12px}.box .mark{display:block}td:not(:first-child){font-size:13px}.measure{display:inline-block;white-space:nowrap}
+button{padding:5px 8px}.pick{margin:8px 0}.caption b{font-size:17px}.intro{margin-top:14px}}
+</style>
+</head>
+<body>
+<main>
+<header><b>BLOODLETTING</b><span>EXP–009　/　过关以后</span></header>
+<div class="intro">
+<h1>留下一只杯子，会让你改选双瓣裂心吗？</h1>
+<p>同一开局打完第一幕。一条路把首奖换成 5 凝血，另一条把嗜血獠牙杯收进仓里，一次也没用。下一段可以换宽瓶，或换双瓣裂心。试试哪条路更合你意。</p>
+</div>
+<nav aria-label="对照场景">
+<button data-case="0">一　仓里的獠牙</button>
+<button data-case="1">二　早花的 6 凝血</button>
+<button data-case="2">三　迟到的工坊</button>
+<button data-case="3">四　最后一点余血</button>
+<button data-case="4">五　旧盾的极限</button>
+</nav>
+<section>
+<div class="spread">
+<h2>两战都赢以后，你更看重什么？</h2>
+<div class="pick" id="goal"><button id="time">用时更短</button><button id="hp">结算心血更多</button></div>
+</div>
+<div class="ctrl">
+<label><span>原型记录</span><select id="seed"><option>524</option><option>525</option><option>728</option><option>735</option></select></label>
+<label><span>跨幕总回充</span><select id="rate"><option>55% 上限</option><option>75% 上限</option><option>回满</option></select></label>
+<label><span>借用的遭遇</span><select id="line"><option>巨坝 → 快攻</option><option>快攻 → 巨坝</option><option>左刃 → 快攻</option><option>右盾 → 左刃</option></select></label>
+<label><span>工坊补到五次</span><select id="shop"><option>第一战前</option><option>两战之间</option><option selected>两战都不进店</option></select></label>
+<label><span>开局器物怎么用</span><select id="plan"><option>锤盾 · 等敌盾消退</option><option>锤刃 · 满就出手</option><option>先锤刃再锤盾 · 满就出</option><option>锤盾 · 满就出手</option><option>锤刃 · 等敌盾消退</option></select></label>
+</div>
+<div class="spread"><div class="pick"><label><input type="checkbox" id="use" checked>留杯组两战都用锤牙，出手时机同上</label></div><small>第一幕来自原型。跨幕选择和两战均为代用试算。</small></div>
+</section>
+<div class="caption" id="insight" aria-live="polite"></div>
+<div class="grid" id="cards"></div>
+<section class="ledger">
+<div class="spread"><h2>回到第一幕，另选一份行程对照</h2><button id="reset">恢复保钱与留杯</button></div>
+<small>点行程名，与保钱组比较。余血、回充和凝血来自原型，末两列是试算。秒数只计战斗。</small>
+<table aria-label="第一幕实测与后续两战试算"><thead><tr><th>第一幕行程</th><th>关底余血</th><th>原型回充后</th><th>凝血</th><th>换宽瓶</th><th>换双瓣</th></tr></thead><tbody id="ledger"></tbody></table>
+<small id="extra"></small>
+</section>
+<details><summary>这两战怎么算的？</summary>
+<p>第一幕固定用常搏凡心和底排锤刃。保钱、拿杯和精修走同一条三战路。精修在 6C 每次花 6 强化骨锤创击。绕去精英改走 5C、6B。关底换盾只在 8A 把血刃换成初始盾。</p>
+<p>从关底胜利瞬间的余血起算总回充，替换原型的 55%，随后借用圣所的两件普通底座、同组随机印记和回收 8 凝血。宽瓶保留旧心，双瓣按原比例向下取整。同一编号共享逐战操作表。敌盾在场时，选择等待的组暂不打出会被格挡的创击。</p>
+<p>工坊只按原价补足五次骨锤创击。两战每次胜利按当时上限回充 55%，战利品折现，巨坝战后加 6 上限。卡片上的余血是赢下当刻的数，结余包括战后回充。两战打完才比较战斗用时或绝对心血。失败不带入下一战。</p>
+<p>这四个编号为展示不同边界特意选取。没有正式第二幕地图、高阶候选、真人偏好或难度结论。两种目标只用来阅读战果，均不会自动改阵。所有数据均在本地。</p>
+</details>
+<footer><span>隔离探索　·　T-055</span><span><a href="../carry.md">设计判断</a>　<a href="../research/carry-results.md">样本与限制</a>　<a href="habit.html">上一轮</a></span></footer>
+</main>
+<script src="carry-data.js"></script><script src="carry-ui.js"></script>
+</body></html>

@@ -1,0 +1,284 @@
+'use strict'
+const cupNames=['凝血盾杯','分流血刃','震响碎铃','重击骨锤']
+function scroll(x,y,r,c=BRASS){
+   for(let d of [-1,1]){
+     line(x+d*8,y,x+d*r,y,grad(x,y,x+d*r,y,c,col(c,.11)),1.2)
+     gem(x+d*r*.78,y,2.4,2.4,c)
+   }
+   gem(x,y,3,4.2,c)
+}
+function volume(id){
+   const c=game.cups[id],limit=c.cap/L
+   // Stay visually unfilled until the exact ready tick.
+   return f1(c.full?limit:min(c.v/L,limit-.1))+' / '+limit+' L'
+}
+function paintTime(){
+  const x=800,y=92
+  const t=game.mode==='ready'?0:game.time
+  let a=t/30*TAU-HALF
+  arc(x,y,54,-HALF,a,'#feb85d',2.5)
+  const u=x+cos(a)*54,v=y+sin(a)*54
+  pointLight(u,v,'#ffaf4b',.87,6)
+  gem(u,v,2.5,3.7,'#ffe6ac')
+  label(f1(t),x,y-4,t<9.95?30:26,PALE,600,ROMAN)
+  label('秒',x,y+18,13,BRASS)
+}
+function meter(i){
+   let s=i?-1:1,cx=i?1458:142,x=PX[i],y=97
+   let life=game.blood[i]/L,f=life/60
+   const a=i?age('slash'):age('hammer')
+   const e=i?recent('slash'):recent('hammer')
+   let t=clock
+   const weak=f<.28&&game.mode==='play'
+   const col0=i?'#ffc397':ICE
+   let w=167
+   glow(cx,y,w,'#080612',.77,101)
+   if(weak)glow(cx,y,147,'#fa0f28',.13+.19*pulse(t),84)
+   label(i?'敌 方 心 血':'我 方 心 血',cx,44,18,col0,700)
+   for(let k of [-1,1]){
+      line(cx+k*57,44,cx+k*85,44,BRASS,1)
+      gem(cx+k*87,44,3,4.2,BRASS)
+   }
+   label(f1(life>0?max(life,.1):0),cx-25,88,48,a<.31||weak?'#ff9080':PALE,600,ROMAN)
+   label('/ 60',cx+57,93,22,'#d9c29e',500,ROMAN)
+   let l=cx-w*.5
+   poly([[l-6,128],[l,122],[l+w,122],[l+w+6,128],[l+w,134],[l,134]],'#170716','#a76b39',1.4)
+   if(a<.68)rect(l,124,w*clamp(f+(e.amount/60)*(1-ease(a/.68))),8,'#ffcc83')
+   if(f>0)rect(l,124,w*f,8,grad(0,124,0,132,'#ff8c76','#e82236','#8c061d','#cc2131'))
+   for(let j=1;j<6;j++)line(l+w*j/6,124,l+w*j/6,132,'#460d18',1)
+   for(let j of [-1,1])gem(cx+j*88,128,3.5,5.5,'#f2b474','#6b3825')
+   pointLight(l+w*f,128,'#f83c40',.69,5)
+   // Engraved plate at the base: live quantity, independent from the cups.
+   label('底池',x-46,833,18,BRASS,600,GOTHIC)
+   label(f1(game.pool[i]/L),x+12,833,26,PALE,600,ROMAN)
+   label('L',x+57,833,18,BRASS,600,ROMAN)
+   if(game.mode==='play'&&a<1.01){
+     let color=e.amount?CRIMSON:ICE
+     g.save();g.globalAlpha=clamp((1.02-a)*3)
+     let sc=1+exp(-a*10)*.22
+     label(e.amount?'− '+Number(e.amount.toFixed(1)):'格挡',x+s*146,76-20*a,(e.amount?32:25)*sc,color,700,e.amount?ROMAN:GOTHIC)
+     if(e.blocked)label('抵消 '+e.blocked,x+s*145,112-a*20,16,ICE,700)
+     g.restore()
+   }
+   if(!i&&game.guard>0){
+      let xx=x+230
+      center('icon0',xx-45,89,.47)
+      label('护盾  '+game.guard,xx+19,75,21,ICE,700)
+      label(tenths(game.guarding)+' s',xx+16,105,19,'#f4eace',600,ROMAN)
+      line(xx-37,123,xx+56,123,'#3e5368',4)
+      line(xx-37,123,xx-37+93*game.guarding/3,123,ICE,3)
+   }
+   if(i&&game.protected>0){
+      const xx=x-230
+      glow(xx,94,93,'#170822',.88,60)
+      label('防连震',xx,69,20,LILAC,600)
+      label(tenths(game.protected)+' s',xx,97,25,PALE,600,ROMAN)
+      line(xx-42,119,xx+42,119,'#3b2348',4)
+      line(xx-42,119,xx-42+84*game.protected/3,119,LILAC,3)
+   }
+   label('2 L/s',x+43,275,17,'#f3cba9',600,ROMAN)
+}
+function hammerHalo(){
+   const x=1235,y=455
+   const warn=game.warn>0&&game.mode==='play'
+   const t=clock, danger=game.warn/1.5,shine=.5+.5*sin(t*12)
+   if(warn){
+     glow(x,y,255,'#d4070e',.41+.19*shine,268)
+     for(let j=0;j<3;j++){
+        let p=(1-danger)*2.4+j/3;p-=Math.floor(p)
+        arc(x,y,121+70*p,0,TAU,col('#ff503b',.69*(1-p)),1.4)
+     }
+   }
+   g.save()
+   g.globalAlpha=warn?.89+.1*shine:.40
+   center('corona',x,y)
+   g.restore()
+   for(let j=0;j<60;j++) {
+     const a=TAU*j/60,main=j%5===0,r=main?144:141
+     const rgb=warn?'#ffe6a9':'#ebb572'
+     line(x+cos(a)*133,y+sin(a)*133,x+cos(a)*r,y+sin(a)*r,col(rgb,main?.66:.4),main?1.8:1)
+   }
+   const hue=warn?'#ff8f50':'#9c6949'
+   arc(x,y,144,0,TAU,col(hue,warn?.92:.46),1.1)
+   arc(x,y,132,0,TAU,col(hue,warn?.79:.41),1.66)
+   if(warn){
+      let end=-HALF+TAU*danger
+      arc(x,y,138,-HALF,end,'#e62313',10)
+      arc(x,y,138,-HALF,end,'#ffb15a',5)
+      arc(x,y,140,-HALF,end,'#ffedbb',2)
+      glint(x+138*cos(end),y+138*sin(end),12)
+      for(let s of [-1,1]){
+         const breathe=.61+.4*sin(t*11)
+         pointLight(x+s*156,y,'#ff3616',breathe,17)
+         for(let d of [-1,1]){
+           pointLight(x+s*127,y+d*108,'#ff2b16',breathe,14)
+           pointLight(x+s*97,y+d*119,'#ff2b16',breathe,13)
+         }
+         for(let j=0;j<2;j++){
+            const xx=x+s*(177+j*18)
+            rail([[xx,y-13],[xx+12*s,y],[xx,y+13]],col('#ff9862',.62+.29*sin(9*t+j)),2.2)
+         }
+      }
+   }
+}
+
+function inscriptions(){
+   const [c,l,r,m]=game.cups
+   const dry=game.mode==='ready'
+   const x=X[0],y=Y[0],t=clock
+   // Outside inscriptions deliberately leave both the mouth and the
+   // hit shape clear even when every spell is charged.
+   glow(x-179,y-12,94,'#060717',.68,63)
+   glow(x+179,y-12,94,'#060717',.68,63)
+   label('凝血盾',x-179,y-25,23,ICE,700)
+   label('7 点  ·  3 秒',x-179,y+4,17,PALE,600)
+   const txt=c.sub?(c.full?'浸没就绪':'浸没抽水'):dry?'留满分流':c.full?'分流中':'截流中'
+   const desc=c.sub?volume(0):dry||c.full?'开盾即截流':volume(0)
+   label(txt,x+179,y-25,23,c.sub?'#ffce7d':dry||c.full?ICE:'#ffbe80',700)
+   label(desc,x+179,y+4,17,PALE,600,!c.sub&&(dry||c.full)?GOTHIC:ROMAN)
+   if(game.split||dry){
+      for(let s of [-1,1]){
+         const xx=x+110*s
+         label('1 L/s',xx+s*41,493,18,'#edcba6',600,ROMAN)
+      }
+   }
+   if(!dry&&c.full)label('点击开盾',x,487,19,ICE,700)
+   for(const id of [1,2]){
+      let cup=game.cups[id],tag=id===1?'血刃':'震铃',m=id===1?'攻心 5':'攻心 2 · 震洒 3 L'
+      let lineY=710
+      let xx=X[id],hue=id===1?'#ffad8e':LILAC
+      let value=cup.full?(id===2&&game.warn&&!game.protected?'可打断':'可施放'):cup.sub?'抽水':volume(id)
+      glow(xx,lineY+10,117,'#080717',.76,47)
+      label(tag,xx-44,lineY,21,hue,700,GOTHIC)
+      label(value,xx+32,lineY,18,cup.full?PALE:cup.sub?'#ffe083':'#ffeacd',600,cup.full||cup.sub?GOTHIC:ROMAN)
+      label(m,xx,lineY+29,18,'#f5d8bf',600)
+      if(cup.sub&&!cup.full)label(volume(id),xx,lineY+55,15,'#fff3a1',600,ROMAN)
+   }
+   const a=X[3]
+   const e=recent('quake')
+   if(game.warn){
+      const shade=.56+.44*sin(13*t)
+      glow(a,680,157,'#430313',.98,81)
+      label('重击  ·  攻心 14',a,654,24,'#ffc788',700)
+      label(tenths(game.warn),a-19,700,49,'#fff2d7',700,ROMAN)
+      label('秒',a+44,703,21,PALE,600)
+      for(let d of [-1,1]){
+        let xx=a+d*78
+        line(xx-d*17,700,xx+d*13,700,'#ff9261',1.7)
+        gem(xx+d*17,700,3.4+shade*1.3,7,'#ffb562')
+      }
+   }else{
+      let was=age('quake')<1.39&&e?.amount
+      let hit=age('hammer')<1.04
+      glow(a,671,145,'#0e0412',.86,65)
+      label(was?(e.cancelled?'重击已打断':'震洒 '+Number(e.amount.toFixed(1))+' L'):hit?'重击已落下':'骨锤  ·  攻心 14',a,653,23,was?LILAC:'#ffc69b',700)
+      label(m.sub?'抽水  '+volume(3):volume(3),a,686,22,PALE,600,m.sub?GOTHIC:ROMAN)
+      if(dry)label('蓄满后预警 1.5 秒',a,720,18,'#f2ccab')
+   }
+   if(game.mode==='play'){
+     for(let id=0;id<4;id++){
+       if(!game.cups[id].sub)continue
+       if(game.cups[id].full&&id>0&&id<3)label('浸没',X[id],Y[id]-77,16,'#ffdc7d',700)
+     }
+   }
+}
+function cartouche(x,y,w,h,c='#110e1bf5',accent=BRASS){
+   const l=x-w*.5,r=x+w*.5,t=y-h*.5,b=y+h*.5
+   for(let i of [0,5]){
+      const u=l+i,v=r-i,z=t+i,d=b-i
+      poly([[u,z+21],[u+21,z],[v-21,z],[v,z+21],[v,d-21],[v-21,d],[u+21,d],[u,d-21]],i?null:c,i?col(accent,.32):accent,i?1:1.9)
+   }
+   for(let s of [-1,1]){
+      gem(x,y+s*(h*.5),6,8,'#c43136',BRASS,2)
+      for(let a of [-1,1]){
+         g.save()
+         g.translate(x+a*(w*.5-7),y+s*(h*.5-7));g.scale(-a,-s)
+         g.scale(.83,.83);art('clasp',-19,-19,96,74);g.restore()
+      }
+   }
+}
+function button(y,txt){
+   let on=onButton()
+   glow(800,y,122,'#ff5e2c',on?.74:.41,44)
+   center('switch',800,y,on?1.09:1.04)
+   label(txt,800,y,26,on?'#fffcec':'#ffdfaa',700,GOTHIC)
+   if(on)glint(876,y+7,9)
+}
+const ABOUT=[
+   ['蓄满时向两侧各分 1 L/s','点击获得 7 护盾，持续 3 秒','护盾可叠至 30，再次触发刷新时限'],
+   ['点击对敌方心脏造成 5 点伤害','盾杯截流期间保留已蓄血量','留满时，溢出的血流入底池'],
+   ['攻心 2，震洒敌锤至多 3 L','重击预警会中断，满后重新预警','敌锤受震后 3 秒内免疫再次震洒'],
+   ['满杯预警 1.5 秒，随后攻心 14','预警时继续分流，护盾优先抵消','震洒落入敌方底池，预警随即中断']
+]
+function details(){
+   let id=pointer.cup
+   if(id<0)return
+   const c=game.cups[id],x=800,y=436
+   cartouche(x,y,310,228,'#100e1cf7',OPEN[id])
+   label(cupNames[id],x,y-77,24,OPEN[id],700)
+   label(volume(id),x,y-43,19,PALE,600,ROMAN)
+   scroll(x,y-23,103)
+   for(let j=0;j<3;j++)label(ABOUT[id][j],x,y+2+j*25,16,'#f7dfc3',500)
+   label(c.sub||c.drawn?'浸没 · 施放会消耗蓄血':'活水 · 施放会将蓄血倒入底池',x,y+85,15,BRASS,500)
+}
+
+
+function opening(){
+   const x=800
+   // Standing banner with narrow point and a raised vermilion catch.
+   art('standard',668,180,264,412)
+   glow(800,317,72,'#600317',.28,120)
+   const n='血之晚钟'
+   for(let j=0;j<4;j++)label(n[j],x,262+j*44,39,PALE,600,HEAD)
+   scroll(x,425,61)
+   button(476,'开  战')
+   glint(800,553,7,BRASS)
+   cartouche(800,661,392,143,'#110f19ed')
+   label('让敌方心血先归零',x,624,22,'#ffdfb3',700)
+   label('左键点击满杯，按住右键查看详情',x,666,18,PALE,500)
+   label('盾杯留满可分流，敲响震铃打断重击',x,698,18,PALE,500)
+   if(pointer.cup!==-1)details()
+}
+function indexOfRow(py){
+   if(pointer.x<616||pointer.x>984)return -1
+   let row=Math.floor((py-384)/54)
+   return row>=0&&row<4?row:-1
+}
+function results(){
+   const won=game.mode==='won'
+   let accent=won?'#ffcf7b':'#ff8979'
+   let why=game.reason==='hammer'?'敌方骨锤击破了你的心脏':game.reason==='dry'?(won?'敌方心血流尽':'自身心血流尽'):game.reason==='blade'?'血刃击中了敌方心脏':'震铃耗尽敌方心血'
+   if(game.blood[0]===0&&game.blood[1]===0)why='双方心血同时归零，你落败了'
+   let active=indexOfRow(pointer.y)
+   rect(0,0,W,H,'#06041168')
+   if(active!==-1){
+      const xx=X[active],yy=Y[active],v=active===3?120:68
+      glow(xx,yy,121,OPEN[active],.56,v+31)
+      oval(xx,yy,74,v+7,null,OPEN[active],2)
+      cupFace(active)
+   }
+   cartouche(800,475,426,564,'#100c17f7',BRASS)
+   glow(800,256,169,won?'#bb6515':'#a40224',.47,88)
+   label(won?'胜 利':'落 败',800,253,47,accent,700,HEAD)
+   label(why,800,310,21,PALE,600)
+   label('历时 '+f1(game.time)+' 秒',800,343,18,BRASS,500)
+   scroll(800,368,172)
+   const tally=['抵消 '+Number(game.stats.absorb.toFixed(1))+' 伤害','攻心 '+Number(game.cups[1].value.toFixed(1)), '震断 '+game.stats.interrupted+' 次 · 攻心 '+Number(game.cups[2].value.toFixed(1)),'承伤 '+Number(game.stats.taken.toFixed(1))]
+   for(let id=0;id<4;id++){
+     let y=411+54*id,c=game.cups[id]
+     if(active===id)rect(614,y-25,372,50,col(OPEN[id],.14))
+     center('icon'+id,641,y,id===3?.24:.48)
+     label(cupNames[id],673,y,18,OPEN[id],600,GOTHIC,'left')
+     label('× '+c.hits,777,y,18,BRASS,500,GOTHIC,'left')
+     label(tally[id],970,y,17,PALE,500,GOTHIC,'right')
+     line(622,y+27,978,y+27,'#8f694348')
+   }
+   let s=game.stats
+   const hint=won?'悬停条目，可查看对应器皿':s.absorb<1?'重击前开盾，护盾能持续 3 秒':s.interrupted<1?'留满盾杯继续分流，等红圈亮起再震铃':'浸没后可从底池抽血，趁机连用下层杯'
+   label(hint,800,636,17,BRASS,500)
+   button(700,'再 战')
+}
+function onButton(){
+   const y=game.mode==='ready'?476:700
+   return game.mode!=='play'&&abs(pointer.x-800)<99&&abs(pointer.y-y)<35
+}

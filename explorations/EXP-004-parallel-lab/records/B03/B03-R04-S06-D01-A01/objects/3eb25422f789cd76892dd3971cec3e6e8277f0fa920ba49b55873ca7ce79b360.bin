@@ -1,0 +1,355 @@
+"use strict";
+
+const ART_WIDTH = 768;
+const ART_HEIGHT = 432;
+const VIEW_HEIGHT = 11.34;
+const VIEW_WIDTH = VIEW_HEIGHT * ART_WIDTH / ART_HEIGHT;
+const MATERIAL = { metal: 0, copper: 1, flesh: 2, blood: 3, glass: 4, signal: 5, enamel: 6, lining: 7 };
+const IDENTITY = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+const palette = new Map();
+
+const limit = (value, low, high) => Math.min(high, Math.max(low, value));
+const mix = (from, to, fraction) => from + (to - from) * fraction;
+const radians = degrees => degrees * Math.PI / 180;
+
+function tint(hex) {
+  if (!palette.has(hex)) {
+    const value = Number.parseInt(hex, 16);
+    palette.set(hex, [(value >> 16) / 255, ((value >> 8) & 255) / 255, (value & 255) / 255]);
+  }
+  return palette.get(hex);
+}
+
+function subtract(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+function unit(a) {
+  const length = Math.hypot(...a) || 1;
+  return [a[0] / length, a[1] / length, a[2] / length];
+}
+
+function transform(a, b) {
+  const result = new Float32Array(16);
+  for (let column = 0; column < 16; column += 4) {
+    for (let row = 0; row < 4; row++) {
+      result[column + row] =
+        a[row] * b[column] + a[4 + row] * b[column + 1] +
+        a[8 + row] * b[column + 2] + a[12 + row] * b[column + 3];
+    }
+  }
+  return result;
+}
+
+function offset(x, y, z) {
+  const matrix = new Float32Array(IDENTITY);
+  matrix.set([x, y, z], 12);
+  return matrix;
+}
+
+function stretch(x, y, z) {
+  const matrix = new Float32Array(IDENTITY);
+  matrix[0] = x;
+  matrix[5] = y;
+  matrix[10] = z;
+  return matrix;
+}
+
+function rotate(axis, angle) {
+  const matrix = new Float32Array(IDENTITY);
+  const cosine = Math.cos(angle);
+  const sine = Math.sin(angle);
+  const [from, to] = axis === "x" ? [1, 2] : axis === "y" ? [2, 0] : [0, 1];
+  matrix[from * 5] = cosine;
+  matrix[to * 5] = cosine;
+  matrix[from * 4 + to] = sine;
+  matrix[to * 4 + from] = -sine;
+  return matrix;
+}
+
+function place(position, relative = IDENTITY) {
+  return transform(offset(...position), relative);
+}
+
+class Geometry {
+  constructor() { this.data = []; }
+
+  vertex(point, normal, color, material) {
+    const rgb = typeof color === "string" ? tint(color) : color;
+    this.data.push(point[0], point[1], point[2], normal[0], normal[1], normal[2], rgb[0], rgb[1], rgb[2], material);
+  }
+
+  triangle(a, b, c, color, material, normals) {
+    const normal = unit(cross(subtract(b, a), subtract(c, a)));
+    this.vertex(a, normals?.[0] || normal, color, material);
+    this.vertex(b, normals?.[1] || normal, color, material);
+    this.vertex(c, normals?.[2] || normal, color, material);
+  }
+
+  quad(a, b, c, d, color, material, normals) {
+    this.triangle(a, b, c, color, material, normals);
+    this.triangle(a, c, d, color, material, normals && [normals[0], normals[2], normals[3]]);
+  }
+
+  // Convex bevel profiles are ordered left to right at their closest edge.
+  rings(rings, color, material, caps = true) {
+    const count = rings[0].length;
+    for (let row = 0; row < rings.length - 1; row++) {
+      const lower = rings[row];
+      const upper = rings[row + 1];
+      for (let i = 0; i < count; i++) {
+        const next = (i + 1) % count;
+        this.quad(lower[i], lower[next], upper[next], upper[i], color, material);
+      }
+    }
+    if (caps) {
+      const bottom = rings[0];
+      const top = rings[rings.length - 1];
+      for (let i = 1; i < count - 1; i++) {
+        this.triangle(bottom[0], bottom[i + 1], bottom[i], color, material);
+        this.triangle(top[0], top[i], top[i + 1], color, material);
+      }
+    }
+  }
+
+  box(x, y, z, width, height, depth, color, material = MATERIAL.metal, bevel = 0) {
+    const trim = Math.min(bevel, width * 0.25, height * 0.31, depth * 0.3);
+    const low = y - height / 2;
+    const high = y + height / 2;
+    const profile = (at, w, d) => roundedRect(x, at, z, w / 2, d / 2, trim);
+    if (trim) {
+      this.rings([
+        profile(low, width - trim * 2, depth - trim * 2),
+        profile(low + trim, width, depth),
+        profile(high - trim, width, depth),
+        profile(high, width - trim * 2, depth - trim * 2),
+      ], color, material);
+    } else {
+      this.rings([profile(low, width, depth), profile(high, width, depth)], color, material);
+    }
+  }
+
+  plate(profile, z1, z2, color, material) {
+    const front = profile.map(([x, y]) => [x, y, z2]);
+    const back = profile.map(([x, y]) => [x, y, z1]);
+    for (let i = 1; i < profile.length - 1; i++) {
+      this.triangle(front[0], front[i], front[i + 1], color, material);
+      this.triangle(back[0], back[i + 1], back[i], color, material);
+    }
+    for (let i = 0; i < profile.length; i++) {
+      const next = (i + 1) % profile.length;
+      this.quad(back[i], back[next], front[next], front[i], color, material);
+    }
+  }
+
+  radial(x, z, profile, sides, color, material, caps = true, phase = 0) {
+    const rings = profile.map(([y, rx, rz = rx]) => Array.from({ length: sides }, (_, j) => {
+      const angle = phase + j * Math.PI * 2 / sides;
+      return [x + Math.sin(angle) * rx, y, z + Math.cos(angle) * rz];
+    }));
+    this.rings(rings, color, material, caps);
+  }
+
+  path(points, widths, color, material, sides = 6) {
+    const rings = points.map((point, index) => {
+      const direction = unit(subtract(points[Math.min(index + 1, points.length - 1)], points[Math.max(0, index - 1)]));
+      const right = unit(cross(Math.abs(direction[2]) > 0.9 ? [0, 1, 0] : [0, 0, 1], direction));
+      const normal = unit(cross(right, direction));
+      const width = typeof widths === "number" ? widths : widths[index];
+      return Array.from({ length: sides }, (_, j) => {
+        const angle = j * Math.PI * 2 / sides;
+        const x = Math.sin(angle) * width;
+        const z = Math.cos(angle) * width;
+        return [
+          point[0] + right[0] * x + normal[0] * z,
+          point[1] + right[1] * x + normal[1] * z,
+          point[2] + right[2] * x + normal[2] * z,
+        ];
+      });
+    });
+    this.rings(rings, color, material);
+  }
+}
+
+function roundedRect(x, y, z, halfWidth, halfDepth, bevel) {
+  if (bevel <= 0.0001) {
+    return [
+      [x - halfWidth, y, z + halfDepth], [x + halfWidth, y, z + halfDepth],
+      [x + halfWidth, y, z - halfDepth], [x - halfWidth, y, z - halfDepth],
+    ];
+  }
+  const corner = Math.min(bevel, halfWidth * 0.9, halfDepth * 0.9);
+  return [
+    [x - halfWidth + corner, y, z + halfDepth],
+    [x + halfWidth - corner, y, z + halfDepth],
+    [x + halfWidth, y, z + halfDepth - corner],
+    [x + halfWidth, y, z - halfDepth + corner],
+    [x + halfWidth - corner, y, z - halfDepth],
+    [x - halfWidth + corner, y, z - halfDepth],
+    [x - halfWidth, y, z - halfDepth + corner],
+    [x - halfWidth, y, z + halfDepth - corner],
+  ];
+}
+
+const vertexShader = String.raw`
+attribute vec3 aPoint;
+attribute vec3 aNormal;
+attribute vec3 aColor;
+attribute float aMaterial;
+uniform mat4 uModel;
+varying vec3 vPoint;
+varying vec3 vNormal;
+varying vec3 vColor;
+varying float vMaterial;
+void main() {
+  vec4 p = uModel * vec4(aPoint, 1.0);
+  vPoint = aPoint;
+  vNormal = normalize(mat3(uModel) * aNormal);
+  vColor = aColor;
+  vMaterial = aMaterial;
+  gl_Position = vec4(p.x / 10.08, p.y / 5.67, -p.z / 13.0, 1.0);
+}
+`;
+
+const fragmentShader = String.raw`
+precision mediump float;
+varying vec3 vPoint;
+varying vec3 vNormal;
+varying vec3 vColor;
+varying float vMaterial;
+uniform float uTime;
+uniform float uAlpha;
+uniform float uCharge;
+
+float hash(vec2 p) {
+  p = mod(p, 97.0);
+  return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));
+}
+
+void main() {
+  vec3 n = normalize(vNormal);
+  if (!gl_FrontFacing) n = -n;
+  vec3 key = normalize(vec3(-0.52, 0.87, 0.71));
+  vec3 rim = normalize(vec3(0.72, 0.04, -0.45));
+  vec3 camera = vec3(0.0, 0.0, 1.0);
+  float front = max(0.0, dot(n, key));
+  float back = max(0.0, dot(n, rim));
+  float spec = max(0.0, dot(n, normalize(camera + key)));
+  vec2 pixel = floor(gl_FragCoord.xy);
+  float etch = mod(pixel.x + 2.0 * mod(pixel.y, 2.0), 4.0) / 4.0;
+  float fleck = hash(floor(vPoint.xy * vec2(29.0, 40.0)) + floor(vPoint.z * 26.0));
+  float baseTone = floor((0.47 + 0.78 * front + 0.20 * back + 0.071 * etch) * 6.0) / 6.0;
+  vec3 color = vColor * baseTone;
+  float alpha = uAlpha;
+  if (vMaterial < 0.5) {
+    float grain = step(0.94, fleck) * 0.064;
+    float groove = step(0.85, fract(vPoint.y * 21.0 + vPoint.z * 2.0)) * 0.12;
+    color = vColor * (baseTone + grain - groove);
+    color += step(0.985, spec) * vec3(0.10, 0.11, 0.10) * (0.3 + fleck);
+  } else if (vMaterial < 1.5) {
+    float patina = step(0.58, fleck) * 0.17;
+    color = vColor * (baseTone - patina) + step(0.947, spec) * vec3(0.26, 0.18, 0.08);
+  } else if (vMaterial < 2.5) {
+    float fibres = step(0.83, fract(vPoint.x * 16.0 + vPoint.y * 7.0 + fleck * 0.27));
+    color = vColor * (baseTone * 0.89 + 0.15 - fibres * 0.041 + fleck * 0.056);
+    color += vec3(0.30, 0.078, 0.046) * step(0.959, spec) * (0.4 + fleck * 0.6);
+    color += vec3(0.07, 0.012, 0.020) * back;
+    color *= 0.69 + 0.31 * uCharge;
+  } else if (vMaterial < 3.5) {
+    float surface = step(0.60, n.y);
+    float streak = step(0.77, fract(vPoint.x * 4.1 + vPoint.z * 9.9 + vPoint.y * 20.0 - uTime * 1.8));
+    float hot = step(0.34, fleck) * step(0.84, spec);
+    color = vColor * (0.57 + front * 0.35 + 0.23 * surface + streak * 0.12);
+    color += (surface * (0.06 + 0.09 * streak) + 0.065 * hot) * vec3(1.0, 0.28, 0.24);
+  } else if (vMaterial < 4.5) {
+    float edge = 1.0 - abs(dot(n, camera));
+    float reflection = fract(vPoint.y * 0.32 + vPoint.x * 0.25 - vPoint.z * 0.54);
+    float bands = step(0.836, reflection) * step(reflection, 0.868) + step(0.878, reflection) * step(reflection, 0.889) * 0.46;
+    color = vColor * (0.54 + edge * 0.64) + vec3(0.19, 0.24, 0.23) * bands;
+    alpha *= 0.42 + 0.27 * bands + 0.35 * edge;
+  } else if (vMaterial < 5.5) {
+    color = vColor * (0.82 + 0.14 * uCharge + 0.04 * step(0.28, etch));
+  } else if (vMaterial < 6.5) {
+    color = vColor * (0.57 + front * 0.55 + step(0.97, spec) * 0.15 - step(0.86, fleck) * 0.12);
+  } else {
+    float dots = step(0.68, fleck) * (0.4 + 0.6 * step(0.28, etch));
+    color = vColor * (0.45 + front * 0.39 + dots * 0.21);
+    color *= 1.0 - 0.14 * step(0.66, fract(vPoint.y * 7.0));
+  }
+  gl_FragColor = vec4(color, alpha);
+}
+`;
+
+class PixelView {
+  constructor(canvas) {
+    const gl = canvas.getContext("webgl", { antialias: false, alpha: true, premultipliedAlpha: true });
+    if (!gl) throw new Error("此浏览器无法启动 WebGL");
+    this.gl = gl;
+    canvas.width = ART_WIDTH;
+    canvas.height = ART_HEIGHT;
+    gl.viewport(0, 0, ART_WIDTH, ART_HEIGHT);
+    this.program = gl.createProgram();
+    const compile = (type, source) => {
+      const shader = gl.createShader(type);
+      gl.shaderSource(shader, source);
+      gl.compileShader(shader);
+      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
+      gl.attachShader(this.program, shader);
+    };
+    compile(gl.VERTEX_SHADER, vertexShader);
+    compile(gl.FRAGMENT_SHADER, fragmentShader);
+    gl.linkProgram(this.program);
+    if (!gl.getProgramParameter(this.program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(this.program));
+    gl.useProgram(this.program);
+    this.uniforms = Object.fromEntries(["uModel", "uTime", "uAlpha", "uCharge"].map(key => [key, gl.getUniformLocation(this.program, key)]));
+    this.attributes = [["aPoint", 3, 0], ["aNormal", 3, 12], ["aColor", 3, 24], ["aMaterial", 1, 36]].map(([key, count, offset]) => ({
+      location: gl.getAttribLocation(this.program, key), count, offset,
+    }));
+    this.attributes.forEach(attribute => gl.enableVertexAttribArray(attribute.location));
+    this.dynamic = gl.createBuffer();
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.LEQUAL);
+    gl.disable(gl.DITHER);
+    gl.enable(gl.BLEND);
+    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.clearColor(0, 0, 0, 0);
+  }
+
+  begin(time) {
+    const gl = this.gl;
+    gl.depthMask(true);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.uniform1f(this.uniforms.uTime, time % 60);
+  }
+
+  bake(geometry) {
+    const gl = this.gl;
+    const buffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(geometry.data), gl.STATIC_DRAW);
+    return { buffer, count: geometry.data.length / 10 };
+  }
+
+  draw(mesh, model, alpha = 1, charge = 0) {
+    const gl = this.gl;
+    const immediate = mesh instanceof Geometry;
+    const count = immediate ? mesh.data.length / 10 : mesh.count;
+    if (!count) return;
+    gl.uniformMatrix4fv(this.uniforms.uModel, false, model);
+    gl.uniform1f(this.uniforms.uAlpha, alpha);
+    gl.uniform1f(this.uniforms.uCharge, charge);
+    gl.depthMask(alpha >= 0.99);
+    gl.bindBuffer(gl.ARRAY_BUFFER, immediate ? this.dynamic : mesh.buffer);
+    if (immediate) gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mesh.data), gl.STREAM_DRAW);
+    for (const { location, count: size, offset: origin } of this.attributes) {
+      gl.vertexAttribPointer(location, size, gl.FLOAT, false, 40, origin);
+    }
+    gl.drawArrays(gl.TRIANGLES, 0, count);
+  }
+
+  screen(model, [x, y, z]) {
+    return [
+      ART_WIDTH * (0.5 + (model[0] * x + model[4] * y + model[8] * z + model[12]) / VIEW_WIDTH),
+      ART_HEIGHT * (0.5 - (model[1] * x + model[5] * y + model[9] * z + model[13]) / VIEW_HEIGHT),
+    ];
+  }
+}
+

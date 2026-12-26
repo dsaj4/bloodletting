@@ -1,0 +1,219 @@
+"""Copperplate. Orthographic, analytic 3D modelling & pixel engraving tools.
+Model coordinates are in plate units. X right, Y down, Z towards the camera.
+Only NumPy, SciPy, Pillow. No external models, textures or images.
+"""
+import os
+for k in ['OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS','MKL_NUM_THREADS']:
+    os.environ[k]='1'
+import math, random
+from math import cos,sin,pi,hypot,atan2,exp,sqrt
+import numpy as np
+from scipy.ndimage import gaussian_filter, maximum_filter, minimum_filter
+from scipy.interpolate import CubicSpline
+from PIL import Image,ImageDraw,ImageColor,ImageOps
+from pathlib import Path
+OUT=Path(__file__).resolve().parent.parent/'build'
+ROOT=OUT.parent
+random.seed(612)
+def rgb(c):
+    return tuple(bytes.fromhex(c)) if isinstance(c,str) else c
+def palette(s):
+    return [rgb(c) for c in s.split()]
+def mix(a,b,t):
+    return tuple(round(x*(1-t)+y*t) for x,y in zip(rgb(a),rgb(b)))
+INK=palette('07070b 0e0d15 151520 1f1f2c 2d2d3a 40404b 63616a 8c8a8e b9b7b1 e2ddce fff9e2')
+IVORY=palette('100e13 211b21 392e34 554849 776562 998881 b4a698 d4c5ac ede1c4 fff6db fffdf1')
+GOLD=palette('0c090b 231921 38282a 513435 754e40 956948 bb8958 d6a968 eec988 f9e2a6 fff7d2')
+RUBY=palette('10050c 250914 430914 681224 8c1426 ac1930 d62b38 f74945 ff7961 fcbba1 fff6d8')
+FLESH=palette('13050d 310a15 520c19 761326 9b1d2e c22736 e33840 ff5651 ff8a71 ffbda0 fff4db')
+VEIN=palette('0c0710 1c0e1c 341421 51232f 733545 924558 c26c6b da8d7b f7ac8b fdd4af fff2d9')
+VIOLET=palette('0d0915 21192d 3d2c47 58416b 73598b 9672ad b897d7 d4aff0 e6c8f8 f4dfff fff7fa')
+GLASS=palette('070711 171a28 242534 323848 4a5060 727783 999ca5 b4b8bf ced3d1 e1ebe7 fffff4')
+MAT=[INK,FLESH,VEIN,RUBY,IVORY,GOLD,GLASS,VIOLET]
+def canvas(w,h,c=(0,0,0,0)):
+    return Image.new('RGBA',(w,h),rgb(c))
+def cubic(ctrl,n=60):
+    a=np.array(ctrl,dtype=float)
+    return CubicSpline(np.arange(len(ctrl)),a,bc_type='natural')(np.linspace(0,len(ctrl)-1,n))
+def flat(p):
+    return [(int(round(x)),int(round(y))) for x,y in p]
+class Pen:
+    def __init__(self,im):
+        self.im=im
+        self.d=ImageDraw.Draw(im)
+    def line(self,p,c,w=1):
+        self.d.line(flat(p),fill=rgb(c),width=w)
+    def bez(self,p,c,w=1,n=50):
+        self.line(cubic(p,n),c,w)
+    def dot(self,x,y,c,r=0):
+        x,y=round(x),round(y)
+        if r==0: self.d.point((x,y),fill=rgb(c))
+        else: self.oval(x,y,r,r,c)
+    def oval(self,x,y,w,h,c=None,s=None,lw=1):
+        self.d.ellipse(tuple(round(q) for q in (x-w,y-h,x+w,y+h)),fill=rgb(c),outline=rgb(s),width=lw)
+    def poly(self,p,c,s=None):
+        self.d.polygon(flat(p),fill=rgb(c),outline=rgb(s))
+    def box(self,x,y,w,h,c=None,s=None,roundness=0):
+        self.d.rounded_rectangle((round(x),round(y),round(x+w-1),round(y+h-1)),radius=roundness,fill=rgb(c),outline=rgb(s))
+    def star(self,x,y,r,c):
+        self.line([(x-r*.72,y),(x+r*.72,y)],c)
+        self.line([(x,y-r),(x,y+r)],c)
+        if r>3:self.poly([(x,y-3),(x+1,y),(x,y+3),(x-1,y)],c)
+    def diamond(self,x,y,r,c,s=None,h=None):
+        h=r if h==None else h
+        self.poly([(x-r,y),(x,y-h),(x+r,y),(x,y+h)],c,s)
+    def arc(self,x,y,w,h,a,b,c,lw=1):
+        v=np.linspace(a,b,max(3,round(max(w,h)*abs(a-b)*1.25)))
+        self.line(np.array([x+w*np.cos(v),y+h*np.sin(v)]).T,c,lw)
+    def jewel(self,x,y,r,pal=GOLD,h=1.3):
+        self.diamond(x,y,r+2,INK[0],pal[5],r*h+2)
+        self.diamond(x,y,r,pal[3],pal[8],r*h)
+        self.poly([(x-r+1,y),(x,y-r*h+1),(x+1,y),(x,y+r*h-1)],pal[6])
+        self.dot(x-1,y-1,pal[10])
+def spot(im,x,y,w,h,color,power=1.5):
+    # Small additive radial reflection, clipped to the plate.
+    col=np.array(rgb(color),'f')
+    rect=(max(0,int(x-w)),max(0,int(y-h)),min(im.width,int(x+w+1)),min(im.height,int(y+h+1)))
+    x0,y0,x1,y1=rect
+    iy,ix=np.mgrid[y0:y1,x0:x1]
+    a=np.maximum(0,1-((ix-x)/w)**2-((iy-y)/h)**2)**power
+    crop=np.array(im.crop(rect),'f')
+    crop[:,:,:3]+=a[:,:,None]*col
+    im.paste(Image.fromarray(np.clip(crop,0,255).astype('u1')),rect)
+def Rxyz(rx,ry,rz):
+    a,b,c=np.radians([rx,ry,rz])
+    A=np.array([[1,0,0],[0,cos(a),-sin(a)],[0,sin(a),cos(a)]])
+    B=np.array([[cos(b),0,sin(b)],[0,1,0],[-sin(b),0,cos(b)]])
+    C=np.array([[cos(c),-sin(c),0],[sin(c),cos(c),0],[0,0,1]])
+    return C@B@A
+class Model:
+    """An orthographic ray per subpixel. The intersected surfaces are 3D
+    ellipsoids, swept variable-radius balls and horizontal loft sections.
+    Positive depth is closer to the viewer. An object can have a camera yaw.
+    """
+    def __init__(self,w,h,ss=2,yaw=0,pivot=None):
+        self.w=w; self.h=h; self.ss=ss
+        self.z=np.full((ss*h,ss*w),-1000.,'f')
+        self.mat=np.zeros_like(self.z,'u1')
+        self.ofs=(np.asarray(pivot or (w/2,h/2,0)))
+        self.cam=Rxyz(0,yaw,0)
+        self.axes=(np.arange(max(w,h)*ss,dtype='f')+.5)/ss-.5
+    def region(self,x,y,w,h):
+        a=max(0,math.floor((x-w-.5)*self.ss)); b=min(self.ss*self.w,math.ceil((x+w+1)*self.ss))
+        c=max(0,math.floor((y-h-.5)*self.ss)); d=min(self.ss*self.h,math.ceil((y+h+1)*self.ss))
+        if a>=b or c>=d:return None
+        return (slice(c,d),slice(a,b)), self.axes[None,a:b]-x, self.axes[c:d,None]-y
+    def splat(self,rect,z,ok,m):
+        dz=self.z[rect]; front=ok&(z>dz)
+        np.copyto(dz,z,where=front)
+        np.copyto(self.mat[rect],np.uint8(m),where=front)
+    def ell(self,o,r,mat,rot=(0,0,0)):
+        x,y,z=self.cam@(np.array(o)-self.ofs)+self.ofs
+        mat3=self.cam@Rxyz(*rot)
+        inv=(mat3@(np.diag(1/np.square(r)))@mat3.T).astype('f')
+        bb=np.linalg.norm(mat3*np.asarray(r)[None,:],axis=1)
+        reg=self.region(x,y,bb[0],bb[1])
+        if reg is None:return
+        rect,u,v=reg
+        A=inv[2,2]; B=u*inv[2,0]+v*inv[2,1]
+        C=inv[0,0]*u*u+2*inv[0,1]*u*v+inv[1,1]*v*v-1
+        D=B*B-A*C
+        self.splat(rect,z+(-B+np.sqrt(np.maximum(D,0)))/A,D>=0,mat)
+    def sphere(self,x,y,z,r,m,rz=1):
+        reg=self.region(x,y,r,r)
+        if reg is None:return
+        rect,u,v=reg; a=r*r-u*u-v*v
+        self.splat(rect,z+rz*np.sqrt(np.maximum(a,0)),a>=0,m)
+    def sweep(self,points,m,step=.56,curve=True,rz=1,cam=True):
+        # control points are (x, y, z, radius)
+        p=np.asarray(points,dtype='f').copy()
+        if cam:p[:,:3]=(p[:,:3]-self.ofs)@self.cam.T+self.ofs
+        length=np.linalg.norm(np.diff(p[:,:3],axis=0),axis=1).sum()
+        k=max(len(p),round(length/step)+1)
+        if curve:p=cubic(p,k)
+        else:p=np.array([np.interp(np.linspace(0,len(p)-1,k),np.arange(len(p)),v) for v in p.T]).T
+        for x,y,z,r in p:
+            if r>0:self.sphere(x,y,z,r,m,rz)
+    def rim(self,x,y,z,w,d,h,rad,m,start=0,end=2*pi):
+        p=np.linspace(start,end,max(6,round(abs(end-start)*max(4,w*.3))))
+        self.sweep([(x+w*cos(t),y+h*sin(t),z+d*sin(t),rad) for t in p],m,step=.46)
+    def loft(self,x,base,prof,m,facets=0,amp=.03):
+        """Volume of revolution with elliptical latitude sections.
+        Profile rows (y, half-width, half-depth[, center-plane shift]).
+        """
+        a=np.array(prof)
+        y0=a[:,0].min(); y1=a[:,0].max()
+        reg=self.region(x,(y0+y1)*.5,a[:,1].max()+1,(y1-y0)*.5)
+        if reg is None:return
+        rect,X,Y=reg
+        Y=Y+(y0+y1)*.5
+        r=np.maximum(.02,np.interp(Y,a[:,0],a[:,1]))
+        q=np.interp(Y,a[:,0],a[:,2])
+        center=base+np.interp(Y,a[:,0],a[:,3]) if a.shape[1]==4 else base
+        ang=np.arcsin(np.clip(X/r,-1,1))
+        f=1+amp*np.cos(facets*ang) if facets else 1
+        z=center+q*np.cos(ang)*f
+        self.splat(rect,z,(abs(X)<=r)&(Y>=y0)&(Y<=y1),m)
+    def sample(self,x,y):
+        u=max(0,min(self.w*self.ss-1,round((x+.5)*self.ss-.5)))
+        v=max(0,min(self.h*self.ss-1,round((y+.5)*self.ss-.5)))
+        return self.z[v,u]
+    def engrave(self,pals=MAT,shadow=.95,light=1,hatch=1,outline=True):
+        """Object-space curved burin cuts plus smaller cross cuts and broken rims."""
+        ss=self.ss; z=self.z; valid=z>-500.
+        Y,X=np.indices(z.shape,dtype='f')/ss
+        # Use neighboring visible surface height where the ray misses.
+        n=gaussian_filter(valid.astype('f'),ss*.48)
+        zs=gaussian_filter(np.maximum(z,-70)*valid,ss*.48)/np.maximum(.0001,n)
+        dx,dy=np.gradient(zs)
+        nx,ny=-ss*dy,-ss*dx
+        length=np.sqrt(1+nx*nx+ny*ny)
+        nx/=length; ny/=length; nz=1/length
+        # Ambient occlusion from raised local profiles.
+        occ=0
+        for r,weight in ((1.45,.33),(4.3,.42),(9,.31)):
+            g=gaussian_filter(valid.astype('f'),ss*r)
+            mean=gaussian_filter(np.maximum(z,-70)*valid,ss*r)/np.maximum(.0001,g)
+            occ+=np.clip((mean-zs)/r,0,1)*weight
+        pearl=np.isin(self.mat,[4,5,6,7])
+        lit=np.maximum(0,-nx*.54-ny*.69+nz*.48)
+        counter=np.maximum(0,nx*.91+ny*.35+nz*.10)
+        rim=np.clip(1-nz,0,1)**2
+        score=(1.15+lit*5.3+counter*2.55+rim*2.65-occ*5.6*shadow)*light
+        spec=np.maximum(0,-nx*.346-ny*.44+nz*.827)**24
+        glint=np.maximum(0,nx*.71-ny*.24+nz*.662)**40
+        score+=spec*1.75+glint*2.9
+        score+=pearl*.3
+        phase=(X*.212-Y*.268+np.maximum(-40,z)*.114+np.sin(Y*.1+X*.02)*.26)
+        crossphase=(X*.242+Y*.24+zs*.066)
+        cuts=(np.cos(phase*(2*pi))>.12)
+        cross=(np.cos(crossphase*(2*pi))>.52)
+        rng=np.random.default_rng(746)
+        score+=rng.normal(0,.29,z.shape)
+        score+=hatch*(np.where(cuts,-2.35,1.22)+np.where(cross&(score<5.2),-1.9,.06))
+        edge=maximum_filter(z,2*ss+1)-z
+        near=minimum_filter(z,2*ss+1)
+        score=np.where((z-near>2.8)&(edge<2),np.maximum(score,6.3+lit*2.35),score)
+        score=np.where(edge>3.65,score*.28,score)
+        score[~valid]=0
+        rgba=np.zeros((*z.shape,4),'u1')
+        rgba[:,:,:3]=np.asarray(pals,dtype='u1')[self.mat,np.clip(np.rint(score),0,10).astype('u1')]
+        rgba[:,:,3]=valid*255
+        # Sample the sharpest sub-cut at each pixel, retaining hard pixel edges.
+        if ss>1:
+            chunk=lambda a:a.reshape(self.h,ss,self.w,ss)
+            rgb3=rgba[:,:,:3].reshape(self.h,ss,self.w,ss,3)
+            weights=chunk(valid)[...,None]
+            colsum=(rgb3*weights).sum((1,3))
+            cnt=weights.sum((1,3))
+            mean=colsum/np.maximum(1,cnt)
+            sel=rgba[ss//2::ss,ss//2::ss,:3]
+            out=np.empty((self.h,self.w,4),'u1')
+            out[:,:,:3]=np.clip(mean*.37+sel*.63,0,255)
+            out[:,:,3]=(cnt[:,:,0]>=ss*ss*.36)*255
+            rgba=out
+        if outline:
+            mask=rgba[:,:,3]>0
+            edge=(maximum_filter(mask,size=3)&~mask)
+            rgba[edge]=(*INK[0],255)
+        return Image.fromarray(rgba)

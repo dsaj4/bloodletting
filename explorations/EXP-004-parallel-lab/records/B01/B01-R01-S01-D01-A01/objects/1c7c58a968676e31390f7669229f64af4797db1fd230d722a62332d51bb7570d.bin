@@ -1,0 +1,226 @@
+#include "check.hpp"
+#include "letters.hpp"
+#include "stage.hpp"
+#include "sound.hpp"
+#include <gdiplus.h>
+#include <windowsx.h>
+#include <fcntl.h>
+#include <io.h>
+#include <cstring>
+using namespace ink;using namespace blood;
+using namespace stage;
+
+extern "C" { __declspec(dllexport) DWORD NvOptimusEnablement=1;
+             __declspec(dllexport) int AmdPowerXpressRequestHighPerformance=1; }
+
+namespace {
+HWND handle;
+HDC winDC;
+HGLRC rendering;
+int width=W,height=H;
+bool live=true,active=false,hidden=false;
+int watch=-1,hover=-1,pointY=0,pointX=0;
+Battle game;
+FILE* journal=nullptr;
+double start=0;
+double seconds(){
+    LARGE_INTEGER x,f;QueryPerformanceCounter(&x);QueryPerformanceFrequency(&f);
+    return double(x.QuadPart)/double(f.QuadPart);
+}
+void update(){
+    if(active&&!game.result)game.to((int)((seconds()-start)*HZ));
+}
+void pointer(int x,int y){
+    int u=min(width,height*16/9),h=u*9/16;if(u<=0||h<=0)return;
+    pointX=(x-(width-u)/2)*W/u;
+    pointY=(y-(height-h)/2)*H/h;
+    hover=location(pointX,pointY,game.result!=0);
+}
+void click(){
+    update();
+    if(!active||game.result){
+        if(button(pointX,pointY,game.result!=0)){
+            game={};start=seconds();active=true;watch=-1;
+            if(journal)trace(journal,"restart",game);
+        }
+    }else if(hover>=0&&hover<3){
+        bool fired=game.press(hover);
+        if(journal){fprintf(journal,"cup=%d ",hover);trace(journal,fired?"release":"knock",game);fflush(journal);}
+    }
+}
+LRESULT CALLBACK window(HWND hwnd,UINT message,WPARAM k,LPARAM l){
+    switch(message){
+    case WM_CLOSE:live=false;return 0;
+    case WM_SIZE: if(LOWORD(l)&&HIWORD(l)){width=LOWORD(l);height=HIWORD(l);}return 0;
+    case WM_MOUSEMOVE:
+        pointer(GET_X_LPARAM(l),GET_Y_LPARAM(l));
+        SetCursor(LoadCursorW(nullptr,((!active||game.result)?button(pointX,pointY,game.result!=0):hover>=0&&hover<3&&game.full(hover))?IDC_HAND:IDC_ARROW));
+        return 0;
+    case WM_LBUTTONDOWN:pointer(GET_X_LPARAM(l),GET_Y_LPARAM(l));click();return 0;
+    case WM_RBUTTONDOWN:pointer(GET_X_LPARAM(l),GET_Y_LPARAM(l));watch=hover;SetCapture(hwnd);return 0;
+    case WM_RBUTTONUP:ReleaseCapture();watch=-1;return 0;
+    case WM_CAPTURECHANGED:case WM_KILLFOCUS:watch=-1;return 0;
+    case WM_ERASEBKGND:return 1;
+    }
+    return DefWindowProcW(hwnd,message,k,l);
+}
+bool context(){
+    SetProcessDPIAware();
+    WNDCLASSW wc{};wc.style=CS_OWNDC;wc.lpfnWndProc=window;wc.hInstance=GetModuleHandleW(nullptr);
+    wc.hCursor=LoadCursorW(nullptr,IDC_ARROW);wc.lpszClassName=L"SilverVein";
+    RegisterClassW(&wc);
+    if(!hidden){
+        RECT avail{};SystemParametersInfoW(SPI_GETWORKAREA,0,&avail,0);
+        int scale=min<int>({W/16,(avail.right-avail.left-32)/16,(avail.bottom-avail.top-64)/9});
+        width=max(50,scale)*16;height=width*9/16;
+    }
+    DWORD style=WS_OVERLAPPED|WS_CAPTION|WS_SYSMENU|WS_MINIMIZEBOX;
+    RECT rc{0,0,width,height};AdjustWindowRect(&rc,style,FALSE);
+    int dx=rc.right-rc.left,dy=rc.bottom-rc.top;
+    handle=CreateWindowW(wc.lpszClassName,L"放血  ·  逆钟",style,(GetSystemMetrics(SM_CXSCREEN)-dx)/2,
+        (GetSystemMetrics(SM_CYSCREEN)-dy)/2,dx,dy,nullptr,nullptr,wc.hInstance,nullptr);
+    if(!handle)return false;
+    winDC=GetDC(handle);
+    PIXELFORMATDESCRIPTOR pf{};pf.nSize=sizeof(pf);pf.nVersion=1;pf.dwFlags=PFD_DRAW_TO_WINDOW|PFD_SUPPORT_OPENGL|PFD_DOUBLEBUFFER;
+    pf.iPixelType=PFD_TYPE_RGBA;pf.cColorBits=32;pf.cDepthBits=24;pf.iLayerType=PFD_MAIN_PLANE;
+    if(!SetPixelFormat(winDC,ChoosePixelFormat(winDC,&pf),&pf))return false;
+    rendering=wglCreateContext(winDC); if(!rendering||!wglMakeCurrent(winDC,rendering))return false;
+    if(journal)fprintf(journal,"renderer=%s version=%s size=%dx%d\n",glGetString(GL_RENDERER),glGetString(GL_VERSION),width,height);
+    if(!ink::init())return false;
+    if(wglSwapIntervalEXT)wglSwapIntervalEXT(hidden?0:1);
+    letters();return true;
+}
+void paint(float t){
+    draw(game,t,active,hover,watch,button(pointX,pointY,game.result!=0));
+    compose(width,height);typeset();
+}
+static uint32_t frame[W*H];
+void read(){
+    glReadBuffer(GL_BACK);glReadPixels(0,0,W,H,0x80E1,GL_UNSIGNED_BYTE,frame);
+    for(int j=0;j<H/2;j++)std::swap_ranges(frame+j*W,frame+(j+1)*W,frame+(H-1-j)*W);
+}
+bool capture(const wchar_t* filename){
+    paint(game.time());read();
+    Gdiplus::Bitmap image(W,H,W*4,PixelFormat32bppRGB,(BYTE*)frame);
+    CLSID png={0x557cf406,0x1a04,0x11d3,{0x9a,0x73,0,0,0xf8,0x1e,0xf3,0x2e}};
+    auto status=image.Save(filename,&png,nullptr);
+    fprintf(journal,"capture at %.3f s, GDI+ status %d, GL error %d\n",game.time(),int(status),int(glGetError()));
+    return status==Gdiplus::Ok;
+}
+int gallery(){
+    Gdiplus::GdiplusStartupInput options;ULONG_PTR token;
+    Gdiplus::GdiplusStartup(&token,&options,nullptr);
+    bool ok=true;
+    active=true;game.to(576);ok&=capture(L"evidence/preview.png");
+    game.to(1140);ok&=capture(L"evidence/second.png");
+    game.to(1200);game.press(bell);game.to(1224);game.press(blade);game.to(1240);ok&=capture(L"evidence/counter.png");
+    game={};game.to(540);game.press(shield);game.to(576);ok&=capture(L"evidence/shield.png");
+    game.to(686);ok&=capture(L"evidence/block.png");
+    active=false;game={};ok&=capture(L"evidence/start.png");
+    game.to(4000);active=true;ok&=capture(L"evidence/defeat.png");
+    game={};
+    for(int t=1;t<=3600&&!game.result;t++){
+        game.step();for(int i:{bell,blade,shield})
+            if(game.full(i)&&(i!=shield||game.warn()))game.press(i);
+        if(t==15*HZ)ok&=capture(L"evidence/siphon.png");
+    }
+    hover=blade;ok&=capture(L"evidence/victory.png");hover=-1;
+    Gdiplus::GdiplusShutdown(token);
+    fprintf(journal,"vertices_peak=%d\n",peak);return ok?0:1;
+}
+int smoke(){
+    // Only this process's hidden HWND receives the messages. Real clock, no test-only click handler.
+    auto send=[](UINT m,int x,int y){SendMessageW(handle,m,0,MAKELPARAM(x,y));};
+    paint(0);SwapBuffers(winDC);
+    send(WM_LBUTTONDOWN,800,535);
+    bool early=false,shielded=false,rmb=false,inspected=false,passed=true;
+    int frames=0;
+    while(active&&game.tick<690&&seconds()-start<7){
+        MSG msg;while(PeekMessageW(&msg,0,0,0,PM_REMOVE))DispatchMessageW(&msg);
+        update();
+        if(!early&&game.tick>=24){
+            send(WM_LBUTTONDOWN,425,398);early=true;passed&=game.c[0].count==0;
+            trace(journal,"premature click",game);
+        }
+        if(!rmb&&game.tick>=365){
+            send(WM_RBUTTONDOWN,325,598);rmb=true;passed&=watch==blade;
+        }
+        if(!inspected&&game.tick>=398){
+            send(WM_RBUTTONUP,325,598);inspected=true;passed&=watch==-1;
+        }
+        if(!shielded&&game.tick>=540){
+            send(WM_LBUTTONDOWN,425,398);shielded=true;passed&=game.armor==7;
+        }
+        paint(game.time());SwapBuffers(winDC);frames++;
+        Sleep(12);
+    }
+    trace(journal,"real clock",game);
+    passed&=early&&shielded&&rmb&&inspected&&game.blocked==7&&game.c[3].count==1&&game.conserved();
+    fprintf(journal,"clock_elapsed=%.3fs frames=%d GLerror=%d\n",seconds()-start,frames,int(glGetError()));
+    // Fast-forward only the remainder of the round, then try the actual end-screen button.
+    game.to(4000);passed&=game.result<0;trace(journal,"end (fast forwarded)",game);
+    send(WM_LBUTTONDOWN,800,555);passed&=game.tick==0&&game.c[0].v==0&&game.pool[1]==0&&game.hp[0]==60*L;
+    fprintf(journal,"SMOKE %s\n",passed?"PASS":"FAIL");return passed?0:2;
+}
+int measure(int count,bool movie){
+    active=true;
+    if(movie)_setmode(_fileno(stdout),_O_BINARY);
+    double times[2400]={}; double sum=0,worst=0,first=seconds();
+    for(int i=-5;i<count;i++){
+        int tick=movie?max(i,0)*5:((max(i,0)*5)%1250)+420;
+        if(tick<game.tick)game={};
+        sound::movieActions(game,tick);
+        double at=seconds();paint(game.time());glFinish();
+        double cost=seconds()-at;
+        if(i>=0){
+            times[i]=cost;sum+=cost;worst=max(worst,cost);
+            if(movie){read();if(fwrite(frame,sizeof(frame),1,stdout)!=1)return 3;}
+        }
+    }
+    std::sort(times,times+count);fprintf(journal,"P50=%.3fms P95=%.3fms P99=%.3fms\n",times[count/2]*1000,times[count*95/100]*1000,times[count*99/100]*1000);
+    fprintf(journal,"frames=%d elapsed=%.4fs mean=%.3fms worst=%.3fms fps=%.2f vertices_peak=%d GLerror=%d\n",count,seconds()-first,sum/count*1000,worst*1000,count/sum,peak,int(glGetError()));return peak>=limit-6?4:0;
+}
+}
+int main(int argc,char** argv){
+    CreateDirectoryW(L"logs",nullptr);CreateDirectoryW(L"evidence",nullptr);
+    hidden=argc>1;
+    auto is=[&](const char* mode){return hidden&&strcmp(argv[1],mode)==0;};
+    if(is("--sound"))return sound::record();
+    if(is("--verify")){
+        auto file=fopen("logs/events.txt","wb"); if(!file)return 2;
+        int result=verify(file);fclose(file);return result;
+    }
+    if(!hidden)FreeConsole();
+    journal=fopen(hidden?(is("--bench")?"logs/bench.txt":is("--raw")?"logs/film.txt":is("--smoke")?"logs/smoke.txt":"logs/render.txt"):"logs/play.txt","wb");
+    if(!journal)return 2;
+    if(!context()){
+        if(!hidden)MessageBoxW(nullptr,L"需要可用的 OpenGL 2.1 和桌面显卡驱动。",L"放血",MB_OK|MB_ICONERROR);
+        fprintf(journal,"Context or shader failure\n");return 1;
+    }
+    int code=0;
+    if(is("--bench"))code=measure(argc>=3?std::clamp(atoi(argv[2]),1,2400):180,false);
+    else if(is("--raw"))code=measure(330,true);
+    else if(is("--smoke"))code=smoke();
+    else if(hidden)code=gallery();
+    else{
+        sound::Device device;device.open();
+        ShowWindow(handle,SW_SHOW);
+        double base=seconds(); timeBeginPeriod(1);
+        while(live){
+            MSG msg;
+            while(PeekMessageW(&msg,nullptr,0,0,PM_REMOVE)){
+                if(msg.message==WM_QUIT)live=false;
+                TranslateMessage(&msg);DispatchMessageW(&msg);
+            }
+            if(!live)break;
+            double now=seconds();update();
+            if(IsIconic(handle)){Sleep(30); continue;}
+            if(active)device.play(game);
+            paint(active?game.time():float(now-base));SwapBuffers(winDC);
+            int delay=int((1./90.-(seconds()-now))*1000.);
+            if(delay>0)Sleep(delay);
+        }
+        device.close();timeEndPeriod(1);
+    }
+    fclose(journal);wglMakeCurrent(nullptr,nullptr);wglDeleteContext(rendering);ReleaseDC(handle,winDC);DestroyWindow(handle);return code;
+}

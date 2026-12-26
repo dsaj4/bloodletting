@@ -1,0 +1,299 @@
+#pragma once
+// Five by seven numeral punches. The raised highlight is cut into the
+// upper-left edge of each stroke, so the digits sit with the metalwork.
+struct Punch {char c;int w;uint8_t row[7];};
+constexpr Punch punch[]={
+{'0',5,{14,19,19,19,19,19,14}},{'1',4,{2,6,14,6,6,6,15}},
+{'2',5,{14,19,3,6,12,24,31}},{'3',5,{30,3,3,14,3,3,30}},
+{'4',5,{6,14,22,22,31,6,6}},{'5',5,{31,24,30,3,3,19,14}},
+{'6',5,{7,12,24,30,27,27,14}},{'7',5,{31,19,2,6,12,12,12}},
+{'8',5,{14,27,27,14,27,27,14}},{'9',5,{14,27,27,15,3,6,28}},
+{'.',2,{0,0,0,0,0,3,3}},{':',2,{0,3,3,0,3,3,0}},
+{'L',4,{12,12,12,12,12,12,15}},{'s',5,{0,0,15,24,14,3,30}},
+{'/',3,{1,1,1,2,4,4,4}},{'-',4,{0,0,0,15,0,0,0}},
+{'+',5,{0,4,4,31,4,4,0}},{' ',2,{0,0,0,0,0,0,0}},
+{'!',2,{3,3,3,3,3,0,3}}};
+const Punch& glyph(char c){
+    for(auto& ch:punch)if(ch.c==c)return ch;
+    return punch[0];
+}
+int measure(const char* s,int k){
+    int n=0;while(*s)n+=glyph(*s++).w+1;return (n-1)*k;
+}
+void digits(int x,int y,const char* s,C color,int k=1,bool inset=false){
+    x-=measure(s,k)/2; y-=7*k/2;
+    while(*s){
+        auto ch=glyph(*s++);
+        for(int j=0;j<7;++j){
+            for(int i=0;i<ch.w;++i){
+                int bit=1<<(ch.w-i-1);
+                if(!(ch.row[j]&bit))continue;
+                int u=x+i*k,v=y+j*k;
+                if(!inset)box(u+1,v+1,k,k,0x160d1f);
+                C c=(k>=2&&j>=5)?tint(color,0xdb6349,(j-4)*28):color;
+                box(u,v,k,k,c);
+                if(!inset&&k>1&&(j==0||!(ch.row[j-1]&bit)))box(u,v,k,1,0xfff7dc,154);
+            }
+        }
+        x+=(ch.w+1)*k;
+    }
+}
+void plate(int x,int y,int w,int h,C body,C frame,int a=236){
+    w/=2;h/=2;
+    for(int j=-h;j<=h;++j){
+        int b=w-bigger(0,abs(j)-h+4);
+        box(x-b,y+j,2*b+1,1,abs(j)==h?frame:body,a);
+        fade(x-b,y+j,frame,a);fade(x+b,y+j,frame,a);
+    }
+    box(x-w+5,y-h+1,w*2-9,1,frame,56);
+    box(x-w+4,y+h-1,w*2-7,1,0x070914,173);
+}
+void dial(const Game& g){
+    constexpr int x=256,y=34;
+    V p=scr(x,y,10);
+    oval(x,y,31,31,0x120f20,191);
+    hoop(p,{29,0,0},{0,29,0},1.41f,BRASS,48);
+    hoop(p,{24,0,0},{0,24,0},.97f,GOLD,45);
+    for(int i=0;i<48;++i){
+        float q=TAU*i/48;
+        float d=i%4==0?23.f:25.5f;
+        int a=ir(x+cosf(q)*27),b=ir(y+sinf(q)*27);
+        stroke(a,b,ir(x+cosf(q)*d),ir(y+sinf(q)*d),i%4?0x856146:0xe8b367);
+        if(i%12==0){diamond(ir(x+cosf(q)*29),ir(y+sinf(q)*29),3,0x6f3d3b);
+            diamond(ir(x+cosf(q)*29),ir(y+sinf(q)*29),2,0xffc97a);}
+    }
+    oval(x,y,21,21,0x1a1222);arc(x,y,21,21,0x67353b);
+    glow(x,y,27,27,0x912e13,.33f);
+    float q=TAU*g.elapsed()/30-PI*.5f;
+    arc(x,y,25,25,0xf1a14f,-.5f*PI,q+PI*.5f,203);
+    flare(ir(x+25*cosf(q)),ir(y+25*sinf(q)),0xfaa746,3);
+    if(g.phase==TITLE){
+        label(x,y,38,0xffdc87,L"放血");
+        diamond(x,y-12,2,0xb56e3d);diamond(x,y+12,2,0xb56e3d);
+    }else{
+        char digitsTime[24];snprintf(digitsTime,sizeof digitsTime,"%.1fs",g.elapsed());
+        digits(x,y,digitsTime,0xffdc91);
+        // Small crescent moon on the upper and lower faces.
+        oval(x,y-12,4,4,0xd6954a);oval(x+2,y-13,3,3,0x251121);
+        for(int s:SIGNS)diamond(x+s*7,y+11,1,0x9f6149);
+        diamond(x,y+11,2,0xd69b55);
+    }
+    for(int s:SIGNS){
+        V b=scr(x+s*18,y+20,16);
+        cord(b,b+V{9.f*s,-4,0},b+V{16.f*s,6,2},b+V{23.f*s,3,2},1.82f,.27f,BRASS);
+    }
+    for(int j=0;j<4;++j){
+        int a=72+j*12;
+        diamond(256,a,j?2:4,0x87513b);
+        diamond(256,a,j?1:3,j?0x321932:0xbf2534);
+    }
+    int u=ir(256+2.75f*sinf(.75f*tm));
+    stroke(256,106,u,130,0xc08b51);
+    diamond(u,130,6,0xad683d,true);diamond(u,130,4,0x683645,true);
+    diamond(u,130,2,0xffb854);
+}
+void hpBar(const Game& g,int k){
+    int side=k?1:-1;
+    int x=CX[k]+side*66,y=34;
+    char value[32];snprintf(value,sizeof value,"%.1f",litres(g.hp[k]));
+    C title=k?0xffac76:0xa6e6dc;
+    // Thin brass cheeks, notches and a cut garnet at the outer end.
+    plate(x,y,68,36,0x191123,0x865039,239);
+    for(int s:SIGNS){
+        int u=x+s*32;
+        diamond(u,y,4,0x402230);diamond(u,y,3,0xbd7544);diamond(u,y,2,0x681632);
+        box(u-1,y-1,1,1,0xffbd74);
+        stroke(x+12*s,y-16,x+26*s,y-16,0xa76742);
+    }
+    box(x-11,y-20,23,10,0x1b1121);
+    label(x,y-15,22,title,k?L"敌方":L"己方");
+    if(g.hp[k]<16*L&&g.phase==DUEL)glow(x,y,40,20,0xac0b1e,.6f*phase(tm*12.f));
+    digits(x-3,y-1,value,0xffdfb2,2);
+    digits(x+24,y+2,"L",0xdc9b6b);
+    int left=x-25,full=51,amount=ir(full*g.hp[k]/(60.f*L));
+    box(left-1,y+8,full+2,6,0x704044);box(left,y+9,full,4,0x270f25);
+    box(left,y+9,amount,4,0xbe152f);box(left,y+9,amount,1,0xff7853);
+    box(left,y+10,amount,1,0xf43c36);
+    for(int j=1;j<6;++j)box(left+ir(j*8.5f),y+9,1,4,0x4c1231,154);
+    if(amount>0)box(left+amount-1,y+9,1,4,0xffc07c);
+    if(g.phase!=DUEL)return;
+    int inner=CX[k]-side*49;
+    if(k==0&&g.armor){
+        wchar_t info[48];swprintf(info,48,L"护盾 %d",g.armor);
+        plate(inner,32,39,21,0x102338,0x5195a2);
+        label(inner,28,21,0xc8fffa,info);
+        char b[24];snprintf(b,sizeof b,"%.1fs",(g.shieldTill-g.t)/120.);
+        digits(inner,37,b,0x99dce6);
+    }
+    float impact=g.age(k?CUT:SLAM);
+    if(k&&impact>.77f&&g.age(RING)<.77f)impact=g.age(RING);
+    if(impact<.77f){
+        int damage=k?((g.age(CUT)<.77f?5:0)+(g.age(RING)<.77f?2:0)):14-g.lastBlocked;
+        char s[20];snprintf(s,20,"-%d",damage);
+        int yy=ir(23-13*impact);digits(inner,yy,s,0xff7a64,2);
+        if(!k&&g.lastBlocked){
+            wchar_t w[28];swprintf(w,28,L"挡下 %d",g.lastBlocked);
+            label(inner,48,23,0xbfffff,w);
+        }
+    }
+}
+void scaleMarks(int k,const Game& g){
+    int mid=CX[k],s=k?1:-1;
+    for(int i=1;i<=5;++i){
+        int h=BOT-i*STEP;
+        if(g.pool[k]>0&&absf(h-clamp(level(g,k)-6,91.f,225.f))<10)continue;
+        char v[10];snprintf(v,sizeof v,"%d",10*i);
+        digits(mid+s*65,h+1,v,i==5?0x937e94:0x79627b,1,true);
+    }
+    if(g.pool[k]&&g.phase!=TITLE){
+        char v[20];snprintf(v,sizeof v,"%.1fL",litres(g.pool[k]));
+        int x=mid+s*64;
+        int y=ir(clamp(level(g,k)-6,91.f,225.f));
+        int half=measure(v,1)/2+1;
+        box(x-half,y-5,2*half+1,11,0x241121,227);
+        digits(x,y,v,0xf59b8b);
+    }
+}
+void labels(const Game& g,int selected){
+    for(int i=0;i<3;++i){
+        int x=X[i],y=Y[i]+24;
+        C active[]={0xa9faff,0xff9989,0xe8b3ff};
+        C inactive[]={0xb8c6e3,0xdfa39c,0xc9a9d8};
+        const wchar_t* names[]={L"护盾 7",L"血刃 5",L"震洒 3L"};
+        if(level(g,0)<y+10)box(x-16,y-5,33,11,0x1a1026,165);
+        if(g.full(i)||selected==i){
+            box(x-16,y-5,33,11,0x100e22,166);
+            for(int s:SIGNS)diamond(x+s*16,y,1,active[i]);
+        }
+        label(x,y,23,g.full(i)?active[i]:inactive[i],names[i]);
+    }
+    int x=X[3];
+    if(g.due&&g.phase==DUEL){
+        float p=phase(tm*16.2f);
+        glow(x,197,58,33,0xff2b1d,.32f+.47f*p);
+        plate(x,195,55,33,0x540d25,0xdc543b,246);
+        for(int s:SIGNS){
+            diamond(x+s*26,195,4,0x854433);diamond(x+s*26,195,2,0xffc176);
+            int a=x+s*34;
+            for(int k=0;k<3;++k){
+                stroke(a+s*(4+k*3),190+k*2,a+s*k*3,195,0xff793d,ir(212-47*k));
+                stroke(a+s*(4+k*3),200-k*2,a+s*k*3,195,0xff793d,ir(212-47*k));
+            }
+        }
+        label(x,185,24,0xffce83,L"重击 14");
+        if(g.immuneTill>g.t)label(x+50,159,19,0xedbaff,L"防震");
+        char s[20];snprintf(s,sizeof s,"%.1f",(g.due-g.t+11)/12/10.);
+        digits(x-2,201,s,0xffefa6,2);digits(x+17,204,"s",0xffcd89);
+    }else if(g.phase==DUEL&&g.age(CRACK)<1.1f){
+        plate(x,191,55,23,0x291744,0xab79cc);
+        label(x,187,23,0xf9d0ff,L"重击中断");
+        label(x,196,20,0xd099ff,L"洒出 3 L");
+    }else{
+        if(level(g,1)<207)plate(x,g.phase==DUEL?193:187,48,g.phase==DUEL?23:12,0x1c1023,0x714050,195);
+        label(x,187,23,g.phase==DUEL?0xffba84:0xf7bb94,L"重击 14");
+        if(g.phase==DUEL&&g.immuneTill>g.t){
+            wchar_t s[40];swprintf(s,40,L"防震 %.1f 秒",(g.immuneTill-g.t)/120.);
+            label(x,199,19,0xc998ff,s);
+        }else if(g.phase==DUEL){
+            char progress[24];snprintf(progress,sizeof progress,"%.1f/8L",litres(g.fill[3]));
+            digits(x,199,progress,0xc0999a);
+        }
+    }
+}
+bool onButton(float x,float y){return x>211&&x<301&&y>=247&&y<286;}
+int recapHover(float x,float y){
+    if(y<264||y>285)return -1;
+    for(int i=0;i<4;++i)if(absf(x-(38+i*48))<23)return i;
+    return -1;
+}
+void button(bool over,const wchar_t* name){
+    int x=256,y=266;
+    glow(x,y,76,32,0xff8017,over?.86f:.4f);
+    plate(x,y,95,27,0x27101c,0xe49748);
+    plate(x,y,88,21,over?0xc06e23:0x85421e,over?0xffeb98:0xebaa55);
+    for(int s:SIGNS){
+        diamond(x+s*42,y,5,0xe39546);diamond(x+s*42,y,3,0x802337);
+        diamond(x+s*42,y,1,0xffefa8);diamond(x+s*33,y,1,0xffdc7b);
+    }
+    label(x,y,31,0xffedac,name);
+}
+void benchText(const Game& g,int selected,bool show,bool over){
+    wchar_t info[104];
+    if(g.phase==TITLE){
+        button(over,L"开始放血");
+        if(selected>=0){
+            const wchar_t* names[]={L"凝血护盾杯  ·  4 L",L"分流血刃杯  ·  4 L",L"震响碎铃杯  ·  4 L",L"重击骨锤  ·  8 L"};
+            const wchar_t* mainText[]={L"得 7 点护盾，持续 3 秒",L"创击敌心，扣除 5 L",L"伤敌心 2 点，震洒至多 3 L",L"预警 1.5 秒后重击 14 点"};
+            const wchar_t* tip[]={L"留满才分流，开盾后两侧暂停进血",L"留满时两侧溢流都进底池",L"震洒会打断预警，敌锤防震 3 秒",L"用盾挡伤，或抢在落锤前震洒"};
+            label(113,261,25,0xffdc9a,names[selected]);
+            label(113,274,20,0xe5b89c,L"左键点满杯，战中按住右键查阅",0);
+            label(403,261,24,0xffdb92,mainText[selected]);
+            label(403,274,20,0xe6ba9c,tip[selected],0);
+        }else{
+            label(113,261,25,0xffd393,L"左键释放满杯   ·   按住右键查阅");
+            label(113,274,20,0xe3b090,L"留满护盾杯，血流才会分向两边",0);
+            label(403,261,25,0xffd393,L"双方每秒流失 2 L 心血");
+            label(403,274,20,0xe3b090,L"抢在重击前开盾，或震洒打断",0);
+        }
+    }else if(g.phase==DUEL){
+        if(show&&selected>=0){
+            int i=selected;
+            const wchar_t* n[]={L"凝血护盾杯",L"分流血刃杯",L"震响碎铃杯",L"重击骨锤"};
+            const wchar_t* lines[]={L"护盾 +7，刷新为 3 秒，上限 30。排空后两侧暂停进血。",
+                L"对敌心造成 5 点伤害。蓄满时来水分入底池。",
+                L"伤敌心 2 点，震洒敌锤至多 3 L。可打断预警，目标防震 3 秒。",
+                L"蓄满后预警 1.5 秒，继续分流。重击伤心 14 点，护盾先抵。"};
+            swprintf(info,104,L"%ls    %.1f / %d L    ·    %ls",n[i],litres(g.fill[i]),cap[i]/L,g.sub[i]?L"浸没抽水，触发消耗":L"活水蓄积，触发入底");
+            plate(256,266,278,31,0x150f22,0x875040);
+            label(256,260,23,0xffdfad,info);
+            label(256,273,21,0xe1c7bd,lines[i],0);
+            return;
+        }
+        bool hit=g.age(SLAM)<1.14f;
+        const wchar_t* first=g.sub[0]?L"三杯浸没   ·   触发消耗蓄血":
+                             g.sub[1]?L"浸没抽水   ·   下杯消耗底池":
+                             g.split()?L"分流中   ·   左右各 1 L/s":
+                             g.age(PARRY)<2?L"开盾截流   ·   两侧暂停进血":L"蓄盾中   ·   留满后分流";
+        const wchar_t* second=g.due?L"重击将至   ·   开盾或震洒":
+            g.age(CRACK)<1?L"预警取消   ·   重新蓄力":
+            hit?(g.lastBlocked?L"护盾抵住部分重击":L"重击命中心脏"):L"敌锤蓄满后预警 1.5 秒";
+        if(g.due){
+            bool guard=g.full(GUARD),quake=g.full(BELL)&&g.immuneTill<=g.t;
+            if(g.armor&&g.shieldTill>g.due){
+                swprintf(info,104,L"护盾可挡 %d   ·   预计损失 %d L",low(14,g.armor),high(0,14-g.armor));
+                second=info;
+            }else if(guard&&quake)second=L"重击将至   ·   开盾或震洒";
+            else if(guard)second=L"重击将至   ·   可开盾挡 7 点";
+            else if(quake)second=L"重击将至   ·   可震洒打断";
+            else if(g.armor)second=L"盾将先消退   ·   当心重击";
+            else second=L"重击将至   ·   留意满杯";
+        }
+        if(hit&&g.lastBlocked){
+            swprintf(info,104,L"抵挡 %d   ·   心血损失 %d L",g.lastBlocked,14-g.lastBlocked);second=info;
+        }
+        label(145,260,24,g.split()?0xbceaf2:0xffcf92,first);
+        label(367,260,24,g.due?0xff9b5f:0xffcd97,second);
+        label(256,276,21,0xf2c49e,L"左键释放满杯      ◆      按住右键查看器皿",0);
+        for(int s:SIGNS){
+            stroke(256+s*76,276,256+s*124,276,0x915234);
+            diamond(256+s*76,276,1,0xc68042);
+        }
+    }else{
+        bool won=g.phase==WON;
+        const wchar_t* result=won?(g.diedByHit?L"胜利  ·  击破敌心":L"胜利  ·  敌心流干"):
+                                (g.diedByHit?L"落败  ·  重击致命":L"落败  ·  己方心血流干");
+        label(114,257,26,won?0xffdc83:0xff9b79,result);
+        button(over,L"再战一局");
+        swprintf(info,104,L"挡下 %d 点伤害   ·   打断 %d 次",g.absorbed,g.interrupts);
+        label(399,260,24,0xffdcaa,info);
+        label(399,274,19,0xe3b99b,L"移到战绩上，查看对应器皿",0);
+        const wchar_t* name[]={L"开盾",L"血刃",L"震铃",L"重击"};
+        for(int i=0;i<4;++i){
+            int x=38+i*48;
+            swprintf(info,104,L"%ls ×%d",name[i],g.uses[i]);
+            if(selected==i)plate(x,273,44,12,0x3e2130,0xbb7e56);
+            label(x,273,20,i==selected?0xffeb95:0xddae94,info);
+        }
+    }
+}
+

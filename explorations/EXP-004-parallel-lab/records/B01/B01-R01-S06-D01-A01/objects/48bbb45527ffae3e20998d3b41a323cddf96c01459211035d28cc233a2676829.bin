@@ -1,0 +1,180 @@
+#pragma once
+using Color=uint32_t;
+constexpr int W=640, H=360, PW=W*2, PHYS=H*2;
+constexpr float PI=3.141592653589793f, TAU=2*PI;
+template<class T> inline T mn(T a,T b){return a<b?a:b;}
+template<class T> inline T mx(T a,T b){return a>b?a:b;}
+template<class T> inline T cut(T a,T lo,T hi){return a<lo?lo:(a>hi?hi:a);}
+inline float absf(float a){return a<0?-a:a;}
+inline float sq(float a){return a*a;}
+inline float sat(float a){return cut(a,0.f,1.f);}
+inline int ir(float x){return int(floorf(x+.5f));}
+inline float frac(float x){return x-floorf(x);}
+inline float smooth(float x){x=sat(x);return x*x*(3-2*x);}
+inline float pulse(float x,float pos,float scale){return expf(-sq((x-pos)/scale));}
+inline float lerp(float a,float b,float t){return a+(b-a)*t;}
+inline unsigned mixbits(unsigned x){x^=x>>16; x*=0x7feb352du;x^=x>>15;x*=0x846ca68bu;x^=x>>16;return x;}
+inline float rnd(int x){return float(mixbits(unsigned(x))&65535u)*(1.f/65535);}
+inline float noise(int x,int y){return rnd((int)(unsigned(x)*66467+unsigned(y)*1069));}
+inline int R(Color c){return (c>>16)&255;}
+inline int G(Color c){return (c>>8)&255;}
+inline int B(Color c){return c&255;}
+inline Color rgb(int r,int g,int b){return (cut(r,0,255)<<16)|(cut(g,0,255)<<8)|cut(b,0,255);}
+inline Color mixc(Color a,Color b,int w){
+    unsigned t=cut(w,0,256),s=256-t;
+    return (((a&0xff00ffu)*s+(b&0xff00ffu)*t)&0xff00ff00u)>>8 |
+           (((a&0x00ff00u)*s+(b&0x00ff00u)*t)&0x00ff0000u)>>8;
+}
+inline Color tint(Color a,Color b,float t){return mixc(a,b,int(256*t));}
+inline Color gain(Color c,float t){return rgb(int(R(c)*t),int(G(c)*t),int(B(c)*t));}
+inline Color addc(Color a,Color b){return rgb(R(a)+R(b),G(a)+G(b),B(a)+B(b));}
+constexpr Color ink=0x061011, voidC=0x020508, sage=0x85a69e, mist=0xaecec2, ivory=0xffefcd, steel=0x42615f, dark=0x1a3031, mint=0x8df5d8, cold=0xd0fcff, red=0xff3449, salmon=0xff7563, tea=0xffb956, violet=0xd487ff, blush=0xff9b8a;
+constexpr int d4[4][4]={{0,8,2,10},{12,4,14,6},{3,11,1,9},{15,7,13,5}};
+inline float grain(int x,int y){return float(d4[y&3][x&3]-7.5f)/16.f;}
+static Color pix[H][W];
+inline bool inside(int x,int y){return unsigned(x)<W&&unsigned(y)<H;}
+inline Color sample(int x,int y){return pix[cut(y,0,H-1)][cut(x,0,W-1)];}
+inline void dot(int x,int y,Color c){if(inside(x,y))pix[y][x]=c;}
+inline void blend(int x,int y,Color c,int weight){if(inside(x,y))pix[y][x]=mixc(pix[y][x],c,weight);}
+inline void plus(int x,int y,Color c){if(inside(x,y))pix[y][x]=addc(pix[y][x],c);}
+inline void box(int x,int y,int w,int h,Color c){
+    for(int j=mx(y,0);j<mn(y+h,H);++j)for(int i=mx(x,0);i<mn(x+w,W);++i)pix[j][i]=c;
+}
+inline void veil(int x,int y,int w,int h,Color c,int a){
+    for(int j=mx(y,0);j<mn(y+h,H);++j)for(int i=mx(x,0);i<mn(x+w,W);++i)pix[j][i]=mixc(pix[j][i],c,a);
+}
+inline void outline(int x,int y,int w,int h,Color c){
+    box(x,y,w,1,c);box(x,y+h-1,w,1,c);box(x,y,1,h,c);box(x+w-1,y,1,h,c);
+}
+inline void line(int x0,int y0,int x1,int y1,Color c,int w=1){
+    int dx=abs(x1-x0),sx=x0<x1?1:-1,dy=-abs(y1-y0),sy=y0<y1?1:-1,er=dx+dy;
+    for(;;){
+        if(w==1)dot(x0,y0,c);else box(x0-w/2,y0-w/2,w,w,c);
+        if(x0==x1&&y0==y1)break;
+        int e2=2*er; if(e2>=dy){er+=dy;x0+=sx;} if(e2<=dx){er+=dx;y0+=sy;}
+    }
+}
+inline void dash(int x0,int y0,int x1,int y1,Color c,int pitch=4,int len=2,int off=0){
+    int n=mx(abs(x1-x0),abs(y1-y0));if(!n)return;
+    for(int j=0;j<=n;++j)if((j+off)%pitch<len)dot(x0+(x1-x0)*j/n,y0+(y1-y0)*j/n,c);
+}
+inline void span(int x0,int x1,int y,Color c){if(x1<x0){int x=x1;x1=x0;x0=x;}box(x0,y,x1-x0+1,1,c);}
+inline void glow(int x,int y,int w,int h,Color c,float k=1){
+    if(w<=0||h<=0||k<=0)return;
+    float iw=1.f/w,ih=1.f/h;
+    for(int j=mx(0,y-h);j<=mn(H-1,y+h);++j){
+        float t=1-sq((j-y)*ih);
+        for(int i=mx(0,x-w);i<=mn(W-1,x+w);++i){
+            float a=t-sq((i-x)*iw);
+            if(a>0)pix[j][i]=addc(pix[j][i],gain(c,a*a*k));
+        }
+    }
+}
+inline void disk(int x,int y,int w,int h,Color c){
+    for(int j=-h;j<=h;++j){int a=ir(w*sqrtf(sat(1-sq(float(j)/mx(h,1)))));span(x-a,x+a,y+j,c);}
+}
+inline void arc(int x,int y,float w,float h,float a,float b,Color c,int thickness=1,int broken=0){
+    int n=mx(3,int(absf(b-a)*mx(w,h)*1.5f));
+    int X=ir(x+w*cosf(a)),Y=ir(y+h*sinf(a));
+    for(int i=1;i<=n;++i){
+        float r=a+(b-a)*i/n;int u=ir(x+w*cosf(r)),v=ir(y+h*sinf(r));
+        if(!broken||(i%broken)<broken-2)line(X,Y,u,v,c,thickness);
+        X=u;Y=v;
+    }
+}
+inline void bolts(int x,int y,int size=2){
+    disk(x,y,size+1,size+1,voidC);disk(x,y,size,size,0x586764);
+    span(x-1,x+1,y-size+1,0x9aaba1);line(x-1,y+1,x+1,y-1,0x162329);
+}
+inline void crosshair(int x,int y,int size, Color c){line(x-size,y,x+size,y,c);line(x,y-size,x,y+size,c);}
+inline void corners(int cx,int cy,int w,int h,int l,Color c,int thick=1){
+    for(int j=-1;j<=1;j+=2)for(int i=-1;i<=1;i+=2){
+        int x=cx+i*w,y=cy+j*h;
+        line(x,y,x-i*l,y,c,thick);line(x,y,x,y-j*l,c,thick);
+    }
+}
+// Small engraved Latin alphabet. Numbers have a narrower advance for decimals.
+constexpr unsigned char matrix[][7]={
+ {14,17,17,17,17,17,14},{4,12,4,4,4,4,14},{30,1,1,14,16,16,31},{30,1,1,14,1,1,30},
+ {2,6,10,18,31,2,2},{31,16,16,30,1,1,30},{14,16,16,30,17,17,14},{31,1,2,4,8,8,8},
+ {14,17,17,14,17,17,14},{14,17,17,15,1,1,14},
+ {14,17,17,31,17,17,17},{30,17,17,30,17,17,30},{15,16,16,16,16,16,15},{30,17,17,17,17,17,30},
+ {31,16,16,30,16,16,31},{31,16,16,30,16,16,16},{15,16,16,23,17,17,15},{17,17,17,31,17,17,17},
+ {14,4,4,4,4,4,14},{7,2,2,2,2,18,12},{17,18,20,24,20,18,17},{16,16,16,16,16,16,31},
+ {17,27,21,21,17,17,17},{17,25,25,21,19,19,17},{14,17,17,17,17,17,14},{30,17,17,30,16,16,16},
+ {14,17,17,17,21,18,13},{30,17,17,30,20,18,17},{15,16,16,14,1,1,30},{31,4,4,4,4,4,4},
+ {17,17,17,17,17,17,14},{17,17,17,17,17,10,4},{17,17,17,21,21,21,10},{17,17,10,4,10,17,17},
+ {17,17,10,4,4,4,4},{31,1,2,4,8,16,31}
+};
+inline int charW(char c){return c=='.'||c==':'?2:c==' '?4:c=='/'?5:6;}
+inline int textW(const char *s,int size=1){int x=0;while(*s)x+=charW(*s++);return (x-1)*size;}
+inline int glyphs(int x,int y,const char *s,Color c,int size=1,int align=0,bool shadow=false){
+    int w=textW(s,size);
+    if(align==1)x-=w/2; if(align==2)x-=w;
+    if(shadow)glyphs(x+1,y+1,s,0x020509,size);
+    for(;*s;s++){
+        char ch=*s;
+        int idx=ch>='0'&&ch<='9'?ch-'0':ch>='A'&&ch<='Z'?ch-'A'+10:ch>='a'&&ch<='z'?ch-'a'+10:-1;
+        if(idx>=0){
+            for(int j=0;j<7;++j)for(int i=0;i<5;++i)if(matrix[idx][j]&(16>>i))box(x+i*size,y+j*size,size,size,c);
+        }else if(ch=='.'||ch==':'){
+            box(x,y+(ch==':'?5:6)*size,size,size,c);if(ch==':')box(x,y+size,size,size,c);
+        }else if(ch=='-'||ch=='+'){
+            box(x,y+3*size,5*size,size,c); if(ch=='+')box(x+2*size,y+size,size,size*5,c);
+        }else if(ch=='/')line(x,y+6*size,x+3*size,y,c,size);
+        else if(ch=='<'){line(x+4*size,y,x,y+3*size,c,size);line(x,y+3*size,x+4*size,y+6*size,c,size);}
+        else if(ch=='>'){line(x,y,x+4*size,y+3*size,c,size);line(x+4*size,y+3*size,x,y+6*size,c,size);}
+        x+=charW(ch)*size;
+    }
+    return x;
+}
+struct Label {int x,y,size,align,heavy; Color c; wchar_t text[112];};
+struct Output{
+    Color *pixels=nullptr;
+    HDC dc=nullptr; HBITMAP bitmap=nullptr;
+    HFONT face[2][52]{};
+    Label labels[128]{};
+    int count=0;
+    BITMAPINFO info{};
+    bool init(){
+        dc=CreateCompatibleDC(nullptr);
+        info.bmiHeader={sizeof(BITMAPINFOHEADER),PW,-PHYS,1,32,BI_RGB};
+        bitmap=CreateDIBSection(dc,&info,DIB_RGB_COLORS,(void**)&pixels,nullptr,0);
+        if(!bitmap||!pixels||!dc)return false;
+        SelectObject(dc,bitmap); SetBkMode(dc,TRANSPARENT);return true;
+    }
+    void free(){
+        DeleteDC(dc); DeleteObject(bitmap);
+        for(auto &sizes:face)for(auto &f:sizes)if(f)DeleteObject(f);
+    }
+    void submit(){
+        for(int j=0;j<H;++j){
+            Color *p=&pixels[2*j*PW];
+            for(int i=0;i<W;++i){
+                Color col=pix[j][i];
+                p[i*2]=p[i*2+1]=col;
+                p[PW+i*2]=p[PW+i*2+1]=mixc(col,0x050507,14);
+            }
+        }
+        for(int i=0;i<count;++i){
+            auto &v=labels[i];int s=cut(v.size,10,51);
+            HFONT &font=face[v.heavy][s];
+            if(!font)font=CreateFontW(-s,0,0,0,v.heavy?FW_BOLD:FW_NORMAL,0,0,0,GB2312_CHARSET,
+                    OUT_TT_PRECIS,CLIP_DEFAULT_PRECIS,ANTIALIASED_QUALITY,DEFAULT_PITCH,L"Microsoft YaHei UI");
+            SelectObject(dc,font);
+            SetTextAlign(dc,TA_TOP|(v.align==1?TA_CENTER:v.align==2?TA_RIGHT:TA_LEFT));
+            int n=(int)wcslen(v.text);
+            SetTextColor(dc,RGB(3,5,7));TextOutW(dc,v.x+1,v.y+2,v.text,n);
+            SetTextColor(dc,RGB(R(v.c),G(v.c),B(v.c)));
+            TextOutW(dc,v.x,v.y,v.text,n);
+        }
+        GdiFlush();count=0;
+    }
+};
+static Output surface;
+inline void label(int x,int y,const wchar_t *text,Color c,int size=17,int align=0,int heavy=0){
+    if(surface.count>=128)return;
+    Label &v=surface.labels[surface.count++];
+    v.x=x*2;v.y=y*2;v.size=size;v.align=align;v.heavy=heavy;v.c=c;
+    wcsncpy(v.text,text,111);v.text[111]=0;
+}

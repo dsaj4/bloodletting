@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; style-src 'self' file:; script-src 'self' file:">
+  <title>心室监测 · Bloodletting</title>
+  <link rel="stylesheet" href="monitor.css">
+  <script defer src="battle.js"></script>
+  <script defer src="pixel-art.js"></script>
+  <script defer src="monitor.js"></script>
+</head>
+<body>
+  <main id="monitor" class="monitor" data-phase="idle" aria-label="心室监测">
+    <canvas id="scene" width="720" height="405" aria-hidden="true"></canvas>
+
+    <header class="masthead">
+      <div class="wordmark">
+        <span class="signal-mark" aria-hidden="true"></span>
+        <span>BLOODLETTING</span>
+      </div>
+      <h1>心室监测</h1>
+      <span class="masthead-meta">双瓶实时对抗</span>
+    </header>
+    <div class="trace-head" aria-hidden="true">
+      <span>心搏波形</span><span>己方心室</span>
+    </div>
+    <div class="clock">
+      <span id="phase" class="phase">待开闸</span>
+      <time id="time" class="clock-time">00:00.0</time>
+    </div>
+
+    <aside class="routing" aria-label="己瓶分流回路">
+      <div class="instrument-label"><span>己瓶回路</span><b aria-hidden="true"></b></div>
+      <p id="route-state" class="routestate">等待开闸</p>
+      <div id="circuit" class="circuit" aria-hidden="true">
+        <i class="feed"></i><i class="junct"></i>
+        <i class="split"></i><i class="branch left"></i><i class="branch right"></i>
+        <span class="left indicator"></span><span class="right indicator"></span>
+        <output id="inflow" class="inflow">0.0</output>
+        <div class="outflow">
+          <output id="left-rate">0.0</output>
+          <output id="right-rate">0.0</output>
+        </div>
+      </div>
+      <div class="circuit-legend"><span>左支</span><span>L/s</span><span>右支</span></div>
+      <p id="route-note" class="line-note">盾杯满溢，左右各得一股。</p>
+      <div class="hold-note">
+        <span class="hold-mark" aria-hidden="true"></span>
+        <p>开盾排空，上游截流。<br>盾杯回满，支流恢复。</p>
+      </div>
+
+      <div id="inspection" class="inspection" hidden>
+        <div class="instrument-label"><span>器皿细节</span><b aria-hidden="true"></b></div>
+        <p id="inspection-name"></p>
+        <p id="inspection-effect"></p>
+      </div>
+    </aside>
+
+    <section class="heart-read player-heart" aria-label="己方心血">
+      <h2><span class="side-led" aria-hidden="true"></span>己方</h2>
+      <div class="vital"><span id="p-health">60.0</span><small>L</small></div>
+      <div class="health-meter"><span id="p-meter"></span></div>
+      <div class="vital-sub" id="p-guard">护盾 0</div>
+    </section>
+    <section class="heart-read enemy-heart" aria-label="敌方心血">
+      <h2><span class="side-led" aria-hidden="true"></span>敌方</h2>
+      <div class="vital"><span id="e-health">60.0</span><small>L</small></div>
+      <div class="health-meter"><span id="e-meter"></span></div>
+      <div class="vital-sub" id="e-shielding">心源待启</div>
+    </section>
+
+    <div class="floor-read p-floor">
+      <span><i aria-hidden="true"></i><b>己方底池</b></span><output><strong id="p-pool">0.0</strong> <small>/ 50 L</small></output>
+    </div>
+    <div class="floor-read e-floor">
+      <span><i aria-hidden="true"></i><b>敌方底池</b></span><output><strong id="e-pool">0.0</strong> <small>/ 50 L</small></output>
+    </div>
+
+    <aside class="threat-side" aria-label="敌方威胁">
+      <div id="threat" class="threat" data-state="idle">
+        <div class="instrument-label"><span>敌方重击</span><b aria-hidden="true"></b></div>
+        <p id="threat-state" class="threat-state">等待开闸</p>
+        <div class="threat-clock"><output id="threat-time">—</output><small id="threat-unit">s</small></div>
+        <div id="warning-meter" class="warning-meter" aria-hidden="true">
+          <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+        </div>
+        <div class="intent"><span>骨锤 <i aria-hidden="true">→</i> 己心</span><strong>14 创击</strong></div>
+        <div class="hammer-read"><span>骨锤蓄水</span><output id="hammer-fill">0.0 / 8 L</output></div>
+        <p id="quake-protection" class="quake-protection" hidden></p>
+      </div>
+
+      <div class="history">
+        <div class="instrument-label"><span>结算回执</span><b aria-hidden="true"></b></div>
+        <ol id="history"></ol>
+      </div>
+    </aside>
+
+    <section id="state-card" class="state-card" aria-labelledby="state-title">
+      <p id="state-kicker" class="state-kicker">双瓶对抗</p>
+      <h2 id="state-title">开闸落水</h2>
+      <p id="state-reason">心血既是生命，也是水源。</p>
+      <div id="recap" class="recap" hidden></div>
+      <button id="start" type="button"><span>开始对抗</span><i aria-hidden="true"></i></button>
+      <p class="start-hint">左键触发满杯</p>
+    </section>
+
+    <section class="vessels" aria-label="己方器皿读数">
+      <article class="vessel shield" data-vessel="shield">
+        <div class="vessel-icon shield-icon" aria-hidden="true"><i></i></div>
+        <div class="vessel-copy">
+          <h2>护盾杯</h2>
+          <p>护盾 +7，维持 3 秒</p>
+        </div>
+        <div class="vessel-value">
+          <span id="shield-state">待蓄水</span>
+          <output id="shield-fill">0.0 / 4 L</output>
+          <div class="vessel-meter"><span id="shield-meter"></span></div>
+        </div>
+      </article>
+      <article class="vessel blade" data-vessel="blade">
+        <div class="vessel-icon blade-icon" aria-hidden="true"><i></i></div>
+        <div class="vessel-copy">
+          <h2>血刃杯</h2>
+          <p>创击 5，直伤敌心</p>
+        </div>
+        <div class="vessel-value">
+          <span id="blade-state">待蓄水</span>
+          <output id="blade-fill">0.0 / 4 L</output>
+          <div class="vessel-meter"><span id="blade-meter"></span></div>
+        </div>
+      </article>
+      <article class="vessel bell" data-vessel="bell">
+        <div class="vessel-icon bell-icon" aria-hidden="true"><i></i></div>
+        <div class="vessel-copy">
+          <h2>震铃杯</h2>
+          <p>创击 2，震洒 3 L 打断重击</p>
+        </div>
+        <div class="vessel-value">
+          <span id="bell-state">待蓄水</span>
+          <output id="bell-fill">0.0 / 4 L</output>
+          <div class="vessel-meter"><span id="bell-meter"></span></div>
+        </div>
+      </article>
+    </section>
+
+    <footer class="strip">
+      <span><i class="mouse-left" aria-hidden="true"></i>左击发亮的器皿</span>
+      <span><i class="mouse-right" aria-hidden="true"></i>按住右键查看详情</span>
+    </footer>
+  </main>
+</body>
+</html>
+
+

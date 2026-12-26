@@ -1,0 +1,241 @@
+"""Octagonal glass meshes, separate back/front passes, and the etched chamber."""
+from __future__ import annotations
+
+import math
+import random
+
+import numpy as np
+from PIL import Image, ImageDraw
+
+from mesh import Mesh, TAU
+
+OCTAGON = [(-.80,.90),(.80,.90),(1,.46),(1,-.46),(.80,-.90),(-.80,-.90),(-1,-.46),(-1,.46)]
+FACE_NAMES = ["face", "bevel", "edge", "bevel", "face", "bevel", "edge", "bevel"]
+NEAR = {0, 1, 2, 6, 7}
+
+
+class Glass:
+    def __init__(self, profile, camera):
+        self.profile = profile
+        self.camera = camera
+        self.rings = [self.ring(y, w, d) for y, w, d in profile]
+        self.points = [[camera.xy(vertex) for vertex in ring] for ring in self.rings]
+
+    @staticmethod
+    def ring(y, width, depth):
+        return [(x * width, y, z * depth) for x, z in OCTAGON]
+
+    def obj_mesh(self):
+        mesh = Mesh()
+        outer = [[mesh.vertex(point) for point in ring] for ring in self.rings]
+        inner = [[mesh.vertex((x*.9, y+2, z*.83)) for x, y, z in ring] for ring in self.rings]
+        for rings, flip in [(outer, False), (inner, True)]:
+            for a, b in zip(rings, rings[1:]):
+                for i in range(8):
+                    j = (i + 1) % 8
+                    face = (a[i], b[i], b[j], a[j])
+                    mesh.quad(*(face[::-1] if flip else face), "silver")
+        for a, b in [(outer[-1], inner[-1]), (outer[0], inner[0])]:
+            for i in range(8):
+                j = (i + 1) % 8
+                mesh.quad(a[i], b[i], b[j], a[j], "silver")
+        return mesh
+
+    def render(self, *, far, flavor="silver"):
+        theme = {
+            "silver": ((211, 212, 219), (124, 135, 155), (75, 80, 102)),
+            "gold": ((235, 207, 163), (154, 119, 99), (112, 76, 69)),
+            "garnet": ((237, 185, 181), (144, 90, 110), (92, 51, 79)),
+            "purple": ((213, 189, 231), (130, 103, 158), (91, 56, 128)),
+        }
+        bright, medium, base = theme[flavor]
+        overall = Image.new("RGBA", self.camera.size)
+        tall = self.camera.size[1] >= 110
+        faces = [4, 3, 5] if far else [6, 2, 7, 1, 0]
+        for index in faces:
+            layer = Image.new("RGBA", overall.size)
+            ink = ImageDraw.Draw(layer)
+            kind = FACE_NAMES[index]
+            alpha = {"face": 21 if far else 7, "bevel": 35 if far else 30, "edge": 40 if far else 49}[kind]
+            color = base if far else medium
+            for i, (bottom, top) in enumerate(zip(self.points, self.points[1:])):
+                j = (index + 1) % 8
+                face = [bottom[index], bottom[j], top[j], top[index]]
+                if i in (0, len(self.points) - 2):
+                    ink.polygon(face, (*medium, alpha + 44))
+                else:
+                    ink.polygon(face, (*color, alpha))
+            overall.alpha_composite(layer)
+        detail = Image.new("RGBA", overall.size)
+        draw = ImageDraw.Draw(detail)
+        # Double exposed edges. The inner cut is intermittently revealed through the thick wall.
+        if far:
+            for edge in (3, 4, 5, 6):
+                path = [p[edge] for p in self.points]
+                draw.line(path, (*medium, 64))
+            for level in (1, len(self.points) - 3, len(self.points) - 1):
+                draw.line([self.points[level][i] for i in (2, 3, 4, 5, 6, 7)], (*bright, 89))
+        else:
+            for edge, strength in [(2, 181), (7, 149), (0, 202), (1, 148), (6, 123), (3, 95)]:
+                outer = [p[edge] for p in self.points]
+                inner = [self.camera.xy((x*.96, y+1, z*.88)) for x, y, z in (ring[edge] for ring in self.rings)]
+                draw.line(outer, (*bright, strength))
+                draw.line(inner, (*medium, max(90, strength - 32)))
+                self.edge_flashes(draw, edge, (*bright, min(248, strength + 30)), tall)
+            spans = (0, 7, 0, 1, 2, 3)
+            for index, strength in [(0, 149), (1, 223), (2, 98), (len(self.points)-2, 156), (len(self.points)-1, 220)]:
+                ring = self.points[index]
+                draw.line([ring[i] for i in spans[1:]], (*bright, strength))
+            self.crosshatch(draw, medium, bright, tall)
+        overall.alpha_composite(detail)
+        return overall
+
+    def edge_flashes(self, draw, index, color, tall):
+        points = np.asarray([r[index] for r in self.points], dtype=float)
+        rng = random.Random(index * 38 + 115)
+        for a, b in zip(points, points[1:]):
+            length = np.linalg.norm(b - a)
+            if length <= 2:
+                continue
+            cursor = rng.randint(0, 3)
+            while cursor < length:
+                stretch = rng.randint(2, 10 if tall else 5)
+                low = a + (b-a)*cursor/length
+                high = a + (b-a)*min(length, cursor+stretch)/length
+                draw.line([tuple(np.rint(low).astype(int)), tuple(np.rint(high).astype(int))], color)
+                cursor += stretch + rng.randint(4, 17 if tall else 8)
+
+    def crosshatch(self, draw, medium, bright, tall):
+        step = 5 if tall else 4
+        for edge, neighbor in [(0, 7), (1, 2)]:
+            outer = np.asarray([ring[edge] for ring in self.points])
+            side = np.asarray([ring[neighbor] for ring in self.points])
+            for i, (bottom, top) in enumerate(zip(outer, outer[1:])):
+                span = max(1, round(np.linalg.norm(top-bottom)))
+                if span < 7:
+                    continue
+                for tick in range(1, span-1, step):
+                    at = tick / span
+                    on = bottom + (top-bottom) * at
+                    away = side[i] + (side[i+1]-side[i]) * at
+                    end = (on + away) / 2 + (0, -2)
+                    tone = (*bright, 119) if tick % 4 == 1 else (*medium, 139)
+                    draw.line([tuple(np.rint(on).astype(int)), tuple(np.rint(end).astype(int))], tone)
+        if tall:
+            for i in (1, 2, len(self.points) - 3):
+                strip = self.points[i]
+                for x in range(strip[0][0] + 4, strip[1][0] - 3, 4):
+                    y = strip[0][1]
+                    draw.line((x, y+1, x+2, y-1), (*medium, 90))
+
+    def volumes(self, bottom, top):
+        """Projected meniscus and front silhouette for each available art-pixel level."""
+        ys = [item[0] for item in self.profile]
+        ws = [item[1] for item in self.profile]
+        ds = [item[2] for item in self.profile]
+        result = []
+
+        def inner_ring(y):
+            width = float(np.interp(y, ys, ws)) - 2.5
+            depth = float(np.interp(y, ys, ds)) - 1.5
+            return [list(self.camera.xy(p)) for p in self.ring(y, width, depth)]
+
+        base_ring = inner_ring(bottom)
+        for y in range(bottom, top+1):
+            surface = inner_ring(y)
+            rims = [inner_ring(v) for v in ys if bottom < v < y]
+            front = [surface[i] for i in (6,7,0,1,2,3)]
+            front.extend(rim[3] for rim in rims[::-1])
+            front.extend(base_ring[i] for i in (3,2,1,0,7,6))
+            front.extend(rim[6] for rim in rims)
+            result.append({"surface": surface, "body": front})
+        return result
+
+
+def chamber(path):
+    size = (640, 360)
+    y, x = np.mgrid[:size[1], :size[0]]
+    glow = np.zeros_like(x, dtype=float)
+    for center in (170, 470):
+        glow += np.exp(-((x-center)/116)**2 - ((y-192)/128)**2)
+    shading = np.clip(glow * 12 + 1.5 * np.sin((y+10)*.027), 0, 14)
+    rng = np.random.default_rng(3377)
+    gain = rng.choice([-2, -1, 0, 1, 2, 3, 4], size=y.shape, p=[.045, .13, .49, .17, .1, .05, .015])
+    values = np.stack((12+shading*.62, 11+shading*.58, 17+shading*.9), axis=-1) + gain[:,:,None]
+    base = Image.fromarray(np.uint8(np.clip(values, 0, 255))).convert("RGBA")
+    detail = Image.new("RGBA", size)
+    draw = ImageDraw.Draw(detail)
+    shadow = (18,16,24,255)
+    iron = (44,40,50,220)
+    engraved = (79,72,86,165)
+    bright = (111,102,109,205)
+    silver = (149,135,135,180)
+    sweep = random.Random(540)
+    for center in (170, 470):
+        # The two wells are mirror-placed frames machined from the same chamber.
+        lip, heel = center - 106, center + 106
+        draw.polygon([(lip,303),(lip,154),(lip+8,131),(lip+25,108),(lip+52,87),
+                      (center,65),(heel-52,87),(heel-25,108),(heel-8,131),(heel,154),
+                      (heel,303)], fill=(43,36,49,22))
+        for inset, tone in [(0, engraved),(3,iron),(6, (54,46,61,126))]:
+            l, r = lip+inset, heel-inset
+            draw.line([(l,299),(l,153),(l+8,131),(l+24,110),(l+50,91),(center,70+inset),
+                       (r-50,91),(r-24,110),(r-8,131),(r,153),(r,299)], fill=tone)
+        for delta in (-1, 1):
+            side = center + delta*105
+            draw.line((side+delta*5,155,side+delta*5,294), fill=shadow, width=3)
+            draw.line((side+delta*5,172,side+delta*5,252), fill=engraved)
+            for py in range(160,295,5):
+                draw.line((side, py, side+delta*4, py+3), fill=iron)
+            for py in (155, 209, 287):
+                draw.line((side-delta*5,py,side+delta*9,py), fill=engraved)
+                draw.point((side+delta*5,py), fill=silver)
+            for j in range(140):
+                px = center + delta * sweep.randint(77, 110)
+                py = sweep.randrange(148, 293)
+                shade = (95,84,96,sweep.randrange(42,110))
+                draw.line((px,py,px+delta*sweep.randrange(1,4),py-2), fill=shade)
+        crown = (center,73)
+        for radius,tone in ((44,iron),(41,engraved),(38,iron)):
+            draw.ellipse((center-radius, 103-radius*.7, center+radius, 103+radius*.7), outline=tone)
+        for i in range(36):
+            theta = i*TAU/36
+            rx = math.cos(theta)
+            ry = math.sin(theta)*.7
+            draw.line([(round(center + rx*43),round(103 + ry*43)),
+                       (round(center + rx*(48 if i%3==0 else 45)),round(103 + ry*(48 if i%3==0 else 45)))],
+                       fill=engraved if i%3==0 else iron)
+        draw.line((center, 65, center, 79), fill=bright)
+        draw.polygon([(crown[0]-4,74),(crown[0],69),(crown[0]+4,74),(crown[0],80)], fill=iron, outline=engraved)
+        draw.point((center,74), fill=(173,136,108,218))
+        # Worn cast iron plinth, with exposed engraved hatching on the cut face.
+        l, r = center-103, center+103
+        draw.polygon([(l+8,294),(r-8,294),(r+6,302),(r,309),(l,309),(l-6,302)],
+                      fill=(39,33,40,255), outline=engraved)
+        draw.polygon([(l-6,302),(r+6,302),(r+2,310),(r-5,313),(l+5,313),(l-2,310)],
+                      fill=(21,18,26,255), outline=iron)
+        draw.line((l,303,r,303), fill=bright)
+        draw.line((l+9,307,r-9,307), fill=iron)
+        for px in range(l+10,r-10,4):
+            draw.line((px,303,px+2,301), fill=iron if px%9 else silver)
+        for px in (l+6,r-6):
+            draw.ellipse((px-2,300,px+2,304), fill=(29,25,33,255), outline=bright)
+        for length in (117, 101):
+            draw.line((center-length,315,center+length,315), fill=(70,54,67,115))
+        for i in range(174):
+            px = sweep.randrange(center-122, center+123)
+            py = sweep.randrange(312, 323)
+            draw.point((px,py), fill=(99,75,90,sweep.randrange(28,118)))
+    for off in (-1, 1):
+        for k in range(4):
+            start = 320 + (41+7*k)*off
+            draw.line((start, 152, start+off*(10+6*k), 152), fill=iron)
+            draw.point((start,152), fill=engraved)
+        for px in range(320+off*38,320+off*80,off*4):
+            draw.point((px,226), fill=engraved)
+    draw.line((320,105,320,143), fill=(55,46,63,147))
+    draw.line((320,251,320,308), fill=(55,46,63,147))
+    for py in (108, 143, 253, 306):
+        draw.polygon([(318,py),(320,py-2),(322,py),(320,py+2)],outline=engraved)
+    base.alpha_composite(detail)
+    base.convert("RGB").save(path, optimize=True)

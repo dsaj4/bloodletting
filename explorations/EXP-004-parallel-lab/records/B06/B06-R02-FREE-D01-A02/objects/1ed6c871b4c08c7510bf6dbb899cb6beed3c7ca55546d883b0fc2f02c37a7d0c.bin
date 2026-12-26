@@ -1,0 +1,235 @@
+"""Analytic solid modeller / orthographic software renderer.
+Coordinates in millimetres. Camera looks down -Z. Each construction pass
+stores the front intersection of swept quadrics, lofts and reliefs, then
+shades their normals. Uses only NumPy, SciPy and Pillow.
+"""
+import os
+for k in ('OMP_NUM_THREADS','OPENBLAS_NUM_THREADS','MKL_NUM_THREADS'): os.environ[k]='1'
+import math, random, sys, time
+from math import cos,sin,radians,atan2,pi,sqrt
+import numpy as np
+from scipy.ndimage import gaussian_filter as blur, distance_transform_edt as edt
+from scipy.interpolate import CubicSpline, PchipInterpolator
+from PIL import Image,ImageDraw,ImageFilter,ImageChops
+from pathlib import Path
+OUT=Path('build/media')
+OUT.mkdir(parents=True,exist_ok=True)
+S=1.5
+TAU=2*pi
+def dim(u,v): return round(S*u),round(S*v)
+def clip(x): return np.clip(x,0.,1.)
+def col(x):return np.array(bytes2(x),np.float32)
+def bytes2(x):return list(bytes.fromhex(x)) if type(x)==str else x
+def img(x):return Image.fromarray(np.clip(x,0,255).astype(np.uint8))
+def save(a,n):a.save(OUT/(n+'.png'),compress_level=6)
+def scaled(a,w,h):return a.resize(dim(w,h),Image.Resampling.LANCZOS)
+def layer(w,h): return Image.new('RGBA',dim(w,h))
+def stamp(a,b,x,y): a.alpha_composite(b,dim(x,y))
+def path(p,N=6):
+    t=np.array(p)
+    if len(p)==2: return t
+    return CubicSpline(np.arange(len(t)),t)(np.linspace(0,len(t)-1,N*(len(t)-1)+1))
+def around(x,y,w,h,n=36,off=0,a=TAU):
+    return [(x+cos(t)*w,y+sin(t)*h) for t in np.linspace(off,off+a,n)]
+def star(x,y,w,h,n,inner=.55,a=0):
+    return [(x+cos(a+i*pi/n)*w*r,y+sin(a+i*pi/n)*h*r) for i in range(n*2) for r in [1 if i%2==0 else inner]]
+# material: base, metal, shininess, coating, emissive, grain
+MAT=[
+('10101a',0,10,.0,0,0),             #  0 transparent
+('b07036',.95,14,.72,.02,.86),       #  1 chased brass
+('ffcc71',.94,22,.92,.02,.66),       #  2 gilding
+('523324',.86,19,.56,.01,1),         #  3 tarnish
+('292933',.96,24,.56,.015,.91),      #  4 iron
+('dae9f0',.96,16,.75,.06,.5),        #  5 white gold
+('984631',.96,20,.9,.01,.62),        #  6 copper
+('b20c23',.12,46,.64,.1,.55),        #  7 heart muscle
+('6c0820',.19,66,.62,.12,.6),        #  8 vein
+('e63431',.05,45,.68,.08,.62),       #  9 artery
+('79101a',.28,36,.68,.08,.66),       # 10 sinuses
+('dbb68a',.26,20,.37,.04,.8),        # 11 ivory
+('fff1cb',.24,17,.48,.07,.78),       # 12 bone
+('4bd9ee',.29,50,.98,.25,.41),       # 13 gem turquoise
+('cf1c23',.38,54,.96,.25,.38),       # 14 gem ruby
+('9948da',.3,60,.98,.26,.47),        # 15 gem amethyst
+('0c3d46',.67,22,.83,.01,.62),       # 16 patina
+('7c1934',.74,29,.83,.01,.62),       # 17 red enamel
+('e7a874',.27,47,.55,.1,.56),        # 18 connective tissue
+('f8d591',.4,30,.6,.4,.5),           # 19 light
+('0d101c',.34,24,.2,.03,1.),         # 20 ebony
+('3a224e',.9,24,.65,.03,.8),         # 21 purple
+('2c2430',.34,20,.45,.1,1.),         # 22 stone
+('ffb059',.09,30,.42,.8,.48),        # 23 amber
+('fa6651',.13,58,.51,.19,.37),       # 24 pink
+('82a7bd',.93,32,.86,.02,.6),        # 25 steel
+('35334b',.47,39,.77,.09,.53),       # 26 vein blue
+('ffdba0',.48,31,.97,.21,.48),       # 27 halo
+('b3ecfa',.24,50,.97,.47,.45),       # 28 ice
+('ec5138',.73,27,.85,.09,.5),        # 29 red foil
+('ffc3f9',.5,47,.93,.22,.37),        # 30 pearl
+]
+TABLE=np.array([[*bytes2(m[0]),*m[1:]] for m in MAT],np.float32)
+class Stage:
+ def __init__(self,w,h,q=2,o=None):
+    self.w,self.h,self.q=w,h,q
+    self.ox,self.oy=o or (w*.5,h*.5)
+    self.V=np.full((int(h*q),int(w*q)),-1000,np.float32)
+    self.M=np.zeros(self.V.shape,np.uint8)
+    self.Y,self.X=np.ogrid[:int(h*q),:int(w*q)]
+    self.X=(self.X.astype('f')+.5)/q-self.ox
+    self.Y=(self.Y.astype('f')+.5)/q-self.oy
+ def box(self,x,y,w,h):
+    l=max(0,int((x-w+self.ox)*self.q))
+    r=min(self.V.shape[1],int((x+w+self.ox)*self.q)+1)
+    a=max(0,int((y-h+self.oy)*self.q))
+    b=min(self.V.shape[0],int((y+h+self.oy)*self.q)+1)
+    if a>=b or l>=r:return None
+    return (slice(a,b),slice(l,r)),self.X[:,l:r],self.Y[a:b]
+ def put(self,s,z,m,k=0):
+    v,ms=self.V[s],self.M[s]
+    f=z>v
+    if isinstance(m,(int,np.int64)):ms[f]=m
+    else:ms[f]=np.broadcast_to(m,f.shape)[f]
+    if k>0:
+        v[:]=np.maximum(z,v)+np.maximum(k-np.abs(v-z),0)**2/(4*k)
+    else:np.maximum(z,v,out=v)
+ def blob(self,x,y,z,w,h,d,m,a=0,k=0):
+    r=radians(a); c=cos(r); t=sin(r)
+    b=self.box(x,y,abs(c*w)+abs(t*h),abs(t*w)+abs(c*h))
+    if not b:return
+    s,X,Y=b;X=X-x;Y=Y-y
+    l=1-((X*c+Y*t)/w)**2-((Y*c-X*t)/h)**2
+    self.put(s,np.where(l>0,z+d*np.sqrt(np.maximum(l,0)),-2000),m,k)
+ def ball(self,x,y,z,r,m,k=0): self.blob(x,y,z,r,r,r,m,k=k)
+ def pipe(self,p,r,m,z=0,k=0,n=6):
+    # A polycylinder with spherical joints. Intersect the camera ray
+    # analytically at the envelope of a moving sphere on each span.
+    if len(p)<2:return
+    a=np.asarray(p,float)
+    if a.shape[1]==2:a=np.c_[a,np.full(len(a),z)]
+    a=np.c_[a,np.broadcast_to(r,(len(a),))]
+    if len(a)>2 and n>1:a=path(a,n)
+    for (x,y,h,R),(x1,y1,h1,R1) in zip(a,a[1:]):
+        R,R1=max(.045,R),max(.045,R1)
+        dx=x1-x; dy=y1-y; dz=h1-h; dr=R1-R
+        L=dx*dx+dy*dy+dz*dz-dr*dr
+        b=self.box((x+x1)*.5,(y+y1)*.5,abs(dx)*.5+max(R,R1),abs(dy)*.5+max(R,R1))
+        if not b:continue
+        s,X,Y=b;X=X-x;Y=Y-y
+        B=X*dx+Y*dy+R*dr; A=max(L-dz*dz,1e-6)
+        V=R*R-X*X-Y*Y
+        u=clip((B+dz*np.sqrt(np.maximum(0,(V*A+B*B)/max(L,1.e-5))))/A)
+        W=V+u*(2*B-u*A)
+        self.put(s,np.where(W>0,h+dz*u+np.sqrt(np.maximum(0,W)),-2000),m,k)
+ def ring(self,x,y,z,w,h,r,m,d=0,start=0,span=TAU,n=60):
+    # face-on circular/elliptical torus, or inclined arc
+    if d==0 and span==TAU and abs(w-h)<.05:
+        b=self.box(x,y,w+r,h+r)
+        if not b:return
+        s,X,Y=b
+        a=r*r-(np.sqrt((X-x)**2+(Y-y)**2)-w)**2
+        self.put(s,np.where(a>0,z+np.sqrt(np.maximum(0,a)),-2000),m)
+        return
+    pp=[(x+w*cos(t),y+h*sin(t),z+d*sin(t)) for t in np.linspace(start,start+span,n)]
+    self.pipe(pp,r,m,n=1)
+ def loft(self,p,m,facets=0,depth=.6,k=0):
+    # Turning through a list of (height, radius[, X offset, Z offset]).
+    a=np.asarray(p,float)
+    if a.shape[1]<4:a=np.c_[a,np.zeros((len(p),4-a.shape[1]))]
+    l=(a[:,2]-a[:,1]).min();r=(a[:,2]+a[:,1]).max()
+    t=a[0,0];u=a[-1,0]
+    b=self.box(.5*(l+r),.5*(t+u),.5*(r-l)+1,.5*(u-t)+1)
+    if not b:return
+    s,X,Y=b
+    W,C,Z=np.moveaxis(PchipInterpolator(a[:,0],a[:,1:])(Y).astype('f'),-1,0)
+    H=(X-C)/np.maximum(W,.0001)
+    v=1-H*H
+    z=Z+np.sqrt(np.maximum(0,v))*W*depth
+    if facets:
+        angle=np.arcsin(np.clip(H,-1.,1.))
+        z+=np.cos(facets*angle)*W*.021
+    self.put(s,np.where((Y>=t)&(Y<=u)&(v>0),z,-2000),m,k)
+ def plate(self,p,z,m,bevel=1.25,height=None,curve=0,slope=0,k=0):
+    # planar relief with bevel cut by Euclidean distance transform
+    t=np.array(p); l,a=t.min(axis=0); r,b=t.max(axis=0)
+    area=self.box((l+r)*.5,(a+b)*.5,(r-l)*.5+2,(b-a)*.5+2)
+    if not area: return
+    s,X,Y=area
+    mask=Image.new('L',(X.size,Y.size))
+    steps=[(round((x-X[0,0])*self.q),round((y-Y[0,0])*self.q)) for x,y in t]
+    ImageDraw.Draw(mask).polygon(steps,fill=255)
+    mask=np.asarray(mask)>0
+    w=np.maximum(0,(edt(mask).astype('f')-.4)/self.q)
+    f=clip(w/bevel)
+    h=bevel if height is None else height
+    Z=z+h*(.4*f+.6*np.sqrt(np.maximum(0,2*f-f*f)))+curve*w+slope*(X-(l+r)*.5)
+    self.put(s,np.where(mask,Z,-2000),m,k)
+ def read(self,x,y):
+    return float(self.V[max(0,min(self.V.shape[0]-1,int((y+self.oy)*self.q))),max(0,min(self.V.shape[1]-1,int((x+self.ox)*self.q)))])
+ def render(self,cool=0,seed=530,rough=.018,lum=1.,occ=1.0,soft=.0):
+    v=self.V
+    valid=self.M>0
+    q=self.q
+    def grad(dim):
+        a=np.roll(v,1,dim)-v;b=v-np.roll(v,-1,dim)
+        return np.where(np.abs(a-b)<.55,(a+b)*.5,np.where(np.abs(a)<np.abs(b),a,b))*q
+    rng=np.random.default_rng(seed)
+    rand=lambda:rng.standard_normal(v.shape,dtype=np.float32)
+    x,y=grad(1),grad(0)
+    if soft:
+        x=blur(np.clip(x,-3,3),soft*q);y=blur(np.clip(y,-3,3),soft*q)
+    grain=rand()
+    scale=TABLE[self.M,7]
+    bump=blur(rand(),q*.48)
+    x+=scale*rough*(grain+np.roll(bump,2,1)*4)
+    y+=scale*rough*(rand()+np.roll(bump,2,0)*4)
+    z=1/np.sqrt(1+x*x+y*y)
+    x=x*z;y=y*z
+    # Soft contact shadow and wide scale ambient occlusion
+    ao=np.zeros_like(x)
+    for dx,dy in [(-1,-1),(-1,0),(0,-1),(0,1),(1,0),(1,1),(1,-1),(-1,1)]:
+        weight=1.4 if dx+dy<0 else .8
+        for rad,mul in [(1,1.05),(3,.9),(8,.78)]:
+            other=np.roll(v,(round(dy*rad*q),round(dx*rad*q)),axis=(0,1))
+            ao+=clip((other-v-rad*.46)/(rad*2.1))*weight*mul
+    ao=np.clip(np.exp(-ao*.115*occ),.15,1.)
+    # Restrict work to covered samples
+    x,y,z,ao,grain,bump=[w[valid] for w in (x,y,z,ao,grain,bump)]
+    mat=TABLE[self.M[valid]]
+    metal,shine,spec,glow,texture=mat[:,3:].T
+    nx,ny,nz=x*2*z,y*2*z,z*2*z-1
+    k=clip(-.59*x-.72*y+.37*z)
+    fill=clip(.9*x-.4*y+.21*z)
+    bounce=clip(.32*x+.9*y+.1*z)
+    sky=clip(-ny*.6+.4)
+    fresnel=(1-z)**2
+    # warm key / cold chapel windows / warm ground / sharp overhead slits
+    def reflection(X,Y,Z,ns):
+        return clip(nx*X+ny*Y+nz*Z)**ns
+    sun=reflection(-.55,-.72,.43,shine)+.4*reflection(-.65,-.70,.29,shine*2)
+    trim=reflection(.98,-.08,-.18,shine*.9)
+    low=reflection(-.19,.9,-.4,shine)
+    window=(np.abs(nx+.83)<.08)*(np.abs(ny)<.6)*(.26+.72*sky)*(nz>-.2)
+    bar=clip((np.abs(ny+.43)-.16)*-14)*(nx>.28)*(nz>.0)*.64
+    spark=clip(-.30*x-.48*y+.826*z)**(shine*8)
+    ambgrain=1+texture*(grain*.048+bump*.18)
+    arr=np.zeros((*v.shape,4),np.uint8)
+    for i in range(3):
+        light=([1,.89,.71][i]*k*.91+[.30,.56,.85][i]*fill*.64+[1,.3,.23][i]*bounce*.27+[.16,.16,.23][i]+glow)
+        B=mat[:,i]
+        A=B*light*(1-metal*.26)*ambgrain
+        refl=(.10*sky+.10*nz+.55*sky**4+.32*(1-sky)**5+.16*fresnel)
+        A+=B*metal*refl*ambgrain
+        tint=(1-metal*.63)*255+metal*.63*B
+        A+=tint*spec*ambgrain*((sun*1.18+spark*.75)*[1,.975,.90][i]+bar*[1,.94,.74][i]*.76+low*[.8,.42,.24][i])
+        A+=tint*spec*(trim*1.18+window*.9)*([.45,.82,1][i] if cool>=0 else [1,.62,.39][i])
+        A+=fresnel*(20+100*metal)*[.6,.71,1][i]
+        A*=lum*(ao*(1-.18*glow)+.18*glow)
+        arr[:,:,i][valid]=np.clip(A,0,255).astype('uint8')
+    arr[:,:,3][valid]=255
+    return scaled(Image.fromarray(arr),self.w,self.h)
+def compare(layers,name='tmp/check.png',w=800,h=500):
+    Path('tmp').mkdir(exist_ok=True)
+    a=Image.new('RGBA',dim(w,h),'#151726')
+    for l,x,y in layers:stamp(a,l,x,y)
+    a.convert('RGB').save(name)
+

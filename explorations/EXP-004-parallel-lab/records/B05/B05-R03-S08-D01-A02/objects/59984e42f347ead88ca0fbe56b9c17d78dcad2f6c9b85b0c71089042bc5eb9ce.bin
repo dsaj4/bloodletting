@@ -1,0 +1,411 @@
+"use strict";
+function short(t){return (ceil(t*10-1e-6)/10).toFixed(1);}
+function life(b){return b.hp?max(.1,round(b.hp*10/L)/10).toFixed(1):'0.0';}
+function smallDrop(x,y){
+  const a=local(x,y);
+  a.p(K,0,-6,-4,1,-3,4,0,6,3,4,4,1);
+  a.p(R[4],0,-5,-3,1,-2,3,0,4,2,3,3,1);
+  a.l(R[6],0,-3,-2,1,-1,2);a.b(R[7],-1,0);
+}
+function miniHeart(x,y,c=R){
+  let a=local(x,y);
+  a.p(K,-6,-3,-3,-5,0,-3,3,-5,6,-3,6,1,0,6,-6,1);
+  a.p(c[4],-5,-3,-3,-4,0,-2,3,-4,5,-3,5,0,0,5,-5,0);
+  a.l(c[2],-4,0,0,4,4,0);a.b(c[7],-4,-2,2);a.b(c[6],-4,-1);
+}
+function health(d,side,t){
+  const x=CX[side],s=side?1:-1;
+  const b=d.sides[side],f=b.hp/(60*L);
+  const active=d.warning>0&&!side&&b.hp>0&&!d.finished;
+  const outer=x+s*133,inner=x+s*39,center=x+s*86;
+  const low=f<=.28&&b.hp>0;
+  grainLight(center,37,65,36,0x160f1e,.68);
+  const base=local(x,40,s);
+  base.p(K,35,0,44,-7,127,-7,136,-4,143,0,136,4,127,7,44,7);
+  base.p(G[2],36,0,44,-6,128,-6,138,0,128,6,44,6);
+  base.p(0x2b1020,39,0,45,-5,127,-5,133,0,127,5,45,5);
+  base.l(G[5],36,0,44,-6,127,-6,136,-2,139,0);
+  base.l(G[4],36,0,44,6,127,6,136,2,139,0);
+  base.l(G[7],47,-6,56,-6);base.l(G[6],99,-6,119,-6);
+  const start=x+s*127;
+  for(let j=0;j<83;j++){
+    const a=start-j*s,filled=j+1<=ceil(83*f);
+    const limit=max(0,f-(14-b.guard)/60);
+    const loss=active&&filled&&j>=83*limit&&b.guard<14;
+    for(let k=-3;k<=3;k++){
+      let c=filled?[R[5],R[6],R[5],R[4],R[4],R[3],R[2]][k+3]:[0x422133,0x341928,0x321725,0x301624,0x271326,0x241021,0x23111c][k+3];
+      if(loss)c=mix(c,0xffc685,.33+.20*sin(t*14)+((j-k)%5===0?.24:0));
+      if(filled&&j===ceil(83*f)-1)c=R[7];
+      if(j%14===0&&j>0)c=mix(c,0x451326,.46);
+      pt(a,40+k,c);
+    }
+  }
+  if(active&&b.guard<14){
+    let u=start-s*round(83*clamp(f-(14-b.guard)/60));
+    poly(IV,[u,37,u-2,34,u+2,34]);vt(u,38,43,R[7]);
+  }
+  for(let k of [39,130]){
+    const u=x+s*k,v=40,n=k===130?7:5;
+    jewel(u,v,n+1,K);jewel(u,v,n,G[4]);jewel(u,v,n-1,G[1]);
+    jewel(u,v,n-2,R[2]);jewel(u,v-1,n-4,R[5]);pt(u-1,v-2,IV);
+  }
+  base.l(G[3],132,-5,138,-6,142,-10,139,-5,136,-3);
+  base.l(G[3],132,5,138,6,142,10,139,5,136,3);
+  if(low)lit(center,40,58,20,0xc01d1d,.22+.18*sin(t*9));
+  const textX=center-3;
+  const digits=life(b);
+  number(digits,textX+3,16,low?0xff9885:0xffebc0,2);
+  number('/60',textX+27,23,0xc49a84,1,'l');
+  label(side?'敌方':'我方',textX-33,23,10.5,side?0xffa495:0xaee6e6,700);
+  smallDrop(center-20,56);number('2.0 L/s',center+4,53,0xe2b49a);
+  if(b.guard){
+    const u=x-s*66;
+    const left=d.left(b.expiry);
+    wardGlyph(u-12,42,true);
+    number(b.guard,u+8,34,ICE[6],2);
+    number(short(left)+'s',u+11,52,ICE[5]);
+  }
+}
+function timepiece(d,t){
+  const x=320;
+  for(let s of [-1,1]){
+    const a=local(x,0,s);
+    a.f(K,3,38,-4,35,8,25,27,20,34);a.l(G[2],38,0,35,8,25,27,20,34);
+    for(let k=0;k<6;k++)a.b(G[4],35-2*k,8+k*4);
+    a.p(K,8,23,15,19,19,21,29,17,24,25,18,28,13,27);
+    a.l(G[4],7,23,14,20,20,22,27,18,23,24,17,26,13,26);
+    a.l(G[2],8,25,14,22,19,24,23,22);
+  }
+  ring(x,19,15,K,4);ring(x,19,15,G[4]);oval(x,19,13,13,0x231527);ring(x,19,12,G[2]);
+  for(let j=0;j<12;j++){
+    const a=j*TAU/12;
+    pt(x+round(cos(a)*13),19+round(sin(a)*13),G[6]);
+  }
+  const a=local(x,19);
+  a.p(GL[3],-5,-7,5,-7,5,-5,1,0,5,5,5,7,-5,7,-5,5,-1,0,-5,-5);
+  a.p(GL[0],-4,-6,4,-6,4,-5,0,0,4,5,4,6,-4,6,-4,5,0,0,-4,-5);
+  const sand=floor((1-d.time/30)*4);
+  for(let j=0;j<sand;j++)hz(x-j,x+j,17-j,G[5]);
+  for(let j=0;j<4-sand;j++)hz(x-3+j,x+3-j,25-j,G[5]);
+  if(!d.finished)pt(x,19+mod(floor(t*13),5),IV);
+  a.l(GL[5],-5,-6,-4,-4,-2,-2);a.l(GL[5],1,1,4,5);
+  for(let y of [11,26]){
+    box(x-7,y,15,2,G[3]);hz(x-6,x+6,y,G[6]);hz(x-5,x-1,y,IV);
+  }
+  frame(x-29,34,59,19,7,G,0x201320);
+  for(let s of [-1,1]){
+    jewel(x+s*28,43,4,K);jewel(x+s*28,43,3,G[4]);jewel(x+s*28,43,1,IV);
+  }
+  number(d.time.toFixed(1).padStart(4,'0')+' s',x,40,G[7]);
+  jewel(x,55,4,G[1]);jewel(x,55,3,G[4]);jewel(x,55,1,R[6]);
+}
+function pennant(t,active){
+  // The mechanism beneath the hourglass hangs between the two flasks.
+  const x=320;
+  for(let s of [-1,1]){
+    const f=local(x,0,s);
+    f.l(0x150f20,9,53,15,82,25,101);
+    f.l(0x785042,10,53,16,82,26,101);
+    for(let j=0;j<6;j++)f.b(G[3],10+1*j,55+j*5,1,2);
+    for(let j=0;j<4;j++)f.b(G[3],16+j*2,82+j*4,2,1);
+  }
+  for(let j=0;j<7;j++){
+    const y=62+j*5;
+    jewel(x,y,1,j===3?G[4]:G[2]);
+  }
+  if(active)return;
+  ring(x,123,25,G[1]);ring(x,123,23,G[2]);
+  for(let i=0;i<12;i++){
+    const a=i*TAU/12;
+    jewel(x+24*cos(a),123+24*sin(a),1,G[3]);
+  }
+  const turn=12+6*sin(t*.65);
+  arc(x,123,turn,19,0,TAU,0x593338);
+  arc(x,123,20,7,-.5,TAU-.5,G[2]);
+  for(let s of [-1,1]){
+    const a=local(x,123,s);
+    a.l(G[3],0,-25,6,-18,8,-10,6,-5,3,-5,3,-9);
+    a.l(G[2],0,21,8,12,11,13,10,16);
+    a.l(G[3],0,26,7,36,4,41,0,43);
+  }
+  jewel(x,123,8,K);jewel(x,123,7,G[4]);jewel(x,123,5,G[1]);jewel(x,123,3,R[3]);
+  pt(x-1,121,R[6]);
+  path(G[2],[320,165,320,183]);jewel(x,174,2,G[3]);jewel(x,182,3,G[3]);jewel(x,182,2,G[1]);
+}
+function warning(d,t){
+  let left=d.warning,litNow=!!left;
+  const interrupted=lastFx(d,'spill',3);
+  const protectedFor=d.protection;
+  const shock=lastFx(d,'impact',3);
+  pennant(t,litNow||protectedFor>0||shock<.78);
+  if(protectedFor>0&&litNow){
+    const x=540;
+    oct(x-16,139,33,30,5,P[0]);
+    hz(x-12,x+12,139,P[3]);hz(x-12,x+12,168,P[3]);
+    label('防震',x,148,10,P[6],700);
+    number(short(protectedFor)+'s',x,156,P[5]);
+  }
+  if(protectedFor>0&&!litNow){
+    grainLight(320,148,42,68,P[1],.67);
+    jewel(320,118,18,K);jewel(320,118,16,P[4]);jewel(320,118,15,P[2]);jewel(320,118,12,P[0]);
+    bellGlyph(320,118,true,t);
+    let e=d.effects.findLast(a=>a.kind==='spill');
+    label(interrupted<1.12&&e?(e.extra?'重击打断':'震洒成功'):'骨锤防震',320,151,12,P[6],700);
+    number(short(protectedFor)+'s',320,165,P[6]);
+    for(let i=0;i<7;i++)jewel(302+6*i,180,2,i<protectedFor*7/3?P[4]:P[1]);
+    return;
+  }
+  if(!litNow){
+    if(shock<.78){
+      const e=d.effects.findLast(a=>a.kind==='impact'&&a.i===3);
+      const yes=e.extra>0;
+      grainLight(320,144,42,60,yes?ICE[1]:R[1],.7);
+      if(yes)wardGlyph(320,117,true);else miniHeart(320,117);
+      label(yes?(e.val?'护盾抵挡':'完全格挡'):'重击命中',320,145,12,yes?ICE[5]:R[6],700);
+      number(yes?e.extra:'-'+Math.ceil(e.val),320,158,yes?ICE[5]:R[6],2);
+    }
+    return;
+  }
+  const s=left/1.5,pulse=.5+.5*sin(15*t);
+  const a=local(320,0),x=320,y=147;
+  grainLight(320,147,57,94,0xbe101f,.38+pulse*.16);
+  a.p(K,-30,99,0,88,30,99,29,171,22,192,0,210,-22,192,-29,171);
+  a.p(0x7b2633,-28,100,0,90,28,100,27,170,21,190,0,207,-21,190,-27,170);
+  a.p(0x350f24,-25,101,0,94,25,101,24,170,19,188,0,204,-19,188,-24,170);
+  for(let j=0;j<5;j++){
+    hz(304+j,336-j,195+j,0x501125);hz(306+j,334-j,196+j,0x6f1726);
+  }
+  for(let sign of [-1,1]){
+    const b=local(320,0,sign);
+    b.l(G[4],0,90,4,92,21,99,27,99,30,96,28,108);
+    b.l(G[5],27,110,26,126);
+    b.l(G[4],25,166,21,187,15,193,3,203);
+    b.l(G[6],18,189,10,196);
+    b.l(R[4],24,174,26,175,22,191,13,199);
+    b.l(R[5],25,183,19,195);
+    jewel(320+sign*27,101,3,G[1]);jewel(320+sign*27,101,2,G[5]);
+  }
+  jewel(x,91,12,K);jewel(x,91,11,G[5]);jewel(x,91,10,R[2]);jewel(x,91,8,R[4]);
+  box(x-1,85,3,7,IV);box(x-1,94,3,2,IV);
+  label('骨锤攻心',320,111,11.7,0xffdbac,800,'center','serif');
+  oval(x,y,30,30,K);ring(x,y,30,R[3]);ring(x,y,28,G[3]);ring(x,y,25,0x63192a,3);
+  grainLight(x,y,24,24,0x971319,.56);
+  arc(x,y,25,25,-TAU/4,-TAU/4+s*TAU,R[4],4);
+  arc(x,y,26,26,-TAU/4,-TAU/4+s*TAU,0xff9a5a);
+  for(let j=0;j<20;j++){
+    const u=j*TAU/20-TAU/4;
+    line(x+cos(u)*28,y+sin(u)*28,x+cos(u)*29,y+sin(u)*29,j<20*s?G[6]:G[2]);
+  }
+  const theta=-TAU/4+TAU*s;
+  star(x+cos(theta)*25,y+sin(theta)*25,3,IV,R[6]);
+  number(short(left),x,y-9,0xfff0cb,2);
+  number('s',x,y+8,R[6]);
+  miniHeart(x-10,186);
+  number('-14',x+5,183,IV);
+  jewel(x,205,5,K);jewel(x,205,4,G[4]);jewel(x,205,3,R[3]);pt(x,203,IV);
+  lit(x,91,19,19,0xff431d,.16+.23*pulse);
+}
+function mouseGlyph(x,y,right){
+  oct(x-5,y-7,11,15,4,K);
+  oct(x-4,y-6,9,13,3,G[5]);oct(x-3,y-5,7,11,2,0x231224);
+  const u=right?x+1:x-3;
+  box(u,y-4,3,5,IV);box(u+1,y-5,2,1,G[6]);hz(x-4,x+4,y+1,G[3]);
+}
+function actions(d,t){
+  let a=d.items[0],b=d.items[1],c=d.items[2],tip,ink=0xffe1ac;
+  if(d.warning&&atFull(c)&&d.protection===0){
+    tip='震铃可打断重击，震洒 3 L';ink=P[6];
+  } else if(d.warning&&atFull(a)&&!a.wet&&!b.wet&&!c.wet){
+    tip='开盾挡 7 点，两侧停流 2 秒';ink=ICE[6];
+  } else if(d.warning&&atFull(a)){
+    tip='开盾可挡 7 点，底池仍在供血';ink=ICE[6];
+  } else if(d.protection>0){
+    tip='骨锤正在防震，震铃仍有 2 点伤害';ink=P[6];
+  } else if(a.wet){
+    tip='盾杯已浸没，从底池抽血蓄力';ink=G[6];
+  } else if(b.wet||c.wet){
+    tip='下层杯已浸没，抽取底池蓄血';ink=G[6];
+  } else if(atFull(b)&&atFull(c)){
+    tip='血刃攻心 5 点，震铃可留待反击';
+  } else if(atFull(a)){
+    tip='盾杯留满，两侧各得 1 L/s';
+  } else if(a.casts>0){
+    tip='盾杯截流中，蓄满后恢复分流';ink=ICE[6];
+  } else tip='留满盾杯，让鲜血流向两侧';
+  frame(117,332,406,21,8,G,0x211421);
+  for(let s of [-1,1]){
+    const a=local(320,342,s);
+    a.l(G[4],203,0,216,0,221,-3,225,-3,227,0,224,2,220,1);
+    a.l(G[5],211,-2,219,-6,227,-6,231,-9);
+    a.l(G[3],211,2,219,6,227,6,231,9);
+    jewel(320+s*201,342,5,K);jewel(320+s*201,342,4,G[5]);jewel(320+s*201,342,2,R[3]);
+  }
+  mouseGlyph(143,342,false);label('左键点击满杯',153,342,9.8,IV,600,'left');
+  mouseGlyph(236,342,true);label('按住右键查看',246,342,9.8,0xe5c29e,600,'left');
+  jewel(326,342,3,G[5]);jewel(326,342,1,R[3]);
+  label(tip,422,342,9.9,ink,600);
+}
+function ruleLine(y,width=70,c=G){
+  for(let s of [-1,1]){
+    hz(320+s*7,320+s*(width-6),y,c[2]);
+    hz(320+s*9,320+s*27,y,c[4]);jewel(320+s*(width-4),y,1,c[4]);
+  }
+  jewel(320,y,3,c[4]);jewel(320,y,2,c[1]);pt(320,y,c[6]);
+}
+const BUTTON={x:259,y:263,w:122,h:31};
+const ROWS=[142,172,202,232];
+function scrollFrame(top,h,panel=true){
+  const y=top,x=237,w=167;
+  grainLight(320,y+h/2,112,h*.71,0x0d0815,.74);
+  oct(x-2,y-2,w+4,h+6,11,0x0c0818);
+  frame(x,y,w,h,11,G,0x251322);
+  oct(x+4,y+4,w-8,h-8,8,G[2]);oct(x+5,y+5,w-10,h-10,8,0x17101e);
+  grainLight(320,y+7,76,42,0x692535,.45);
+  grainLight(320,y+h-6,68,28,0x6b3420,.36);
+  for(let s of [-1,1]){
+    const a=local(320,y,s);
+    a.l(G[3],24,1,37,5,55,5,59,8,65,6,70,8,75,16,75,34,78,40);
+    a.l(G[5],42,4,57,4,61,7,67,6,75,14);
+    a.l(G[2],64,8,69,11,68,15,65,14,66,12);
+    a.l(G[3],78,h-43,75,h-36,75,h-17,69,h-10,63,h-8,57,h-6,40,h-6);
+    a.l(G[4],79,h-28,79,h-15,70,h-6,62,h-4);
+    for(let j of [5,h-6]){
+      let u=320+s*75;
+      jewel(u,y+j,5,K);jewel(u,y+j,4,G[4]);jewel(u,y+j,3,G[1]);jewel(u,y+j,2,R[3]);pt(u-1,y+j-1,IV);
+    }
+    if(panel){
+      const dy=y+h/2,u=320+s*82;
+      jewel(u,dy,6,K);jewel(u,dy,5,G[4]);jewel(u,dy,4,G[1]);jewel(u,dy,2,R[3]);pt(u-1,dy-1,IV);
+      a.p(G[0],12,0,29,-7,37,-7,51,-13,46,-5,35,-1);
+      a.l(G[5],11,0,21,-6,37,-8,50,-13,45,-6,38,-3);
+      a.l(G[3],18,0,25,-5,39,-6,45,-9);
+    }
+  }
+  if(panel){
+    for(const v of [-1,1]){
+      const a=local(320,y,v);
+      a.l(G[5],1,-10,8,-6,10,-3,17,-1,19,3,16,5,14,4,15,2);
+      a.l(G[3],8,2,13,6,21,7,26,4);
+    }
+    jewel(320,y-1,10,K);jewel(320,y-1,9,G[5]);jewel(320,y-1,7,G[1]);jewel(320,y-1,6,R[3]);
+    jewel(319,y-2,4,R[5]);star(318,y-3,2,R[7]);
+  }
+}
+function bigButton(t,caption,hover){
+  const {x,y,w,h}=BUTTON;
+  frame(x,y,w,h,8,G,0x321021);
+  oct(x+3,y+3,w-6,h-6,6,hover?R[4]:R[2]);
+  oct(x+4,y+4,w-8,h-10,5,hover?0xe82237:0xad112d);
+  hz(x+10,x+w-11,y+3,hover?0xffbf80:R[6]);
+  hz(x+10,x+w-11,y+h-5,R[1]);
+  for(let s of [-1,1]){
+    const a=local(320,y+15,s);
+    a.l(G[4],53,-9,57,-5,57,5,53,9);
+    a.p(G[1],47,-5,40,0,47,5,52,0);a.p(G[5],47,-3,42,0,47,3,49,0);a.b(IV,47,0);
+    a.l(R[6],41,-9,48,-9,52,-6);
+    a.l(R[3],42,9,48,9,52,6);
+  }
+  lit(320,y+12,56,20,0xe65d1d,hover?.31:.08+.04*sin(t*4));
+  label(caption,320,y+15,15,0xffefbf,800,'center','serif',1.7);
+}
+function introduction(t,button,d,inspected){
+  scrollFrame(68,241);
+  label('双瓶决斗',320,91,21,IV,800,'center','serif',1.8);
+  label('每秒流失 2 L，心血流尽即败',320,111,9.7,0xead4bf,500);
+  ruleLine(122);
+  if(inspected>=0){
+    const i=inspected;
+    if(i===0)wardGlyph(320,142,true);
+    if(i===1)fangGlyph(320,142,true);
+    if(i===2)bellGlyph(320,142,false,t);
+    if(i===3)miniHeart(320,142,R);
+    lookup(d,i,false);
+  }else {
+  const a=[
+    [143,'护盾   7 点 · 3 秒','留满分流，开盾截流'],
+    [178,'血刃   攻心 5 点','蓄满后点击出刃'],
+    [212,'震铃   攻心 2 点','震洒 3 L，打断重击']
+  ];
+  wardGlyph(265,143,true);fangGlyph(265,178,true);bellGlyph(265,212,false,t);
+  for(let i=0;i<3;i++){
+    const [y,name,desc]=a[i];
+    label(name,285,y-6,11.2,CUES[i][6],700,'left');
+    label(desc,285,y+7,9.5,0xecdbc6,500,'left');
+  }
+  }
+  ruleLine(233);
+  label('骨锤预警 1.5 秒后攻心 14 点',320,247,9.6,0xffab8c,600);
+  bigButton(t,'开始战斗',button);
+}
+function causeText(d){
+  const {cause,both,win}=d.finished;
+  if(both)return '双方同时流尽，判我方败北';
+  if(cause===-1)return (win?'敌方':'我方')+'心血流尽';
+  if(cause===3)return '敌方骨锤击碎了我方心脏';
+  if(cause===1)return '血刃击穿了敌心';
+  return '震铃击碎了敌心';
+}
+function compact(n){return String(Math.round(n*10)/10);}
+function outcome(d,t,hover,button){
+  const win=d.finished.win;
+  scrollFrame(68,241);
+  label(win?'胜 利':'败 北',320,91,22,win?G[6]:R[6],800,'center','serif',2);
+  label(causeText(d),320,111,10.4,0xf8dfca,600);
+  ruleLine(122);
+  const [a,b,c,h]=d.items;
+  const names=['护盾','血刃','震铃','骨锤'];
+  const left=['抵挡 '+a.absorbed,'伤害 '+compact(b.damage/L),'打断 '+c.intercepts+' 次','伤害 '+compact(h.damage/L)];
+  const bars=[a.absorbed,b.damage/L,c.damage/L,h.damage/L];
+  const maxValue=max(1,...bars);
+  for(let i=0;i<4;i++){
+    const y=ROWS[i],p=CUES[i],active=hover===i;
+    if(active){
+      oct(248,y-13,145,26,5,0x452333);
+      jewel(252,y,2,G[6]);
+    }
+    if(i===0)wardGlyph(267,y,true);
+    if(i===1)fangGlyph(267,y,true);
+    if(i===2)bellGlyph(267,y,false,t);
+    if(i===3)miniHeart(267,y,R);
+    label(names[i]+' × '+d.items[i].casts,285,y-4,9.7,p[6],700,'left');
+    label(left[i],386,y-4,9.2,0xe8cfb7,600,'right');
+    box(285,y+5,101,3,0x382031);
+    if(bars[i]){
+      const w=max(2,round(101*bars[i]/maxValue));
+      box(285,y+5,w,3,p[2]);box(285,y+5,w,1,p[5]);pt(285+w-1,y+5,p[7]);
+    }
+  }
+  ruleLine(251);
+  bigButton(t,'再战一局',button);
+}
+function lookup(d,i,live){
+  if(i<0||i>3)return;
+  const cup=d.items[i],p=CUES[i],y=live?216:146;
+  if(live)scrollFrame(y,96,false);
+  label(cup.name,320,y+18,14.5,p[6],800,'center','serif');
+  ruleLine(y+30,59);
+  const lines=[
+    ['护盾 +7，叠至 30，刷新 3 秒','留满平分水流，开盾会截流'],
+    ['对敌心造成 5 点伤害','满杯也可留着，随时出刃'],
+    ['攻心 2 点，震洒骨锤最多 3 L','打断预警，使骨锤防震 3 秒'],
+    ['蓄满后预警 1.5 秒，攻心 14 点','震洒会中断预警，重满再计时']
+  ];
+  label('需血 '+cup.cap+' L　'+(cup.wet||cup.pumped?'浸没消耗':'释放入底 '+cup.cap+' L'),320,y+42,9.7,G[6],600);
+  label(lines[i][0],320,y+60,9.2,0xffe6c5,600);
+  label(lines[i][1],320,y+76,9.2,0xe7d7d5,500);
+}
+function footer(d,mode,row){
+  if(mode==='fight')return actions(d,d.time);
+  let text=mode==='ready'?'悬停查看器物    ◆    开战后左键点击满杯':'悬停战绩，查看对应器物';
+  if(mode==='end'&&row>=0){
+    const [a,b,c,h]=d.items;
+    text=[
+      '开盾 '+a.casts+' 次，抵挡 '+a.absorbed+' 点重击伤害',
+      '出刃 '+b.casts+' 次，削去敌方 '+compact(b.damage/L)+' L 心血',
+      '攻心 '+compact(c.damage/L)+' 点，震洒 '+compact(c.spill/L)+' L，打断 '+c.intercepts+' 次重击',
+      '骨锤落下 '+h.casts+' 次，造成 '+compact(h.damage/L)+' 点实际伤害'
+    ][row];
+  }
+  frame(190,333,261,19,7,G,0x211421);
+  label(text,320,342,10,row>=0?CUES[row][6]:0xf4d4aa,600);
+}

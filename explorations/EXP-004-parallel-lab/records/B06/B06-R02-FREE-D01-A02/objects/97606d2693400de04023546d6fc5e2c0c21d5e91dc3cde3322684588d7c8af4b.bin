@@ -1,0 +1,107 @@
+"""Last offline pass. Disperse window light through the four chamfers,
+etch corners and paint the dais reflection. Rendered into the room only.
+"""
+from studio import *
+from scipy.ndimage import map_coordinates
+def random_field(w,h,sz,gen):
+    m=gen.integers(0,255,(max(2,h//sz),max(2,w//sz)),dtype=np.uint8)
+    return (np.array(Image.fromarray(m).resize((w,h),Image.Resampling.BICUBIC),np.float32)-127.5)/72
+def enamel():
+    im=layer(550,550)
+    draw=ImageDraw.Draw(im)
+    # Bevelled etching, with glints catching on the camera-facing incision.
+    for side in [-1,1]:
+        for cap in [-1,1]:
+            def xy(x,y,offset=0):
+                return dim(275+side*(275-x)+offset,275+cap*(275-y)+offset)
+            def stroke(p,opacity=69,k=1):
+                trail=path(p,9)
+                for d,color in [(0,(2,5,18,opacity+20)),(.8,(202,228,252,opacity))]:
+                    draw.line([xy(x,y,d) for x,y in trail],fill=color,width=round(S*k))
+            stroke([(44,5),(88,5),(126,5),(169,5),(190,5)],66)
+            stroke([(50,11),(75,9),(105,10),(129,14),(156,10),(170,5)],56)
+            stroke([(11,28),(17,20),(53,18),(83,23),(93,37),(82,48),(72,40),(77,34),(83,37)])
+            stroke([(1,89),(6,64),(12,31),(31,10),(57,9)],65)
+            stroke([(15,92),(21,64),(35,40),(52,33),(61,42),(57,52),(47,53),(43,47),(48,44)])
+            stroke([(37,25),(26,42),(10,51),(8,67),(14,75),(21,70),(14,62)],43)
+            stroke([(49,9),(65,21),(71,35),(85,54),(106,53),(118,35),(105,27),(96,34)],36)
+            for v in range(3):
+                stroke([(73+v*3,9),(88+7*v,14),(106+8*v,12),(120+8*v,8)],31)
+            stroke([(7,135),(12,126),(19,130),(16,143),(10,167),(10,211)],43)
+            stroke([(8,202),(11,235),(17,253),(18,274)],54)
+            for q in [96,169,194,211]:
+                a,b=xy(q,5)
+                draw.polygon([(a-4,b),(a,b-2),(a+4,b),(a,b+2)],(240,232,195,89))
+    return im
+
+def touch(bg):
+    plate=np.array(bg.convert('RGB'),np.float32)
+    h,w=plate.shape[:2]
+    Y,X=np.ogrid[:h,:w];X=X.astype('f')/S;Y=Y.astype('f')/S
+    rng=np.random.default_rng(3378)
+    rand=random_field(w,h,2,rng)
+    fleck=random_field(w,h,8,rng)
+    medium=random_field(w,h,24,rng)
+    broad=random_field(w,h,87,rng)
+    cloud=rand*.07+fleck*.12+medium*.27+broad*.54
+    def beam(q,s):
+        return np.exp(-np.minimum(28,(q/s)**2))
+    def stain(mask,tone):
+        for i,c in enumerate(col(tone)):plate[:,:,i]+=mask*c
+    def shade(a):
+        plate[:]*=a[:,:,None]
+    # Cooler air, refraction through imperfect facets, contact shade
+    # on wood. The dominant window is reflected twice near grazing angles.
+    var=medium*.41+fleck*.26+rand*.11
+    shade(1+.12*cloud+.033*rand)
+    shade(1-.15*clip((580-Y)/407)*beam(X-800,87))
+    for i,cx in enumerate([365,1235]):
+        mirror=1-i*2
+        dx=(X-cx)*mirror
+        u=abs(dx)
+        inside=clip((274-u)/7)*clip((Y-229)/11)*clip((791-Y)/5)
+        tint='84d7ff' if not i else 'ffa26f'
+        win='badcff' if not i else 'ffbd8b'
+        shade(1-inside*(.19+.07*beam(Y-440,380)))
+        f=beam(dx+145,177)*beam(Y-424,186)*inside
+        stain(f*clip(.24+.45*cloud)*.23,tint)
+        streak=dx+(Y-433)*.47+var*2.1
+        # fine mottling follows the ground, diffracting cold window light
+        glint=(beam(streak+121,39)*.078+beam(streak+192,9)*.055+beam(streak+54,11)*.032+beam(streak+81,72)*.036)
+        stain(glint*inside*beam(Y-355,222)*clip(.83+.2*cloud),win)
+        shine=(beam(u-244+var,21)*.13+beam(u-223,2)*.07+beam(u-227+var,1.55)*.07)
+        stain(shine*beam(Y-286,70)*inside,win)
+        stain(beam(u-201+var,2.5)*.047*beam(Y-291,65)*inside,win)
+        # Wall seam, minute pinholes and oxidised bottom caustics
+        shade(1-.19*beam(u-277,8)*clip((Y-240)/24)*clip((790-Y)/20))
+        stain(beam(u-294,5.4)*.14*beam(Y-311,145),tint)
+        stain((.13+.041*cloud)*beam(u-258,21)*beam(Y-760,28),tint)
+        stain(beam(Y-772,14)*inside*.074*clip((u-70)/150),tint)
+        stain(beam(Y-795+2*medium,5)*inside*.18*clip(.7+.24*cloud),win)
+        stain((.048+.022*cloud)*beam(u-159,81)*beam(Y-749,40),win)
+        # Caught light in the throat under the cast carrier
+        stain(beam(Y-218,39)*beam(dx,176)*.155,tint)
+        stain(beam(Y-186,14)*beam(u-112,49)*.17,'ffb353')
+        # Metal relief casts a soft, displaced shadow through the shell.
+        mount=Image.open(OUT/f'setting{i}.png')
+        for px,py,r,alpha in [(2,5,4,104),(8,17,12,97)]:
+            al=np.array(mount.getchannel('A').filter(ImageFilter.GaussianBlur(r*S)),np.float32)/255
+            al=np.roll(al,dim(py,px*mirror),axis=(0,1))
+            left=round((cx-365)*S)
+            plate[:,left:left+al.shape[1],:]*=(1-al[:,:,None]*(alpha/255.))
+        # Foot reflection in the cracked stone
+        if i==0: ref=layer(1600,900)
+        reflected=mount.crop((*dim(0,754),*dim(730,871))).transpose(Image.Transpose.FLIP_TOP_BOTTOM)
+        stamp(ref,scaled(reflected,730,48),cx-365,865)
+    streak=(X-800)+(467-Y)*.112
+    stain((.10+.021*cloud)*beam(streak,19)*beam(Y-508,227),'f9d9ac')
+    floor=np.asarray(ref.filter(ImageFilter.GaussianBlur(2.1)))
+    q=clip((Y-865)/5)*clip((899-Y)/34)*.53*(.7+.25*fleck)
+    for i in range(3):plate[:,:,i]+=q*floor[:,:,i]*(floor[:,:,3]/255.)
+    # Quiet vignette and a muted golden rim of candlelight
+    shade(1-.27*clip((abs(X-800)-713)/87)**2-.11*clip((abs(Y-450)-397)/53)**2)
+    out=img(plate).convert('RGBA')
+    etching=enamel()
+    for i,x in enumerate([365,1235]):stamp(out,etching,x-275,235)
+    return out
+
