@@ -5,9 +5,9 @@ subtype: exploration
 status: 探索中
 review: 待审阅
 updated: 2026-12-26
-summary: 核心设计探索入口。区分构筑机会、成型和收益，检查木盾、主动挂钟、泵钩、供给和转向。
-recent_change: 复走五组搭配、40 个新种子和 35840 条供给序列，排除触发提升等于收益提升的解释。
-change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-roles.md
+summary: 核心设计探索入口。确定可复现的构筑与战术分歧，制作两敌同入场的可读性和重排意愿短试玩。
+recent_change: 复测 294 对真实分岔，固定条件复核 2148 个输入时刻和 32 个自动重排对局。
+change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-turns.md
 ---
 
 # EXP-021 游戏核心设计长期探索
@@ -29,6 +29,8 @@ change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-roles
 | 玩家体验 | 先记录玩家的预测、选择理由和败因，再换局面看能否自行调整。模拟不能证明爽感 |
 
 ## 已知结论与未决问题
+
+[判断与重排复测，内含答案](../../docs/development/tasks/T-084-core-design/records/2026-12-26-turns.md)筛出同一背包能靠判断应变、重排后可自动过关的样品。
 
 [搭档与收益](../../docs/development/tasks/T-084-core-design/records/2026-12-26-roles.md)区分遇到、拿齐、摆好、触发与值得投入。泵钩移到直流口可以每次触发，却常让底炉整场不发动。
 

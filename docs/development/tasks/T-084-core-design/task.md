@@ -7,12 +7,12 @@ status: 进行中
 review: 不适用
 owner: 游戏核心设计长期探索对话
 updated: 2026-12-26
-stage: 第一阶段 · 寻找可读且不依赖手速的战术分歧
-summary: 区分构筑机会、成型和收益，检查木盾、主动挂钟、泵钩、供给和转向。
-recent_change: 复走五组搭配、40 个新种子和 35840 条供给序列，排除触发提升等于收益提升的解释。
+stage: 第一阶段 · 制作同局分岔短试玩
+summary: 确定可复现的构筑与战术分歧，制作两敌同入场的可读性和重排意愿短试玩。
+recent_change: 复测 294 对真实分岔，固定条件复核 2148 个输入时刻和 32 个自动重排对局。
 baseline: T-080 1feb5a5 · 第一幕 act1-20261221-r1
 branch: codex/core-design
-change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-roles.md
+change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-turns.md
 ---
 
 # T-084 游戏核心设计长期探索与自主迭代
@@ -35,10 +35,12 @@ change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-roles
 - [x] 核对 r1 输入，完成[首例对照](records/2026-12-21-rest.md)，指出可通关与有取舍的区别。
 - [x] [比较两代尖塔首幕的敌人分工、奖励与玩家评价](records/2026-12-26-spire.md)，记录可迁移原理和限制。
 - [x] [按路线诊断首幕成长、压力、操作和反馈](records/2026-12-26-r1.md)。建立可复用的构筑与操作分层方法。
-- [ ] 排序问题并形成候选，记录独立复测、否决理由、未解风险及真人验证需求。必要时保留基线。
+- [x] [形成候选并独立复测](records/2026-12-26-turns.md)，记录否决理由、未解风险及真人验证需求。正式基线暂留。
 - [ ] 汇总第一幕结论，再研究三幕连续成长。设计建议、采纳、实施与验证分别登记。
 
 ## 过程记录
+
+2026-12-26 接续 665c0ef，完成[判断与重排复测，内含试玩答案](records/2026-12-26-turns.md)。待完成独立可玩的短样和首幕建议汇总。
 
 2026-12-26 接续 b4f163b，完成[搭档、供给、换位与撤件](records/2026-12-26-roles.md)。保留木盾 2 盾作判断窗口对照。
 
