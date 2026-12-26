@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>血潮岔口 · Bloodletting</title>
+  <style>/*INLINE_CSS*/</style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <div class="brand"><canvas id="mark" width="58" height="58" aria-hidden="true"></canvas>
+        <span>BLOODLETTING</span><i></i><strong>血潮岔口</strong></div>
+      <nav id="trail" aria-label="进度"></nav>
+      <button class="subtle" id="help">操作说明</button>
+    </header>
+    <main id="desk">
+      <section id="stage" aria-label="战斗与背包">
+        <div id="stageTitle"><div><small>己方</small><strong id="heroName">渡潮者</strong><span id="hpMe"></span></div>
+          <div id="clock">战前</div><div><small>敌方</small><span id="hpFoe"></span><strong id="foeName"></strong></div>
+        </div>
+        <div class="glass" id="glass"><canvas id="scene" width="1024" height="576" aria-label="战场。己方在左，敌方在右"></canvas>
+          <div id="floating" hidden></div>
+        </div>
+        <div id="readouts"></div>
+        <div id="inventory"></div>
+      </section>
+      <aside id="panel" aria-label="操控台"></aside>
+    </main>
+    <footer><span>第一幕试航 <b>·</b> 无声版</span>
+      <span id="keys">只在本机运行</span>
+      <button id="restart" class="plain">重新开始</button></footer>
+  </div>
+  <dialog id="modal" aria-labelledby="modalTitle">
+    <section id="dialogBody"></section>
+    <button class="gold" id="dismiss">返回</button>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+  <div hidden><button id="passage"></button><div id="page"></div><div id="tools"></div></div>
+  <script>/*INLINE_SCRIPT*/</script>
+</body>
+</html>

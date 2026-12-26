@@ -33,12 +33,12 @@ export function round(B,spec,enemy,manual=true) {
   function fire(g) {
     if (game.done||!fullAt.has(g)||tick-fullAt.get(g)<wind||!B.full(g)) return;
     if (g===lower&&!first&&manual&&!press) return;
-    const state=snapshot();
+    const state=snapshot(),guard=g.stat.shield,bells=game.foe.bells;
     if (!game.click(g.id)) throw Error('full vessel rejected');
     fullAt.delete(g);
     const e=game.events.findLast(v=>v.side===0&&v.type==='fire'&&v.uid===g.id);
     const row={...state,low:g===lower,damage:e?.damage??0,blocked:e?.blocked??0,
-      shell:!!e?.shell,added:e?.shield??0};
+      shell:!!e?.shell,added:g.stat.shield-guard,bells:game.foe.bells-bells};
     stamps.push(row);
     if (g===lower&&!first) first=row;
   }

@@ -7,12 +7,12 @@ status: 进行中
 review: 不适用
 owner: 游戏核心设计长期探索对话
 updated: 2026-12-26
-stage: 第一阶段 · 制作同局分岔短试玩
-summary: 确定可复现的构筑与战术分歧，制作两敌同入场的可读性和重排意愿短试玩。
-recent_change: 复测 294 对真实分岔，固定条件复核 2148 个输入时刻和 32 个自动重排对局。
+stage: 第一阶段 · 复核试玩局面的代表性
+summary: 完成离线短试玩及浏览器、导出重放验证，检查同一入场的战术和重排收益在新路线中的出现范围。
+recent_change: 交付可复建的离线试航，核对 8 个视口、16 种摆法、两种顺序、无指令、无重排和失利重试。
 baseline: T-080 1feb5a5 · 第一幕 act1-20261221-r1
 branch: codex/core-design
-change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-turns.md
+change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-trial.md
 ---
 
 # T-084 游戏核心设计长期探索与自主迭代
@@ -39,6 +39,8 @@ change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-turns
 - [ ] 汇总第一幕结论，再研究三幕连续成长。设计建议、采纳、实施与验证分别登记。
 
 ## 过程记录
+
+2026-12-26 接续 7300a90，完成[无声短试玩与自测](records/2026-12-26-trial.md)。下一步从出发重走独立路线，估计局面出现和重排价值。
 
 2026-12-26 接续 665c0ef，完成[判断与重排复测，内含试玩答案](records/2026-12-26-turns.md)。待完成独立可玩的短样和首幕建议汇总。
 

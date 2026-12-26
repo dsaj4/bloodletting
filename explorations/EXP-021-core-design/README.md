@@ -5,12 +5,14 @@ subtype: exploration
 status: 探索中
 review: 待审阅
 updated: 2026-12-26
-summary: 核心设计探索入口。确定可复现的构筑与战术分歧，制作两敌同入场的可读性和重排意愿短试玩。
-recent_change: 复测 294 对真实分岔，固定条件复核 2148 个输入时刻和 32 个自动重排对局。
-change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-turns.md
+summary: 核心设计探索入口。完成离线短试玩及浏览器、导出重放验证，检查同一入场的战术和重排收益在新路线中的出现范围。
+recent_change: 交付可复建的离线试航，核对 8 个视口、16 种摆法、两种顺序、无指令、无重排和失利重试。
+change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-trial.md
 ---
 
 # EXP-021 游戏核心设计长期探索
+
+**准备第一次试玩时**，请先看[离线入口与操作](../../docs/development/tasks/T-084-core-design/records/2026-12-26-trial.md#给试玩者)。后面的研究材料含局面答案。
 
 ## 目标与核心假设
 
@@ -29,6 +31,8 @@ change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-turns
 | 玩家体验 | 先记录玩家的预测、选择理由和败因，再换局面看能否自行调整。模拟不能证明爽感 |
 
 ## 已知结论与未决问题
+
+[独立短试玩与复建方法](../../docs/development/tasks/T-084-core-design/records/2026-12-26-trial.md)。可自行结束、保留原摆法或换位。没有真人结果。
 
 [判断与重排复测，内含答案](../../docs/development/tasks/T-084-core-design/records/2026-12-26-turns.md)筛出同一背包能靠判断应变、重排后可自动过关的样品。
 
