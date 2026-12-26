@@ -7,12 +7,12 @@ status: 进行中
 review: 不适用
 owner: 游戏核心设计长期探索对话
 updated: 2026-12-26
-stage: 第一阶段 · 检验关底前的最后一次投资
-summary: 修订离线短样，实击与逐帧复核通过。检验末段选奖及养血亭对通关、重炮和成长的影响。
-recent_change: 替换首版的等待超时样本，新局面两种时机均有实击，复核 2433 次输入和 16 种摆法。
+stage: 第一阶段 · 复测首个精英与逐战压力
+summary: 检查成长能否改变下一站选项、低血与强化联动，再比较早期精英的教学职责和成型后的余量。
+recent_change: 提前摆好首领阵容后，最后一件让 262 次必补血转为可投资。独立复核低血与淬炼的交互。
 baseline: T-080 1feb5a5 · 第一幕 act1-20261221-r1
 branch: codex/core-design
-change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-cove.md
+change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-late.md
 ---
 
 # T-084 游戏核心设计长期探索与自主迭代
@@ -39,6 +39,8 @@ change_record: docs/development/tasks/T-084-core-design/records/2026-12-26-cove.
 - [ ] 汇总第一幕结论，再研究三幕连续成长。设计建议、采纳、实施与验证分别登记。
 
 ## 过程记录
+
+2026-12-26 接续 ed3471b，完成[最后一件与养血亭](records/2026-12-26-late.md)。固定入亭摆法后 262 次由必须补血转为可以投资，179 次反向。低血优势有反例但较少。
 
 2026-12-26 接续 9a0ebab，完成[第二版短样，含答案](records/2026-12-26-cove.md)和浏览器回归，保留[无答案入口](records/2026-12-26-trial.md#给试玩者)。
 

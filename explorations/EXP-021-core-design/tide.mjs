@@ -132,7 +132,7 @@ export function grid(hero,type,pol) {
   return position({items:rows});
 }
 
-function arrange(r,id,pol,hooks) {
+export function arrange(r,id,pol,hooks) {
   const items=r.hero.items;
   const plan=pol.fixed??hooks.grid?.(r.hero,B.nodes[id].type,pol)??grid(r.hero,B.nodes[id].type,pol);
   const stash=order(items.filter(p=>!plan.some(([uid])=>p.uid===uid)),
@@ -161,6 +161,20 @@ function purchase(r,pol,v,hooks) {
   }
   assert(r.leave());
 }
+// Store the base attributes so a normal run can undo the experimental combat values after settlement.
+export function combatValues(hero,cfg) {
+  const patches=[];
+  for (const p of hero.items) {
+    const extra=p.n===25&&cfg.fork?{hit:cfg.fork}:cfg.kitDelta?.[p.n];
+    if (!extra) continue;
+    for (const [key,amount] of Object.entries(extra)) {
+      assert(['hit','shield'].includes(key));
+      patches.push([p,key,p[key]]);
+      p[key]=(p[key]||0)+amount;
+    }
+  }
+  return patches;
+}
 export function travel(play,seed,index,pol={},hooks={}) {
   const {kit='bell',mode='zero',tune:cfg={},control={},temple='expand'}=pol;
   const r=begin(seed,kit), visits=[],fights=[];
@@ -175,16 +189,7 @@ export function travel(play,seed,index,pol={},hooks={}) {
     visits.push(v);
     if (r.stage==='prep') {
       tune(r.opponent,id,cfg);
-      const patches=[];
-      for (const p of r.hero.items) {
-        const extra=p.n===25&&cfg.fork?{hit:cfg.fork}:cfg.kitDelta?.[p.n];
-        if (!extra) continue;
-        for (const [key,amount] of Object.entries(extra)) {
-          assert(['hit','shield'].includes(key));
-          patches.push([p,key,p[key]]);
-          p[key]=(p[key]||0)+amount;
-        }
-      }
+      const patches=combatValues(r.hero,cfg);
       hooks.prep?.(r,id,v);
       if (hooks.trace) {
         v.spec=structuredClone(r.hero);
