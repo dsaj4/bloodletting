@@ -5,8 +5,8 @@ subtype: exploration
 status: 探索中
 review: 待审阅
 updated: 2026-12-26
-summary: 听潮三块断阶与远灯、近爪的两层构图，附并列版对照及工坊、圣所、战利品、养血亭、标题和地图实机探索。
-recent_change: 恢复三块断阶，随近台收小，保留骨爪右移和两层构图。新增待机、托起截图及实录。
+summary: 听潮骨爪居中、三块断阶和远灯的两层构图，附并列版对照及工坊、圣所、战利品、养血亭、标题和地图实机探索。
+recent_change: 将主石台顶面中心对准骨爪底座，收窄三块断阶，更新待机、托起和放回实录。
 change_record: docs/development/tasks/T-082-outside-scenes/task.md
 ---
 
@@ -14,17 +14,17 @@ change_record: docs/development/tasks/T-082-outside-scenes/task.md
 
 ## 目标与核心假设
 
-### 听潮 · 远灯与近爪（三块断阶，两层试稿）
+### 听潮 · 骨爪居中（三块断阶，两层试稿）
 
-[三块断阶试玩](tide.html?seed=24&tide=causeway) · [并列版试玩](tide.html?seed=24) · [待机](evidence/stag-three-steps.png) · [托起](evidence/stag-three-steps-raised.png) · [正常动效无声实录](evidence/stag-three-steps.webm)
+[骨爪居中试玩](tide.html?seed=24&tide=causeway) · [并列版试玩](tide.html?seed=24) · [待机](evidence/stag-centered.png) · [托起](evidence/stag-centered-raised.png) · [正常动效无声实录](evidence/stag-centered.webm)
 
 用户要求骨爪适当靠右，石阶适当缩小，保留三块断阶和两层景。沿用[构图原图](evidence/stag-causeway-concept.png)，提灯和远岸留在后景。前景的三块断阶从骨爪所在的石台向左后方逐块收窄，阶间留出水面，每块各有一线水花。
 
-在 1600 × 900 画面中，骨爪的待机中心从横坐标 969 调至 990，随台面将绘制尺寸从 270 收至 250，给摆动时的右爪尖留出点击余量。主石台按原宽高的 79% 绘制。台边水花、倒影遮挡、底座接触影和领取起点随之调整。两层版沿用 `tide=causeway` 入口，默认显示并列版。
+用户进一步要求骨爪落在石阶正中央。以主石台可见顶面的面积中心为准，将台面移到骨爪底座正下方。1600 × 900 画面中，底座接触点为（994，586），骨爪待机横坐标仍为 990，绘制尺寸 250，主石台仍按原宽高的 79% 绘制。三块断阶略收窄，避开提灯倒影最亮的部分。骨爪落台时固定，托起后随原动作摆动。两层版沿用 `tide=causeway` 入口，默认显示并列版。
 
 [专项复测](check_rites.py)追加 `--causeway`，检查两层版骨爪中心的实际点按与原热区归属。1280 × 720 鼠标、1024 × 576 模拟触控各 45 个共享状态通过。正常动效另测右爪尖放回、底座再托起、支付与领取。默认并列版同样通过，待机和托起证据与恢复版本一致。
 
-上一版 `4798dc6` 将断阶收为一级，留作[待机](evidence/stag-two-planes.png)、[托起](evidence/stag-two-planes-raised.png)和[实录](evidence/stag-two-planes.webm)对照。本轮两张同帧截图的变化仅在断阶及其水线附近。
+居中前的三块断阶版 `6effac5` 留作[待机](evidence/stag-three-steps.png)、[托起](evidence/stag-three-steps-raised.png)和[实录](evidence/stag-three-steps.webm)对照。更早的一级低阶版 `4798dc6` 另有[待机](evidence/stag-two-planes.png)、[托起](evidence/stag-two-planes-raised.png)和[实录](evidence/stag-two-planes.webm)。
 
 ### 听潮 · 水下断阶（050a64f 历史试稿）
 

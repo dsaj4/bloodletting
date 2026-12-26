@@ -62,11 +62,11 @@
         if(n(j+88)>.74)dot(x,y+4+n(j+58)*6,'#000916',3+n(j+88)*6,3)
       }
     }
-    // Keep a slim strip of open water between the three broken treads.
+    // Keep three separate treads clear of the lantern's reflected core.
     const steps=[
-      {x:568,y:535,w:98,h:19,seed:131},
-      {x:613,y:568,w:116,h:26,seed:178},
-      {x:654,y:611,w:130,h:34,seed:227}
+      {x:659,y:535,w:73,h:19,seed:131},
+      {x:676,y:570,w:86,h:26,seed:178},
+      {x:690,y:615,w:98,h:34,seed:227}
     ];
     function brokenStep({x,y,w,h,seed}){
       const top=[x,y,x+.4*w,y-8,x+.94*w,y-10,x+w,y-4,x+.7*w,y+4,x+.16*w,y+5];
@@ -126,10 +126,12 @@
       rim(a,b,trim,897,3);
       stroke([...a,...point(0,1)],trim,3)
     }
-    // The three treads and their waterlines share the foreground pier scale.
+    // Align the centroid of the irregular top face (1171,595 in the stone
+    // drawing) with the center of the visible foot, including its stamp inset.
     const clawX=990,contact=591,pierScale=.79;
+    const footX=clawX+4,footY=contact-5;
     const left=[793,581],corner=[1199,687],right=[1530,563];
-    const pierPoint=(x,y)=>[clawX+(x-1030)*pierScale,contact+(y-contact)*pierScale];
+    const pierPoint=(x,y)=>[footX+(x-1171)*pierScale,footY+(y-595)*pierScale];
     const wetEdge=([x,y],height)=>pierPoint(x,y+height);
     const nearLeft=wetEdge(left,84),nearCorner=wetEdge(corner,99),nearRight=wetEdge(right,82);
     const stepFeet=steps.map(({x,y,w,h,seed})=>[pierPoint(x,y+h),pierPoint(x+w,y+h-4),seed]);
@@ -294,10 +296,10 @@
       water(t,red,tap,waterX,ripples,p);
       layer('causeway-stone',causewayStone);
 
-      // Keep the right tine inside the original hit area as the cup sways.
+      // Keep the base planted at rest. Resume the original sway on lift.
       // The foot of the existing 116-unit stamp sits 45 units below center.
       const clawSize=250;
-      kx=clawX+(kx-961);
+      kx=clawX+(kx-961)*lift;
       ky=contact-45*clawSize/116+(ky-470)-6*lift;
       flash(clawX-32,contact+10,158,'#ffbc6d',.30+.07*tap+.06*sin(t*1.31),.21);
       for(let i=0;i<78;i++){
@@ -306,8 +308,8 @@
           i%5?'#eaa757':'#fff1bd',3+12*n(i+389),2))
       }
       fade(1-.72*lift,()=>{
-        light(kx+20,contact-3,122,'#080812',.87,.14);
-        oval(kx+9,contact-5,71,7,'#050612d4')
+        light(footX+16,footY+2,122,'#080812',.87,.14);
+        oval(footX,footY,71,7,'#050612d4')
       });
       if(p<.49)drawPrize(claw,kx,ky,clawSize,t,0);
       if(lift||near){
