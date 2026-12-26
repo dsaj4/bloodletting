@@ -7,15 +7,17 @@ status: 进行中
 review: 不适用
 owner: Bloodletting 开发总控
 updated: 2026-12-26
-stage: 听潮候选仅供本地审阅，线上保留 r4
-summary: 总控维护第一幕稳定版、候选版、快速审阅版、专项协作、版本核对与部署交接。
-recent_change: 基于 r4 接入听潮断阶与居中骨爪，交付本地整局和 5C 同帧对照，线上保留 r4。
-change_record: docs/development/tasks/T-076-demo-coordination/records/2026-12-26-tide-candidate.md
+stage: 固定 r4 与听潮的 Git 版本，线上保留 r4
+summary: 总控维护第一幕稳定快照、候选试玩、快速审阅、专项协作和部署交接。
+recent_change: 分笔整理九批历史改动，固定听潮候选与专项分支，排除 T-083 独立提交，保留线上 r4。
+change_record: docs/development/tasks/T-076-demo-coordination/records/2026-12-26-git-freeze.md
 baseline: 第一幕 r4 · ece40f0d3a6a9e4、r3 回滚 · c04309234be316fc
 branch: codex/first-playable
 ---
 
 # T-076 第一幕 Demo 版本与跨任务协作
+
+**[Git 稳定快照与复建指引](records/2026-12-26-git-freeze.md)**　·　`act1-r4-tide-20261226`。服务器继续使用 r4。
 
 **[三项分工与共同底版](records/2026-12-21-three-studies.md)**
 
@@ -81,7 +83,11 @@ T-078 已完成血流接入，T-075 已登记第三版器物文案采纳。T-079
 
 - [x] 对照 T-082 通过稿和 r4 各核验 14 帧，验证支付与领取、四战事件、器物及 132 个审阅起点。
 
+- [x] 盘点九个工作树，分组留存历史源件和证据，独立检出复建，核对公开历史与 T-083 排除范围。
+
 ## 过程记录
+
+- 2026-12-26 16:43 总控在本对话直接承接版本固定，起点 `d53e531`。收录未提交的既有工作和非战斗演出专项的独立成果，仅发布 Git 分支与标签，保护试玩邀请地址。见[版本清单](records/2026-12-26-git-freeze.md)。
 
 - 2026-12-26 总控在 `codex/first-playable` 的 `d903a0a` 上接手 T-076、T-085 本地交付。按用户决定锁定 [听潮断阶候选](records/2026-12-26-tide-candidate.md)，保留线上 r4 和 r3 回滚包。T-083 战后演出继续暂缓。
 
